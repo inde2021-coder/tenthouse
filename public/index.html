@@ -2907,7 +2907,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const sel=document.getElementById(id);if(!sel)return;
                 const selected=sel.value;
                 sel.innerHTML='<option value="" disabled selected>सामान चुनें</option>';
-                stock.forEach(item=>{const rate=Number(item.setRent)>0?Number(item.setRent):Number(item.singleRent)||0;sel.innerHTML+=`<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)} (स्टॉक: ${Number(item.qty)||0} · किराया ₹${rate})</option>`;});
+                stock.forEach(item=>{const rate=Number(item.setRent)>0?Number(item.setRent):Number(item.singleRent)||0;const english=String(item.nameEn||item.name||'').trim(),hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (स्टॉक: ${Number(item.qty)||0} · किराया ₹${rate})</option>`;});
                 if([...sel.options].some(option=>option.value===selected))sel.value=selected;
             });
         }
@@ -2958,7 +2958,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function renderCustomerCart() {
             let tbody = document.getElementById('portalCartTableBody');
             if(!tbody) return;
-            tbody.innerHTML = customerCart.length === 0 ? `<tr><td colspan="3" style="text-align: center;">कोई सामान नहीं</td></tr>` : customerCart.map((i, idx) => `<tr><td>${escapeHtml(i.name)}</td><td>${Number(i.qty)||0}</td><td style="text-align: right;"><button type="button" onclick="customerCart.splice(${idx},1);renderCustomerCart();" class="action-btn" style="color:#e53e3e;"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+            tbody.innerHTML = customerCart.length === 0 ? `<tr><td colspan="3" style="text-align: center;">कोई सामान नहीं</td></tr>` : customerCart.map((i, idx) => {const stock=(Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[]).find(x=>String(x.name)===String(i.name));const label=stock?.nameHi&&stock.nameHi!==i.name?stock.nameHi+' ('+i.name+')':i.name;return `<tr><td>${escapeHtml(label)}</td><td>${Number(i.qty)||0}</td><td style="text-align: right;"><button type="button" onclick="customerCart.splice(${idx},1);renderCustomerCart();" class="action-btn" style="color:#e53e3e;"><i class="fa-solid fa-trash"></i></button></td></tr>`;}).join('');
         }
 
         // Dynamic QR code generation based on configured UPI ID
