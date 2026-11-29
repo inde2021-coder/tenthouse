@@ -815,13 +815,46 @@ const receiveWhatsAppWebhook = async (req, res) => {
 };
 app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
-app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
-  const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
-  const supplied = String(req.header('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (secret.length < 32 || supplied.length !== secret.length ||
-      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
-    return res.sendStatus(401);
+let githubOidcJwksCache = { expiresAt: 0, keys: [] };
+async function verifyGitHubActionsOidcToken(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) return false;
+  let header, claims;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch { return false; }
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== 'RS256' || !header.kid ||
+      claims.iss !== 'https://token.actions.githubusercontent.com' ||
+      claims.aud !== 'tenthouse-whatsapp-outbox' ||
+      claims.repository !== 'inde2021-coder/tenthouse' ||
+      claims.ref !== 'refs/heads/main' ||
+      claims.workflow_ref !== 'inde2021-coder/tenthouse/.github/workflows/whatsapp-outbox.yml@refs/heads/main' ||
+      !['schedule', 'workflow_dispatch'].includes(claims.event_name) ||
+      Number(claims.exp) <= now || Number(claims.nbf || 0) > now + 30) return false;
+  try {
+    if (githubOidcJwksCache.expiresAt <= Date.now()) {
+      const response = await fetch('https://token.actions.githubusercontent.com/.well-known/jwks', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+        cache: 'no-store'
+      });
+      if (!response.ok) return false;
+      const body = await response.json();
+      if (!Array.isArray(body.keys)) return false;
+      githubOidcJwksCache = { keys: body.keys, expiresAt: Date.now() + 5 * 60_000 };
+    }
+    const jwk = githubOidcJwksCache.keys.find(key => key.kid === header.kid && key.kty === 'RSA');
+    if (!jwk) return false;
+    const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    return crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), publicKey, Buffer.from(parts[2], 'base64url'));
+  } catch (error) {
+    console.error('GitHub Actions OIDC verification failed:', error.message);
+    return false;
   }
+}
+async function runWhatsAppOutboxSweep(res) {
   try {
     const due = (await storeList('erpData/whatsappOutbox'))
       .filter(item => ['queued','retry'].includes(item?.status) || (item?.status === 'processing' && Number(item.leaseUntil || 0) <= Date.now()))
@@ -831,6 +864,18 @@ app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
     for (const item of due) results.push({ id:item.id, ...(await deliverWhatsAppOutboxItem(item.id)) });
     res.set('Cache-Control','no-store').json({ ok:true, processed:results.length, results });
   } catch (error) { res.status(503).json({ error:error.message }); }
+}
+app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
+  const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
+  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  if (secret.length < 32 || supplied.length !== secret.length ||
+      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.sendStatus(401);
+  await runWhatsAppOutboxSweep(res);
+});
+app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
+  const token = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
+  await runWhatsAppOutboxSweep(res);
 });
 
 app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res) => {
