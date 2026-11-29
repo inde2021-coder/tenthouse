@@ -235,7 +235,7 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
   const tablet = css.slice(css.lastIndexOf('/* FINAL TABLET OVERRIDE'));
   const executableTablet = tablet.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
-    assert.match(executableTablet, new RegExp('html\\\\.rk-' + ref + ' #customerFirstPortal \\\\.rk-tracker-fields'));
+    assert.match(executableTablet, new RegExp('html\\.rk-' + ref + ' #customerFirstPortal \.rk-tracker-fields'));
   }
   assert.ok(executableTablet.includes('grid-template-columns:minmax(0,1fr)!important'));
   const tabletMedia = executableTablet.indexOf('@media(max-width:1100px) and (min-width:721px)');
