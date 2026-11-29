@@ -4615,7 +4615,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark,.rk-dev-title'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
