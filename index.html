@@ -2523,11 +2523,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(dispatchDate<todayLocal){showActionMessage('डिस्पैच तारीख आज या भविष्य की होनी चाहिए','error');return;}
             if(returnDate<dispatchDate){showActionMessage('वापसी की तारीख डिस्पैच तारीख से पहले नहीं हो सकती','error');return;}
             if(!Array.isArray(customerCart))customerCart=[];
-            if(customerCart.length===0){showActionMessage('बुकिंग सबमिट करने से पहले कम-से-कम एक सामान चुनें','error');document.getElementById('portalStockSelect')?.focus();return;}
             const advance=Number(document.getElementById('portalAdvanceAmount')?.value||0);
             if(!Number.isFinite(advance)||advance<0){showActionMessage('एडवांस राशि शून्य या उससे अधिक होनी चाहिए','error');return;}
             const otpSettings=safeGetStorage('softwareSettings',{}),otpMode=otpSettings.otpChannel||'off',phoneForOtp=document.getElementById('portalCustMob').value.trim();
             const payMode=document.getElementById('portalPayMode').value,utrNumber=String(document.getElementById('portalUtrNumber')?.value||'').trim();
+            if(payMode==='UPI'&&advance>0&&customerCart.length===0){showActionMessage('ऑनलाइन एडवांस भुगतान के लिए पहले कम-से-कम एक सामान चुनें','error');document.getElementById('portalStockSelect')?.focus();return;}
             if(payMode==='UPI'&&advance>0&&utrNumber.length<6){showActionMessage('ऑनलाइन एडवांस भुगतान के बाद UTR नंबर (कम-से-कम 6 अक्षर) दर्ज करें','error');return;}
             if(payMode==='UPI'&&advance>0&&!String(otpSettings.upiId||'').trim()){showActionMessage('ऑनलाइन QR बनाने के लिए Admin Settings में UPI ID दर्ज करें','error');return;}
             if(otpMode!=='off'&&window.customerOtpVerifiedPhone!==phoneForOtp){showActionMessage('बुकिंग से पहले मोबाइल OTP verify करें','error');return;}
