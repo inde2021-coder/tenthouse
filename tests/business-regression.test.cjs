@@ -2619,6 +2619,23 @@ test('barcode generation and CSV stock import require confirmed Firebase persist
 });
 
 
+
+test('admin stock supports Hindi and English names plus validated HSN codes', () => {
+  assert.match(html, /id="stockItemName"[^>]*placeholder="Chair"/);
+  assert.match(html, /id="stockItemNameHi"/);
+  assert.match(html, /id="stockItemHsn"[^>]*pattern="\[0-9\]\{4,8\}"/);
+  const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
+  assert.match(save, /nameHi/);
+  assert.match(save, /hsn/);
+  assert.match(save, /\\\\d\{4,8\}/);
+  assert.match(save, /nameEn:name/);
+  const edit = sourceBetween('async function editStockItem(index)', '        function hasOpenStockReturnReference');
+  assert.match(edit, /सामान का नाम \(हिंदी\)/);
+  assert.match(edit, /HSN Code/);
+  assert.match(html, /s\.nameHi\|\|s\.name/);
+  assert.match(html, /s\.hsn\|\|'-'/);
+});
+
 test('backup restore and uploaded settings images wait for confirmed Firebase persistence', () => {
   const restore = sourceBetween('function restoreFullBackup(event)', '        function resetAllSoftwareData');
   const image = sourceBetween('async function handleImageUpload(event, fieldName)', '        // Browser print may start');
