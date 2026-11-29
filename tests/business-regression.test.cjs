@@ -1022,6 +1022,15 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+test('customer booking status transitions are transaction-backed', () => {
+  const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
+  const route=backend.slice(start,end);
+  assert.ok(route.includes('storeTransitionRecord(path,'),'status transitions must not overwrite concurrent booking edits');
+  assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!route.includes('await storeSet(path,booking)'));
+});
+
 test('customer booking edit and advance verification use atomic transaction-backed updates', () => {
   const advanceStart=backend.indexOf("app.patch('/api/customer/bookings/:id/advance'");
   const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'",advanceStart);
