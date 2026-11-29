@@ -2600,7 +2600,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const duplicates=parsed.filter(b=>known.has([b.mob.replace(/\D/g,''),b.date,b.name.trim().toLowerCase()].join('|')));
                 if(duplicates.length){throw new Error(duplicates.length+' बुकिंग पहले से इसी मोबाइल/नाम/तारीख से मौजूद हैं। डुप्लिकेट हटाकर फिर सेव करें।');}
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const allocationResponse=await fetch(api+'/api/bookings/allocate-display-numbers',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({count:parsed.length})});\n                const allocationData=await allocationResponse.json().catch(()=>({}));
+                const allocationResponse=await fetch(api+'/api/bookings/allocate-display-numbers',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({count:parsed.length})});
+                const allocationData=await allocationResponse.json().catch(()=>({}));
                 if(!allocationResponse.ok||!Array.isArray(allocationData.bookingNumbers)||allocationData.bookingNumbers.length!==parsed.length)throw new Error(allocationData.error||'Booking serial number allocate नहीं हो पाया।');
                 const now=Date.now(),added=parsed.map((b,i)=>({...b,id:String(now+i),bookingNo:allocationData.bookingNumbers[i],status:'Pending',advanceAmount:0,advancePaymentVerified:false,advancePaymentStatus:'not-applicable',partPayments:[],totalPaid:0,paidAmt:0,dueAmount:0,dispatchEntries:[],returnEntries:[],createdAt:new Date(now+i).toISOString(),source:'admin-bulk-entry'}));
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',[...existing,...added]]]))throw new Error('बुकिंग cloud/Firebase में confirm नहीं हुई; दोबारा सूची जाँचें।');
