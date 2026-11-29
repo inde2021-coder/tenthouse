@@ -714,7 +714,18 @@ const receiveWhatsAppWebhook = async (req, res) => {
             } else if (menuChoice === 'WA_EDIT') reply = 'कृपया सही/बदली हुई पूरी जानकारी एक ही संदेश में भेजें।';
             else if (menuChoice === 'WA_BOOK') reply = 'नाम, Event type, event date, return date, guests, address, exact stock item name और quantity भेजें।';
             else if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
-            else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
+            else if (/^[0-9]{3,16}$/.test(textBody.trim())) {
+              const lookupId = textBody.trim();
+              const bookings = await storeList('erpData/customerBookings');
+              const mobile = String(msg.from).replace(/\D/g, '').slice(-10);
+              const found = bookings.find(row =>
+                (String(row.id) === lookupId || String(row.bookingNo || '') === lookupId) &&
+                String(row.mob || '').replace(/\D/g, '').slice(-10) === mobile
+              );
+              reply = found
+                ? 'Booking #' + (found.bookingNo || found.id) + ' की स्थिति: ' + found.status + '. कार्यक्रम तारीख: ' + found.date + '.'
+                : 'इस Booking ID और आपके WhatsApp नंबर का मिलान नहीं हुआ। कृपया सही Booking ID भेजें या Admin से संपर्क करें।';
+            } else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
             else if (/^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim())) {
               useButtons = true; reply = 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:';
               buttons = [{id:'WA_BOOK',title:'Booking Now'},{id:'WA_TRACK',title:'Track Booking'},{id:'WA_HUMAN',title:'Contact Admin'}];
@@ -728,6 +739,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
             if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
           } catch (sendError) {
             console.error('WhatsApp reply queue failed:', sendError.message);
+            throw sendError;
           }
         }
       }
@@ -741,8 +753,8 @@ const receiveWhatsAppWebhook = async (req, res) => {
 app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
-  const secret = String(process.env.WHATSAPP_CRON_SECRET || '');
-  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
+  const supplied = String(req.header('authorization') || '').replace(/^Bearer\s+/i, '');
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
     return res.sendStatus(401);
@@ -1630,7 +1642,7 @@ app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.WHATSAPP_CRON_SECRET || '');
-  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const supplied = String(req.header('authorization') || '').replace(/^Bearer\s+/i, '');
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
     return res.sendStatus(401);
