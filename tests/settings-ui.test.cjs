@@ -77,6 +77,20 @@ test('five reference theme choices are persistent and restore without changing b
 });
 
 
+test('customer booking controls have explicit labels, native autocomplete and valid textarea rows', () => {
+  for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    for (const id of ['portalCustName','portalCustMob','portalCustAddress','portalEventType','portalGuestCount','portalEventDate','portalReturnDate','portalStockSelect','portalItemQty','portalAdvanceAmount','portalPayMode','portalUtrNumber']) {
+      assert.match(html, new RegExp('<label for="' + id + '">'));
+    }
+    assert.match(html, /id="portalCustName" autocomplete="name"/);
+    assert.match(html, /id="portalCustMob" autocomplete="tel"/);
+    assert.match(html, /id="portalCustAddress" autocomplete="street-address" rows="2"/);
+    assert.match(html, /id="customerOtpInput"[^>]*autocomplete="one-time-code"/);
+    assert.doesNotMatch(html, /id="portalCustAddress"[^>]*rows="1\\.5"/);
+  }
+});
+
 test('reference compositions target the shipped portal artwork and real layout nodes', () => {
   const html = fs.readFileSync(files[0], 'utf8');
   const css = fs.readFileSync(cssFiles[0], 'utf8');
