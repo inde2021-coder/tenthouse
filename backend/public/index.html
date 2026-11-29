@@ -1930,7 +1930,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
-            if (applyingCloudSnapshot) return Promise.resolve(false);
+            // A multi-dataset inventory operation suppresses per-key writes and
+            // commits its complete payload through one Realtime Database update().
+            if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
             const safeValue = sanitizeCloudValue(cloudKey, value);
@@ -2011,7 +2013,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('स्टॉक अपडेट से पहले पुराना डेटा सुरक्षित नहीं पढ़ा जा सका; कोई बदलाव नहीं किया गया।', 'error');
                 return false;
             }
-            if (!safeSetStorageBatch(entries)) return false;
+            // safeSetStorage() normally starts one cloud write per key. Suppress
+            // those writes while the local snapshot is being prepared; the complete
+            // dataset set is committed below with one atomic RTDB update().
+            globalThis.__rkAtomicCloudBatchInProgress = true;
+            let localBatchSaved = false;
+            try {
+                localBatchSaved = safeSetStorageBatch(entries);
+            } finally {
+                globalThis.__rkAtomicCloudBatchInProgress = false;
+            }
+            if (!localBatchSaved) return false;
 
             // Offline/local-only sessions keep the complete batch locally and queue
             // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
