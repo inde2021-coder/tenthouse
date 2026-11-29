@@ -11,7 +11,7 @@ Webhook routes `/api/webhook` और `/webhooks/whatsapp` Meta signature verific
 - ग्राहक का message या interactive button reply inbox में idempotently save होता है। Hindi/English parser केवल स्पष्ट fields निकालता है; missing fields पूछता है।
 - पूरा विवरण मिलने पर ग्राहक को summary और Confirm Booking / Edit Details / Cancel buttons मिलते हैं। Confirm पर exact stock item, rental date overlap, available quantity और catalog rent जाँचकर ERP में `Pending Approval` booking बनती है। यह Admin approval का विकल्प नहीं है।
 - Booking status और advance verification के बाद WhatsApp-origin customer को automatic alert queue किया जाता है।
-- Delivery/read/failure callbacks `erpData/whatsappDelivery` में persist होते हैं।
+- Delivery/read/failure callbacks `erpData/whatsappDelivery` में persist होते हैं। Admin APIs `GET /api/whatsapp/outbox` queue स्थिति दिखाती है और `POST /api/whatsapp/outbox/:id/retry` failed/dead-letter संदेश को manually retry कर सकती है।
 
 ## Durable retry queue
 - Outgoing replies और booking alerts Firebase RTDB के `erpData/whatsappOutbox` में idempotency key के साथ save होते हैं।
