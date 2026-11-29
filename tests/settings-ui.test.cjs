@@ -148,5 +148,5 @@ test('identical Reference 4 and 5 source images use identical theme tokens', () 
   const ref4 = css.split(String.fromCharCode(10)).find(line => line.startsWith('html.rk-ref4{'));
   const ref5 = css.split(String.fromCharCode(10)).find(line => line.startsWith('html.rk-ref5{'));
   assert.ok(ref4 && ref5, 'both reference token declarations must exist');
-  assert.equal(ref5, ref4, 'byte-identical source references must share identical theme tokens');
+  assert.equal(ref5.slice(ref5.indexOf('{')), ref4.slice(ref4.indexOf('{')), 'byte-identical source references must share identical theme tokens');
 });
