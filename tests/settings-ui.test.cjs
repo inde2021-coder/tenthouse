@@ -264,3 +264,9 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
   const trackerRule = executableTablet.indexOf('.rk-tracker-fields');
   assert.ok(tabletMedia >= 0 && trackerRule > tabletMedia, 'tracker stacking must be active inside the tablet media query');
 });
+
+test('settings regression test source keeps assertions on real JavaScript lines', () => {
+  const source = fs.readFileSync(__filename, 'utf8');
+  assert.equal(source.includes(String.raw`);\\n    assert.match`), false,
+    'literal escaped newline sequences must not join JavaScript assertions');
+});
