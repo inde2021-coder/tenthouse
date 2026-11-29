@@ -2810,7 +2810,7 @@ test('initial rental inventory seeds exactly once only when Firebase stock is em
   assert.match(html,/const RK_INITIAL_RENTAL_STOCK = \[/);
   assert.equal((html.match(/"name":"(?:Ganji|Jhakni|Glass|Thali Blue|Thali White|Jug|Balti|Dawla|Tray Tin|Tray Plastic|Chulha|Table|Pani Drum|Dhama \+ Dhakkan|Chawal Tap|Kawcha|Danda Ganji|Katori|Roti Tawa|Chammach|Glainder Machine|Chawal Chhanna|Katora|RO Kent|Kadai|Karret)"/g)||[]).length,26);
   assert.match(html,/setRent:0,singleRent:0,missingCharge:0,missingUnitPrice:0/);
-  assert.match(html,/hsn:String\(99000001\+i\)/);
+  assert.match(html,/"hsn":"9900000[1-9]"/); assert.equal((html.match(/"hsn":"990000[0-9]{2}"/g)||[]).length,26);
   assert.match(html,/barcode:"ITM-RK"/);
   assert.match(html,/current === null \|\| \(Array\.isArray\(current\) && current\.length === 0\)/);
   assert.match(html,/localStock\.length !== 0/);
