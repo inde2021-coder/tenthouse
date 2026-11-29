@@ -2591,7 +2591,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const api=getBackendApiUrl(otpSettings);
             const fingerprint=JSON.stringify(payload),requestKey='rkPendingCustomerBookingRequest';
             let pendingRequest=null;
-            try{pendingRequest=JSON.parse(localStorage.getItem(requestKey)||'null');}catch(_){pendingRequest=null;}
+            try{pendingRequest=JSON.parse(localStorage.getItem(requestKey)||'null');}catch(_){pendingRequest=window.__rkPendingCustomerBookingRequest||null;}
             if(!pendingRequest||pendingRequest.fingerprint!==fingerprint){
                 const requestId=window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return (ch==='x'?r:(r&3|8)).toString(16);});
                 pendingRequest={requestId,fingerprint};
