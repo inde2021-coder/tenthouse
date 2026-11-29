@@ -1763,7 +1763,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             ['requireItemSelectionSetting','enableOfflineSetting'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=s[id==='requireItemSelectionSetting'?'requireItemSelection':'enableOffline']!==false;});
             applyCustomerHeroSettings();
         }
-        async async function saveSettings(event) {
+        async function saveSettings(event) {
             if(event){event.preventDefault();event.stopPropagation();}
             const s=safeGetStorage('softwareSettings',{});
             const fields={settingBusinessName:'businessName',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingTermsConditions:'termsConditions',otpChannelSetting:'otpChannel'};
@@ -2550,7 +2550,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){result.textContent=error.message||'बुकिंग की जानकारी प्राप्त नहीं हो सकी।';}
         }
 
-        async async function saveCustomerBooking(event) {
+        async function saveCustomerBooking(event) {
             event.preventDefault();
             const dispatchDate=document.getElementById('portalEventDate')?.value||'';
             const returnDate=document.getElementById('portalReturnDate')?.value||'';
@@ -2843,7 +2843,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <div class="no-print" style="margin-top:20px;text-align:center"><button onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button onclick="document.getElementById('printableSlipArea').style.display='none'" class="action-btn">बंद करें</button></div>`;
         }
 
-        async async function sendWhatsAppMessage(id, type) {
+        async function sendWhatsAppMessage(id, type) {
             const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id));
             const settings=safeGetStorage('softwareSettings',{});
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
@@ -3217,7 +3217,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             reader.readAsText(file);
         }
 
-        async async function savePurchaseEntry(event) {
+        async function savePurchaseEntry(event) {
             event.preventDefault();
             const itemName=document.getElementById('purItemName').value.trim(),qty=Number(document.getElementById('purItemQty').value),price=Number(document.getElementById('purItemPrice').value);
             const optionalAmount=id=>{const value=document.getElementById(id)?.value;return String(value??'').trim()===''?0:Number(value);};
@@ -3240,7 +3240,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
             return y+'-'+m+'-'+d;
         }
-        async async function saveDailyExpense(event) {
+        async function saveDailyExpense(event) {
             event.preventDefault();
             const desc = document.getElementById('expenseDesc').value.trim();
             const amount = Number(document.getElementById('expenseAmount').value);
@@ -3672,7 +3672,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function moneyToPaise(value){const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*100):NaN;} function paiseToRupees(value){return value/100;} function updatePaymentTotals(){const read=id=>{const el=document.getElementById(id);return el&&String(el.value).trim()!==''?Number(el.value):0;};const totalP=moneyToPaise(read('paymentTotalAmount')),oldP=moneyToPaise(read('paymentAlreadyPaid')),cashP=moneyToPaise(read('paymentCashAmount')),onlineP=moneyToPaise(read('paymentOnlineAmount'));const valid=[totalP,oldP,cashP,onlineP].every(Number.isSafeInteger);const paidP=oldP+cashP+onlineP,dueP=Math.max(0,totalP-paidP);const fmt=p=>Number.isSafeInteger(p)?paiseToRupees(p).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';if(document.getElementById('paymentPaidSummary'))document.getElementById('paymentPaidSummary').textContent='₹'+fmt(paidP);if(document.getElementById('paymentDueSummary'))document.getElementById('paymentDueSummary').textContent='₹'+fmt(dueP);return {total:paiseToRupees(totalP),old:paiseToRupees(oldP),cash:paiseToRupees(cashP),online:paiseToRupees(onlineP),paid:paiseToRupees(paidP),due:paiseToRupees(dueP),totalP,oldP,cashP,onlineP,paidP,dueP,valid};}
         ['paymentTotalAmount','paymentAlreadyPaid','paymentCashAmount','paymentOnlineAmount'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)updatePaymentTotals()}));
         function generatePaymentQr(){const b=currentPaymentBooking(),settings=safeGetStorage('softwareSettings',{}),v=updatePaymentTotals(),amount=v.online;if(!b){showActionMessage('पहले सही Booking ID डालें','error');return}if(amount<=0){showActionMessage('Online amount शून्य से अधिक होना चाहिए','error');return}if(!settings.upiId){showActionMessage('Settings में UPI ID भरें','error');return}if(!window.QRious){showActionMessage('QR लाइब्रेरी लोड नहीं हुई','error');return}const uri='upi://pay?pa='+encodeURIComponent(settings.upiId)+'&pn='+encodeURIComponent(settings.businessName||'Radha Krishna Tent House')+'&am='+amount.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Booking '+b.id);new QRious({element:document.getElementById('paymentQrCanvas'),value:uri,size:240,level:'H'});document.getElementById('paymentQrCaption').textContent='बुकिंग #'+b.id+' · ₹'+amount.toFixed(2);document.getElementById('paymentQrArea').style.display='block';}
-        async async function savePaymentEntry(){
+        async function savePaymentEntry(){
             if(globalThis.__rkPaymentInProgress){showActionMessage('भुगतान पहले से सेव हो रहा है; कृपया प्रतीक्षा करें','warning');return;}
             globalThis.__rkPaymentInProgress=true;
             try {
@@ -3830,7 +3830,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             showActionMessage('वेंडर सामान सेव हुआ; स्टॉक/वेंडर लेजर अपडेट हुआ','success');
         }
 
-        async async function recordThirdPartyPayment(event){
+        async function recordThirdPartyPayment(event){
             event.preventDefault();const party=document.getElementById('tpPaymentParty').value,amount=Number(document.getElementById('tpPaymentAmount').value);
             if(!party||!Number.isFinite(amount)||amount<=0){showActionMessage('वेंडर और सही भुगतान राशि चुनें','error');return;}
             const rows=safeGetStorage('thirdPartyPayments',[]);rows.push({id:'TPPAY-'+Date.now(),partyName:party,amount,date:new Date().toISOString(),method:document.getElementById('tpPaymentMethod').value||'Cash',note:document.getElementById('tpPaymentNote').value.trim(),type:'vendor-payment'});
