@@ -739,6 +739,17 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(backend.includes("!==mobile"), 'private booking status endpoint remains mobile-verified');
 });
 
+test('customer navigation displays only the selected Home, Booking, or Tracker view', () => {
+  assert.ok(html.includes('data-customer-view="home"'));
+  assert.ok(html.includes("function setCustomerPanelView(view)"));
+  assert.ok(html.includes("return setCustomerPanelView('home')"));
+  assert.ok(html.includes("return setCustomerPanelView('booking')"));
+  assert.ok(html.includes("return setCustomerPanelView('track')"));
+  assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form'));
+  assert.ok(html.includes('#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero'));
+  assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-customer-form'));
+});
+
 test('customer item selection uses configured stock rent and safely renders item names', () => {
   assert.ok(html.includes('function getItemRentRate(stock, quantity)'));
   assert.ok(html.includes('getItemRentRate(stock,combinedQty)'));
