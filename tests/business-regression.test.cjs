@@ -22,7 +22,8 @@ test('booking cancellation preserves the booking, payment ledger, and dispatched
   const cancel = html.slice(start, end);
   assert.match(cancel, /b\.status='Cancelled'/);
   assert.match(cancel, /cancelledAt/);
-  assert.match(cancel, /rkPaymentLedger/);
+  assert.doesNotMatch(cancel, /rkPaymentLedger.*filter|filter.*rkPaymentLedger/,
+    'cancellation must not modify payment ledger entries');
   assert.doesNotMatch(cancel, /filter\(x=>String\(x\.bookingId\)!==String\(id\)\)/,
     'cancellation must not delete linked payment ledger entries');
   assert.doesNotMatch(cancel, /nextBookings=rows\.filter/,
