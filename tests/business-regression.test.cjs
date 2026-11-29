@@ -745,6 +745,9 @@ test('customer navigation displays only the selected Home, Booking, or Tracker v
   assert.ok(html.includes("return setCustomerPanelView('home')"));
   assert.ok(html.includes("return setCustomerPanelView('booking')"));
   assert.ok(html.includes("return setCustomerPanelView('track')"));
+  assert.ok(html.includes("return setCustomerPanelView('developer')"));
+  assert.ok(html.includes('id="rkDeveloperDetails"'));
+  assert.ok(html.includes('#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-customer-form'));
