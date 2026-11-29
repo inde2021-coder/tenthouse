@@ -804,6 +804,36 @@ app.post('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   } catch (error) { res.status(503).json({ error:error.message }); }
 });
 
+app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res) => {
+  try {
+    const messages = (await storeList('erpData/whatsappOutbox'))
+      .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))
+      .slice(0,200)
+      .map(item=>({
+        id:item.id, toLast4:String(item.to||'').slice(-4), status:item.status,
+        attempts:Number(item.attempts||0), lastError:item.lastError||'',
+        providerMessageId:item.providerMessageId||null,
+        createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
+        sentAt:item.sentAt||null, nextAttemptAt:item.nextAttemptAt||null
+      }));
+    res.set('Cache-Control','no-store').json({messages});
+  } catch(error) { res.status(503).json({error:error.message}); }
+});
+app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async (req,res) => {
+  if(!/^[a-f0-9]{64}$/i.test(req.params.id))return res.status(400).json({error:'Invalid WhatsApp outbox ID.'});
+  try {
+    const path='erpData/whatsappOutbox/'+req.params.id;
+    const item=await storeTransitionRecord(path,
+      current=>!!current && ['dead-letter','retry','sent','failed'].includes(String(current.status||'')),
+      current=>({...current,status:'retry',attempts:0,nextAttemptAt:new Date().toISOString(),lastError:'',updatedAt:new Date().toISOString()})
+    );
+    if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
+    const result=await deliverWhatsAppOutboxItem(req.params.id);
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:'dead-letter'},after:{status:result.sent?'sent':'retry'},note:'Admin manually retried WhatsApp outbox message'});
+    res.json({ok:true,result});
+  } catch(error) { res.status(503).json({error:error.message}); }
+});
+
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
     const requests = (await storeList('erpData/whatsappInbox')).sort((a,b) => String(b.receivedAt||'').localeCompare(String(a.receivedAt||''))).slice(0,200);
