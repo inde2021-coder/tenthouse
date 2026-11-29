@@ -1,10 +1,12 @@
 name: ERP checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
       - "audit/**"
+      - "fix/**"
   pull_request:
     branches:
       - main
