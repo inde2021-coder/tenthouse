@@ -47,7 +47,7 @@ test('five reference CSS is synchronized across all deployable locations', () =>
 test('all HTML entry points load the cache-busted reference stylesheet', () => {
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.match(html, /rk-reference-theme\.css\?v=12/);
+    assert.match(html, /rk-reference-theme\.css\?v=13/);
     assert.equal((html.match(/data-rk-theme="ref[1-5]"/g) || []).length, 5);
   }
 });
@@ -119,5 +119,20 @@ test('mobile viewport, admin header controls and customer hero fit within device
     assert.match(html, /#customerFirstPortal \.rk-hero-image\{display:block!important;width:min\(100%,520px\)!important/);
     assert.match(html, /rk-mobile-duplicate-search-guard-2026-11/);
     assert.match(html, /new MutationObserver/);
+  }
+});
+
+
+test('Reference 2 keeps its benefits third column and all mobile reference heroes retain artwork', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const correction = css.lastIndexOf('Verified layout corrections: restore Reference 2');
+  assert.ok(correction > 0, 'final reference correction block must exist');
+  const finalCss = css.slice(correction);
+  assert.ok(finalCss.includes('grid-template-areas:"booking tracking benefits" "footer footer footer"'));
+  assert.ok(finalCss.includes('html.rk-ref2 #customerFirstPortal .rk-reference-benefits{'));
+  assert.ok(finalCss.includes('display:grid!important'));
+  for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
+    assert.ok(finalCss.includes('html.' + ref + ' #customerFirstPortal .rk-hero-art'));
+    assert.ok(finalCss.includes('html.' + ref + ' #customerFirstPortal .rk-hero-image'));
   }
 });
