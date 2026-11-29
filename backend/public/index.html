@@ -1006,26 +1006,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div class="glass-card-blue rk-customer-section rk-customer-identity">
                         <div style="font-size: 14px; font-weight: 800; color: var(--primary-blue); margin-bottom: 8px;"><i class="fa-solid fa-user"></i> ग्राहक विवरण</div>
                         <div class="form-grid">
-                            <div><label>नाम</label><input type="text" id="portalCustName" required placeholder="पूरा नाम"></div>
-                            <div><label>मोबाइल नंबर</label><input type="tel" id="portalCustMob" required pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का नंबर"></div>
-                            <div style="grid-column:1/-1;border:1px dashed #10b981;padding:10px;border-radius:12px"><label>मोबाइल OTP सत्यापन</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="glass-btn-blue" style="width:auto" onclick="sendCustomerOtp()">OTP भेजें</button><input id="customerOtpInput" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 अंकों का OTP" style="max-width:180px"><button type="button" class="glass-btn-green" style="width:auto" onclick="verifyCustomerOtp()">OTP Verify</button></div><small id="customerOtpStatus">OTP की स्थिति सेटिंग में चुने गए तरीके के अनुसार दिखेगी।</small></div>
-                            <div style="grid-column: 1/-1;"><label>पूरा पता</label><textarea id="portalCustAddress" rows="1.5" required placeholder="पता दर्ज करें"></textarea></div>
+                            <div><label for="portalCustName">नाम</label><input type="text" id="portalCustName" autocomplete="name" required placeholder="पूरा नाम"></div>
+                            <div><label for="portalCustMob">मोबाइल नंबर</label><input type="tel" id="portalCustMob" autocomplete="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="10 अंकों का नंबर"></div>
+                            <div style="grid-column:1/-1;border:1px dashed #10b981;padding:10px;border-radius:12px"><label>मोबाइल OTP सत्यापन</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="glass-btn-blue" style="width:auto" onclick="sendCustomerOtp()">OTP भेजें</button><input id="customerOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" aria-label="6 अंकों का OTP" maxlength="6" pattern="[0-9]{6}" placeholder="6 अंकों का OTP" style="max-width:180px"><button type="button" class="glass-btn-green" style="width:auto" onclick="verifyCustomerOtp()">OTP Verify</button></div><small id="customerOtpStatus">OTP की स्थिति सेटिंग में चुने गए तरीके के अनुसार दिखेगी।</small></div>
+                            <div style="grid-column: 1/-1;"><label for="portalCustAddress">पूरा पता</label><textarea id="portalCustAddress" autocomplete="street-address" rows="2" required placeholder="पता दर्ज करें"></textarea></div>
                         </div>
                     </div>
                     <div class="glass-card-purple rk-customer-section rk-customer-event">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-calendar-days"></i> कार्यक्रम विवरण</div>
                         <div class="form-grid">
-                            <div><label>फंक्शन</label><select id="portalEventType" required><option value="" disabled selected>फंक्शन चुनें</option><option value="Marriage">शादी</option><option value="Birthday">जन्मदिन</option><option value="Party">पार्टी</option><option value="Other">अन्य</option></select></div>
-                            <div><label>गेस्ट काउंट</label><input type="number" id="portalGuestCount" min="1" required placeholder="संख्या"></div>
-                            <div><label>डिस्पैच दिनांक</label><input type="date" id="portalEventDate" required></div>
-                            <div><label>वापसी दिनांक</label><input type="date" id="portalReturnDate" required></div>
+                            <div><label for="portalEventType">फंक्शन</label><select id="portalEventType" required><option value="" disabled selected>फंक्शन चुनें</option><option value="Marriage">शादी</option><option value="Birthday">जन्मदिन</option><option value="Party">पार्टी</option><option value="Other">अन्य</option></select></div>
+                            <div><label for="portalGuestCount">गेस्ट काउंट</label><input type="number" id="portalGuestCount" min="1" required placeholder="संख्या"></div>
+                            <div><label for="portalEventDate">डिस्पैच दिनांक</label><input type="date" id="portalEventDate" required></div>
+                            <div><label for="portalReturnDate">वापसी दिनांक</label><input type="date" id="portalReturnDate" required></div>
                         </div>
                     </div>
                     <div class="glass-card-green rk-customer-section rk-customer-items">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-boxes-stacked"></i> सामान चुनें</div>
                         <div class="form-grid" style="margin-bottom: 6px;">
-                            <div><label>सामान</label><select id="portalStockSelect"><option value="" disabled selected>सामान चुनें</option></select></div>
-                            <div><label>मात्रा</label><input type="number" id="portalItemQty" min="1"></div>
+                            <div><label for="portalStockSelect">सामान</label><select id="portalStockSelect"><option value="" disabled selected>सामान चुनें</option></select></div>
+                            <div><label for="portalItemQty">मात्रा</label><input type="number" id="portalItemQty" min="1"></div>
                             <button type="button" onclick="addSelectedItemToCart()" class="glass-btn-green" style="grid-column: 1/-1; margin-top:0;"><i class="fa-solid fa-circle-plus"></i> जोड़ें</button>
                         </div>
                         <div class="table-responsive">
@@ -1038,13 +1038,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div class="glass-card-blue rk-customer-section rk-customer-payment">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-credit-card"></i> एडवांस पेमेंट</div>
                         <div class="form-grid">
-                            <div><label>एडवांस पेमेंट / Advance Payment (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
-                            <div><label>मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
+                            <div><label for="portalAdvanceAmount">एडवांस पेमेंट / Advance Payment (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
+                            <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
                         </div>
                         <div id="onlinePaymentSection" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
                             <p id="portalQrHint" style="font-size:12px;margin:4px 0 8px">Advance राशि डालने पर उसी राशि का QR बनेगा।</p>
-                            <div><label>UTR नंबर (भुगतान के बाद)</label><input type="text" id="portalUtrNumber" maxlength="80" placeholder="UPI UTR दर्ज करें" style="margin-bottom:0;"></div>
+                            <div><label for="portalUtrNumber">UTR नंबर (भुगतान के बाद)</label><input type="text" id="portalUtrNumber" maxlength="80" placeholder="UPI UTR दर्ज करें" style="margin-bottom:0;"></div>
                         </div>
                     </div>
                     <button type="submit" class="glass-btn-cyan rk-customer-submit"><i class="fa-solid fa-paper-plane"></i> बुकिंग सबमिट करें</button>
