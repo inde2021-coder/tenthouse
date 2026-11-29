@@ -737,7 +737,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
               reply = found
                 ? 'Booking #' + (found.bookingNo || found.id) + ' की स्थिति: ' + found.status + '. कार्यक्रम तारीख: ' + found.date + '.'
                 : 'इस Booking ID और आपके WhatsApp नंबर का मिलान नहीं हुआ। कृपया सही Booking ID भेजें या Admin से संपर्क करें।';
-            } else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
+            } else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश WhatsApp inbox में दर्ज हो गया है। Admin team समीक्षा करेगी। कृपया अपना नाम और समस्या लिखें।';
             else if (/^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim())) {
               useButtons = true; reply = 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:';
               buttons = [{id:'WA_BOOK',title:'Booking Now'},{id:'WA_TRACK',title:'Track Booking'},{id:'WA_HUMAN',title:'Contact Admin'}];
