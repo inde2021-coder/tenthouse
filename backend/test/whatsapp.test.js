@@ -40,6 +40,15 @@ test('parses multiple stock items with independent quantities', () => {
   ]);
 });
 
+test('accepts an explicit customer name when WhatsApp profile name is absent', () => {
+  const result = parseWhatsAppBookingMessage(
+    'नाम: रमेश, शादी date 22-12-2026 return date 23-12-2026 guests 120 address: Napier Town Jabalpur; items: Plastic Chair x 80',
+    { contactPhone: '919812345678' }
+  );
+  assert.equal(result.fields.name, 'रमेश');
+  assert.equal(result.readyForAdminReview, true);
+});
+
 test('accepts only known WhatsApp menu payloads', () => {
   assert.equal(whatsappMenuPayload('WA_BOOK'), 'WA_BOOK');
   assert.equal(whatsappMenuPayload('WA_TRACK'), 'WA_TRACK');
