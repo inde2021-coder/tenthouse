@@ -1228,16 +1228,15 @@ html.rk-ref5 #customerFirstPortal .rk-hero-image{display:block!important;width:m
 }
 
 
-/* FINAL TABLET OVERRIDE — placed after the geometry guard so Reference 2
- html.rk-ref1 #customerFirstPortal .rk-tracker-fields,
- html.rk-ref2 #customerFirstPortal .rk-tracker-fields,
- html.rk-ref3 #customerFirstPortal .rk-tracker-fields,
- html.rk-ref4 #customerFirstPortal .rk-tracker-fields,
- html.rk-ref5 #customerFirstPortal .rk-tracker-fields{
-  grid-template-columns:minmax(0,1fr)!important
- }
-
-   does not keep its three-column desktop grid on 721–1100px screens. */
+/* FINAL TABLET OVERRIDE — after the desktop geometry guard.
+   Stack tracker inputs on every reference to prevent tablet-width overflow. */
+html.rk-ref1 #customerFirstPortal .rk-tracker-fields,
+html.rk-ref2 #customerFirstPortal .rk-tracker-fields,
+html.rk-ref3 #customerFirstPortal .rk-tracker-fields,
+html.rk-ref4 #customerFirstPortal .rk-tracker-fields,
+html.rk-ref5 #customerFirstPortal .rk-tracker-fields{
+ grid-template-columns:minmax(0,1fr)!important
+}
 @media(max-width:1100px) and (min-width:721px){
  html.rk-ref2 #customerFirstPortal .rk-customer-shell{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
