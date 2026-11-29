@@ -631,28 +631,6 @@ async function acquireBookingReservationLock(database=adminDb) {
   };
 }
 
-async function allocateBookingDisplayNumbers(count=1) {
-  const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
-  if(!adminDb)throw new Error('Booking serial counter database is unavailable.');
-  const ref=adminDb.ref('erpPrivate/bookingDisplayCounter');
-  const result=await ref.transaction(current=>{
-    const last=Number.isSafeInteger(Number(current))&&Number(current)>=999?Number(current):999;
-    return last+amount;
-  });
-  if(!result.committed)throw new Error('Booking serial allocation could not be committed.');
-  const last=Number(result.snapshot.val());
-  return Array.from({length:amount},(_,index)=>last-amount+index+1);
-}
-
-app.post('/api/bookings/allocate-display-numbers', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed=z.object({count:z.number().int().min(1).max(100)}).safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'1 से 100 तक सही booking count भेजें।'});
-  try{
-    const bookingNumbers=await allocateBookingDisplayNumbers(parsed.data.count);
-    res.set('Cache-Control','no-store').json({ok:true,bookingNumbers});
-  }catch(error){res.status(503).json({error:error.message});}
-});
-
 app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (req,res) => {
   const parsed=customerBookingSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
@@ -731,6 +709,28 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   }catch(error){res.status(503).json({error:error.message});}
   finally{if(releaseReservationLock){try{await releaseReservationLock();}catch(lockError){console.error('Customer booking reservation lock release failed:',lockError.message);}}}
 });
+async function allocateBookingDisplayNumbers(count=1) {
+  const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
+  if(!adminDb)throw new Error('Booking serial counter database is unavailable.');
+  const ref=adminDb.ref('erpPrivate/bookingDisplayCounter');
+  const result=await ref.transaction(current=>{
+    const last=Number.isSafeInteger(Number(current))&&Number(current)>=999?Number(current):999;
+    return last+amount;
+  });
+  if(!result.committed)throw new Error('Booking serial allocation could not be committed.');
+  const last=Number(result.snapshot.val());
+  return Array.from({length:amount},(_,index)=>last-amount+index+1);
+}
+
+app.post('/api/bookings/allocate-display-numbers', authAdmin, requireDurableStore, async (req,res) => {
+  const parsed=z.object({count:z.number().int().min(1).max(100)}).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'1 से 100 तक सही booking count भेजें।'});
+  try{
+    const bookingNumbers=await allocateBookingDisplayNumbers(parsed.data.count);
+    res.set('Cache-Control','no-store').json({ok:true,bookingNumbers});
+  }catch(error){res.status(503).json({error:error.message});}
+});
+
 app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
   try {
     const value=isProd
