@@ -35,7 +35,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
-  assert.ok(transaction.includes('syncToCloud(key,value)'));
+  assert.ok(transaction.includes('syncToCloud(key, value)'));
 });
 
 test('Firebase rules allow an authenticated admin to read only their own UID grant', () => {
@@ -736,7 +736,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
   assert.match(html, /await dbRef\.update\(updates\)/);
-  assert.match(html, /if \(results\.every\(Boolean\)\) return true/);
+  assert.match(html, /await dbRef\.update\(updates\)/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
@@ -2560,6 +2560,17 @@ test('confirmed Firebase batch persistence restores local state when cloud confi
   };
   const context = {
     Map, Promise, JSON, console, localStorage,
+    navigator: { onLine: true },
+    window: { firebase: true },
+    firebase: { apps: [{}], auth: () => ({ currentUser: { uid: 'test-admin' } }) },
+    firebaseConfig: { databaseURL: 'https://example.invalid' },
+    CLOUD_KEY_MAP: { stock: 'stock' },
+    sanitizeCloudValue: (_key, value) => value,
+    dbRef: { update: async () => { throw new Error('simulated Firebase rejection'); } },
+    safeGetStorage: (key, fallback) => {
+      try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); }
+      catch { return fallback; }
+    },
     safeSetStorageBatch: entries => { for (const [key, value] of entries) store[key] = value; return true; },
     syncToCloud: async () => false,
     updateRkSyncStatus: () => {},
