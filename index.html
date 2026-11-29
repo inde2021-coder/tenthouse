@@ -1508,6 +1508,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                           <div><label for="settingBusinessName">दुकान का नाम</label><input type="text" id="settingBusinessName" required></div><div><label for="settingContactNo">संपर्क नंबर</label><input type="tel" id="settingContactNo" required></div>
                           <div><label for="settingUpiId">UPI ID / Dynamic QR</label><input type="text" id="settingUpiId" placeholder="name@upi"></div><div><label for="settingTermsConditions">बिल और स्लिप की शर्तें</label><textarea id="settingTermsConditions" rows="2" placeholder="भुगतान, टूट-फूट और मिसिंग सामान की शर्तें"></textarea></div>
                         </div></section>
+                        <section class="rk-settings-card rk-settings-hosting-qr" aria-labelledby="rkHostingQrHeading">
+                          <div class="rk-settings-card-head"><div><h4 id="rkHostingQrHeading"><i class="fa-solid fa-qrcode"></i> Tent House Website QR</h4><p>यह स्थायी QR हमेशा आपके ERP वेबसाइट लिंक को खोलेगा</p></div><span class="rk-settings-live">FIXED LINK</span></div>
+                          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+                            <div style="padding:12px;border-radius:14px;background:#fff;display:inline-flex;align-items:center;justify-content:center"><canvas id="rkFixedHostingQrCanvas" width="220" height="220" aria-label="Tent House website QR code"></canvas></div>
+                            <div style="min-width:0;flex:1"><strong style="display:block;color:#eaf2ff;margin-bottom:8px">वेबसाइट खोलें</strong><a id="rkFixedHostingQrLink" href="https://tenthouse2026.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;overflow-wrap:anywhere">https://tenthouse2026.vercel.app</a><p style="margin:10px 0 0;color:#9db3cc;font-size:12px;line-height:1.6">मोबाइल कैमरा से QR स्कैन करें। यह QR स्थायी है और Payment QR से अलग है।</p></div>
+                          </div>
+                        </section>
                         <section class="rk-settings-card rk-settings-payment"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-credit-card"></i> Payment Gateway</h4><p>ऑनलाइन पेमेंट provider और mode चुनें</p></div><label class="rk-settings-switch"><input type="checkbox" id="paymentGatewayEnabledSetting"><span>सक्रिय</span></label></div><div class="form-grid">
                           <div><label for="settingPayGatewayProvider">Gateway Provider</label><select id="settingPayGatewayProvider"><option value="none">अभी नहीं</option><option value="razorpay">Razorpay</option><option value="cashfree">Cashfree</option><option value="phonepe">PhonePe</option><option value="other">अन्य / Custom</option></select></div>
                           <div><label for="settingPayGatewayMode">Payment Mode</label><select id="settingPayGatewayMode"><option value="test">Test / Sandbox</option><option value="live">Live / Production</option></select></div>
@@ -1740,6 +1747,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         // Settings persistence: keep the form handlers and the settings loader defined.
+        function renderFixedHostingQr(){
+            const canvas=document.getElementById('rkFixedHostingQrCanvas');
+            if(!canvas||canvas.dataset.rendered==='true')return;
+            if(!window.QRious){canvas.setAttribute('aria-label','QR library unavailable; website link is shown beside this area');return;}
+            try{
+                new QRious({element:canvas,value:'https://tenthouse2026.vercel.app',size:220,level:'H'});
+                canvas.dataset.rendered='true';
+            }catch(error){console.warn('Fixed Tent House website QR render failed:',error);}
+        }
         function loadSettingsToUI() {
             const s=safeGetStorage('softwareSettings',{});
             const fields={settingBusinessName:'businessName',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingTermsConditions:'termsConditions'};
@@ -1751,6 +1767,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const waToken=document.getElementById('settingWaToken');if(waToken)waToken.value='';
             ['requireItemSelectionSetting','enableOfflineSetting'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=s[id==='requireItemSelectionSetting'?'requireItemSelection':'enableOffline']!==false;});
             applyCustomerHeroSettings();
+            renderFixedHostingQr();
         }
         async function saveSettings(event) {
             if(event){event.preventDefault();event.stopPropagation();}
