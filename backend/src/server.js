@@ -371,6 +371,29 @@ app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   }});
 });
 
+async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
+  const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
+  const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+    method: 'POST', signal: AbortSignal.timeout(20_000),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to).replace(/\\D/g, ''),
+      type: 'interactive', interactive: {
+        type: 'button', body: { text: body },
+        action: { buttons: buttons.slice(0, 3).map(button => ({
+          type: 'reply', reply: { id: button.id, title: button.title.slice(0, 20) }
+        })) }
+      }
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  return data;
+}
+
 async function sendWhatsAppText(to, body, phoneIdOverride) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN, phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
@@ -547,10 +570,21 @@ const receiveWhatsAppWebhook = async (req, res) => {
         const inserted = await storeCreateIfAbsent('erpData/whatsappInbox/' + record.id, record);
         if (!inserted) continue;
         if (msg.from && textBody) {
-          const reply = parsedBooking.readyForAdminReview
+          let reply = parsedBooking.readyForAdminReview
             ? 'धन्यवाद! आपके Tent House अनुरोध का विवरण मिल गया है। इसे Admin की जाँच और मंजूरी के लिए भेजा जाएगा। अभी यह Confirmed booking नहीं है।'
-            : 'नमस्ते! आपकी Tent House बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: शादी, तारीख 15-12-2026, सामान: कुर्सी, मात्रा: 100।';
-          try { await sendWhatsAppText(msg.from, reply); }
+            : 'नमस्ते! आपकी Tent House बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: शादी, तारीख 15-12-2026, मेहमान: 250, पता: Civil Lines Jabalpur, सामान: कुर्सी, मात्रा: 100।';
+          if (menuChoice === 'WA_BOOK') reply = 'बुकिंग के लिए कृपया event type, date (DD-MM-YYYY), guest count, address, item और quantity भेजें। उदाहरण: शादी, 15-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान कुर्सी, मात्रा 100।';
+          if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
+          if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
+          const isGreeting = /^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim());
+          try {
+            if (isGreeting) await sendWhatsAppButtons(msg.from, 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:', [
+              { id: 'WA_BOOK', title: 'Booking Now' },
+              { id: 'WA_TRACK', title: 'Track Booking' },
+              { id: 'WA_HUMAN', title: 'Contact Admin' }
+            ]);
+            else await sendWhatsAppText(msg.from, reply);
+          }
           catch (sendError) {
             await storeSet('erpData/whatsappOutbox/' + phoneKey(msg.id + ':reply'), {
               to: msg.from, body: reply, status: 'failed', attempts: 1,
