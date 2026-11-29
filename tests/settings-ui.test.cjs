@@ -217,3 +217,15 @@ test('final reference geometry guard keeps each desktop composition and mobile s
     assert.ok(guard.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
   }
 });
+
+
+test('Reference 2 tablet override follows the final geometry guard in cascade order', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const guard = css.lastIndexOf('/* FINAL RESPONSIVE GEOMETRY GUARD');
+  const tablet = css.lastIndexOf('/* FINAL TABLET OVERRIDE');
+  assert.ok(tablet > guard, 'tablet rules must come after desktop geometry rules');
+  const finalTablet = css.slice(tablet);
+  assert.match(finalTablet, /@media\\(max-width:1100px\\) and \\(min-width:721px\\)/);
+  assert.ok(finalTablet.includes('grid-template-areas:"booking tracking" "benefits benefits" "footer footer"'));
+  assert.ok(finalTablet.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+});
