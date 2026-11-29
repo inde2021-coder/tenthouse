@@ -1,6 +1,7 @@
 name: ERP checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
