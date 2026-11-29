@@ -624,7 +624,7 @@ html.rk-ref1{--rk-ref-accent:#e7bd51;--rk-ref-blue:#123d83;--rk-ref-panel:#07162
 html.rk-ref2{--rk-ref-accent:#e9c45c;--rk-ref-blue:#0754bb;--rk-ref-panel:#061b3c}
 html.rk-ref3{--rk-ref-accent:#36d8ff;--rk-ref-blue:#0066bd;--rk-ref-panel:#03172b}
 html.rk-ref4{--rk-ref-accent:#f4c65b;--rk-ref-blue:#5720b8;--rk-ref-panel:#160b32}
-html.rk-ref5{--rk-ref-accent:#f3ca63;--rk-ref-blue:#34207f;--rk-ref-panel:#0c102d}
+html.rk-ref5{--rk-ref-accent:#f4c65b;--rk-ref-blue:#5720b8;--rk-ref-panel:#160b32}
 html[class*="rk-ref"] #customerFirstPortal .rk-customer-brand,html[class*="rk-ref"] #adminPanel .sidebar-brand{border-color:var(--rk-ref-accent)!important}
 html[class*="rk-ref"] #customerFirstPortal .rk-customer-section,html[class*="rk-ref"] #customerFirstPortal .rk-booking-tracker,html[class*="rk-ref"] #adminPanel .glass-card-blue,html[class*="rk-ref"] #adminPanel .glass-card-purple,html[class*="rk-ref"] #adminPanel .glass-card-green,html[class*="rk-ref"] #adminPanel .welcome-card,html[class*="rk-ref"] #adminPanel .stat-card,html[class*="rk-ref"] #adminPanel .dashboard-card,html[class*="rk-ref"] #adminPanel .settings-section{background:linear-gradient(145deg,var(--rk-ref-blue),var(--rk-ref-panel) 78%)!important;border-color:var(--rk-ref-accent)!important}
 html[class*="rk-ref"] #customerFirstPortal .rk-customer-section-title,html[class*="rk-ref"] #customerFirstPortal .rk-customer-identity>div:first-child,html[class*="rk-ref"] #adminPanel .page-section>h2,html[class*="rk-ref"] #adminPanel .page-section>h3{color:var(--rk-ref-accent)!important}
