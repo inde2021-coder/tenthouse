@@ -135,6 +135,7 @@ test('Reference 2 keeps its benefits third column and all mobile reference heroe
   assert.ok(finalCss.includes('grid-template-areas:"booking tracking benefits" "footer footer footer"'));
   assert.ok(finalCss.includes('html.rk-ref2 #customerFirstPortal .rk-reference-benefits{'));
   assert.ok(finalCss.includes('display:grid!important'));
+  assert.ok(finalCss.includes('.rk-reference-benefits>h3{grid-column:1/-1!important;'));
   for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
     assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-art'));
     assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
