@@ -313,7 +313,7 @@ test('WhatsApp webhook verifies challenge and authenticates signed, idempotent e
   assert.equal(data.requests.filter(item => item.whatsappMessageId === 'wamid.test-message-001').length, 1);
 });
 
-test('payment UTR is admin-authenticated and duplicate UTRs are rejected', async () => {
+test('payment UTR is admin-authenticated and exact retries return the original payment', async () => {
   const payload = {
     bookingId: '1234567890123',
     amount: 250,
@@ -341,7 +341,10 @@ test('payment UTR is admin-authenticated and duplicate UTRs are rejected', async
     headers: { 'x-admin-token': adminToken },
     body: JSON.stringify(payload)
   });
-  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.status, 200);
+  const duplicateData = await duplicate.json();
+  assert.equal(duplicateData.idempotent, true);
+  assert.equal(duplicateData.payment.id, savedData.payment.id);
 
   const payment = savedData.payment;
   const verified = await request('/api/payments/' + payment.id + '/verify', {

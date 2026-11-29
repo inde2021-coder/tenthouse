@@ -668,6 +668,7 @@ function getReservedAdminStockByItem(bookings, date, returnDate) {
 }
 
 const customerBookingSchema = z.object({
+  requestId: z.string().uuid().optional(),
   name: z.string().trim().min(2).max(120),
   mob: phoneSchema,
   address: z.string().trim().min(2).max(500),
@@ -714,6 +715,10 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     // Serialize overlapping customer booking checks and the durable booking write.
     releaseReservationLock=await acquireBookingReservationLock();
     if(!releaseReservationLock)return res.status(409).json({error:'दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।'});
+    if(parsed.data.requestId){
+      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
+      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    }
     let customerItems=parsed.data.items;
     if(customerItems.length){
       if(!adminDb)return res.status(503).json({error:'सामान और सही किराया सत्यापित करने के लिए Firebase stock catalog उपलब्ध नहीं है।'});
@@ -1358,8 +1363,19 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
   if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
   try {
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
-    const unique=await storeCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{id,createdAt:new Date().toISOString()});
-    if(!unique)return res.status(409).json({error:'This UTR has already been submitted.'});
+    const utrIndexPath='erpPrivate/utrIndex/'+utrKey;
+    const unique=await storeCreateIfAbsent(utrIndexPath,{id,createdAt:new Date().toISOString()});
+    if(!unique){
+      // A client may lose the response after the payment record was committed.
+      // Return that same record for an exact retry instead of making the user
+      // create a new UTR or treating a successful first request as a duplicate.
+      const indexed=await storeGet(utrIndexPath);
+      const existing=indexed?.id?await storeGet('erpData/payments/'+indexed.id):null;
+      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
+        return res.status(200).set('Cache-Control','no-store').json({ok:true,payment:existing,idempotent:true,message:'यह UTR पहले ही इसी बुकिंग के लिए सुरक्षित हो चुका है।'});
+      }
+      return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
+    }
     const record={id,...parsed.data,status:'pending-verification',createdAt:new Date().toISOString()};
     try { await storeSet('erpData/payments/'+id,record); }
     catch(error) { await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{}); throw error; }
@@ -1376,19 +1392,29 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
   if(!parsed.success)return res.status(400).json({error:'verified boolean required'});
   try {
     const path='erpData/payments/'+req.params.id;
+    const desiredStatus=parsed.data.verified?'verified':'rejected';
     const paymentBefore=await storeGet(path);
+    if(!paymentBefore)return res.status(404).json({error:'Payment not found'});
+    // Verification retries must be safe after a timeout or a client-side sync
+    // failure. The same final decision returns the existing record without
+    // creating a duplicate audit event; a conflicting decision stays blocked.
+    if(paymentBefore.status!=='pending-verification'){
+      if(paymentBefore.status===desiredStatus)return res.json({ok:true,payment:paymentBefore,idempotent:true});
+      return res.status(409).json({error:'Payment has already been reviewed with a different decision.'});
+    }
     const payment=await storeTransitionPendingPayment(path,current=>({
       ...current,
-      status:parsed.data.verified?'verified':'rejected',
+      status:desiredStatus,
       note:parsed.data.note||'',
       verifiedAt:new Date().toISOString()
     }));
     if(!payment){
       const existing=await storeGet(path);
       if(!existing)return res.status(404).json({error:'Payment not found'});
-      return res.status(409).json({error:'Payment has already been reviewed and cannot be changed.'});
+      if(existing.status===desiredStatus)return res.json({ok:true,payment:existing,idempotent:true});
+      return res.status(409).json({error:'Payment has already been reviewed with a different decision.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'payment_verification',entityType:'payment',entityId:req.params.id,before:{status:paymentBefore?.status||null,amount:Number(paymentBefore?.amount)||0},after:{status:payment.status,amount:Number(payment.amount)||0},note:parsed.data.verified?'Payment verified':'Payment rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'payment_verification',entityType:'payment',entityId:req.params.id,before:{status:paymentBefore.status,amount:Number(paymentBefore.amount)||0},after:{status:payment.status,amount:Number(payment.amount)||0},note:parsed.data.verified?'Payment verified':'Payment rejected'});
     res.json({ok:true,payment});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
