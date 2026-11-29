@@ -25,13 +25,14 @@ export function parseWhatsAppBookingMessage(input,{contactName='',contactPhone='
   const returnMatch=text.match(/(?:return\s*date|return|वापसी\s*तारीख|वापसी)\s*[:=]?\s*(20\d{2}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]20\d{2})/i);
   const qtyMatch=text.match(/(?:qty|quantity|संख्या|मात्रा|कितने|कितनी)\s*[:=]?\s*(\d{1,5})/i)||text.match(/\b(\d{1,5})\s*(?:pcs|piece|pieces|nos|नग|पीस)\b/i);
   const guestMatch=text.match(/(?:guest|guests|मेहमान|लोग|व्यक्ति)\s*[:=]?\s*(\d{1,6})/i);
+  const nameMatch=text.match(/(?:customer\s*name|name|नाम)\s*[:=]\s*([^,;\n]{2,80})/i);
   const itemsMatch=text.match(/(?:items|सामान सूची|सामान|सामग्री)\s*[:=]\s*([^;\n]{2,500})/i);
   const itemMatch=text.match(/(?:item|सामान|सामग्री)\s*[:=]\s*([^,;\n]{2,100})/i);
   const addressMatch=text.match(/(?:address|पता)\s*[:=]\s*([^;\n]{5,300}?)(?=,\s*(?:items?|item|सामान|qty|quantity|मात्रा)\s*[:=]|;|\n|$)/i);
   const eventType=/wedding|शादी|विवाह/.test(lower)?'Wedding':/birthday|जन्मदिन/.test(lower)?'Birthday':/engagement|सगाई/.test(lower)?'Engagement':/reception|रिसेप्शन/.test(lower)?'Reception':'';
   let items=itemsMatch?parseItemList(itemsMatch[1]):[];
   if(!items.length && itemMatch && qtyMatch) items=[{name:itemMatch[1].trim(),qty:Number(qtyMatch[1])}];
-  const fields={
+    name:String(nameMatch?.[1]||contactName||'').trim(),mob:String(contactPhone||'').replace(/\D/g,''),
     name:String(contactName||'').trim(),mob:String(contactPhone||'').replace(/\D/g,''),
     eventType,date,returnDate:returnMatch?extractDate(returnMatch[1]):null,
     guestCount:guestMatch?Number(guestMatch[1]):null,
