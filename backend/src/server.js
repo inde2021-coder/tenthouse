@@ -668,6 +668,7 @@ function getReservedAdminStockByItem(bookings, date, returnDate) {
 }
 
 const customerBookingSchema = z.object({
+  requestId: z.string().uuid().optional(),
   name: z.string().trim().min(2).max(120),
   mob: phoneSchema,
   address: z.string().trim().min(2).max(500),
@@ -714,6 +715,10 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     // Serialize overlapping customer booking checks and the durable booking write.
     releaseReservationLock=await acquireBookingReservationLock();
     if(!releaseReservationLock)return res.status(409).json({error:'दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।'});
+    if(parsed.data.requestId){
+      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
+      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    }
     let customerItems=parsed.data.items;
     if(customerItems.length){
       if(!adminDb)return res.status(503).json({error:'सामान और सही किराया सत्यापित करने के लिए Firebase stock catalog उपलब्ध नहीं है।'});
