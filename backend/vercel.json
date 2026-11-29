@@ -4,5 +4,11 @@
       "source": "/__/auth/:path*",
       "destination": "https://radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/whatsapp-outbox",
+      "schedule": "* * * * *"
+    }
   ]
 }
