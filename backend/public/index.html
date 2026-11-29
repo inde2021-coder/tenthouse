@@ -2581,6 +2581,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!payload.name||payload.name.length<2||!payload.mob||!payload.address){showActionMessage('ग्राहक का नाम, मोबाइल और पता सही भरें','error');return;}
             if(!navigator.onLine){showActionMessage('बुकिंग सर्वर तक पहुँचाने के लिए इंटरनेट आवश्यक है। विवरण सुरक्षित रखें और ऑनलाइन होने पर फिर सबमिट करें।','error');return;}
             const api=getBackendApiUrl(otpSettings);
+            const fingerprint=JSON.stringify(payload),requestKey='rkPendingCustomerBookingRequest';
+            let pendingRequest=null;
+            try{pendingRequest=JSON.parse(localStorage.getItem(requestKey)||'null');}catch(_){pendingRequest=null;}
+            if(!pendingRequest||pendingRequest.fingerprint!==fingerprint){
+                const requestId=window.crypto?.randomUUID?window.crypto.randomUUID():'rk-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+                pendingRequest={requestId,fingerprint};
+                try{localStorage.setItem(requestKey,JSON.stringify(pendingRequest));}catch(_){window.__rkPendingCustomerBookingRequest=pendingRequest;}
+            }
+            payload.requestId=pendingRequest.requestId;
             if(globalThis.__rkCustomerBookingInProgress){showActionMessage('बुकिंग पहले से सर्वर पर भेजी जा रही है; कृपया प्रतीक्षा करें।','warning');return;}
             globalThis.__rkCustomerBookingInProgress=true;
             try{
@@ -2593,6 +2602,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!bookings.some(x=>String(x.id)===String(booking.id)))bookings.push(booking);
                 safeSetStorage('softwareBookings',bookings);
                 customerCart=[];renderCustomerCart();event.target.reset();
+                try{localStorage.removeItem(requestKey);}catch(_){} window.__rkPendingCustomerBookingRequest=null;
                 alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! ID: #${booking.id}`);
                 loadAllFirebaseData();
             }catch(error){showActionMessage('बुकिंग सर्वर पर नहीं पहुँची: '+error.message,'error');}
