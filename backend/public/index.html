@@ -2590,7 +2590,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return false;
             }
             if (typeof closeAppMenu === 'function') closeAppMenu();
-            if (tabId === 'dashboard' && typeof renderRoyalDashboardMetrics === 'function') renderRoyalDashboardMetrics();
+            if(tabId==='dashboard' && typeof renderRoyalDashboardMetrics==='function') renderRoyalDashboardMetrics();
 
             // A single source of truth: hide every admin page, then reveal only
             // the requested page. Inline display is reset to avoid stale CSS state.
@@ -2774,6 +2774,42 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             finally { globalThis.__rkCustomerBookingInProgress=false; }
         }
 
+
+        function parseBulkBookingRows(){
+            const raw=String(document.getElementById('rkBulkBookingText')?.value||'').trim();
+            if(!raw)throw new Error('पहले बुकिंग की जानकारी पेस्ट करें।');
+            const rows=raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),parsed=[];
+            rows.forEach((line,index)=>{
+                const cols=line.split('|').map(value=>value.trim());
+                if(cols.length!==7)throw new Error('लाइन '+(index+1)+': 7 कॉलम जरूरी हैं; कॉलम के बीच | लगाएँ।');
+                const [name,mob,address,eventType,date,returnDate,itemText]=cols;
+                if(name.length<2||!/^\+?[1-9]\d{9,14}$/.test(mob)||!address||!eventType||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(returnDate)||returnDate<date)throw new Error('लाइन '+(index+1)+': नाम, मोबाइल, पता, इवेंट या तारीख सही नहीं है।');
+                const items=itemText.split(';').map(part=>{const bits=part.trim().split(':');if(bits.length!==3)throw new Error('लाइन '+(index+1)+': सामान का प्रारूप नाम:मात्रा:किराया रखें।');const qty=Number(bits[1]),rentPrice=Number(bits[2]),itemName=bits[0].trim();if(!itemName||!Number.isSafeInteger(qty)||qty<1||!Number.isFinite(rentPrice)||rentPrice<0)throw new Error('लाइन '+(index+1)+': सामान की मात्रा/किराया गलत है।');return {name:itemName,qty,rentPrice,source:'admin',partyName:''};});
+                if(!items.length)throw new Error('लाइन '+(index+1)+': कम-से-कम एक सामान जरूरी है।');
+                parsed.push({name,mob,address,eventType,date,returnDate,items});
+            });
+            return parsed;
+        }
+        function previewBulkBookings(){
+            const status=document.getElementById('rkBulkBookingStatus'),preview=document.getElementById('rkBulkBookingPreview');
+            try{const rows=parseBulkBookingRows();preview.innerHTML='<table><thead><tr><th>#</th><th>ग्राहक</th><th>मोबाइल</th><th>डिस्पैच</th><th>वापसी</th><th>सामान</th></tr></thead><tbody>'+rows.map((b,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(b.name)+'</td><td>'+escapeHtml(b.mob)+'</td><td>'+escapeHtml(b.date)+'</td><td>'+escapeHtml(b.returnDate)+'</td><td>'+b.items.map(x=>escapeHtml(x.name)+' × '+x.qty).join(', ')+'</td></tr>').join('')+'</tbody></table>';status.textContent=rows.length+' बुकिंग जाँच में सही मिलीं।';status.style.color='green';}
+            catch(error){preview.innerHTML='';status.textContent=error.message;status.style.color='red';}
+        }
+        async function saveBulkBookings(){
+            const status=document.getElementById('rkBulkBookingStatus');
+            try{
+                const parsed=parseBulkBookingRows(),existing=safeGetStorage('softwareBookings',[]),known=new Set(existing.map(b=>[String(b.mob||'').replace(/\D/g,''),String(b.date||''),String(b.name||'').trim().toLowerCase()].join('|')));
+                const duplicates=parsed.filter(b=>known.has([b.mob.replace(/\D/g,''),b.date,b.name.trim().toLowerCase()].join('|')));
+                if(duplicates.length){throw new Error(duplicates.length+' बुकिंग पहले से इसी मोबाइल/नाम/तारीख से मौजूद हैं। डुप्लिकेट हटाकर फिर सेव करें।');}
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                const allocationResponse=await fetch(api+'/api/bookings/allocate-display-numbers',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({count:parsed.length})});
+                const allocationData=await allocationResponse.json().catch(()=>({}));
+                if(!allocationResponse.ok||!Array.isArray(allocationData.bookingNumbers)||allocationData.bookingNumbers.length!==parsed.length)throw new Error(allocationData.error||'Booking serial number allocate नहीं हो पाया।');
+                const now=Date.now(),added=parsed.map((b,i)=>({...b,id:String(now+i),bookingNo:allocationData.bookingNumbers[i],status:'Pending',advanceAmount:0,advancePaymentVerified:false,advancePaymentStatus:'not-applicable',partPayments:[],totalPaid:0,paidAmt:0,dueAmount:0,dispatchEntries:[],returnEntries:[],createdAt:new Date(now+i).toISOString(),source:'admin-bulk-entry'}));
+                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',[...existing,...added]]]))throw new Error('बुकिंग cloud/Firebase में confirm नहीं हुई; दोबारा सूची जाँचें।');
+                document.getElementById('rkBulkBookingText').value='';document.getElementById('rkBulkBookingPreview').innerHTML='';status.textContent=added.length+' बुकिंग Pending Approval में सेव हुईं।';status.style.color='green';loadAllFirebaseData();showActionMessage(added.length+' पुरानी बुकिंग एक साथ सेव हुईं','success');
+            }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
+        }
 
         function loadBookingsListTable() {
             const bookings=safeGetStorage('softwareBookings',[]),tbody=document.getElementById('bookingTableBody');
