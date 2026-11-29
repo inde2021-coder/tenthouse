@@ -1034,7 +1034,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <div class="rk-customer-section-title" id="rkTrackerTitle"><i class="fa-solid fa-route"></i> अपनी बुकिंग ट्रैक करें</div>
                   <p class="rk-tracker-hint">बुकिंग ID और वही मोबाइल नंबर दर्ज करें जो बुकिंग में दिया था।</p>
                   <div class="rk-tracker-fields">
-                    <label>Booking ID<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग ID"></label>
+                    <label>Booking Number<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग नंबर (1000 से)"></label>
                     <label>मोबाइल नंबर<input id="rkTrackMobile" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल"></label>
                     <button type="button" class="rk-tracker-submit" onclick="lookupCustomerBookingStatus()"><i class="fa-solid fa-magnifying-glass"></i> बुकिंग देखें</button>
                   </div>
@@ -2494,7 +2494,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const mobile=String(document.getElementById('rkTrackMobile')?.value||'').replace(/\D/g,'').slice(-10);
             const result=document.getElementById('rkBookingTrackResult');
             if(!result)return;
-            if(!/^\d{10,16}$/.test(id)||!/^\d{10}$/.test(mobile)){result.textContent='कृपया सही Booking ID और 10 अंकों का मोबाइल नंबर दर्ज करें।';return;}
+            if(!/^\d{1,16}$/.test(id)||!/^\d{10}$/.test(mobile)){result.textContent='कृपया सही Booking ID और 10 अंकों का मोबाइल नंबर दर्ज करें।';return;}
             const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
             result.textContent='बुकिंग की जानकारी खोजी जा रही है…';
             try{
@@ -2507,7 +2507,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const advance=Number(b.advanceAmount)||0;
                 const advanceLabel=advance<=0?'एडवांस नहीं दिया':(b.advancePaymentVerified===true?'एडवांस सत्यापित':(b.advancePaymentStatus==='pending'?'एडवांस सत्यापन बाकी':'एडवांस स्थिति: '+String(b.advancePaymentStatus||'अज्ञात')));
                 const statusLabels={Pending:'अनुमोदन बाकी',Confirmed:'बुकिंग कन्फर्म',Rejected:'बुकिंग अस्वीकृत',Cancelled:'बुकिंग रद्द',Dispatched:'सामान डिस्पैच',Completed:'बुकिंग पूरी'};
-                result.innerHTML='<div class="rk-tracker-summary"><div><small>बुकिंग नंबर</small><strong>#'+escapeHtml(b.id)+'</strong></div><span class="rk-tracker-status">'+escapeHtml(statusLabels[b.status]||b.status||'स्थिति उपलब्ध नहीं')+'</span></div>'+
+                result.innerHTML='<div class="rk-tracker-summary"><div><small>बुकिंग नंबर</small><strong>#'+escapeHtml(b.bookingNo||b.id)+'</strong></div><span class="rk-tracker-status">'+escapeHtml(statusLabels[b.status]||b.status||'स्थिति उपलब्ध नहीं')+'</span></div>'+
                   '<div class="rk-tracker-meta"><span>डिस्पैच: '+escapeHtml(b.date||'-')+'</span><span>वापसी: '+escapeHtml(b.returnDate||'-')+'</span><span>डिस्पैच एंट्री: '+(Array.isArray(b.dispatchEntries)?b.dispatchEntries.length:(Number(b.dispatchEntryCount)||0))+'</span><span>रिटर्न एंट्री: '+(Array.isArray(b.returnEntries)?b.returnEntries.length:(Number(b.returnEntryCount)||0))+'</span></div>'+
                   '<ul class="rk-tracker-items">'+itemRows+'</ul><div class="rk-tracker-payment"><span>'+escapeHtml(advanceLabel)+' · ₹'+advance.toFixed(2)+'</span><span>अतिरिक्त जमा: ₹'+payments.toFixed(2)+'</span></div>';
             }catch(error){result.textContent=error.message||'बुकिंग की जानकारी प्राप्त नहीं हो सकी।';}
@@ -2566,7 +2566,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 safeSetStorage('softwareBookings',bookings);
                 customerCart=[];renderCustomerCart();event.target.reset();
                 try{localStorage.removeItem(requestKey);}catch(_){} window.__rkPendingCustomerBookingRequest=null;
-                alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! ID: #${booking.id}`);
+                alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! Booking No.: #${booking.bookingNo||booking.id}`);
                 loadAllFirebaseData();
             }catch(error){showActionMessage('बुकिंग सर्वर पर नहीं पहुँची: '+error.message,'error');}
             finally { globalThis.__rkCustomerBookingInProgress=false; }
@@ -2599,7 +2599,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const parsed=parseBulkBookingRows(),existing=safeGetStorage('softwareBookings',[]),known=new Set(existing.map(b=>[String(b.mob||'').replace(/\D/g,''),String(b.date||''),String(b.name||'').trim().toLowerCase()].join('|')));
                 const duplicates=parsed.filter(b=>known.has([b.mob.replace(/\D/g,''),b.date,b.name.trim().toLowerCase()].join('|')));
                 if(duplicates.length){throw new Error(duplicates.length+' बुकिंग पहले से इसी मोबाइल/नाम/तारीख से मौजूद हैं। डुप्लिकेट हटाकर फिर सेव करें।');}
-                const now=Date.now(),added=parsed.map((b,i)=>({...b,id:String(now+i),status:'Pending',advanceAmount:0,advancePaymentVerified:false,advancePaymentStatus:'not-applicable',partPayments:[],totalPaid:0,paidAmt:0,dueAmount:0,dispatchEntries:[],returnEntries:[],createdAt:new Date(now+i).toISOString(),source:'admin-bulk-entry'}));
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));\n                const allocationResponse=await fetch(api+'/api/bookings/allocate-display-numbers',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({count:parsed.length})});\n                const allocationData=await allocationResponse.json().catch(()=>({}));\n                if(!allocationResponse.ok||!Array.isArray(allocationData.bookingNumbers)||allocationData.bookingNumbers.length!==parsed.length)throw new Error(allocationData.error||'Booking serial number allocate नहीं हो पाया।');\n                const now=Date.now(),added=parsed.map((b,i)=>({...b,id:String(now+i),bookingNo:allocationData.bookingNumbers[i],status:'Pending',advanceAmount:0,advancePaymentVerified:false,advancePaymentStatus:'not-applicable',partPayments:[],totalPaid:0,paidAmt:0,dueAmount:0,dispatchEntries:[],returnEntries:[],createdAt:new Date(now+i).toISOString(),source:'admin-bulk-entry'}));
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',[...existing,...added]]]))throw new Error('बुकिंग cloud/Firebase में confirm नहीं हुई; दोबारा सूची जाँचें।');
                 document.getElementById('rkBulkBookingText').value='';document.getElementById('rkBulkBookingPreview').innerHTML='';status.textContent=added.length+' बुकिंग Pending Approval में सेव हुईं।';status.style.color='green';loadAllFirebaseData();showActionMessage(added.length+' पुरानी बुकिंग एक साथ सेव हुईं','success');
             }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
@@ -2613,7 +2613,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),advance=Number(b.advanceAmount)||0;
                 const payStatus=advance<=0?'नहीं दिया':b.advancePaymentVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
                 const verifyAction=advance>0&&!b.advancePaymentVerified?`<button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)" class="action-btn">UTR सत्यापित</button><button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)" class="action-btn danger-action">अस्वीकार</button>`:'';
-                return `<tr><td>#${escapeHtml(b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions"><button type="button" onclick="approveBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">रिजेक्ट</button><button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions"><button type="button" onclick="approveBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">रिजेक्ट</button><button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
             }).join('');
         }
 
