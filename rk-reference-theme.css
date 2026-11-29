@@ -888,6 +888,7 @@ html.rk-ref2 #customerFirstPortal .rk-reference-quick{display:none!important}
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits{
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
  }
+ html.rk-ref2 #customerFirstPortal .rk-reference-benefits>h3{grid-column:1/-1!important;}
 }
 @media(max-width:720px){
  html.rk-ref1 #customerFirstPortal .rk-hero-art,
