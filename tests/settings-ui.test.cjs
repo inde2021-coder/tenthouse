@@ -267,6 +267,6 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
 
 test('settings regression test source keeps assertions on real JavaScript lines', () => {
   const source = fs.readFileSync(__filename, 'utf8');
-  assert.equal(source.includes(String.raw`);\\n    assert.match`), false,
+  assert.equal(source.includes(String.raw`);\n    assert.match`), false,
     'literal escaped newline sequences must not join JavaScript assertions');
 });
