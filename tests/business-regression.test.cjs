@@ -2816,3 +2816,14 @@ test('initial rental inventory seeds exactly once only when Firebase stock is em
   assert.match(html,/localStock\.length !== 0/);
   assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(cloudData\.stock\)/);
 });
+
+
+test('customer advance verification sends the matching WhatsApp payment alert after cloud confirmation', () => {
+  const start = html.indexOf('async function verifyCustomerAdvance(');
+  const end = html.indexOf('\n        async function editStockItem', start);
+  assert.notEqual(start, -1, 'customer advance verification handler must exist');
+  assert.ok(end > start, 'customer advance verification handler boundary must exist');
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;"), 'alert must only run after Firebase write confirmation');
+  assert.ok(handler.includes("if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');"), 'verified and rejected advance payments must notify the customer');
+});
