@@ -960,7 +960,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
 });
 
 app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking number.'});
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
