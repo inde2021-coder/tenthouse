@@ -3843,7 +3843,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Return No.:</b> RET-${escapeHtml(b.id)}</td><td style="border:1px solid #333;padding:8px"><b>Return Date:</b> ${escapeHtml(returnPrintDate)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>RETURN RECEIVED SLIP / सामान वापसी पर्ची</h2></td></tr></table>
               <p><b>Dispatch Date:</b> ${escapeHtml(b.date||'-')}</p>
               <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>भेजी मात्रा</th><th>वापस मिली</th><th>मिसिंग मात्रा</th><th>स्थिति / Quality</th></tr></thead><tbody>${(b.items||[]).map((item,index)=>{const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(item.qty)||0;return `<tr><td>${index+1}</td><td>${escapeHtml(item.name)}</td><td>${sent}</td><td>${Number(item.returnedQty)||0}</td><td>${Number(item.missingQty)||0}</td><td>${escapeHtml(item.returnQuality||item.quality||'-')}</td></tr>`;}).join('')}</tbody></table>
-              <section style="margin-top:12px;border:1px solid #555;padding:9px;break-inside:avoid"><b>Missing सामान की अलग सूची (केवल गिनती; यहाँ कोई शुल्क नहीं)</b>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).length?`<ul>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).map(item=>`<li>${escapeHtml(item.name)} — ${Number(item.missingQty)||0}</li>`).join('')}</ul>`:'<p>कोई Missing सामान नहीं।</p>'}</section>
+              <section style="margin-top:12px;border:1px solid #555;padding:9px;break-inside:avoid"><b>मिसिंग सामान की अलग सूची (केवल गिनती) — यहाँ कोई शुल्क नहीं</b>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).length?`<ul>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).map(item=>`<li>${escapeHtml(item.name)} — ${Number(item.missingQty)||0}</li>`).join('')}</ul>`:'<p>कोई Missing सामान नहीं।</p>'}</section>
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
               <div class="no-print" style="margin-top:16px;text-align:center"><button onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button></div>
@@ -4519,8 +4519,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-print-landscape-final">@media print{@page{size:A4 landscape;margin:8mm}}</style>
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
  document.querySelectorAll('#hostingUrlInput,#backendApiUrlInput,#otpChannelSetting,#requireItemSelectionSetting,#enableOfflineSetting').forEach(el=>el.addEventListener('change',saveAdvancedSettings));
@@ -5367,4 +5366,5 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
  #adminPanel #pageTitle{font-size:12px!important}
 }
 </style>
+<style id="rk-print-landscape-final">@media print{@page{size:A4 landscape;margin:8mm}}</style>
 </body></html>
