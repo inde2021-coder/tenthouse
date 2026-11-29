@@ -208,8 +208,8 @@ test('Reference 5 renders the exact same customer composition as Reference 4', (
   const ref4 = css.slice(ref4Start, ref5Start).replaceAll('rk-ref4', 'rk-ref5');
   const ref5 = css.slice(ref5Start, responsiveStart);
   assert.equal(ref5.trim(), ref4.replace('/* Ref 4: blue RK crown header, booking left and status panel right. */', '/* Ref 5: byte-identical artwork and layout to Reference 4; separate selector only. */').trim());
-  assert.match(css, /html\\.rk-ref2 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref4 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell/);
-  assert.doesNotMatch(css, /html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell\\{grid-template-columns:minmax\\(0,1fr\\)!important;grid-template-areas:"booking" "tracking" "quick"/);
+  assert.match(css, /html\.rk-ref2 #customerFirstPortal \.rk-customer-shell,html\.rk-ref4 #customerFirstPortal \.rk-customer-shell,html\.rk-ref5 #customerFirstPortal \.rk-customer-shell/);
+  assert.doesNotMatch(css, /html\.rk-ref5 #customerFirstPortal \.rk-customer-shell\\{grid-template-columns:minmax\(0,1fr\)!important;grid-template-areas:"booking" "tracking" "quick"/);
 });
 
 
@@ -217,11 +217,11 @@ test('Reference 3 retains its own blue-teal palette and two-column desktop compo
   const css = fs.readFileSync(cssFiles[0], 'utf8');
   const finalRef3 = css.slice(css.lastIndexOf('/* Reference 3 final override:'));
   assert.ok(finalRef3.length > 0, 'Reference 3 final override must be last');
-  assert.match(finalRef3, /html\\.rk-ref3 #customerFirstPortal \\.rk-customer-brand/);
+  assert.match(finalRef3, /html\.rk-ref3 #customerFirstPortal \.rk-customer-brand/);
   assert.match(finalRef3, /#20a7d8/);
   assert.match(finalRef3, /grid-template-areas:"booking tracking" "footer footer"/);
   assert.match(finalRef3, /grid-template-areas:"identity event" "items items" "payment payment" "submit submit"/);
-  assert.match(finalRef3, /@media\\(max-width:720px\\)/);
+  assert.match(finalRef3, /@media\(max-width:720px\)/);
   assert.doesNotMatch(finalRef3, /html\\.rk-ref1 #customerFirstPortal/);
 });
 
@@ -233,7 +233,7 @@ test('final reference geometry guard keeps each desktop composition and mobile s
   assert.ok(guard.includes('grid-template-areas:"booking tracking benefits" "footer footer footer"'));
   assert.ok(guard.includes('grid-template-areas:"booking tracking" "footer footer"'));
   assert.ok(guard.includes('grid-template-areas:"identity payment" "event payment" "items payment" "submit submit"'));
-  assert.match(guard, /@media\\(max-width:720px\\)/);
+  assert.match(guard, /@media\(max-width:720px\)/);
   for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
     assert.ok(guard.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-art'));
     assert.ok(guard.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
@@ -247,7 +247,7 @@ test('Reference 2 tablet override follows the final geometry guard in cascade or
   const tablet = css.lastIndexOf('/* FINAL TABLET OVERRIDE');
   assert.ok(tablet > guard, 'tablet rules must come after desktop geometry rules');
   const finalTablet = css.slice(tablet);
-  assert.match(finalTablet, /@media\\(max-width:1100px\\) and \\(min-width:721px\\)/);
+  assert.match(finalTablet, /@media\(max-width:1100px\) and \(min-width:721px\)/);
   assert.ok(finalTablet.includes('grid-template-areas:"booking tracking" "benefits benefits" "footer footer"'));
   assert.ok(finalTablet.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
