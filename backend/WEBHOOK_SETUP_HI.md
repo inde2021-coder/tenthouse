@@ -8,7 +8,7 @@ Webhook routes `/api/webhook` और `/webhooks/whatsapp` Meta signature verific
 - App secret: `WHATSAPP_APP_SECRET`; POST signature `X-Hub-Signature-256` verify होती है।
 - WhatsApp Business Account webhook के `messages` field को subscribe करें।
 - Sending के लिए `WHATSAPP_ACCESS_TOKEN` और `WHATSAPP_PHONE_NUMBER_ID` server environment में रखें। Secret कभी frontend में न रखें।
-- ग्राहक का message या interactive button reply inbox में idempotently save होता है। Hindi/English parser केवल स्पष्ट fields निकालता है; missing fields पूछता है।
+- ग्राहक का message या interactive button reply inbox में idempotently save होता है। Hindi/English parser स्पष्ट fields और एक से अधिक stock items की अलग-अलग quantities निकालता है; missing fields पूछता है। Items उदाहरण: `items: Plastic Chair x 100 | Round Table x 10`.
 - पूरा विवरण मिलने पर ग्राहक को summary और Confirm Booking / Edit Details / Cancel buttons मिलते हैं। Confirm पर exact stock item, rental date overlap, available quantity और catalog rent जाँचकर ERP में `Pending Approval` booking बनती है। यह Admin approval का विकल्प नहीं है।
 - Booking status और advance verification के बाद WhatsApp-origin customer को automatic alert queue किया जाता है।
 - Delivery/read/failure callbacks `erpData/whatsappDelivery` में persist होते हैं। Admin APIs `GET /api/whatsapp/outbox` queue स्थिति दिखाती है और `POST /api/whatsapp/outbox/:id/retry` failed/dead-letter संदेश को manually retry कर सकती है।
