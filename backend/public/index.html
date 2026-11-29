@@ -1232,6 +1232,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <tbody id="bookingTableBody"><tr><td colspan="16" style="text-align:center;">कोई बुकिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
+                        <details class="glass-card-blue" style="margin-top:14px;padding:12px">
+                            <summary style="cursor:pointer;font-weight:800">WhatsApp Inbox और Message Retry</summary>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+                                <button type="button" class="glass-btn-blue" onclick="loadWhatsAppInbox()">Inbox Refresh</button>
+                                <button type="button" class="glass-btn-blue" onclick="loadWhatsAppOutbox()">Outbox Status</button>
+                                <span id="rkWhatsAppAdminStatus" role="status" style="font-size:12px;align-self:center"></span>
+                            </div>
+                            <div class="table-responsive">
+                                <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th></tr></thead>
+                                <tbody id="rkWhatsAppInboxBody"><tr><td colspan="5">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
+                            </div>
+                            <h4 style="margin:12px 0 6px">Outgoing Messages</h4>
+                            <div class="table-responsive">
+                                <table><thead><tr><th>मोबाइल (आखिरी 4)</th><th>स्थिति</th><th>प्रयास</th><th>अगला Retry / Error</th><th>Action</th></tr></thead>
+                                <tbody id="rkWhatsAppOutboxBody"><tr><td colspan="5">Outbox देखने के लिए Status दबाएँ।</td></tr></tbody></table>
+                            </div>
+                        </details>
                     </div>
 
                     <!-- Dispatch with Smart Vendor / Admin Hide-Show Sections -->
@@ -1866,6 +1883,50 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(added||updated||removed){safeSetStorage('softwareBookings',local);loadAllFirebaseData();showActionMessage(`${added} नई ग्राहक बुकिंग, ${updated} अपडेट और ${removed} रद्द रिकॉर्ड सिंक हुए`,'success');}
             }catch(error){showActionMessage('ग्राहक बुकिंग सिंक नहीं हुआ: '+error.message,'error');}
         }
+        async function loadWhatsAppInbox(){
+            const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppInboxBody');
+            if(!tbody)return;
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                const response=await fetch(api+'/api/whatsapp/inbox',{headers:await firebaseAdminHeaders()});
+                const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'WhatsApp Inbox नहीं खुला।');
+                const rows=Array.isArray(data.requests)?data.requests:[];
+                tbody.innerHTML=rows.length?rows.map(row=>{
+                    const fields=row.parsedBooking||{},items=Array.isArray(fields.items)?fields.items.map(item=>escapeHtml(item.name)+' × '+Number(item.qty||0)).join(', '):'';
+                    const detail=[fields.eventType,fields.date,fields.returnDate,fields.guestCount?'मेहमान '+fields.guestCount:'',fields.address,items].filter(Boolean).map(escapeHtml).join(' · ');
+                    return '<tr><td>'+escapeHtml(row.receivedAt||'-')+'</td><td>'+escapeHtml(row.name||'WhatsApp ग्राहक')+'<br>'+escapeHtml(row.from||'')+'</td><td style="white-space:pre-wrap">'+escapeHtml(row.message||row.messageType||'-')+'</td><td>'+detail+'<br><small>'+escapeHtml((row.missingFields||[]).join(', '))+'</small></td><td>'+escapeHtml(row.note||row.status||'-')+'</td></tr>';
+                }).join(''):'<tr><td colspan="5">कोई WhatsApp संदेश नहीं मिला।</td></tr>';
+                if(status)status.textContent=rows.length+' Inbox messages लोड हुए।';
+            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
+        }
+        async function loadWhatsAppOutbox(){
+            const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppOutboxBody');
+            if(!tbody)return;
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                const response=await fetch(api+'/api/whatsapp/outbox',{headers:await firebaseAdminHeaders()});
+                const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'WhatsApp Outbox नहीं खुला।');
+                const rows=Array.isArray(data.messages)?data.messages:[];
+                tbody.innerHTML=rows.length?rows.map(row=>{
+                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox('+JSON.stringify(String(row.id))+')">Retry</button>':'-';
+                    return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml(row.status||'-')+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(row.nextAttemptAt||row.lastError||row.sentAt||'-')+'</td><td>'+retry+'</td></tr>';
+                }).join(''):'<tr><td colspan="5">Outbox खाली है।</td></tr>';
+                if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
+            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
+        }
+        async function retryWhatsAppOutbox(id){
+            if(!confirm('इस WhatsApp message को दोबारा भेजने का प्रयास करें?'))return;
+            const status=document.getElementById('rkWhatsAppAdminStatus');
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                const response=await fetch(api+'/api/whatsapp/outbox/'+encodeURIComponent(String(id))+'/retry',{method:'POST',headers:await firebaseAdminHeaders()});
+                const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Retry विफल हुआ।');
+                if(status)status.textContent='Retry request process हो गई।';await loadWhatsAppOutbox();
+            }catch(error){if(status)status.textContent=error.message;}
+        }
+
         async function updateRemoteCustomerBookingStatus(id,status){
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api||!navigator.onLine)return false;
