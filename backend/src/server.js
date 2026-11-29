@@ -895,6 +895,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     let before=null,validationError=null,notFound=false;
     const updated=await storeTransitionRecord(path,
       current=>{
+        notFound=false;validationError=null;
         if(!current){notFound=true;return false;}
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
