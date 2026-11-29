@@ -717,6 +717,9 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
     const items=rows.filter(row=>row&&typeof row==='object'&&String(row.name||row.item||'').trim()&&Math.max(0,Number(row.qty)||0)>0)
       .map(row=>({
         name:String(row.name||row.item).trim(),
+        nameEn:String(row.nameEn||row.name||row.item).trim(),
+        nameHi:String(row.nameHi||'').trim(),
+        hsn:String(row.hsn||'').trim(),
         qty:Math.max(0,Number(row.qty)||0),
         singleRent:Math.max(0,Number(row.singleRent)||0),
         setRent:Math.max(0,Number(row.setRent)||0)
