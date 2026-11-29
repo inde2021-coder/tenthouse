@@ -790,9 +790,9 @@ const receiveWhatsAppWebhook = async (req, res) => {
               const draft = { status:'pending-confirmation', fields:parsedBooking.fields, inboxId:record.id, sourceMessageId:msg.id, createdAt:new Date().toISOString() };
               await storeSet(draftPath, draft);
               useButtons = true;
-              reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', ' + parsedBooking.fields.itemText + ' × ' + parsedBooking.fields.quantity + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
+              reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', सामान ' + parsedBooking.fields.items.map(item => item.name + ' × ' + item.qty).join(', ') + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
               buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
-            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, items: Plastic Chair x 100 | Round Table x 10।';
+            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, items: Plastic Chair x 100 | Round Table x 10।';
             if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
             await storeSet(inboxPath, { ...(await storeGet(inboxPath) || record), replyQueuedAt:new Date().toISOString() });
           } catch (sendError) {
