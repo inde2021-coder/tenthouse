@@ -1018,20 +1018,22 @@ html.rk-ref4 #customerFirstPortal .rk-customer-submit{background:linear-gradient
 html.rk-ref4 #customerFirstPortal .rk-reference-process li{background:#071b3a!important;border:1px solid #2865bd!important;color:#e8f2ff!important}
 html.rk-ref4 #customerFirstPortal .rk-reference-process li span{background:#277cf0!important;color:#fff!important}
 
-/* Ref 5: compact header, booking / tracking / quick access support column. */
+/* Ref 5: byte-identical artwork and layout to Reference 4; separate selector only. */
 html.rk-ref5 #customerFirstPortal{background:#030817!important;color:#f5f8ff!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-brand{min-height:58px!important;padding:7px 12px!important;background:linear-gradient(100deg,#050d1d,#0b3473,#050d1d)!important;border:1px solid #2f83ff!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-brand h1{color:#ffe18a!important;font-size:clamp(20px,2.5vw,30px)!important}
-html.rk-ref5 #customerFirstPortal .rk-reference-nav a{min-height:36px!important;padding:6px 10px!important;background:#0b1e3e!important;border:1px solid #3479dc!important;color:#f5f8ff!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-hero{min-height:180px!important;padding:16px 22px!important;border:1px solid #347fff!important;background-image:linear-gradient(90deg,rgba(3,10,25,.95),rgba(3,12,30,.72) 48%,rgba(3,10,25,.08)),url('./customer-hero.svg')!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,.62fr)!important;grid-template-areas:"booking tracking quick" "footer footer footer"!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-brand{background:linear-gradient(100deg,#050d1d,#0b3473,#050d1d)!important;border:1px solid #2789ff!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-brand h1{color:#fff!important}
+html.rk-ref5 #customerFirstPortal .rk-reference-nav a{background:linear-gradient(145deg,#0b2b60,#071329)!important;border:1px solid #2789ff!important;color:#fff!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-hero{border:1px solid #2789ff!important;background-image:linear-gradient(90deg,rgba(2,8,22,.96),rgba(4,20,50,.75) 48%,rgba(3,9,25,.1)),url('./customer-hero.svg')!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)!important;grid-template-areas:"booking tracking" "footer footer"!important}
 html.rk-ref5 #customerFirstPortal .rk-customer-form{grid-area:booking!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important}
 html.rk-ref5 #customerFirstPortal .rk-booking-tracker{grid-area:tracking!important}
-html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;grid-area:quick!important;padding:14px!important;border:1px solid #347fff!important;border-radius:14px!important;background:linear-gradient(145deg,#102c60,#050e24)!important;box-shadow:0 12px 30px #0008!important}
-html.rk-ref5 #customerFirstPortal .rk-reference-quick h3{color:#ffe18a!important}
-html.rk-ref5 #customerFirstPortal .rk-quick-link{background:linear-gradient(145deg,#0d2753,#06142c)!important;border:1px solid #3678d8!important;color:#eff6ff!important}
-html.rk-ref5 #customerFirstPortal .rk-quick-support{background:#081a37!important;border:1px solid #3a78ce!important;color:#fff!important}
-html.rk-ref5 #customerFirstPortal .rk-quick-support span,html.rk-ref5 #customerFirstPortal .rk-quick-support small{color:#bfd5f7!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-section,html.rk-ref5 #customerFirstPortal .rk-booking-tracker{border:1px solid #2b83ff!important;background:linear-gradient(145deg,#0c2a5d,#030d22)!important;color:#f5f8ff!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-section-title,html.rk-ref5 #customerFirstPortal label,html.rk-ref5 #customerFirstPortal .rk-tracker-hint{color:#e5efff!important}
+html.rk-ref5 #customerFirstPortal input,html.rk-ref5 #customerFirstPortal select,html.rk-ref5 #customerFirstPortal textarea{background:#f7f9ff!important;color:#10213d!important;border:1px solid #4f91ff!important;border-radius:9px!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-submit{background:linear-gradient(180deg,#20df68,#009440)!important;color:#fff!important}
+html.rk-ref5 #customerFirstPortal .rk-reference-process li{background:#071b3a!important;border:1px solid #2865bd!important;color:#e8f2ff!important}
+html.rk-ref5 #customerFirstPortal .rk-reference-process li span{background:#277cf0!important;color:#fff!important}
+
 
 /* Responsive breakpoints preserve the chosen theme and prevent mobile clipping. */
 @media(max-width:1100px) and (min-width:721px){
@@ -1062,8 +1064,6 @@ html.rk-ref5 #customerFirstPortal .rk-quick-support span,html.rk-ref5 #customerF
  #customerFirstPortal .rk-tracker-fields{grid-template-columns:minmax(0,1fr)!important}
  #customerFirstPortal .rk-tracker-submit{width:100%!important}
  #customerFirstPortal .rk-reference-process{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- html.rk-ref2 #customerFirstPortal .rk-customer-shell,html.rk-ref4 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"booking" "tracking" "footer"!important}
+ html.rk-ref2 #customerFirstPortal .rk-customer-shell,html.rk-ref4 #customerFirstPortal .rk-customer-shell,html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"booking" "tracking" "footer"!important}
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits{display:grid!important;grid-area:benefits!important}
- html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"booking" "tracking" "quick" "footer"!important}
- html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important}
 }
