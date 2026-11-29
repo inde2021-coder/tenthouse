@@ -16,16 +16,16 @@ test('customer portal booking ID allocation avoids collisions with admin booking
 
 test('booking display serials start at 1000 and allocate atomically without changing primary IDs', () => {
   assert.match(backend, /erpPrivate\/bookingDisplayCounter/);
-  assert.match(backend, /current\):999\)\?Number\(current\):999/);
+  assert.ok(backend.includes('Number(current)>=999?Number(current):999'));
   assert.match(backend, /return last\+amount/);
   assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
   assert.match(backend, /const booking=\{id,bookingNo,/);
   assert.match(backend, /bookingNo:booking\.bookingNo\|\|null/);
-  assert.match(backend, /String\(row\?\.bookingNo\|\|'\'\)===String\(req\.params\.id\)/);
+  assert.ok(backend.includes("String(row?.bookingNo||'')===String(req.params.id)"));
   assert.match(html, /allocate-display-numbers/);
   assert.match(html, /bookingNo:allocationData\.bookingNumbers\[i\]/);
   assert.match(html, /b\.bookingNo\|\|b\.id/);
-  assert.match(html, /!\/^\\d\{1,16\}\$\//);
+  assert.ok(html.includes("if(!/^\\d{1,16}$/.test(id)"));
 });
 
 test('booking cancellation preserves the booking, payment ledger, and dispatched stock history', () => {
