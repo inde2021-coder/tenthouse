@@ -1910,7 +1910,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'WhatsApp Outbox नहीं खुला।');
                 const rows=Array.isArray(data.messages)?data.messages:[];
                 tbody.innerHTML=rows.length?rows.map(row=>{
-                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox('+JSON.stringify(String(row.id))+')">Retry</button>':'-';
+                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\''+escapeHtml(String(row.id))+'\')">Retry</button>':'-';
                     return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml(row.status||'-')+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(row.nextAttemptAt||row.lastError||row.sentAt||'-')+'</td><td>'+retry+'</td></tr>';
                 }).join(''):'<tr><td colspan="5">Outbox खाली है।</td></tr>';
                 if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
