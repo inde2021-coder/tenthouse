@@ -7,6 +7,7 @@ on:
       - main
       - "audit/**"
       - "fix/**"
+      - "feature/**"
   pull_request:
     branches:
       - main
@@ -34,4 +35,5 @@ jobs:
         run: |
           node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('backend/package.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('backend/vercel.json','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"

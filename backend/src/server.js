@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload } from './whatsapp.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -370,6 +371,29 @@ app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   }});
 });
 
+async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
+  const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
+  const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+    method: 'POST', signal: AbortSignal.timeout(20_000),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to).replace(/\D/g, ''),
+      type: 'interactive', interactive: {
+        type: 'button', body: { text: body },
+        action: { buttons: buttons.slice(0, 3).map(button => ({
+          type: 'reply', reply: { id: button.id, title: button.title.slice(0, 20) }
+        })) }
+      }
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  return data;
+}
+
 async function sendWhatsAppText(to, body, phoneIdOverride) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN, phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
@@ -382,6 +406,90 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
   return data;
 }
+async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
+  const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
+  const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+    method:'POST', signal:AbortSignal.timeout(20000),
+    headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+    body:JSON.stringify({
+      messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\D/g,''),
+      type:'template', template:{
+        name:templateName, language:{code:language},
+        ...(parameters.length?{components:[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]}:{})
+      }
+    })
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data?.error?.message||`WhatsApp provider returned ${response.status}`);
+  return data;
+}
+async function queueBookingWhatsAppAlert(booking, eventKey, message) {
+  if (!booking || booking.source !== 'whatsapp' || !booking.whatsappFrom) return { skipped:true };
+  const templateName=String(process.env.WHATSAPP_BOOKING_TEMPLATE_NAME||'').trim();
+  if (templateName) {
+    return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message, null, {
+      templateName, templateParams:[booking.bookingNo||booking.id,message,booking.date||'']
+    });
+  }
+  return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message);
+}
+
+async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, template = null) {
+  const id = phoneKey(String(idempotencyKey));
+  const path = 'erpData/whatsappOutbox/' + id;
+  const record = {
+    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\D/g, ''),
+    body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null,
+    status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+  };
+  const inserted = await storeCreateIfAbsent(path, record);
+  if (!inserted) return { id, duplicate: true };
+  await deliverWhatsAppOutboxItem(id);
+  return { id, duplicate: false };
+}
+
+async function deliverWhatsAppOutboxItem(id) {
+  const path = 'erpData/whatsappOutbox/' + id;
+  const now = Date.now();
+  let claimed = false;
+  const item = await storeTransitionRecord(path,
+    current => {
+      if (!current || !['queued','retry','processing'].includes(current.status)) return false;
+      if (current.status === 'processing' && Number(current.leaseUntil || 0) > now) return false;
+      if (current.nextAttemptAt && Date.parse(current.nextAttemptAt) > now) return false;
+      if (Number(current.attempts || 0) >= 7) return false;
+      return true;
+    },
+    current => { claimed = true; return { ...current, status:'processing', leaseUntil:now+45000, updatedAt:new Date().toISOString() }; }
+  );
+  if (!item || !claimed) return { skipped:true };
+  try {
+    const provider = item.template?.templateName
+      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
+      : Array.isArray(item.buttons) && item.buttons.length
+        ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
+        : await sendWhatsAppText(item.to, item.body);
+    const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
+    await storeSet(path, { ...item, status:'sent', providerMessageId, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
+    return { sent:true, providerMessageId };
+  } catch (error) {
+    const attempts = Number(item.attempts || 0) + 1;
+    const terminal = attempts >= 7;
+    const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
+    await storeSet(path, {
+      ...item, status:terminal?'dead-letter':'retry', attempts,
+      nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
+      lastError:String(error?.message || error).slice(0,500),
+      updatedAt:new Date().toISOString(), leaseUntil:null
+    });
+    return { sent:false, terminal, attempts };
+  }
+}
+
 async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
@@ -497,6 +605,77 @@ const verifyWhatsAppWebhook = (req, res) => {
 // and the newer explicit webhook path used by the audit preview.
 app.get('/api/webhook', verifyWhatsAppWebhook);
 app.get('/webhooks/whatsapp', verifyWhatsAppWebhook);
+async function createWhatsAppPendingBooking(draft, sender, inboxId) {
+  const data = draft?.fields || {};
+  if (!adminDb) throw new Error('WhatsApp booking के लिए Firebase stock database उपलब्ध नहीं है।');
+  if (!/^\d{10,15}$/.test(String(sender || ''))) throw new Error('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।');
+  const requestedItems = Array.isArray(data.items) ? data.items : [];
+  if (!data.name || !data.address || !data.eventType || !data.guestCount || !data.date || !data.returnDate || !requestedItems.length) {
+    throw new Error('बुकिंग की सभी जरूरी जानकारी उपलब्ध नहीं है।');
+  }
+  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) {
+    throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
+  }
+  const release = await acquireBookingReservationLock();
+  if (!release) throw new Error('दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; थोड़ी देर बाद CONFIRM भेजें।');
+  try {
+    const stockValue = await storeGet('tent_erp_data/stock');
+    const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
+    const [portalBookings, adminBookings] = await Promise.all([
+      storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')
+    ]);
+    // Check idempotency before availability: a repeated CONFIRM must return the
+    // already-created booking even though that booking now reserves the stock.
+    const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
+    if (existing) return existing;
+    const reserved = getReservedAdminStockByItem([...adminBookings, ...portalBookings], data.date, data.returnDate);
+    const requestedByName = new Map();
+    const resolvedItems = requestedItems.map(requested => {
+      const name = String(requested?.name || '').trim();
+      const key = name.toLowerCase();
+      const qty = Math.floor(Number(requested?.qty));
+      if (!name || !Number.isInteger(qty) || qty < 1) throw new Error('सामान का नाम और मात्रा सही दर्ज करें।');
+      const stockItem = stockRows.find(row =>
+        [row?.name, row?.item, row?.nameEn, row?.nameHi].some(value => String(value || '').trim().toLowerCase() === key)
+      );
+      if (!stockItem) throw new Error('"' + name + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
+      const canonicalKey = String(stockItem.name || stockItem.item).trim().toLowerCase();
+      requestedByName.set(canonicalKey, (requestedByName.get(canonicalKey) || 0) + qty);
+      const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0
+        ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
+      if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में किराया दर सही नहीं है: ' + name);
+      return { name:String(stockItem.name || stockItem.item).trim(), qty, rentPrice, missingCharge:0, source:'admin', partyName:'' };
+    });
+    for (const [key, qty] of requestedByName) {
+      const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === key);
+      const available = Math.max(0, Number(stockItem?.qty) || 0);
+      const alreadyReserved = reserved.get(key) || 0;
+      if (qty + alreadyReserved > available) {
+        throw new Error('"' + key + '" के लिए इस तारीख में पर्याप्त स्टॉक नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
+      }
+    }
+    const adminIds = new Set(adminBookings.map(row => String(row?.id ?? '')).filter(Boolean));
+    let id = Date.now() * 1000 + crypto.randomInt(0, 1000);
+    while (adminIds.has(String(id)) || await storeGet('erpData/customerBookings/' + String(id))) id++;
+    const [bookingNo] = await allocateBookingDisplayNumbers(1);
+    const booking = {
+      id, bookingNo, requestId: crypto.randomUUID(), name: String(data.name).trim(), mob: '+' + sender,
+      address: String(data.address).trim(), eventType: String(data.eventType), guestCount: Number(data.guestCount),
+      date: data.date, returnDate: data.returnDate, advanceAmount: 0, payMode: 'Cash', utrNumber: '',
+      items: resolvedItems, status: 'Pending Approval', partPayments: [], advancePaymentVerified: false,
+      advancePaymentStatus: 'not-applicable', createdAt: new Date().toISOString(),
+      source: 'whatsapp', whatsappFrom: sender, whatsappInboxId: inboxId
+    };
+    if (!await storeCreateIfAbsent('erpData/customerBookings/' + String(id), booking)) throw new Error('Booking record सुरक्षित नहीं हो पाया; कृपया फिर प्रयास करें।');
+    await appendAuditEvent({
+      actor: null, action: 'whatsapp_customer_booking_created', entityType: 'customer_booking',
+      entityId: String(id), before: null, after: auditBookingSummary(booking), source: 'whatsapp',
+      note: 'Customer explicitly confirmed WhatsApp booking; awaiting admin approval'
+    });
+    return booking;
+  } finally { await release(); }
+}
+
 const receiveWhatsAppWebhook = async (req, res) => {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
   const signature = req.get('x-hub-signature-256') || '';
@@ -512,24 +691,120 @@ const receiveWhatsAppWebhook = async (req, res) => {
       const value = change.value || {};
       const contacts = value.contacts || [];
       for (const status of value.statuses || []) {
-        // Delivery/read status events are accepted and logged without exposing message contents.
-        console.log('WhatsApp status update:', JSON.stringify({ id: status.id, status: status.status, timestamp: status.timestamp }));
+        // Persist provider delivery receipts so accepted, delivered, read and failed
+        // messages can be distinguished in the admin audit trail.
+        const statusId = phoneKey(status.id || crypto.randomUUID());
+        await storeSet('erpData/whatsappDelivery/' + statusId, {
+          messageId: status.id || '', status: status.status || 'unknown',
+          recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
+          errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
+          updatedAt: new Date().toISOString()
+        });
+        if (status.id && ['sent','delivered','read','failed'].includes(String(status.status || ''))) {
+          const queued = (await storeList('erpData/whatsappOutbox')).find(item => item?.providerMessageId === status.id);
+          if (queued) {
+            if (status.status === 'failed') {
+              const attempts = Number(queued.attempts || 0) + 1;
+              const terminal = attempts >= 7;
+              const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
+              await storeSet('erpData/whatsappOutbox/' + queued.id, {
+                ...queued, status:terminal?'dead-letter':'retry', attempts,
+                nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
+                lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
+                updatedAt:new Date().toISOString()
+              });
+            } else {
+              await storeSet('erpData/whatsappOutbox/' + queued.id, {
+                ...queued, status:status.status, deliveredAt:status.timestamp || null,
+                updatedAt:new Date().toISOString()
+              });
+            }
+          }
+        }
       }
       for (const msg of value.messages || []) {
         if (!msg.id) continue;
         const messageKey = phoneKey(msg.id);
         const contact = contacts.find(c => c.wa_id === msg.from) || contacts[0] || {};
-        const textBody = msg.type === 'text' ? (msg.text?.body || '') : '';
+        const textBody = msg.type === 'text' ? (msg.text?.body || '')
+          : msg.type === 'interactive' ? (msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '') : '';
+        const menuChoice = msg.type === 'interactive'
+          ? whatsappMenuPayload(msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id) : '';
+        const parsedBooking = parseWhatsAppBookingMessage(textBody, { contactName: contact.profile?.name || '', contactPhone: msg.from || '' });
         const record = {
           id: 'wa-' + messageKey, whatsappMessageId: msg.id,
           from: msg.from || '', name: contact.profile?.name || 'WhatsApp ग्राहक',
-          messageType: msg.type || 'unknown', message: textBody,
+          messageType: msg.type || 'unknown', message: textBody, menuChoice,
+          parsedBooking: parsedBooking.fields, missingFields: parsedBooking.missing,
           receivedAt: new Date(Number(msg.timestamp || Math.floor(Date.now()/1000))*1000).toISOString(),
           status: 'pending-review',
-          note: textBody ? 'ग्राहक का संदेश प्राप्त हुआ; स्टॉक/तारीख जाँचकर बुकिंग की पुष्टि करें।' : 'गैर-टेक्स्ट संदेश मिला; मैन्युअल समीक्षा आवश्यक।'
+          note: textBody ? (parsedBooking.readyForAdminReview
+            ? 'विवरण निकाले गए हैं; Admin को तारीख, स्टॉक और किराया सत्यापित करना है।'
+            : 'ग्राहक से कुछ विवरण माँगे जाने हैं: ' + parsedBooking.missing.join(', '))
+            : 'गैर-टेक्स्ट संदेश मिला; मैन्युअल समीक्षा आवश्यक।'
         };
-        const inserted = await storeCreateIfAbsent('erpData/whatsappInbox/' + record.id, record);
-        if (!inserted) continue;
+        const inboxPath = 'erpData/whatsappInbox/' + record.id;
+        const inserted = await storeCreateIfAbsent(inboxPath, record);
+        if (!inserted) {
+          const previousInbox = await storeGet(inboxPath);
+          if (previousInbox?.replyQueuedAt) continue;
+        }
+        if (msg.from && (textBody || menuChoice)) {
+          const draftPath = 'erpData/whatsappDrafts/' + phoneKey(msg.from);
+          let reply = '', useButtons = false, buttons = [];
+          try {
+            if (menuChoice === 'WA_CONFIRM') {
+              const draft = await storeGet(draftPath);
+              if (draft?.status === 'submitted' && draft.bookingId) {
+                reply = 'आपकी बुकिंग #' + (draft.bookingNo || draft.bookingId) + ' पहले ही Admin approval के लिए भेजी जा चुकी है।';
+              } else if (!draft || draft.status !== 'pending-confirmation') {
+                reply = 'कोई Pending WhatsApp booking draft नहीं मिला। Booking Now चुनकर विवरण दोबारा भेजें।';
+              } else {
+                try {
+                  const booking = await createWhatsAppPendingBooking(draft, msg.from, draft.inboxId);
+                  await storeSet(draftPath, { ...draft, status: 'submitted', bookingId: String(booking.id), bookingNo: booking.bookingNo, updatedAt: new Date().toISOString() });
+                  await storeSet('erpData/whatsappInbox/' + draft.inboxId, { ...(await storeGet('erpData/whatsappInbox/' + draft.inboxId) || {}), erpBookingId:String(booking.id), erpBookingNo:booking.bookingNo, note:'ग्राहक ने WhatsApp पर पुष्टि की; ERP booking Admin approval में Pending है।' });
+                  reply = 'धन्यवाद! आपकी बुकिंग #' + booking.bookingNo + ' Admin की मंजूरी के लिए Pending Approval में भेज दी गई है। Admin के approve/reject करने पर WhatsApp संदेश मिलेगा।';
+                } catch (bookingError) {
+                  reply = 'अभी बुकिंग नहीं बनी: ' + String(bookingError.message || bookingError) + ' कृपया सही जानकारी भेजकर दोबारा प्रयास करें।';
+                }
+              }
+            } else if (menuChoice === 'WA_CANCEL') {
+              const draft = await storeGet(draftPath);
+              if (draft) await storeSet(draftPath, { ...draft, status: 'cancelled', updatedAt: new Date().toISOString() });
+              reply = 'आपकी WhatsApp booking request रद्द कर दी गई है।';
+            } else if (menuChoice === 'WA_EDIT') reply = 'कृपया सही/बदली हुई पूरी जानकारी एक ही संदेश में भेजें।';
+            else if (menuChoice === 'WA_BOOK') reply = 'नाम, Event type, event date, return date, guests, address और items सूची भेजें। उदाहरण: items: Plastic Chair x 100 | Round Table x 10';
+            else if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
+            else if (/^[0-9]{3,16}$/.test(textBody.trim())) {
+              const lookupId = textBody.trim();
+              const bookings = await storeList('erpData/customerBookings');
+              const mobile = String(msg.from).replace(/\D/g, '').slice(-10);
+              const found = bookings.find(row =>
+                (String(row.id) === lookupId || String(row.bookingNo || '') === lookupId) &&
+                String(row.mob || '').replace(/\D/g, '').slice(-10) === mobile
+              );
+              reply = found
+                ? 'Booking #' + (found.bookingNo || found.id) + ' की स्थिति: ' + found.status + '. कार्यक्रम तारीख: ' + found.date + '.'
+                : 'इस Booking ID और आपके WhatsApp नंबर का मिलान नहीं हुआ। कृपया सही Booking ID भेजें या Admin से संपर्क करें।';
+            } else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश WhatsApp inbox में दर्ज हो गया है। Admin team समीक्षा करेगी। कृपया अपना नाम और समस्या लिखें।';
+            else if (/^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim())) {
+              useButtons = true; reply = 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:';
+              buttons = [{id:'WA_BOOK',title:'Booking Now'},{id:'WA_TRACK',title:'Track Booking'},{id:'WA_HUMAN',title:'Contact Admin'}];
+            } else if (parsedBooking.readyForAdminReview) {
+              const draft = { status:'pending-confirmation', fields:parsedBooking.fields, inboxId:record.id, sourceMessageId:msg.id, createdAt:new Date().toISOString() };
+              await storeSet(draftPath, draft);
+              useButtons = true;
+              reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', सामान ' + parsedBooking.fields.items.map(item => item.name + ' × ' + item.qty).join(', ') + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
+              buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
+            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, items: Plastic Chair x 100 | Round Table x 10।';
+            if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
+            await storeSet(inboxPath, { ...(await storeGet(inboxPath) || record), replyQueuedAt:new Date().toISOString() });
+          } catch (sendError) {
+            console.error('WhatsApp reply queue failed:', sendError.message);
+            throw sendError;
+          }
+        }
       }
     }
     return res.sendStatus(200);
@@ -540,6 +815,55 @@ const receiveWhatsAppWebhook = async (req, res) => {
 };
 app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
+app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
+  const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
+  const supplied = String(req.header('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (secret.length < 32 || supplied.length !== secret.length ||
+      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
+    return res.sendStatus(401);
+  }
+  try {
+    const due = (await storeList('erpData/whatsappOutbox'))
+      .filter(item => ['queued','retry'].includes(item?.status) || (item?.status === 'processing' && Number(item.leaseUntil || 0) <= Date.now()))
+      .filter(item => !item.nextAttemptAt || Date.parse(item.nextAttemptAt) <= Date.now())
+      .slice(0, 50);
+    const results = [];
+    for (const item of due) results.push({ id:item.id, ...(await deliverWhatsAppOutboxItem(item.id)) });
+    res.set('Cache-Control','no-store').json({ ok:true, processed:results.length, results });
+  } catch (error) { res.status(503).json({ error:error.message }); }
+});
+
+app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res) => {
+  try {
+    const messages = (await storeList('erpData/whatsappOutbox'))
+      .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))
+      .slice(0,200)
+      .map(item=>({
+        id:item.id, toLast4:String(item.to||'').slice(-4), status:item.status,
+        attempts:Number(item.attempts||0), lastError:item.lastError||'',
+        providerMessageId:item.providerMessageId||null,
+        createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
+        sentAt:item.sentAt||null, nextAttemptAt:item.nextAttemptAt||null
+      }));
+    res.set('Cache-Control','no-store').json({messages});
+  } catch(error) { res.status(503).json({error:error.message}); }
+});
+app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async (req,res) => {
+  if(!/^[a-f0-9]{64}$/i.test(req.params.id))return res.status(400).json({error:'Invalid WhatsApp outbox ID.'});
+  try {
+    const path='erpData/whatsappOutbox/'+req.params.id;
+    const previous=await storeGet(path);
+    const item=await storeTransitionRecord(path,
+      current=>!!current && ['dead-letter','retry','failed'].includes(String(current.status||'')),
+      current=>({...current,status:'retry',attempts:0,nextAttemptAt:new Date().toISOString(),lastError:'',updatedAt:new Date().toISOString()})
+    );
+    if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
+    const result=await deliverWhatsAppOutboxItem(req.params.id);
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:result.sent?'sent':'retry'},note:'Admin manually retried WhatsApp outbox message'});
+    res.json({ok:true,result});
+  } catch(error) { res.status(503).json({error:error.message}); }
+});
+
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
     const requests = (await storeList('erpData/whatsappInbox')).sort((a,b) => String(b.receivedAt||'').localeCompare(String(a.receivedAt||''))).slice(0,200);
@@ -783,6 +1107,14 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
     await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    if (booking.source === 'whatsapp') {
+      try {
+        await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
+          parsed.data.verified
+            ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
+            : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
+      } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+    }
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -956,6 +1288,31 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    if (updated.source === 'whatsapp') {
+      const afterSummary = auditBookingSummary(updated);
+      const eventSuffix = String(updated.updatedAt || Date.now());
+      const alerts = [];
+      if (before?.status !== afterSummary.status && ['Confirmed','Rejected','Cancelled'].includes(String(afterSummary.status))) {
+        const statusMessage = afterSummary.status === 'Confirmed'
+          ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा APPROVED कर दी गई है।'
+          : afterSummary.status === 'Rejected'
+            ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा REJECT की गई है।'
+            : 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' CANCEL कर दी गई है।';
+        alerts.push(['status-' + String(afterSummary.status).toLowerCase() + '-' + eventSuffix, statusMessage]);
+      }
+      if (afterSummary.dispatchedQty > Number(before?.dispatchedQty || 0))
+        alerts.push(['dispatch-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का सामान Dispatch कर दिया गया है।']);
+      if (afterSummary.returnedQty > Number(before?.returnedQty || 0))
+        alerts.push(['return-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का Return दर्ज कर लिया गया है।']);
+      if (afterSummary.missingQty > Number(before?.missingQty || 0))
+        alerts.push(['missing-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' में कुछ सामान Missing दर्ज हुआ है। कृपया Admin से विवरण लें।']);
+      if (Number(updated.dueAmount || 0) > 0 && Number(updated.dueAmount || 0) !== Number(before?.dueAmount || 0))
+        alerts.push(['due-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का बकाया भुगतान ₹' + Number(updated.dueAmount || 0) + ' है।']);
+      for (const [key, message] of alerts) {
+        try { await queueBookingWhatsAppAlert(updated, key, message); }
+        catch (notifyError) { console.error('WhatsApp workflow alert queue failed:', notifyError.message); }
+      }
+    }
     res.json({ok:true,booking:updated});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -1008,6 +1365,15 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+    if (booking.source === 'whatsapp') {
+      const alertText = parsed.data.status === 'Confirmed'
+        ? 'बधाई! आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा APPROVED कर दी गई है। कार्यक्रम तारीख: ' + booking.date + '.'
+        : parsed.data.status === 'Rejected'
+          ? 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा REJECT की गई है। अधिक जानकारी के लिए संपर्क करें।'
+          : 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' CANCEL कर दी गई है।';
+      try { await queueBookingWhatsAppAlert(booking, 'status-' + parsed.data.status.toLowerCase(), alertText); }
+      catch (notifyError) { console.error('WhatsApp booking status alert queue failed:', notifyError.message); }
+    }
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
 });
