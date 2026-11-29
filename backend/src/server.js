@@ -693,19 +693,31 @@ const receiveWhatsAppWebhook = async (req, res) => {
             : 'ग्राहक से कुछ विवरण माँगे जाने हैं: ' + parsedBooking.missing.join(', '))
             : 'गैर-टेक्स्ट संदेश मिला; मैन्युअल समीक्षा आवश्यक।'
         };
-        const inserted = await storeCreateIfAbsent('erpData/whatsappInbox/' + record.id, record);
-        if (!inserted) continue;
+        const inboxPath = 'erpData/whatsappInbox/' + record.id;
+        const inserted = await storeCreateIfAbsent(inboxPath, record);
+        if (!inserted) {
+          const previousInbox = await storeGet(inboxPath);
+          if (previousInbox?.replyQueuedAt) continue;
+        }
         if (msg.from && (textBody || menuChoice)) {
           const draftPath = 'erpData/whatsappDrafts/' + phoneKey(msg.from);
           let reply = '', useButtons = false, buttons = [];
           try {
             if (menuChoice === 'WA_CONFIRM') {
               const draft = await storeGet(draftPath);
-              if (!draft || draft.status !== 'pending-confirmation') reply = 'कोई Pending WhatsApp booking draft नहीं मिला। Booking Now चुनकर विवरण दोबारा भेजें।';
-              else {
-                const booking = await createWhatsAppPendingBooking(draft, msg.from, draft.inboxId);
-                await storeSet(draftPath, { ...draft, status: 'submitted', bookingId: String(booking.id), bookingNo: booking.bookingNo, updatedAt: new Date().toISOString() });
-                reply = 'धन्यवाद! आपकी बुकिंग #' + booking.bookingNo + ' Admin की मंजूरी के लिए Pending Approval में भेज दी गई है। Admin के approve/reject करने पर WhatsApp संदेश मिलेगा।';
+              if (draft?.status === 'submitted' && draft.bookingId) {
+                reply = 'आपकी बुकिंग #' + (draft.bookingNo || draft.bookingId) + ' पहले ही Admin approval के लिए भेजी जा चुकी है।';
+              } else if (!draft || draft.status !== 'pending-confirmation') {
+                reply = 'कोई Pending WhatsApp booking draft नहीं मिला। Booking Now चुनकर विवरण दोबारा भेजें।';
+              } else {
+                try {
+                  const booking = await createWhatsAppPendingBooking(draft, msg.from, draft.inboxId);
+                  await storeSet(draftPath, { ...draft, status: 'submitted', bookingId: String(booking.id), bookingNo: booking.bookingNo, updatedAt: new Date().toISOString() });
+                  await storeSet('erpData/whatsappInbox/' + draft.inboxId, { ...(await storeGet('erpData/whatsappInbox/' + draft.inboxId) || {}), erpBookingId:String(booking.id), erpBookingNo:booking.bookingNo, note:'ग्राहक ने WhatsApp पर पुष्टि की; ERP booking Admin approval में Pending है।' });
+                  reply = 'धन्यवाद! आपकी बुकिंग #' + booking.bookingNo + ' Admin की मंजूरी के लिए Pending Approval में भेज दी गई है। Admin के approve/reject करने पर WhatsApp संदेश मिलेगा।';
+                } catch (bookingError) {
+                  reply = 'अभी बुकिंग नहीं बनी: ' + String(bookingError.message || bookingError) + ' कृपया सही जानकारी भेजकर दोबारा प्रयास करें।';
+                }
               }
             } else if (menuChoice === 'WA_CANCEL') {
               const draft = await storeGet(draftPath);
@@ -737,6 +749,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
               buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
             } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान: Plastic Chair, मात्रा: 100।';
             if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
+            await storeSet(inboxPath, { ...(await storeGet(inboxPath) || record), replyQueuedAt:new Date().toISOString() });
           } catch (sendError) {
             console.error('WhatsApp reply queue failed:', sendError.message);
             throw sendError;
