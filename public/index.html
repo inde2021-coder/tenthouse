@@ -2629,7 +2629,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function deleteBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
-            if(b.status==='Dispatched'||b.status==='Partially Returned'||(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.some(entry=>Number(entry.qty)>0)){
+            if(b.status==='Dispatched'||b.status==='Partially Returned'||(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.some(entry=>Number(entry.qty)>0))){
                 showActionMessage('इस बुकिंग का Dispatch हो चुका है। स्टॉक और Return हिसाब सुरक्षित रखने के लिए पहले Return/Missing प्रक्रिया पूरी करें; अभी रद्द नहीं किया गया।','error');return;
             }
             if(b.status==='Returned'){
