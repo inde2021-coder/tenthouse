@@ -32,8 +32,8 @@ export function parseWhatsAppBookingMessage(input,{contactName='',contactPhone='
   const eventType=/wedding|शादी|विवाह/.test(lower)?'Wedding':/birthday|जन्मदिन/.test(lower)?'Birthday':/engagement|सगाई/.test(lower)?'Engagement':/reception|रिसेप्शन/.test(lower)?'Reception':'';
   let items=itemsMatch?parseItemList(itemsMatch[1]):[];
   if(!items.length && itemMatch && qtyMatch) items=[{name:itemMatch[1].trim(),qty:Number(qtyMatch[1])}];
+  const fields={
     name:String(nameMatch?.[1]||contactName||'').trim(),mob:String(contactPhone||'').replace(/\D/g,''),
-    name:String(contactName||'').trim(),mob:String(contactPhone||'').replace(/\D/g,''),
     eventType,date,returnDate:returnMatch?extractDate(returnMatch[1]):null,
     guestCount:guestMatch?Number(guestMatch[1]):null,
     address:addressMatch?addressMatch[1].trim():'',
