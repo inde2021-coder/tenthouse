@@ -1376,19 +1376,29 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
   if(!parsed.success)return res.status(400).json({error:'verified boolean required'});
   try {
     const path='erpData/payments/'+req.params.id;
+    const desiredStatus=parsed.data.verified?'verified':'rejected';
     const paymentBefore=await storeGet(path);
+    if(!paymentBefore)return res.status(404).json({error:'Payment not found'});
+    // Verification retries must be safe after a timeout or a client-side sync
+    // failure. The same final decision returns the existing record without
+    // creating a duplicate audit event; a conflicting decision stays blocked.
+    if(paymentBefore.status!=='pending-verification'){
+      if(paymentBefore.status===desiredStatus)return res.json({ok:true,payment:paymentBefore,idempotent:true});
+      return res.status(409).json({error:'Payment has already been reviewed with a different decision.'});
+    }
     const payment=await storeTransitionPendingPayment(path,current=>({
       ...current,
-      status:parsed.data.verified?'verified':'rejected',
+      status:desiredStatus,
       note:parsed.data.note||'',
       verifiedAt:new Date().toISOString()
     }));
     if(!payment){
       const existing=await storeGet(path);
       if(!existing)return res.status(404).json({error:'Payment not found'});
-      return res.status(409).json({error:'Payment has already been reviewed and cannot be changed.'});
+      if(existing.status===desiredStatus)return res.json({ok:true,payment:existing,idempotent:true});
+      return res.status(409).json({error:'Payment has already been reviewed with a different decision.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'payment_verification',entityType:'payment',entityId:req.params.id,before:{status:paymentBefore?.status||null,amount:Number(paymentBefore?.amount)||0},after:{status:payment.status,amount:Number(payment.amount)||0},note:parsed.data.verified?'Payment verified':'Payment rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'payment_verification',entityType:'payment',entityId:req.params.id,before:{status:paymentBefore.status,amount:Number(paymentBefore.amount)||0},after:{status:payment.status,amount:Number(payment.amount)||0},note:parsed.data.verified?'Payment verified':'Payment rejected'});
     res.json({ok:true,payment});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
