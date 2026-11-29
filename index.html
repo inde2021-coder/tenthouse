@@ -617,17 +617,19 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
  function readSaved(){
   try{
    const saved=localStorage.getItem('rkDesignPreset')||localStorage.getItem('rk-reference-design');
-   return themes.includes(saved)?saved:'ref1';
-  }catch(error){return 'ref1';}
+   return {theme:themes.includes(saved)?saved:'ref1',storageAvailable:true};
+  }catch(error){return {theme:'ref1',storageAvailable:false};}
  }
- function apply(selected,save){
+ function apply(selected,save,storageAvailable){
   if(!themes.includes(selected))selected='ref1';
   themes.forEach(theme=>document.documentElement.classList.toggle('rk-'+theme,theme===selected));
+  let persisted=save===false?storageAvailable===true:false;
   if(save!==false){
    try{
     localStorage.setItem('rkDesignPreset',selected);
     localStorage.setItem('rk-reference-design',selected);
-   }catch(error){}
+    persisted=true;
+   }catch(error){persisted=false;}
   }
   document.querySelectorAll('.rk-design-choice[data-rk-theme]').forEach(button=>{
    const active=button.getAttribute('data-rk-theme')===selected;
@@ -636,11 +638,11 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
    button.setAttribute('aria-pressed',active?'true':'false');
   });
   const status=document.getElementById('rkDesignStatus');
-  if(status)status.textContent='सक्रिय डिजाइन: '+selected.toUpperCase()+' · चयन इसी डिवाइस पर सेव है।';
+  if(status)status.textContent='सक्रिय डिजाइन: '+selected.toUpperCase()+(persisted?' · चयन इसी डिवाइस पर सेव है।':' · ब्राउज़र स्टोरेज उपलब्ध नहीं; चयन स्थायी रूप से सेव नहीं हुआ।');
   return selected;
  }
  window.applyRkDesign=(name)=>apply(name,true);
- function restore(){apply(readSaved(),false);}
+ function restore(){const saved=readSaved();apply(saved.theme,false,saved.storageAvailable);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});
  else restore();
 })();
@@ -1542,13 +1544,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                           <div><label for="settingSmsSenderId">Sender ID</label><input type="text" id="settingSmsSenderId" placeholder="उदाहरण: RKTENT"></div><div><label for="settingSmsTemplateId">DLT / Template ID</label><input type="text" id="settingSmsTemplateId" placeholder="SMS Template ID"></div>
                           <div><label for="settingSmsRoute">SMS Route (यदि लागू हो)</label><select id="settingSmsRoute"><option value="transactional">Transactional</option><option value="otp">OTP</option><option value="promotional">Promotional</option></select></div><div><label for="settingWaPhoneId">WhatsApp Phone Number ID (वैकल्पिक)</label><input type="text" id="settingWaPhoneId" placeholder="Meta Phone Number ID"></div>
                         </div><div class="rk-settings-note"><i class="fa-solid fa-shield-halved"></i><span>SMS API Key, Auth Token और WhatsApp Token ब्राउज़र में सेव नहीं होते। इन्हें Vercel Environment Variables में रखें। DLT/Template approval और backend provider support जरूरी है।</span></div></section>
-                        <details class="settings-section"><summary><i class="fa-solid fa-palette"></i> ऐप की दृश्य थीम</summary><div class="settings-section-body"><div class="rk-design-options" role="group" aria-label="दृश्य थीम">
+                        <details class="settings-section"><summary><i class="fa-solid fa-palette"></i> ऐप की दृश्य थीम</summary><div class="settings-section-body"><div class="rk-design-options" role="group" aria-label="दृश्य थीम" aria-describedby="rkDesignStatus">
                           <button type="button" class="rk-design-choice" data-rk-theme="ref1" onclick="applyRkDesign('ref1')"><span class="rk-design-swatch royal"></span>Reference 1 · Gold / QR</button>
                           <button type="button" class="rk-design-choice" data-rk-theme="ref2" onclick="applyRkDesign('ref2')"><span class="rk-design-swatch ocean"></span>Reference 2 · Blue / 3-Column</button>
                           <button type="button" class="rk-design-choice" data-rk-theme="ref3" onclick="applyRkDesign('ref3')"><span class="rk-design-swatch neon"></span>Reference 3 · Blue Luxury</button>
                           <button type="button" class="rk-design-choice" data-rk-theme="ref4" onclick="applyRkDesign('ref4')"><span class="rk-design-swatch purple"></span>Reference 4 · RK Split</button>
                           <button type="button" class="rk-design-choice" data-rk-theme="ref5" onclick="applyRkDesign('ref5')"><span class="rk-design-swatch emerald"></span>Reference 5 · Same Artwork as 4</button>
-                        </div><small id="rkDesignStatus">चुनी गई थीम इसी डिवाइस पर सेव होगी।</small></div></details>
+                        </div><small id="rkDesignStatus" role="status" aria-live="polite" aria-atomic="true">चुनी गई थीम की स्थिति यहाँ दिखाई जाएगी।</small></div></details>
                         <details class="settings-section"><summary><i class="fa-solid fa-file-image"></i> लोगो और प्रिंट स्टैम्प</summary><div class="settings-section-body rk-settings-files">
                           <div><label for="settingDispatchStampFile">Dispatch Stamp / Logo</label><input type="file" id="settingDispatchStampFile" accept="image/*" onchange="handleImageUpload(event, 'dispatchStamp')"></div><div><label for="settingReturnStampFile">Return Stamp</label><input type="file" id="settingReturnStampFile" accept="image/*" onchange="handleImageUpload(event, 'returnStamp')"></div><div><label for="settingPaidStampFile">Paid Bill Stamp</label><input type="file" id="settingPaidStampFile" accept="image/*" onchange="handleImageUpload(event, 'paidStamp')"></div>
                           <div class="rk-settings-full"><label for="settingCustomerHeroFile">Customer Website Hero Image</label><input type="file" id="settingCustomerHeroFile" accept="image/png,image/jpeg,image/webp" onchange="handleImageUpload(event, 'customerHeroImage')"><small>टेंट / डेकोरेशन की फोटो चुनें।</small><button type="button" class="action-btn" onclick="removeCustomerHeroImage()">Default Hero वापस लगाएं</button></div>
