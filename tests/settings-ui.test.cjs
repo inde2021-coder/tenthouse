@@ -61,7 +61,12 @@ test('five reference theme choices are persistent and restore without changing b
     assert.match(html, /localStorage\.getItem\('rkDesignPreset'\)/);
     assert.match(html, /document\.documentElement\.classList\.toggle\('rk-'\+theme/);
     assert.match(html, /window\.applyRkDesign=\(name\)=>apply\(name,true\)/);
-    assert.match(html, /function restore\(\)\{apply\(readSaved\(\),false\);\}/);
+    assert.match(html, /function restore\(\)\{const saved=readSaved\(\);apply\(saved\.theme,false,saved\.storageAvailable\);\}/);
+    assert.match(html, /return \{theme:themes\.includes\(saved\)\?saved:'ref1',storageAvailable:true\}/);
+    assert.match(html, /storageAvailable:false/);
+    assert.match(html, /ब्राउज़र स्टोरेज उपलब्ध नहीं; चयन स्थायी रूप से सेव नहीं हुआ/);
+    assert.match(html, /aria-describedby="rkDesignStatus"/);
+    assert.match(html, /id="rkDesignStatus" role="status" aria-live="polite" aria-atomic="true"/);
     assert.match(html, /id="rkDesignStatus"/);
     assert.match(html, /class="rk-customer-form" onsubmit="saveCustomerBooking\(event\)"/);
     assert.match(html, /id="portalCartTableBody"/);
