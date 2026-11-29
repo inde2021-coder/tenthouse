@@ -925,6 +925,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #ffe987!important;outline-offset:2px!important;box-shadow:0 0 0 4px #ffe98730,0 8px 20px #0008!important}
 </style>
+<style id="rk-customer-single-section-navigation-fix">
+/* Customer navigation is exclusive: only the selected view is rendered. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:none!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,
+#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="track"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,
+#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
+#customerFirstPortal .rk-reference-nav a[aria-current="page"]{filter:brightness(1.18);outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
+</style>
 </head>
 <body>
 
@@ -4542,33 +4569,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style>
-<style id="rk-customer-single-section-navigation-fix">
-/* Customer navigation is exclusive: only the selected view is rendered. */
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:none!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,
-#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{display:none!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}
-#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="track"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,
-#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
-#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
-#customerFirstPortal .rk-reference-nav a[aria-current="page"]{filter:brightness(1.18);outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
-</style>
+
 </head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
