@@ -2797,3 +2797,10 @@ test('payment gateway settings explain merchant onboarding and keep secrets out 
   assert.match(settings, /Webhook signature/);
   assert.match(settings, /Secret Key, Secret Token और Webhook Secret यहाँ न डालें/);
 });
+
+
+test('rental invoice and dispatch/return slips use GST-free A4 business print layouts with separate stamp dates',()=>{
+  assert.match(html,/RENTAL INVOICE \/ किराया बिल/);assert.match(html,/Dispatch No\.:/);assert.match(html,/Return No\.:/);
+  assert.match(html,/rkPrintStampHtml\(settings,'dispatchStamp','DISPATCH'/);assert.match(html,/rkPrintStampHtml\(settings,'returnStamp','RECEIVED'/);assert.match(html,/rkPrintStampHtml\(settings,'paidStamp','PAID'/);
+  assert.match(html,/rkDefaultStampSvg\(kind,dateText\)/);assert.match(html,/rkDispatchStampPreview/);assert.match(html,/A4 landscape/);assert.doesNotMatch(html,/GSTIN\s*:/i);
+});
