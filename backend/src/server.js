@@ -969,12 +969,16 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled'])}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id,booking=await storeGet(path);
-    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
-    const before=auditBookingSummary(booking);
-    booking.status=parsed.data.status;booking.updatedAt=new Date().toISOString();
-    if(booking.status==='Confirmed')booking.confirmedAt=booking.updatedAt;
-    await storeSet(path,booking);
+    const path='erpData/customerBookings/'+req.params.id;
+    let before=null,notFound=false;
+    const booking=await storeTransitionRecord(path,
+      current=>{notFound=false;if(!current){notFound=true;return false;}before=auditBookingSummary(current);return true;},
+      current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
+    );
+    if(!booking){
+      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+    }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
