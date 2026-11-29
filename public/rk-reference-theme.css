@@ -1067,3 +1067,76 @@ html.rk-ref5 #customerFirstPortal .rk-reference-process li span{background:#277c
  html.rk-ref2 #customerFirstPortal .rk-customer-shell,html.rk-ref4 #customerFirstPortal .rk-customer-shell,html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"booking" "tracking" "footer"!important}
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits{display:grid!important;grid-area:benefits!important}
 }
+
+
+/* Reference 3 final override: keep its distinct blue/teal identity.
+   This block intentionally follows legacy shared ref1/ref3 declarations that
+   previously leaked the gold Reference 1 palette into Reference 3. */
+html.rk-ref3 #customerFirstPortal{background:#03101d!important;color:#eaf7ff!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-brand{
+ background:linear-gradient(105deg,#031326,#07517b 54%,#031326)!important;
+ border:1px solid #20a7d8!important;box-shadow:0 10px 28px #0009,0 0 18px #087fb544!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-brand h1,
+html.rk-ref3 #customerFirstPortal .rk-customer-section-title,
+html.rk-ref3 #customerFirstPortal .rk-tracker-title{color:#7de4ff!important}
+html.rk-ref3 #customerFirstPortal .rk-reference-nav{
+ border:1px solid #137fae!important;background:#061b2c!important
+}
+html.rk-ref3 #customerFirstPortal .rk-reference-nav a{
+ border:1px solid #168dbd!important;background:linear-gradient(180deg,#0d4265,#06223b)!important;color:#eafaff!important
+}
+html.rk-ref3 #customerFirstPortal .rk-reference-nav a:first-child{
+ background:linear-gradient(180deg,#54d7f5,#087da9)!important;color:#03131d!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-hero{
+ border:1px solid #1599c8!important;
+ background-image:linear-gradient(90deg,rgba(2,15,28,.97),rgba(3,34,57,.82) 48%,rgba(2,15,28,.12)),url('./customer-hero.svg')!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-shell{
+ display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+ grid-template-areas:"booking tracking" "footer footer"!important;align-items:start!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-form{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-template-areas:"identity event" "items items" "payment payment" "submit submit"!important;gap:10px!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-identity{grid-area:identity!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-event{grid-area:event!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-items{grid-area:items!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-payment{grid-area:payment!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-submit{grid-area:submit!important}
+html.rk-ref3 #customerFirstPortal .rk-customer-section,
+html.rk-ref3 #customerFirstPortal .rk-booking-tracker{
+ border:1px solid #137fae!important;background:linear-gradient(145deg,#073654,#041522)!important;color:#eaf7ff!important;
+ box-shadow:0 10px 26px #0008,inset 0 1px #b7f1ff20!important
+}
+html.rk-ref3 #customerFirstPortal label,
+html.rk-ref3 #customerFirstPortal .rk-tracker-hint{color:#c8efff!important}
+html.rk-ref3 #customerFirstPortal input,
+html.rk-ref3 #customerFirstPortal select,
+html.rk-ref3 #customerFirstPortal textarea{
+ background:#f4fbff!important;color:#10283b!important;border:1px solid #55b7d8!important
+}
+html.rk-ref3 #customerFirstPortal .rk-customer-submit,
+html.rk-ref3 #customerFirstPortal .rk-tracker-submit{
+ background:linear-gradient(180deg,#28d2a0,#07856e)!important;color:#031a18!important;border:1px solid #8bf4d8!important
+}
+html.rk-ref3 #customerFirstPortal .rk-reference-process li{
+ background:#06263b!important;border:1px solid #137fae!important;color:#e4f8ff!important
+}
+html.rk-ref3 #customerFirstPortal .rk-reference-process li span{
+ background:#0da7d4!important;color:#03131d!important
+}
+@media(max-width:720px){
+ html.rk-ref3 #customerFirstPortal .rk-customer-shell{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"booking" "tracking" "footer"!important
+ }
+ html.rk-ref3 #customerFirstPortal .rk-customer-form{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"identity" "event" "items" "payment" "submit"!important
+ }
+ html.rk-ref3 #customerFirstPortal .rk-hero-art{display:grid!important;max-height:190px!important}
+ html.rk-ref3 #customerFirstPortal .rk-hero-image{display:block!important;width:min(100%,420px)!important;max-height:175px!important;object-fit:contain!important}
+}
