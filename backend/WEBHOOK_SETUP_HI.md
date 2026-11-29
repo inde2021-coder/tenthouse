@@ -22,7 +22,7 @@ Webhook routes `/api/webhook` और `/webhooks/whatsapp` Meta signature verific
 
 ## Meta policy
 - ग्राहक द्वारा शुरू की गई बातचीत में free-form replies 24-hour customer-service window के भीतर भेजें।
-- Window के बाहर business-initiated notifications के लिए Meta-approved template आवश्यक है। इसके लिए `WHATSAPP_BOOKING_TEMPLATE_NAME` और `WHATSAPP_BOOKING_TEMPLATE_LANGUAGE` सेट करें और Meta में matching approved template बनाएं। Template body में तीन text variables रखें: booking number, current status, event date.
+- Window के बाहर business-initiated notifications के लिए Meta-approved template आवश्यक है। इसके लिए `WHATSAPP_BOOKING_TEMPLATE_NAME` और `WHATSAPP_BOOKING_TEMPLATE_LANGUAGE` सेट करें और Meta में matching approved template बनाएं। Template body में तीन text variables रखें: booking number, alert message, event date.
 - Customer opt-in और applicable WhatsApp Business policies का पालन करें। Provider acceptance delivered/read होने की गारंटी नहीं है।
 
 ## Required environment
