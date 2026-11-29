@@ -431,7 +431,7 @@ async function queueBookingWhatsAppAlert(booking, eventKey, message) {
   const templateName=String(process.env.WHATSAPP_BOOKING_TEMPLATE_NAME||'').trim();
   if (templateName) {
     return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message, null, {
-      templateName, templateParams:[booking.bookingNo||booking.id,booking.status||'',booking.date||'']
+      templateName, templateParams:[booking.bookingNo||booking.id,message,booking.date||'']
     });
   }
   return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message);
@@ -1207,6 +1207,23 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    if (updated.source === 'whatsapp') {
+      const afterSummary = auditBookingSummary(updated);
+      const eventSuffix = String(updated.updatedAt || Date.now());
+      const alerts = [];
+      if (afterSummary.dispatchedQty > Number(before?.dispatchedQty || 0))
+        alerts.push(['dispatch-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का सामान Dispatch कर दिया गया है।']);
+      if (afterSummary.returnedQty > Number(before?.returnedQty || 0))
+        alerts.push(['return-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का Return दर्ज कर लिया गया है।']);
+      if (afterSummary.missingQty > Number(before?.missingQty || 0))
+        alerts.push(['missing-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' में कुछ सामान Missing दर्ज हुआ है। कृपया Admin से विवरण लें।']);
+      if (Number(updated.dueAmount || 0) > 0 && Number(updated.dueAmount || 0) !== Number(before?.dueAmount || 0))
+        alerts.push(['due-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का बकाया भुगतान ₹' + Number(updated.dueAmount || 0) + ' है।']);
+      for (const [key, message] of alerts) {
+        try { await queueBookingWhatsAppAlert(updated, key, message); }
+        catch (notifyError) { console.error('WhatsApp workflow alert queue failed:', notifyError.message); }
+      }
+    }
     res.json({ok:true,booking:updated});
   }catch(error){res.status(503).json({error:error.message});}
 });
