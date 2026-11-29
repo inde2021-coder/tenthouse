@@ -202,3 +202,18 @@ test('Reference 3 retains its own blue-teal palette and two-column desktop compo
   assert.match(finalRef3, /@media\\(max-width:720px\\)/);
   assert.doesNotMatch(finalRef3, /html\\.rk-ref1 #customerFirstPortal/);
 });
+
+
+test('final reference geometry guard keeps each desktop composition and mobile stacking explicit', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const guard = css.slice(css.lastIndexOf('/* FINAL RESPONSIVE GEOMETRY GUARD'));
+  assert.ok(guard.length > 0);
+  assert.ok(guard.includes('grid-template-areas:"booking tracking benefits" "footer footer footer"'));
+  assert.ok(guard.includes('grid-template-areas:"booking tracking" "footer footer"'));
+  assert.ok(guard.includes('grid-template-areas:"identity payment" "event payment" "items payment" "submit submit"'));
+  assert.match(guard, /@media\\(max-width:720px\\)/);
+  for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
+    assert.ok(guard.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-art'));
+    assert.ok(guard.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
+  }
+});
