@@ -914,6 +914,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal[data-customer-view="home"] .rk-customer-form,#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
 #customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer,
 #customerFirstPortal[data-customer-view="track"] .rk-customer-hero,#customerFirstPortal[data-customer-view="track"] .rk-customer-form,#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:24px auto!important}
 #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #ffe987!important;outline-offset:2px!important;box-shadow:0 0 0 4px #ffe98730,0 8px 20px #0008!important}
 </style>
@@ -983,7 +986,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <a class="rk-nav-home" href="#rkPortalHome" onclick="return setCustomerPanelView('home')" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
                   <a class="rk-nav-book" href="#portalCustName" onclick="return setCustomerPanelView('booking')" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
                   <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
-                  <a class="rk-nav-contact" href="https://wa.me/918120727987?text=Namaste%20Radhe%20Krishn%20Tent%20House%2C%20mujhe%20booking%20ki%20jankari%20chahiye." target="_blank" rel="noopener noreferrer" aria-label="WhatsApp पर संपर्क करें"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp संपर्क</span></a>
+                  <a class="rk-nav-contact" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-address-card"></i><span>Contact Me</span></a>
                 </nav>
             </header>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
@@ -1066,7 +1069,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <a class="rk-quick-link" href="tel:+918120727987"><i class="fa-solid fa-phone"></i><span>कॉल करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                   <div class="rk-quick-support"><span>ग्राहक सहायता</span><strong>+91 81207 27987</strong><small>बुकिंग से जुड़ी जानकारी के लिए संपर्क करें।</small></div>
                 </aside>
-                <footer class="rk-developer-footer" aria-label="सॉफ्टवेयर डेवलपर और कॉपीराइट">
+                <footer id="rkDeveloperDetails" class="rk-developer-footer" aria-label="सॉफ्टवेयर डेवलपर और कॉपीराइट">
                   <div class="rk-dev-title">SOFTWARE DESIGN &amp; DEVELOPMENT</div>
                   <div class="rk-dev-name">Radhe Krishn Tent House Manager</div>
                   <div class="rk-dev-byline">Designed &amp; Developed by <strong>Sarat Patel</strong></div>
@@ -2538,10 +2541,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function setCustomerPanelView(view){
             const portal=document.getElementById('customerFirstPortal');
-            if(!portal||!['home','booking','track'].includes(view))return false;
+            if(!portal||!['home','booking','track','developer'].includes(view))return false;
             portal.dataset.customerView=view;
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
-                const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'));
+                const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-contact'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
             });
             const scroller=portal.querySelector('.customer-scroll-wrap');
@@ -5108,10 +5111,10 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
     toggle.addEventListener('click',()=>{const hidden=nav.classList.toggle('rk-nav-hidden');toggle.setAttribute('aria-expanded',String(!hidden));});
     brand?.appendChild(toggle);
     function setView(view){
-      portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track');
+      portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
       portal.classList.add('rk-view-'+view);
       nav.querySelectorAll('a').forEach(a=>a.removeAttribute('aria-current'));
-      const active=nav.querySelector(view==='home'?'.rk-nav-home':view==='booking'?'.rk-nav-book':'.rk-nav-track');
+      const active=nav.querySelector(view==='home'?'.rk-nav-home':view==='booking'?'.rk-nav-book':view==='track'?'.rk-nav-track':'.rk-nav-contact');
       active?.setAttribute('aria-current','page');
       nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');
       if(wrap.scrollTo)wrap.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
@@ -5119,9 +5122,9 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
     }
     nav.addEventListener('click',event=>{
       const link=event.target.closest('a');if(!link)return;
-      if(link.classList.contains('rk-nav-contact'))return;
+      if(link.classList.contains('rk-nav-contact')){event.preventDefault();setView('developer');return;}
       event.preventDefault();
-      setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':'booking');
+      setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
     });
     let last=wrap.scrollTop||0,scrollTimer;
     const onScroll=()=>{
@@ -5229,6 +5232,9 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 #customerFirstPortal.rk-view-booking .rk-booking-tracker,#customerFirstPortal.rk-view-track .rk-customer-form{display:none!important}
 #customerFirstPortal.rk-view-booking .rk-developer-footer,#customerFirstPortal.rk-view-track .rk-developer-footer{display:none!important}
 #customerFirstPortal.rk-view-track .rk-booking-tracker{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:0 auto!important}
+#customerFirstPortal.rk-view-developer .rk-customer-hero,#customerFirstPortal.rk-view-developer .rk-customer-form,#customerFirstPortal.rk-view-developer .rk-booking-tracker,#customerFirstPortal.rk-view-developer .rk-reference-benefits,#customerFirstPortal.rk-view-developer .rk-reference-quick{display:none!important}
+#customerFirstPortal.rk-view-developer .rk-customer-shell{display:block!important}
+#customerFirstPortal.rk-view-developer .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:24px auto!important}
 #customerFirstPortal.rk-view-track .rk-customer-shell{display:block!important}
 #customerFirstPortal.rk-view-track .rk-customer-shell:after{display:none!important;content:none!important}
 #customerFirstPortal.rk-view-track .rk-reference-benefits,#customerFirstPortal.rk-view-track .rk-reference-quick{display:none!important}
