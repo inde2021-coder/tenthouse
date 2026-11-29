@@ -2629,11 +2629,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function deleteBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
-            if(!confirm(`बुकिंग #${id} स्थायी रूप से हटाएँ? इससे इस बुकिंग के Cash/Online भुगतान रिकॉर्ड भी हटेंगे। यह क्रिया वापस नहीं होगी।`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं हटाया गया','error');return;}
-            const nextBookings=rows.filter(x=>String(x.id)!==String(id)),ledger=safeGetStorage('rkPaymentLedger',[]).filter(x=>String(x.bookingId)!==String(id));
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',nextBookings],['rkPaymentLedger',ledger]]))return;
-            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग और उससे जुड़े भुगतान रिकॉर्ड हटाए गए','success');
+            if(b.status==='Dispatched'||b.status==='Partially Returned'||(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.some(entry=>Number(entry.qty)>0))){
+                showActionMessage('इस बुकिंग का Dispatch हो चुका है। स्टॉक और Return हिसाब सुरक्षित रखने के लिए पहले Return/Missing प्रक्रिया पूरी करें; अभी रद्द नहीं किया गया।','error');return;
+            }
+            if(b.status==='Returned'){
+                showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
+            }
+            if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
+            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
         }
         async function editBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
