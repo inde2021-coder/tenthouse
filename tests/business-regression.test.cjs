@@ -1022,6 +1022,19 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+test('customer booking edit and advance verification use atomic transaction-backed updates', () => {
+  const advanceStart=backend.indexOf("app.patch('/api/customer/bookings/:id/advance'");
+  const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'",advanceStart);
+  const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'",editStart);
+  const advance=backend.slice(advanceStart,editStart),edit=backend.slice(editStart,workflowStart);
+  assert.ok(advance.includes('storeTransitionRecord(path,'),'advance verification must be transaction-backed');
+  assert.ok(edit.includes('storeTransitionRecord(path,'),'booking edits must be transaction-backed');
+  assert.ok(advance.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(edit.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!advance.includes('await storeSet(path,booking)'));
+  assert.ok(!edit.includes('await storeSet(path,next)'));
+});
+
 test('customer booking workflow updates use atomic Firebase transactions to prevent lost concurrent changes', () => {
   const routeStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   const routeEnd=backend.indexOf("app.get('/api/customer/bookings/:id/status'",routeStart);
