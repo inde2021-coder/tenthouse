@@ -6,6 +6,14 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
 const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
 
+test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
+  const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
+  assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
+  const allocation=backend.slice(start,backend.indexOf("const booking={id,...parsed.data",start));
+  assert.ok(allocation.includes("let id=Date.now()*1000+crypto.randomInt(0,1000);"),"portal IDs should not reuse the admin timestamp format");
+  assert.ok(allocation.includes("while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;") ,'allocation must check both collections before accepting the ID');
+});
+
 test('customer booking workflow accepts missing-item recovery mode used by the UI', () => {
   const workflowStart = backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   assert.notEqual(workflowStart, -1);
@@ -1012,6 +1020,37 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   const context={Date,String,Number,result:null};
   vm.runInNewContext(html.slice(start,end)+`\nresult=['2026-02-28','2026-02-30','2024-02-29','2025-02-29','2026-13-01'].map(isValidCalendarDate);`,context);
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
+});
+
+test('customer booking status transitions are transaction-backed', () => {
+  const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
+  const route=backend.slice(start,end);
+  assert.ok(route.includes('storeTransitionRecord(path,'),'status transitions must not overwrite concurrent booking edits');
+  assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!route.includes('await storeSet(path,booking)'));
+});
+
+test('customer booking edit and advance verification use atomic transaction-backed updates', () => {
+  const advanceStart=backend.indexOf("app.patch('/api/customer/bookings/:id/advance'");
+  const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'",advanceStart);
+  const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'",editStart);
+  const advance=backend.slice(advanceStart,editStart),edit=backend.slice(editStart,workflowStart);
+  assert.ok(advance.includes('storeTransitionRecord(path,'),'advance verification must be transaction-backed');
+  assert.ok(edit.includes('storeTransitionRecord(path,'),'booking edits must be transaction-backed');
+  assert.ok(advance.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(edit.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!advance.includes('await storeSet(path,booking)'));
+  assert.ok(!edit.includes('await storeSet(path,next)'));
+});
+
+test('customer booking workflow updates use atomic Firebase transactions to prevent lost concurrent changes', () => {
+  const routeStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
+  const routeEnd=backend.indexOf("app.get('/api/customer/bookings/:id/status'",routeStart);
+  const route=backend.slice(routeStart,routeEnd);
+  assert.ok(route.includes('storeTransitionRecord(path,'),'workflow writes must use the transaction-backed record helper');
+  assert.ok(route.includes('Booking workflow changed concurrently. Refresh and retry.'),'stale concurrent writes must return a conflict');
+  assert.ok(!route.includes('await storeSet(path,booking)'),'workflow updates must not overwrite a newer booking snapshot');
 });
 
 test('backend rejects dispatch and return workflow quantities that cannot reconcile to the booking', () => {
