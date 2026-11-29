@@ -1271,7 +1271,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             <h3 style="color:var(--emerald-neon); margin-bottom:8px; font-size:15px;"><i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें</h3>
                             <div style="margin-bottom:10px"><label class="glass-btn-cyan" style="cursor:pointer;display:inline-flex;width:auto;padding:8px 16px"><i class="fa-solid fa-camera"></i> OCR से टेक्स्ट स्कैन करें <input type="file" id="ocrImageInput" accept="image/*" onchange="runOcrScan(event)" style="display:none"></label><textarea id="stockOcrTextPreview" rows="3" readonly placeholder="OCR से पढ़ा गया टेक्स्ट यहाँ दिखेगा; सेव करने से पहले नाम और मात्रा जाँचें" style="width:100%;margin-top:8px"></textarea></div>
                             <div class="form-grid">
-                                <div><label>नाम</label><input type="text" id="stockItemName" required placeholder="सामान नाम"></div>
+                                <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair"></div>
+                                <div><label>सामान का नाम (हिंदी)</label><input type="text" id="stockItemNameHi" placeholder="कुर्सी"></div>
+                                <div><label>HSN Code (4–8 अंक)</label><input type="text" id="stockItemHsn" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="9401"></div>
                                 <div><label>मात्रा</label><input type="number" id="stockItemQty" required min="1" placeholder="10"></div>
                                 <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
                                 <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="700"></div>
@@ -1281,8 +1283,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </form>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>क्र.</th><th>सामान</th><th>मात्रा</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>बारकोड</th><th>एक्शन</th></tr></thead>
-                                <tbody id="stockTableBody"><tr><td colspan="8" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
+                                <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>HSN</th><th>बारकोड</th><th>एक्शन</th></tr></thead>
+                                <tbody id="stockTableBody"><tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -2670,7 +2672,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');
         }
 
-        async function editStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;const name=prompt('सामान का नाम',item.name||'');if(name===null)return;const qty=prompt('स्टॉक मात्रा',item.qty??0);if(qty===null)return;const single=prompt('Single rent ₹',item.singleRent??0);if(single===null)return;const set=prompt('Set/Bulk rent ₹',item.setRent??0);if(set===null)return;const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);if(missing===null)return;const nums=[qty,single,set,missing].map(Number);if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(v=>!Number.isFinite(v)||v<0)){showActionMessage('नाम, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');return}rows[index]={...item,name:name.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3]};if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक और मिसिंग चार्ज Firebase में अपडेट हुए','success');}
+        async function editStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;const name=prompt('सामान का नाम (English)',item.name||item.nameEn||'');if(name===null)return;const nameHi=prompt('सामान का नाम (हिंदी)',item.nameHi||'');if(nameHi===null)return;const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');if(hsn===null)return;const qty=prompt('स्टॉक मात्रा',item.qty??0);if(qty===null)return;const single=prompt('Single rent ₹',item.singleRent??0);if(single===null)return;const set=prompt('Set/Bulk rent ₹',item.setRent??0);if(set===null)return;const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);if(missing===null)return;const nums=[qty,single,set,missing].map(Number);if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(v=>!Number.isFinite(v)||v<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');return}rows[index]={...item,name:name.trim(),nameEn:name.trim(),nameHi:nameHi.trim(),hsn:hsn.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3]};if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक के दोनों भाषा नाम, HSN और दरें Firebase में अपडेट हुईं','success');}
         function hasOpenStockReturnReference(source,itemName,partyName=''){
             const bookings=safeGetStorage('softwareBookings',[]),missing=safeGetStorage('missingItemsDatabase',[]);
             const sourceKey=source==='third-party'?'third-party':'admin';
@@ -3043,11 +3045,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function saveStockItemReal(event) {
             event.preventDefault();
             const name=document.getElementById('stockItemName').value.trim();
+            const nameHi=(document.getElementById('stockItemNameHi')?.value||'').trim();
+            const hsn=(document.getElementById('stockItemHsn')?.value||'').trim();
             const qty=Number(document.getElementById('stockItemQty').value);
             const setRent=Number(document.getElementById('stockItemSetRent').value);
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
-            if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0){showActionMessage('सामान, पूर्ण संख्या में मात्रा और सभी दरें सही भरें','error');return;}
+            if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
@@ -3057,12 +3061,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     showActionMessage('मौजूदा सामान की Stock मात्रा गलत या सीमा से बाहर है; पहले रिकॉर्ड सुधारें','error');return;
                 }
                 if(!confirm('यह सामान स्टॉक में पहले से है। क्या मौजूदा स्टॉक में मात्रा जोड़कर दरें अपडेट करें?'))return;
-                existing.qty=combinedQty; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
+                existing.qty=combinedQty; existing.nameHi=nameHi||existing.nameHi||''; existing.hsn=hsn||existing.hsn||''; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
             }else{
                 const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
                 const barcode='ITM-'+randomId;
                 if(stock.some(row=>String(row.barcode||'')===barcode)){showActionMessage('Unique Barcode नहीं बन पाया; दोबारा प्रयास करें','error');return;}
-                stock.push({name,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode});
+                stock.push({name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode});
             }
             stock=mergeDuplicateStockRows(stock);
             if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
@@ -3174,11 +3178,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(tbody) tbody.innerHTML = stock.length === 0 ? `<tr><td colspan="8" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : stock.map((s, i) => `
                 <tr>
                     <td>${i+1}</td>
-                    <td><b>${escapeHtml(s.name)}</b></td>
+                    <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
                     <td>${Number(s.qty)||0}</td>
                     <td>₹${Number(s.singleRent)||0}</td>
                     <td>₹${Number(s.setRent)||0}</td>
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
+                    <td>${escapeHtml(s.hsn||'-')}</td>
                     <td><code>${escapeHtml(s.barcode)}</code></td>
                     <td class="table-actions"><button type="button" onclick="printSingleBarcode('${escapeJs(s.name)}', '${escapeJs(s.barcode)}')" class="action-btn" title="बारकोड प्रिंट"><i class="fa-solid fa-print"></i></button><button type="button" onclick="editStockItem(${i})" class="action-btn">अपडेट</button><button type="button" onclick="deleteStockItem(${i})" class="action-btn danger-action">डिलीट</button></td>
                 </tr>
