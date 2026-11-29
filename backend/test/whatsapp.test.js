@@ -4,7 +4,7 @@ import { parseWhatsAppBookingMessage, whatsappMenuPayload } from '../src/whatsap
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
-    'शादी date 15-12-2026 return date 16-12-2026 guests: 250 address: Civil Lines Jabalpur; item: Plastic Chair; qty: 100',
+    'शादी date 15-12-2026 return date 16-12-2026 guests: 250 address: Civil Lines Jabalpur, item: Plastic Chair, qty: 100',
     { contactName: 'Ramesh', contactPhone: '919876543210' }
   );
   assert.equal(result.fields.name, 'Ramesh');
