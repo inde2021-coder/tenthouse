@@ -521,6 +521,48 @@ const verifyWhatsAppWebhook = (req, res) => {
 // and the newer explicit webhook path used by the audit preview.
 app.get('/api/webhook', verifyWhatsAppWebhook);
 app.get('/webhooks/whatsapp', verifyWhatsAppWebhook);
+async function createWhatsAppPendingBooking(draft, sender, inboxId) {
+  const data = draft?.fields || {};
+  if (!adminDb) throw new Error('WhatsApp booking के लिए Firebase stock database उपलब्ध नहीं है।');
+  if (!/^\\d{10,15}$/.test(String(sender || ''))) throw new Error('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।');
+  if (!data.name || !data.address || !data.eventType || !data.guestCount || !data.date || !data.returnDate || !data.itemText || !data.quantity) throw new Error('बुकिंग की सभी जरूरी जानकारी उपलब्ध नहीं है।');
+  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
+  const release = await acquireBookingReservationLock();
+  if (!release) throw new Error('दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; थोड़ी देर बाद CONFIRM भेजें।');
+  try {
+    const stockValue = await storeGet('tent_erp_data/stock');
+    const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
+    const requestedName = String(data.itemText).trim().toLowerCase();
+    const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === requestedName);
+    if (!stockItem) throw new Error('"' + data.itemText + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
+    const qty = Math.floor(Number(data.quantity));
+    if (!Number.isInteger(qty) || qty < 1) throw new Error('सामान की मात्रा सही नहीं है।');
+    const [portalBookings, adminBookings] = await Promise.all([storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')]);
+    const reserved = getReservedAdminStockByItem([...adminBookings, ...portalBookings], data.date, data.returnDate);
+    const available = Math.max(0, Number(stockItem.qty) || 0), alreadyReserved = reserved.get(requestedName) || 0;
+    if (qty + alreadyReserved > available) throw new Error('इस तारीख में पर्याप्त स्टॉक उपलब्ध नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
+    const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0 ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
+    if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में इस सामान का किराया सही नहीं है।');
+    const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
+    if (existing) return existing;
+    const adminIds = new Set(adminBookings.map(row => String(row?.id ?? '')).filter(Boolean));
+    let id = Date.now() * 1000 + crypto.randomInt(0, 1000);
+    while (adminIds.has(String(id)) || await storeGet('erpData/customerBookings/' + String(id))) id++;
+    const [bookingNo] = await allocateBookingDisplayNumbers(1);
+    const booking = {
+      id, bookingNo, requestId: crypto.randomUUID(), name: String(data.name).trim(), mob: '+' + sender,
+      address: String(data.address).trim(), eventType: String(data.eventType), guestCount: Number(data.guestCount),
+      date: data.date, returnDate: data.returnDate, advanceAmount: 0, payMode: 'Cash', utrNumber: '',
+      items: [{ name: String(stockItem.name || stockItem.item).trim(), qty, rentPrice, missingCharge: 0, source: 'admin', partyName: '' }],
+      status: 'Pending Approval', partPayments: [], advancePaymentVerified: false, advancePaymentStatus: 'not-applicable',
+      createdAt: new Date().toISOString(), source: 'whatsapp', whatsappFrom: sender, whatsappInboxId: inboxId
+    };
+    if (!await storeCreateIfAbsent('erpData/customerBookings/' + String(id), booking)) throw new Error('Booking record सुरक्षित नहीं हो पाया; कृपया फिर प्रयास करें।');
+    await appendAuditEvent({ actor: null, action: 'whatsapp_customer_booking_created', entityType: 'customer_booking', entityId: String(id), before: null, after: auditBookingSummary(booking), source: 'whatsapp', note: 'Customer explicitly confirmed WhatsApp booking; awaiting admin approval' });
+    return booking;
+  } finally { await release(); }
+}
+
 const receiveWhatsAppWebhook = async (req, res) => {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
   const signature = req.get('x-hub-signature-256') || '';
@@ -554,7 +596,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
           : msg.type === 'interactive' ? (msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '') : '';
         const menuChoice = msg.type === 'interactive'
           ? whatsappMenuPayload(msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id) : '';
-        const parsedBooking = parseWhatsAppBookingMessage(textBody, { contactName: contact.profile?.name || '' });
+        const parsedBooking = parseWhatsAppBookingMessage(textBody, { contactName: contact.profile?.name || '', contactPhone: msg.from || '' });
         const record = {
           id: 'wa-' + messageKey, whatsappMessageId: msg.id,
           from: msg.from || '', name: contact.profile?.name || 'WhatsApp ग्राहक',
@@ -569,25 +611,41 @@ const receiveWhatsAppWebhook = async (req, res) => {
         };
         const inserted = await storeCreateIfAbsent('erpData/whatsappInbox/' + record.id, record);
         if (!inserted) continue;
-        if (msg.from && textBody) {
-          let reply = parsedBooking.readyForAdminReview
-            ? 'धन्यवाद! आपके Tent House अनुरोध का विवरण मिल गया है। इसे Admin की जाँच और मंजूरी के लिए भेजा जाएगा। अभी यह Confirmed booking नहीं है।'
-            : 'नमस्ते! आपकी Tent House बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: शादी, तारीख 15-12-2026, मेहमान: 250, पता: Civil Lines Jabalpur, सामान: कुर्सी, मात्रा: 100।';
-          if (menuChoice === 'WA_BOOK') reply = 'बुकिंग के लिए कृपया event type, date (DD-MM-YYYY), guest count, address, item और quantity भेजें। उदाहरण: शादी, 15-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान कुर्सी, मात्रा 100।';
-          if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
-          if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
-          const isGreeting = /^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim());
+        if (msg.from && (textBody || menuChoice)) {
+          const draftPath = 'erpData/whatsappDrafts/' + phoneKey(msg.from);
+          let reply = '', useButtons = false, buttons = [];
           try {
-            if (isGreeting) await sendWhatsAppButtons(msg.from, 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:', [
-              { id: 'WA_BOOK', title: 'Booking Now' },
-              { id: 'WA_TRACK', title: 'Track Booking' },
-              { id: 'WA_HUMAN', title: 'Contact Admin' }
-            ]);
-            else await sendWhatsAppText(msg.from, reply);
-          }
-          catch (sendError) {
+            if (menuChoice === 'WA_CONFIRM') {
+              const draft = await storeGet(draftPath);
+              if (!draft || draft.status !== 'pending-confirmation') reply = 'कोई Pending WhatsApp booking draft नहीं मिला। Booking Now चुनकर विवरण दोबारा भेजें।';
+              else {
+                const booking = await createWhatsAppPendingBooking(draft, msg.from, draft.inboxId);
+                await storeSet(draftPath, { ...draft, status: 'submitted', bookingId: String(booking.id), bookingNo: booking.bookingNo, updatedAt: new Date().toISOString() });
+                reply = 'धन्यवाद! आपकी बुकिंग #' + booking.bookingNo + ' Admin की मंजूरी के लिए Pending Approval में भेज दी गई है। Admin के approve/reject करने पर WhatsApp संदेश मिलेगा।';
+              }
+            } else if (menuChoice === 'WA_CANCEL') {
+              const draft = await storeGet(draftPath);
+              if (draft) await storeSet(draftPath, { ...draft, status: 'cancelled', updatedAt: new Date().toISOString() });
+              reply = 'आपकी WhatsApp booking request रद्द कर दी गई है।';
+            } else if (menuChoice === 'WA_EDIT') reply = 'कृपया सही/बदली हुई पूरी जानकारी एक ही संदेश में भेजें।';
+            else if (menuChoice === 'WA_BOOK') reply = 'नाम, Event type, event date, return date, guests, address, exact stock item name और quantity भेजें।';
+            else if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
+            else if (menuChoice === 'WA_HUMAN') reply = 'आपका संदेश Admin टीम को भेज दिया गया है। कृपया अपना नाम और संपर्क विवरण लिखें।';
+            else if (/^(hi|hello|namaste|नमस्ते|menu|start)$/i.test(textBody.trim())) {
+              useButtons = true; reply = 'Radhe Krishna Tent House में आपका स्वागत है। कृपया विकल्प चुनें:';
+              buttons = [{id:'WA_BOOK',title:'Booking Now'},{id:'WA_TRACK',title:'Track Booking'},{id:'WA_HUMAN',title:'Contact Admin'}];
+            } else if (parsedBooking.readyForAdminReview) {
+              const draft = { status:'pending-confirmation', fields:parsedBooking.fields, inboxId:record.id, sourceMessageId:msg.id, createdAt:new Date().toISOString() };
+              await storeSet(draftPath, draft);
+              useButtons = true;
+              reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', ' + parsedBooking.fields.itemText + ' × ' + parsedBooking.fields.quantity + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
+              buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
+            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान: Plastic Chair, मात्रा: 100।';
+            if (useButtons) await sendWhatsAppButtons(msg.from, reply, buttons);
+            else if (reply) await sendWhatsAppText(msg.from, reply);
+          } catch (sendError) {
             await storeSet('erpData/whatsappOutbox/' + phoneKey(msg.id + ':reply'), {
-              to: msg.from, body: reply, status: 'failed', attempts: 1,
+              to: msg.from, body: reply, buttons: useButtons ? buttons : null, status: 'failed', attempts: 1,
               lastError: String(sendError.message || sendError), createdAt: new Date().toISOString()
             });
           }
