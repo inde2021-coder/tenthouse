@@ -121,3 +121,21 @@ test('mobile viewport, admin header controls and customer hero fit within device
     assert.match(html, /new MutationObserver/);
   }
 });
+
+
+test('five customer reference compositions contain real benefits and quick-access panels', () => {
+  for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(html, /class="rk-reference-benefits"/);
+    assert.match(html, /class="rk-reference-quick"/);
+    assert.match(html, /class="rk-reference-process"/);
+    assert.match(html, /rkBookingTrackResult/);
+    assert.match(html, /saveCustomerBooking\(event\)/);
+    assert.match(html, /togglePaymentFields\(\)/);
+  }
+  for (const file of ['rk-reference-theme.css', 'public/rk-reference-theme.css', 'backend/public/rk-reference-theme.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    for (const theme of ['rk-ref1', 'rk-ref2', 'rk-ref3', 'rk-ref4', 'rk-ref5']) assert.match(css, new RegExp('html\\.' + theme));
+    assert.match(css, /FINAL FIVE-REFERENCE CUSTOMER PORTAL COMPOSITIONS/);
+  }
+});
