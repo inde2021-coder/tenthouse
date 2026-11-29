@@ -59,7 +59,7 @@ export function parseWhatsAppBookingMessage(input, { contactName = '' } = {}) {
   if (!fields.name) missing.push('customer name');
   if (!fields.eventType) missing.push('event type');
   if (!fields.date) missing.push('event date (DD-MM-YYYY)');
-  if (!fields.itemText) missing.push('required items');
+  if (!fields.guestCount) missing.push('guest count');\n  if (!fields.address) missing.push('event address');\n  if (!fields.itemText) missing.push('required items');
   if (!fields.quantity) missing.push('item quantity');
   return { fields, missing, readyForAdminReview: missing.length === 0 };
 }
