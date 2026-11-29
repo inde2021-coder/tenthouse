@@ -476,9 +476,9 @@ test('login error toast stays above the blurred welcome overlay', () => {
   assert.ok(html.includes('#welcomeOverlay{z-index:2147483000!important'));
 });
 
-test('ERP menu contains 19 modules including Business Card and documents', () => {
+test('ERP menu contains 18 modules including Business Card and documents', () => {
   const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"/g)].length;
-  assert.equal(menuCount, 19);
+  assert.equal(menuCount, 18);
   assert.ok(html.includes('id="business-card"'));
   assert.ok(html.includes('id="documents"'));
   assert.ok(html.includes("quotationDatabase: 'quotations'"));
@@ -1514,7 +1514,7 @@ test('daily income and expense form records the selected ledger type', () => {
 
 test('vendor ledger shows advance credit when vendor payments exceed recorded liability', () => {
   const start = html.indexOf('function loadThirdPartyLedger()');
-  const end = html.indexOf('// Removed an orphaned speech-recognition fragment', start);
+  const end = html.indexOf('let activeReturnBookingId=null;', start);
   const code = html.slice(start, end);
   assert.match(code, /vendorAdvance=Math\.max\(0,paid-vendorCost\)/);
   assert.match(code, /बाकी देय:/);
@@ -1826,7 +1826,7 @@ test('quantity-based item rent uses Single Rent for 1-2 pieces and Set/Bulk Rent
 
 
 test('vendor ledger separates customer rent, vendor rent cost, missing liability, and payments', () => {
-  const code=sourceBetween('function getVendorLedgerRate(', '        // Removed an orphaned speech-recognition fragment');
+  const code=sourceBetween('function getVendorLedgerRate(', 'let activeReturnBookingId=null;');
   const entry={itemIndex:0,itemName:'Chair',qty:3,date:'2026-11-01',unitRent:40,vendorRentRate:20,source:'third-party',partyName:'Vendor A'};
   const booking={id:7,date:'2026-11-01',items:[{name:'Chair',qty:3,missingQty:2,vendorMissingCost:25,source:'third-party',partyName:'Vendor A'}],dispatchEntries:[entry]};
   const elements={partyWiseTablesContainer:{innerHTML:''},thirdPartyPaymentBody:{innerHTML:''},tpPaymentParty:{value:''}};
@@ -2463,7 +2463,7 @@ test('vendor ledger falls back to item and matching vendor rates for legacy zero
   assert.deepEqual({...result},{rentFromItem:12,rentFromVendor:15,missingFromVendor:700,noCrossVendor:0});
 });
 test('vendor ledger uses rate fallback for both rent expense and missing replacement liability', () => {
-  const ledger=sourceBetween('function loadThirdPartyLedger()', '// Removed an orphaned speech-recognition fragment');
+  const ledger=sourceBetween('function loadThirdPartyLedger()', 'let activeReturnBookingId=null;');
   assert.match(ledger,/getVendorLedgerRate\(e,item,tpList,'rent'\)/);
   assert.match(ledger,/getVendorLedgerRate\(null,item,tpList,'missing'\)/);
   assert.doesNotMatch(ledger,/Number\(item\.vendorMissingCost\)\|\|0/);
@@ -2589,7 +2589,7 @@ test('third-party payment entry is isolated to the vendor payment ledger', () =>
 
 test('third-party ledger derives vendor costs, payment due and margin from actual dispatch data', () => {
   const ledgerStart = html.indexOf('function loadThirdPartyLedger()');
-  const ledgerEnd = html.indexOf('// Removed an orphaned speech-recognition fragment', ledgerStart);
+  const ledgerEnd = html.indexOf('let activeReturnBookingId=null;', ledgerStart);
   assert.notEqual(ledgerStart, -1);
   assert.ok(ledgerEnd > ledgerStart);
   const code = html.slice(ledgerStart, ledgerEnd);
