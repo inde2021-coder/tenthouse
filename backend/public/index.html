@@ -1997,31 +1997,93 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
             const snapshots = new Map();
+            const seenKeys = new Set();
             try {
-                for (const [key] of entries) snapshots.set(key, localStorage.getItem(key));
+                if (!Array.isArray(entries) || !entries.length) throw new Error('कम से कम एक डेटा रिकॉर्ड आवश्यक है।');
+                for (const entry of entries) {
+                    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || seenKeys.has(entry[0])) {
+                        throw new Error('Inventory batch में गलत या duplicate dataset key है।');
+                    }
+                    seenKeys.add(entry[0]);
+                    snapshots.set(entry[0], localStorage.getItem(entry[0]));
+                }
             } catch (error) {
                 showActionMessage('स्टॉक अपडेट से पहले पुराना डेटा सुरक्षित नहीं पढ़ा जा सका; कोई बदलाव नहीं किया गया।', 'error');
                 return false;
             }
             if (!safeSetStorageBatch(entries)) return false;
-            // Offline/local-only sessions may complete the transaction on this device.
-            // The full datasets remain queued; online cloud sync is required before another device sees them.
-            const browserOnline=typeof navigator==='undefined'?true:navigator.onLine;
-            const authenticated=!!(browserOnline&&typeof navigator!=='undefined'&&window.firebase&&firebase.apps.length&&firebase.auth().currentUser&&firebaseConfig.databaseURL);
-            if(typeof navigator!=='undefined'&&!authenticated){entries.forEach(([key,value])=>{syncToCloud(key,value);});updateRkSyncStatus();showActionMessage(navigator.onLine?'बदलाव इस डिवाइस में सेव हैं। क्लाउड सिंक के लिए अलग Gmail लॉगिन करें।':'ऑफलाइन बदलाव इस डिवाइस में सुरक्षित सेव हैं; इंटरनेट आने पर सिंक करें।','success');return true;}
-            const results = await Promise.all(entries.map(([key, value]) => syncToCloud(key, value)));
-            if (results.every(Boolean)) return true;
-            for (const [key, previous] of snapshots) {
-                try {
-                    if (previous === null) localStorage.removeItem(key);
-                    else localStorage.setItem(key, previous);
-                    syncToCloud(key, previous === null ? null : JSON.parse(previous));
-                } catch (rollbackError) {
-                    console.error('Critical inventory rollback failed:', key, rollbackError);
-                }
+
+            // Offline/local-only sessions keep the complete batch locally and queue
+            // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
+            const browserOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
+            const authenticated = !!(browserOnline && typeof navigator !== 'undefined' &&
+                window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
+            if (!authenticated) {
+                entries.forEach(([key, value]) => { syncToCloud(key, value); });
+                updateRkSyncStatus();
+                showActionMessage(browserOnline
+                    ? 'बदलाव इस डिवाइस में सुरक्षित हैं; दूसरे डिवाइस पर भेजने के लिए Gmail Cloud Sync आवश्यक है।'
+                    : 'बदलाव इस डिवाइस में सुरक्षित हैं; इंटरनेट आने पर Cloud Sync होगा।', 'warning');
+                return true;
             }
-            showActionMessage('Firebase में स्टॉक/बुकिंग सेव होने की पुष्टि नहीं मिली। बदलाव वापस किए गए हैं और पुराने डेटा की Sync कतार सुरक्षित रखी गई है।', 'error');
-            return false;
+
+            // Realtime Database update() commits every top-level dataset path in one
+            // atomic multi-location write. Independent set() calls can partially
+            // commit Booking, Admin Stock, Vendor Stock and Missing Items.
+            const updates = {};
+            const cloudValues = new Map();
+            try {
+                for (const [key, value] of entries) {
+                    const cloudKey = CLOUD_KEY_MAP[key];
+                    if (!cloudKey || cloudKey.includes('/') || Object.prototype.hasOwnProperty.call(updates, cloudKey)) {
+                        throw new Error('Cloud dataset mapping missing or duplicated: ' + key);
+                    }
+                    const safeValue = sanitizeCloudValue(cloudKey, value);
+                    updates[cloudKey] = safeValue;
+                    cloudValues.set(cloudKey, safeValue);
+                }
+                if (!dbRef) dbRef = firebase.database().ref('tent_erp_data');
+
+                // Persist the retry queue before sending. If the browser closes while
+                // the request is in flight, the normal sync worker can safely retry.
+                const pending = safeGetStorage('rkPendingCloudSync', {});
+                for (const [cloudKey, value] of cloudValues) pending[cloudKey] = value;
+                localStorage.setItem('rkPendingCloudSync', JSON.stringify(pending));
+                updateRkSyncStatus();
+
+                await dbRef.update(updates);
+
+                const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
+                for (const [cloudKey, value] of cloudValues) {
+                    if (JSON.stringify(confirmedQueue[cloudKey]) === JSON.stringify(value)) delete confirmedQueue[cloudKey];
+                }
+                localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
+                updateRkSyncStatus();
+                return true;
+            } catch (error) {
+                // Firebase update() is atomic: a rejected write does not apply only
+                // part of this batch. Restore the local snapshot and queue the prior
+                // values so a delayed sync cannot resurrect a rejected dispatch.
+                for (const [key, previous] of snapshots) {
+                    try {
+                        if (previous === null) localStorage.removeItem(key);
+                        else localStorage.setItem(key, previous);
+                    } catch (rollbackError) {
+                        console.error('Critical inventory rollback failed:', key, rollbackError);
+                    }
+                }
+                for (const [key, previous] of snapshots) {
+                    try {
+                        const oldValue = previous === null ? null : JSON.parse(previous);
+                        syncToCloud(key, oldValue);
+                    } catch (rollbackError) {
+                        console.error('Inventory cloud rollback queue failed:', key, rollbackError);
+                    }
+                }
+                updateRkSyncStatus();
+                showActionMessage('Firebase में पूरा Inventory batch सेव नहीं हुआ। Booking, Admin Stock, Vendor Stock और Missing Items का स्थानीय बदलाव वापस किया गया।', 'error');
+                return false;
+            }
         }
 
         // Best-effort multi-key persistence: restore every prior local value if any write fails.
