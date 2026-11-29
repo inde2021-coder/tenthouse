@@ -28,6 +28,18 @@ test('does not mark incomplete or invalid dates ready for admin review', () => {
   assert.ok(result.missing.includes('item quantity'));
 });
 
+test('parses multiple stock items with independent quantities', () => {
+  const result = parseWhatsAppBookingMessage(
+    'wedding date 20-12-2026 return date 21-12-2026 guests 300 address: Vijay Nagar Jabalpur; items: Plastic Chair x 120 | Round Table x 12',
+    { contactName: 'Amit', contactPhone: '919812345678' }
+  );
+  assert.equal(result.readyForAdminReview, true);
+  assert.deepEqual(result.fields.items, [
+    { name: 'Plastic Chair', qty: 120 },
+    { name: 'Round Table', qty: 12 }
+  ]);
+});
+
 test('accepts only known WhatsApp menu payloads', () => {
   assert.equal(whatsappMenuPayload('WA_BOOK'), 'WA_BOOK');
   assert.equal(whatsappMenuPayload('WA_TRACK'), 'WA_TRACK');
