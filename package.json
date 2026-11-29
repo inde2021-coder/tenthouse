@@ -7,6 +7,6 @@
     "api:dev": "npm --prefix backend run dev",
     "api:start": "npm --prefix backend start",
     "api:check": "npm --prefix backend run check",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs backend/test/*.test.js"
   }
 }
