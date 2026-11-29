@@ -671,6 +671,27 @@ const receiveWhatsAppWebhook = async (req, res) => {
           errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
           updatedAt: new Date().toISOString()
         });
+        if (status.id && ['sent','delivered','read','failed'].includes(String(status.status || ''))) {
+          const queued = (await storeList('erpData/whatsappOutbox')).find(item => item?.providerMessageId === status.id);
+          if (queued) {
+            if (status.status === 'failed') {
+              const attempts = Number(queued.attempts || 0) + 1;
+              const terminal = attempts >= 7;
+              const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
+              await storeSet('erpData/whatsappOutbox/' + queued.id, {
+                ...queued, status:terminal?'dead-letter':'retry', attempts,
+                nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
+                lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
+                updatedAt:new Date().toISOString()
+              });
+            } else {
+              await storeSet('erpData/whatsappOutbox/' + queued.id, {
+                ...queued, status:status.status, deliveredAt:status.timestamp || null,
+                updatedAt:new Date().toISOString()
+              });
+            }
+          }
+        }
       }
       for (const msg of value.messages || []) {
         if (!msg.id) continue;
