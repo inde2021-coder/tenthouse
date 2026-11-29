@@ -1001,6 +1001,14 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
     await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    if (booking.source === 'whatsapp') {
+      try {
+        await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
+          parsed.data.verified
+            ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
+            : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
+      } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+    }
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -1226,6 +1234,15 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+    if (booking.source === 'whatsapp') {
+      const alertText = parsed.data.status === 'Confirmed'
+        ? 'बधाई! आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा APPROVED कर दी गई है। कार्यक्रम तारीख: ' + booking.date + '.'
+        : parsed.data.status === 'Rejected'
+          ? 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा REJECT की गई है। अधिक जानकारी के लिए संपर्क करें।'
+          : 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' CANCEL कर दी गई है।';
+      try { await queueBookingWhatsAppAlert(booking, 'status-' + parsed.data.status.toLowerCase(), alertText); }
+      catch (notifyError) { console.error('WhatsApp booking status alert queue failed:', notifyError.message); }
+    }
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
 });
