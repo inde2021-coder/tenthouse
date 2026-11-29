@@ -623,14 +623,15 @@ test('customer booking rent and quantity are validated against server stock, not
 });
 
 
-test('customer booking requires at least one selected stock item in both UI and API', () => {
+test('cash bookings allow an empty cart while online advance requires a selected stock item', () => {
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("items: z.array("));
-  assert.ok(backend.includes(")).min(1, 'कम-से-कम एक सामान चुनना आवश्यक है।').max(100)"));
+  assert.ok(backend.includes(")).max(100)"));
+  assert.ok(backend.includes("data.payMode !== 'UPI' || data.advanceAmount <= 0 || data.items.length > 0"));
   assert.ok(!backend.includes(")).max(100).default([])"));
   const code = sourceBetween('async function saveCustomerBooking(event)', 'function loadBookingsListTable()');
-  assert.ok(code.includes('customerCart.length===0'));
-  assert.ok(code.includes('कम-से-कम एक सामान चुनें'));
+  assert.ok(code.includes("payMode==='UPI'&&advance>0&&customerCart.length===0"));
+  assert.ok(code.includes('ऑनलाइन एडवांस भुगतान के लिए पहले कम-से-कम एक सामान चुनें'));
   assert.ok(code.includes('items:customerCart.map'));
 });
 
