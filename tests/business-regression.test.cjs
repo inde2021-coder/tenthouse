@@ -10,6 +10,7 @@ test('customer portal booking ID allocation avoids collisions with admin booking
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
   const allocation=backend.slice(start,backend.indexOf("const booking={id,...parsed.data",start));
+  assert.ok(allocation.includes("let id=Date.now()*1000+crypto.randomInt(0,1000);"),"portal IDs should not reuse the admin timestamp format");
   assert.ok(allocation.includes("while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;") ,'allocation must check both collections before accepting the ID');
 });
 
