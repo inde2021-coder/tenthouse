@@ -925,6 +925,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #ffe987!important;outline-offset:2px!important;box-shadow:0 0 0 4px #ffe98730,0 8px 20px #0008!important}
 </style>
+<style id="rk-customer-single-section-navigation-fix">
+/* Customer navigation is exclusive: only the selected view is rendered. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:none!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,
+#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="track"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,
+#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
+#customerFirstPortal .rk-reference-nav a[aria-current="page"]{filter:brightness(1.18);outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
+</style>
 </head>
 <body>
 
@@ -995,7 +1022,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 </nav>
             </header>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
-<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><p class="rk-hero-eyebrow">हर खुशी के मौके पर</p><h2>यादगार समारोह की<br><em>शानदार शुरुआत</em></h2><p class="rk-hero-description">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</p><button type="button" class="rk-hero-cta" onclick="document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
+<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><p class="rk-hero-eyebrow">हर खुशी के मौके पर</p><h2>यादगार समारोह की<br><em>शानदार शुरुआत</em></h2><p class="rk-hero-description">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><img class="rk-hero-image" src="./customer-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>CELEBRATE BEAUTIFULLY · BOOK EASILY</span></div></section>
             <div class="rk-customer-shell">
@@ -4615,7 +4642,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark,.rk-dev-title'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
