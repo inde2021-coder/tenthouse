@@ -238,5 +238,7 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
     assert.match(executableTablet, new RegExp('html\\\\.rk-' + ref + ' #customerFirstPortal \\\\.rk-tracker-fields'));
   }
   assert.ok(executableTablet.includes('grid-template-columns:minmax(0,1fr)!important'));
-  assert.ok(executableTablet.indexOf('.rk-tracker-fields') < executableTablet.indexOf('@media(max-width:1100px)'));
+  const tabletMedia = executableTablet.indexOf('@media(max-width:1100px) and (min-width:721px)');
+  const trackerRule = executableTablet.indexOf('.rk-tracker-fields');
+  assert.ok(tabletMedia >= 0 && trackerRule > tabletMedia, 'tracker stacking must be active inside the tablet media query');
 });
