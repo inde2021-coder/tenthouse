@@ -34,7 +34,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
 
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.ok(transaction.includes("if(typeof navigator!=='undefined'&&!authenticated){entries.forEach(([key,value])=>{syncToCloud(key,value);})"));
+  assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
   assert.ok(transaction.includes('syncToCloud(key,value)'));
 });
 
@@ -342,7 +342,7 @@ test('return and missing recovery fail when the source stock row is absent', () 
   assert.ok(html.includes("if(!row){showActionMessage('संबंधित स्टॉक रिकॉर्ड नहीं मिला"));
   assert.ok(code.includes("persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])"));
   assert.ok(html.includes("persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])"));
-  assert.ok(html.includes('m.penalty=0;'));
+  assert.ok(html.includes("if(!row){showActionMessage('Return stock record नहीं मिला: '+item.name+'; मात्रा सेव नहीं हुई','error');return;}"));
   assert.ok(!html.includes('m.qty*Math.max(0,Number(it.missingCharge'));
 });
 
@@ -734,7 +734,8 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
 
 test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
-  assert.match(html, /const results = await Promise\.all\(entries\.map\(\(\[key, value\]\) => syncToCloud\(key, value\)\)\)/);
+  assert.match(html, /const updates = \{\}/);
+  assert.match(html, /await dbRef\.update\(updates\)/);
   assert.match(html, /if \(results\.every\(Boolean\)\) return true/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
@@ -2561,6 +2562,7 @@ test('confirmed Firebase batch persistence restores local state when cloud confi
     Map, Promise, JSON, console, localStorage,
     safeSetStorageBatch: entries => { for (const [key, value] of entries) store[key] = value; return true; },
     syncToCloud: async () => false,
+    updateRkSyncStatus: () => {},
     showActionMessage: () => {}
   };
   const persist = vm.runInNewContext(code + ';safeSetStorageBatchAndConfirmCloud', context);
