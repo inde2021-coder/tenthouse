@@ -380,7 +380,7 @@ async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
     method: 'POST', signal: AbortSignal.timeout(20_000),
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to).replace(/\\D/g, ''),
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to).replace(/\D/g, ''),
       type: 'interactive', interactive: {
         type: 'button', body: { text: body },
         action: { buttons: buttons.slice(0, 3).map(button => ({
@@ -415,7 +415,7 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
     method:'POST', signal:AbortSignal.timeout(20000),
     headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
     body:JSON.stringify({
-      messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\\D/g,''),
+      messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\D/g,''),
       type:'template', template:{
         name:templateName, language:{code:language},
         ...(parameters.length?{components:[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]}:{})
@@ -441,7 +441,7 @@ async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, te
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
   const record = {
-    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\\D/g, ''),
+    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\D/g, ''),
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -1332,7 +1332,7 @@ if (!process.env.VERCEL) {
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
   const record = {
-    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\\D/g, ''),
+    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\D/g, ''),
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
