@@ -3030,17 +3030,46 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
             if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0){showActionMessage('सामान, पूर्ण संख्या में मात्रा और सभी दरें सही भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
             if(existing){
+                const existingQty=Number(existing.qty),combinedQty=existingQty+qty;
+                if(String(existing.qty??'').trim()===''||!Number.isSafeInteger(existingQty)||existingQty<0||!Number.isSafeInteger(combinedQty)){
+                    showActionMessage('मौजूदा सामान की Stock मात्रा गलत या सीमा से बाहर है; पहले रिकॉर्ड सुधारें','error');return;
+                }
                 if(!confirm('यह सामान स्टॉक में पहले से है। क्या मौजूदा स्टॉक में मात्रा जोड़कर दरें अपडेट करें?'))return;
-                existing.qty=Math.max(0,Number(existing.qty)||0)+qty; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
-            }else stock.push({name,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode:'ITM-'+Math.floor(100000+Math.random()*900000)});
+                existing.qty=combinedQty; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
+            }else{
+                const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
+                const barcode='ITM-'+randomId;
+                if(stock.some(row=>String(row.barcode||'')===barcode)){showActionMessage('Unique Barcode नहीं बन पाया; दोबारा प्रयास करें','error');return;}
+                stock.push({name,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode});
+            }
             stock=mergeDuplicateStockRows(stock);
             if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
         }
         function mergeDuplicateStockRows(rows){
             const merged=[],byName=new Map();
-            (Array.isArray(rows)?rows:[]).forEach(raw=>{const x={...raw},key=String(x.name||x.item||'').trim().toLowerCase();if(!key)return;const prior=byName.get(key);if(prior){prior.qty=Math.max(0,Number(prior.qty)||0)+Math.max(0,Number(x.qty)||0);['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='' )prior[k]=Number(x[k])||0});if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;}else{if(x.missingCharge==null&&x.missingUnitPrice!=null)x.missingCharge=Number(x.missingUnitPrice)||0;if(x.missingUnitPrice==null&&x.missingCharge!=null)x.missingUnitPrice=Number(x.missingCharge)||0;byName.set(key,x);merged.push(x);}});return merged;
+            (Array.isArray(rows)?rows:[]).forEach(raw=>{
+                const x={...raw},key=String(x.name||x.item||'').trim().toLowerCase();
+                if(!key)return;
+                const qty=Number(x.qty);
+                // Never turn a malformed stock quantity into zero during a merge.
+                if(String(x.qty??'').trim()===''||!Number.isSafeInteger(qty)||qty<0){merged.push(x);return;}
+                const prior=byName.get(key);
+                if(prior){
+                    const priorQty=Number(prior.qty),combined=priorQty+qty;
+                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)){merged.push(x);return;}
+                    prior.qty=combined;
+                    ['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')prior[k]=Number(x[k])||0});
+                    if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;
+                }else{
+                    if(x.missingCharge==null&&x.missingUnitPrice!=null)x.missingCharge=Number(x.missingUnitPrice)||0;
+                    if(x.missingUnitPrice==null&&x.missingCharge!=null)x.missingUnitPrice=Number(x.missingCharge)||0;
+                    byName.set(key,x);merged.push(x);
+                }
+            });
+            return merged;
         }
 
         let barcodeCameraStream=null,barcodeCameraFrame=0,barcodeCameraActive=false,barcodeCameraTargetId=null,barcodeDetectorInstance=null;
