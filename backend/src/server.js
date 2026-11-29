@@ -1371,7 +1371,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       // create a new UTR or treating a successful first request as a duplicate.
       const indexed=await storeGet(utrIndexPath);
       const existing=indexed?.id?await storeGet('erpData/payments/'+indexed.id):null;
-      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)){
+      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
         return res.status(200).set('Cache-Control','no-store').json({ok:true,payment:existing,idempotent:true,message:'यह UTR पहले ही इसी बुकिंग के लिए सुरक्षित हो चुका है।'});
       }
       return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
