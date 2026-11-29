@@ -14,6 +14,23 @@ test('customer portal booking ID allocation avoids collisions with admin booking
   assert.ok(allocation.includes("while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;") ,'allocation must check both collections before accepting the ID');
 });
 
+test('booking cancellation preserves the booking, payment ledger, and dispatched stock history', () => {
+  const start = html.indexOf('async function deleteBooking(id)');
+  const end = html.indexOf('async function editBooking(id)', start);
+  assert.notEqual(start, -1, 'booking cancellation handler must exist');
+  assert.notEqual(end, -1, 'booking edit handler must follow cancellation handler');
+  const cancel = html.slice(start, end);
+  assert.match(cancel, /b\.status='Cancelled'/);
+  assert.match(cancel, /cancelledAt/);
+  assert.match(cancel, /rkPaymentLedger/);
+  assert.doesNotMatch(cancel, /filter\(x=>String\(x\.bookingId\)!==String\(id\)\)/,
+    'cancellation must not delete linked payment ledger entries');
+  assert.doesNotMatch(cancel, /nextBookings=rows\.filter/,
+    'cancellation must retain the original booking record');
+  assert.match(cancel, /Dispatch.*Return.*Missing/s,
+    'dispatched bookings must be blocked until stock return is reconciled');
+});
+
 test('customer booking workflow accepts missing-item recovery mode used by the UI', () => {
   const workflowStart = backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   assert.notEqual(workflowStart, -1);
