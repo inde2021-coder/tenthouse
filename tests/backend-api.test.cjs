@@ -146,7 +146,7 @@ test('public customer stock endpoint returns a safe catalog array', async () => 
   }
 });
 
-test('public customer booking requires at least one stock item and status lookup validates the mobile', async () => {
+test('cash customer booking allows an empty cart; online advance requires an item and status lookup validates the mobile', async () => {
   const payload = {
     name: 'Test Customer',
     mob: '+919876543210',
@@ -163,8 +163,16 @@ test('public customer booking requires at least one stock item and status lookup
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  assert.equal(created.status, 400);
-  assert.match((await created.json()).error, /बुकिंग विवरण सही भरें/);
+  // Empty cash bookings pass request validation; this isolated test server has no Firebase counter.
+  assert.equal(created.status, 503);
+  assert.match((await created.json()).error, /Booking serial counter database is unavailable/);
+
+  const onlineWithoutItems = await request('/api/customer/bookings', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, mob: '9876543211', payMode: 'UPI', advanceAmount: 500, utrNumber: '123456789012' })
+  });
+  assert.equal(onlineWithoutItems.status, 400);
+  assert.match(JSON.stringify((await onlineWithoutItems.json()).details), /ऑनलाइन एडवांस भुगतान/);
 
   const invalidMobile = await request('/api/customer/bookings/123456789012/status?mobile=123');
   assert.equal(invalidMobile.status, 400);
