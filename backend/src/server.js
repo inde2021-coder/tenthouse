@@ -624,6 +624,10 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
     const [portalBookings, adminBookings] = await Promise.all([
       storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')
     ]);
+    // Check idempotency before availability: a repeated CONFIRM must return the
+    // already-created booking even though that booking now reserves the stock.
+    const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
+    if (existing) return existing;
     const reserved = getReservedAdminStockByItem([...adminBookings, ...portalBookings], data.date, data.returnDate);
     const requestedByName = new Map();
     const resolvedItems = requestedItems.map(requested => {
@@ -650,8 +654,6 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
         throw new Error('"' + key + '" के लिए इस तारीख में पर्याप्त स्टॉक नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
       }
     }
-    const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
-    if (existing) return existing;
     const adminIds = new Set(adminBookings.map(row => String(row?.id ?? '')).filter(Boolean));
     let id = Date.now() * 1000 + crypto.randomInt(0, 1000);
     while (adminIds.has(String(id)) || await storeGet('erpData/customerBookings/' + String(id))) id++;
