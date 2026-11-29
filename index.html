@@ -1220,6 +1220,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div>
                     </div>
 
+                    <!-- Bulk historical booking entry -->
+                    <div class="glass-card-blue" id="rkBulkBookingEntry" style="margin-bottom:14px;padding:14px">
+                        <h3 style="margin:0 0 8px;color:var(--primary-blue)">एक साथ कई बुकिंग दर्ज करें</h3>
+                        <p style="font-size:12px;margin:0 0 8px">हर लाइन में यह क्रम रखें: ग्राहक नाम | मोबाइल | पता | इवेंट | डिस्पैच तारीख (YYYY-MM-DD) | वापसी तारीख (YYYY-MM-DD) | सामान:मात्रा:किराया; सामान:मात्रा:किराया</p>
+                        <textarea id="rkBulkBookingText" rows="5" placeholder="राम कुमार | 9876543210 | सदर, जबलपुर | शादी | 2026-11-28 | 2026-11-29 | कुर्सी:200:5; टेबल:20:50&#10;श्याम | 9876543211 | विजय नगर | जन्मदिन | 2026-11-29 | 2026-11-29 | सोफा:4:300" style="width:100%;min-height:130px"></textarea>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="glass-btn-blue" onclick="previewBulkBookings()">एंट्री जाँचें</button><button type="button" class="glass-btn-green" onclick="saveBulkBookings()">सभी बुकिंग सेव करें</button><span id="rkBulkBookingStatus" role="status" style="font-size:12px;align-self:center"></span></div>
+                        <div id="rkBulkBookingPreview" class="table-responsive" style="margin-top:10px"></div>
+                    </div>
                     <!-- Booking List -->
                     <div id="booking-list" class="page-section">
                         <div class="table-responsive">
@@ -1930,7 +1938,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
-            if (applyingCloudSnapshot) return Promise.resolve(false);
+            // A multi-dataset inventory operation suppresses per-key writes and
+            // commits its complete payload through one Realtime Database update().
+            if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
             const safeValue = sanitizeCloudValue(cloudKey, value);
@@ -1997,31 +2007,103 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
             const snapshots = new Map();
+            const seenKeys = new Set();
             try {
-                for (const [key] of entries) snapshots.set(key, localStorage.getItem(key));
+                if (!Array.isArray(entries) || !entries.length) throw new Error('कम से कम एक डेटा रिकॉर्ड आवश्यक है।');
+                for (const entry of entries) {
+                    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || seenKeys.has(entry[0])) {
+                        throw new Error('Inventory batch में गलत या duplicate dataset key है।');
+                    }
+                    seenKeys.add(entry[0]);
+                    snapshots.set(entry[0], localStorage.getItem(entry[0]));
+                }
             } catch (error) {
                 showActionMessage('स्टॉक अपडेट से पहले पुराना डेटा सुरक्षित नहीं पढ़ा जा सका; कोई बदलाव नहीं किया गया।', 'error');
                 return false;
             }
-            if (!safeSetStorageBatch(entries)) return false;
-            // Offline/local-only sessions may complete the transaction on this device.
-            // The full datasets remain queued; online cloud sync is required before another device sees them.
-            const browserOnline=typeof navigator==='undefined'?true:navigator.onLine;
-            const authenticated=!!(browserOnline&&typeof navigator!=='undefined'&&window.firebase&&firebase.apps.length&&firebase.auth().currentUser&&firebaseConfig.databaseURL);
-            if(typeof navigator!=='undefined'&&!authenticated){entries.forEach(([key,value])=>{syncToCloud(key,value);});updateRkSyncStatus();showActionMessage(navigator.onLine?'बदलाव इस डिवाइस में सेव हैं। क्लाउड सिंक के लिए अलग Gmail लॉगिन करें।':'ऑफलाइन बदलाव इस डिवाइस में सुरक्षित सेव हैं; इंटरनेट आने पर सिंक करें।','success');return true;}
-            const results = await Promise.all(entries.map(([key, value]) => syncToCloud(key, value)));
-            if (results.every(Boolean)) return true;
-            for (const [key, previous] of snapshots) {
-                try {
-                    if (previous === null) localStorage.removeItem(key);
-                    else localStorage.setItem(key, previous);
-                    syncToCloud(key, previous === null ? null : JSON.parse(previous));
-                } catch (rollbackError) {
-                    console.error('Critical inventory rollback failed:', key, rollbackError);
-                }
+            // safeSetStorage() normally starts one cloud write per key. Suppress
+            // those writes while the local snapshot is being prepared; the complete
+            // dataset set is committed below with one atomic RTDB update().
+            globalThis.__rkAtomicCloudBatchInProgress = true;
+            let localBatchSaved = false;
+            try {
+                localBatchSaved = safeSetStorageBatch(entries);
+            } finally {
+                globalThis.__rkAtomicCloudBatchInProgress = false;
             }
-            showActionMessage('Firebase में स्टॉक/बुकिंग सेव होने की पुष्टि नहीं मिली। बदलाव वापस किए गए हैं और पुराने डेटा की Sync कतार सुरक्षित रखी गई है।', 'error');
-            return false;
+            if (!localBatchSaved) return false;
+
+            // Offline/local-only sessions keep the complete batch locally and queue
+            // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
+            const browserOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
+            const authenticated = !!(browserOnline && typeof navigator !== 'undefined' &&
+                window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
+            if (!authenticated) {
+                entries.forEach(([key, value]) => { syncToCloud(key, value); });
+                updateRkSyncStatus();
+                showActionMessage(browserOnline
+                    ? 'बदलाव इस डिवाइस में सुरक्षित हैं; दूसरे डिवाइस पर भेजने के लिए Gmail Cloud Sync आवश्यक है।'
+                    : 'बदलाव इस डिवाइस में सुरक्षित हैं; इंटरनेट आने पर Cloud Sync होगा।', 'warning');
+                return true;
+            }
+
+            // Realtime Database update() commits every top-level dataset path in one
+            // atomic multi-location write. Independent set() calls can partially
+            // commit Booking, Admin Stock, Vendor Stock and Missing Items.
+            const updates = {};
+            const cloudValues = new Map();
+            try {
+                for (const [key, value] of entries) {
+                    const cloudKey = CLOUD_KEY_MAP[key];
+                    if (!cloudKey || cloudKey.includes('/') || Object.prototype.hasOwnProperty.call(updates, cloudKey)) {
+                        throw new Error('Cloud dataset mapping missing or duplicated: ' + key);
+                    }
+                    const safeValue = sanitizeCloudValue(cloudKey, value);
+                    updates[cloudKey] = safeValue;
+                    cloudValues.set(cloudKey, safeValue);
+                }
+                if (!dbRef) dbRef = firebase.database().ref('tent_erp_data');
+
+                // Persist the retry queue before sending. If the browser closes while
+                // the request is in flight, the normal sync worker can safely retry.
+                const pending = safeGetStorage('rkPendingCloudSync', {});
+                for (const [cloudKey, value] of cloudValues) pending[cloudKey] = value;
+                localStorage.setItem('rkPendingCloudSync', JSON.stringify(pending));
+                updateRkSyncStatus();
+
+                await dbRef.update(updates);
+
+                const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
+                for (const [cloudKey, value] of cloudValues) {
+                    if (JSON.stringify(confirmedQueue[cloudKey]) === JSON.stringify(value)) delete confirmedQueue[cloudKey];
+                }
+                localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
+                updateRkSyncStatus();
+                return true;
+            } catch (error) {
+                // Firebase update() is atomic: a rejected write does not apply only
+                // part of this batch. Restore the local snapshot and queue the prior
+                // values so a delayed sync cannot resurrect a rejected dispatch.
+                for (const [key, previous] of snapshots) {
+                    try {
+                        if (previous === null) localStorage.removeItem(key);
+                        else localStorage.setItem(key, previous);
+                    } catch (rollbackError) {
+                        console.error('Critical inventory rollback failed:', key, rollbackError);
+                    }
+                }
+                for (const [key, previous] of snapshots) {
+                    try {
+                        const oldValue = previous === null ? null : JSON.parse(previous);
+                        syncToCloud(key, oldValue);
+                    } catch (rollbackError) {
+                        console.error('Inventory cloud rollback queue failed:', key, rollbackError);
+                    }
+                }
+                updateRkSyncStatus();
+                showActionMessage('Firebase में पूरा Inventory batch सेव नहीं हुआ। Booking, Admin Stock, Vendor Stock और Missing Items का स्थानीय बदलाव वापस किया गया।', 'error');
+                return false;
+            }
         }
 
         // Best-effort multi-key persistence: restore every prior local value if any write fails.
@@ -2507,6 +2589,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!payload.name||payload.name.length<2||!payload.mob||!payload.address){showActionMessage('ग्राहक का नाम, मोबाइल और पता सही भरें','error');return;}
             if(!navigator.onLine){showActionMessage('बुकिंग सर्वर तक पहुँचाने के लिए इंटरनेट आवश्यक है। विवरण सुरक्षित रखें और ऑनलाइन होने पर फिर सबमिट करें।','error');return;}
             const api=getBackendApiUrl(otpSettings);
+            const fingerprint=JSON.stringify(payload),requestKey='rkPendingCustomerBookingRequest';
+            let pendingRequest=null;
+            try{pendingRequest=JSON.parse(localStorage.getItem(requestKey)||'null');}catch(_){pendingRequest=window.__rkPendingCustomerBookingRequest||null;}
+            if(!pendingRequest||pendingRequest.fingerprint!==fingerprint){
+                const requestId=window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return (ch==='x'?r:(r&3|8)).toString(16);});
+                pendingRequest={requestId,fingerprint};
+                try{localStorage.setItem(requestKey,JSON.stringify(pendingRequest));}catch(_){window.__rkPendingCustomerBookingRequest=pendingRequest;}
+            }
+            payload.requestId=pendingRequest.requestId;
+            if(globalThis.__rkCustomerBookingInProgress){showActionMessage('बुकिंग पहले से सर्वर पर भेजी जा रही है; कृपया प्रतीक्षा करें।','warning');return;}
+            globalThis.__rkCustomerBookingInProgress=true;
             try{
                 const response=await fetch(api+'/api/customer/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
                 const data=await response.json().catch(()=>({}));
@@ -2517,9 +2610,44 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!bookings.some(x=>String(x.id)===String(booking.id)))bookings.push(booking);
                 safeSetStorage('softwareBookings',bookings);
                 customerCart=[];renderCustomerCart();event.target.reset();
+                try{localStorage.removeItem(requestKey);}catch(_){} window.__rkPendingCustomerBookingRequest=null;
                 alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! ID: #${booking.id}`);
                 loadAllFirebaseData();
             }catch(error){showActionMessage('बुकिंग सर्वर पर नहीं पहुँची: '+error.message,'error');}
+            finally { globalThis.__rkCustomerBookingInProgress=false; }
+        }
+
+
+        function parseBulkBookingRows(){
+            const raw=String(document.getElementById('rkBulkBookingText')?.value||'').trim();
+            if(!raw)throw new Error('पहले बुकिंग की जानकारी पेस्ट करें।');
+            const rows=raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),parsed=[];
+            rows.forEach((line,index)=>{
+                const cols=line.split('|').map(value=>value.trim());
+                if(cols.length!==7)throw new Error('लाइन '+(index+1)+': 7 कॉलम जरूरी हैं; कॉलम के बीच | लगाएँ।');
+                const [name,mob,address,eventType,date,returnDate,itemText]=cols;
+                if(name.length<2||!/^\+?[1-9]\d{9,14}$/.test(mob)||!address||!eventType||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(returnDate)||returnDate<date)throw new Error('लाइन '+(index+1)+': नाम, मोबाइल, पता, इवेंट या तारीख सही नहीं है।');
+                const items=itemText.split(';').map(part=>{const bits=part.trim().split(':');if(bits.length!==3)throw new Error('लाइन '+(index+1)+': सामान का प्रारूप नाम:मात्रा:किराया रखें।');const qty=Number(bits[1]),rentPrice=Number(bits[2]),itemName=bits[0].trim();if(!itemName||!Number.isSafeInteger(qty)||qty<1||!Number.isFinite(rentPrice)||rentPrice<0)throw new Error('लाइन '+(index+1)+': सामान की मात्रा/किराया गलत है।');return {name:itemName,qty,rentPrice,source:'admin',partyName:''};});
+                if(!items.length)throw new Error('लाइन '+(index+1)+': कम-से-कम एक सामान जरूरी है।');
+                parsed.push({name,mob,address,eventType,date,returnDate,items});
+            });
+            return parsed;
+        }
+        function previewBulkBookings(){
+            const status=document.getElementById('rkBulkBookingStatus'),preview=document.getElementById('rkBulkBookingPreview');
+            try{const rows=parseBulkBookingRows();preview.innerHTML='<table><thead><tr><th>#</th><th>ग्राहक</th><th>मोबाइल</th><th>डिस्पैच</th><th>वापसी</th><th>सामान</th></tr></thead><tbody>'+rows.map((b,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(b.name)+'</td><td>'+escapeHtml(b.mob)+'</td><td>'+escapeHtml(b.date)+'</td><td>'+escapeHtml(b.returnDate)+'</td><td>'+b.items.map(x=>escapeHtml(x.name)+' × '+x.qty).join(', ')+'</td></tr>').join('')+'</tbody></table>';status.textContent=rows.length+' बुकिंग जाँच में सही मिलीं।';status.style.color='green';}
+            catch(error){preview.innerHTML='';status.textContent=error.message;status.style.color='red';}
+        }
+        async function saveBulkBookings(){
+            const status=document.getElementById('rkBulkBookingStatus');
+            try{
+                const parsed=parseBulkBookingRows(),existing=safeGetStorage('softwareBookings',[]),known=new Set(existing.map(b=>[String(b.mob||'').replace(/\D/g,''),String(b.date||''),String(b.name||'').trim().toLowerCase()].join('|')));
+                const duplicates=parsed.filter(b=>known.has([b.mob.replace(/\D/g,''),b.date,b.name.trim().toLowerCase()].join('|')));
+                if(duplicates.length){throw new Error(duplicates.length+' बुकिंग पहले से इसी मोबाइल/नाम/तारीख से मौजूद हैं। डुप्लिकेट हटाकर फिर सेव करें।');}
+                const now=Date.now(),added=parsed.map((b,i)=>({...b,id:String(now+i),status:'Pending',advanceAmount:0,advancePaymentVerified:false,advancePaymentStatus:'not-applicable',partPayments:[],totalPaid:0,paidAmt:0,dueAmount:0,dispatchEntries:[],returnEntries:[],createdAt:new Date(now+i).toISOString(),source:'admin-bulk-entry'}));
+                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',[...existing,...added]]]))throw new Error('बुकिंग cloud/Firebase में confirm नहीं हुई; दोबारा सूची जाँचें।');
+                document.getElementById('rkBulkBookingText').value='';document.getElementById('rkBulkBookingPreview').innerHTML='';status.textContent=added.length+' बुकिंग Pending Approval में सेव हुईं।';status.style.color='green';loadAllFirebaseData();showActionMessage(added.length+' पुरानी बुकिंग एक साथ सेव हुईं','success');
+            }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
         }
 
         function loadBookingsListTable() {
@@ -2770,6 +2898,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function sendWhatsAppMessage(id, type) {
+            const lockKey=String(id)+'|'+String(type||'general');
+            globalThis.__rkWhatsAppSendLocks=globalThis.__rkWhatsAppSendLocks||new Set();
+            if(globalThis.__rkWhatsAppSendLocks.has(lockKey)){showActionMessage('इस प्रकार का WhatsApp संदेश पहले से भेजा जा रहा है; दोबारा क्लिक न करें।','warning');return;}
+            globalThis.__rkWhatsAppSendLocks.add(lockKey);
+            try {
             const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id));
             const settings=safeGetStorage('softwareSettings',{});
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
@@ -2803,6 +2936,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const digits=String(b.mob||'').replace(/\D/g,'');
             if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
             window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`,'_blank','noopener');
+            } finally { globalThis.__rkWhatsAppSendLocks.delete(lockKey); }
         }
 
         function loadStockDropdowns() {
@@ -2956,17 +3090,46 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
             if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0){showActionMessage('सामान, पूर्ण संख्या में मात्रा और सभी दरें सही भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
             if(existing){
+                const existingQty=Number(existing.qty),combinedQty=existingQty+qty;
+                if(String(existing.qty??'').trim()===''||!Number.isSafeInteger(existingQty)||existingQty<0||!Number.isSafeInteger(combinedQty)){
+                    showActionMessage('मौजूदा सामान की Stock मात्रा गलत या सीमा से बाहर है; पहले रिकॉर्ड सुधारें','error');return;
+                }
                 if(!confirm('यह सामान स्टॉक में पहले से है। क्या मौजूदा स्टॉक में मात्रा जोड़कर दरें अपडेट करें?'))return;
-                existing.qty=Math.max(0,Number(existing.qty)||0)+qty; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
-            }else stock.push({name,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode:'ITM-'+Math.floor(100000+Math.random()*900000)});
+                existing.qty=combinedQty; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
+            }else{
+                const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
+                const barcode='ITM-'+randomId;
+                if(stock.some(row=>String(row.barcode||'')===barcode)){showActionMessage('Unique Barcode नहीं बन पाया; दोबारा प्रयास करें','error');return;}
+                stock.push({name,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode});
+            }
             stock=mergeDuplicateStockRows(stock);
             if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
         }
         function mergeDuplicateStockRows(rows){
             const merged=[],byName=new Map();
-            (Array.isArray(rows)?rows:[]).forEach(raw=>{const x={...raw},key=String(x.name||x.item||'').trim().toLowerCase();if(!key)return;const prior=byName.get(key);if(prior){prior.qty=Math.max(0,Number(prior.qty)||0)+Math.max(0,Number(x.qty)||0);['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='' )prior[k]=Number(x[k])||0});if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;}else{if(x.missingCharge==null&&x.missingUnitPrice!=null)x.missingCharge=Number(x.missingUnitPrice)||0;if(x.missingUnitPrice==null&&x.missingCharge!=null)x.missingUnitPrice=Number(x.missingCharge)||0;byName.set(key,x);merged.push(x);}});return merged;
+            (Array.isArray(rows)?rows:[]).forEach(raw=>{
+                const x={...raw},key=String(x.name||x.item||'').trim().toLowerCase();
+                if(!key)return;
+                const qty=Number(x.qty);
+                // Never turn a malformed stock quantity into zero during a merge.
+                if(String(x.qty??'').trim()===''||!Number.isSafeInteger(qty)||qty<0){merged.push(x);return;}
+                const prior=byName.get(key);
+                if(prior){
+                    const priorQty=Number(prior.qty),combined=priorQty+qty;
+                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)){merged.push(x);return;}
+                    prior.qty=combined;
+                    ['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')prior[k]=Number(x[k])||0});
+                    if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;
+                }else{
+                    if(x.missingCharge==null&&x.missingUnitPrice!=null)x.missingCharge=Number(x.missingUnitPrice)||0;
+                    if(x.missingUnitPrice==null&&x.missingCharge!=null)x.missingUnitPrice=Number(x.missingCharge)||0;
+                    byName.set(key,x);merged.push(x);
+                }
+            });
+            return merged;
         }
 
         let barcodeCameraStream=null,barcodeCameraFrame=0,barcodeCameraActive=false,barcodeCameraTargetId=null,barcodeDetectorInstance=null;
@@ -3923,7 +4086,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),stock:JSON.parse(JSON.stringify(stock))};
             const recoveryDate=new Date().toLocaleDateString('en-CA'),recoveredAt=new Date().toISOString();
             it.missingQty=Math.max(0,(Number(it.missingQty)||0)-qty);it.returnedQty=(Number(it.returnedQty)||0)+qty;it.lastReturnDate=recoveryDate;
-            m.qty=remaining-qty;m.penalty=0;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];
+            m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];
             m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
             b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
             row.qty=currentStockQty+qty;
