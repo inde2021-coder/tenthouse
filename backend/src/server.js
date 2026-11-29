@@ -680,8 +680,12 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         return {...item,rentPrice,missingCharge:0,source:'admin',partyName:''};
       });
     }
+    // Admin bookings and portal bookings share one local UI list, but are stored in
+    // separate RTDB collections. Never allocate a portal ID that collides with an
+    // existing admin booking ID: the client merges both collections by ID.
+    const adminBookingIds = new Set((await storeList('tent_erp_data/bookings')).map(row => String(row?.id ?? '')).filter(Boolean));
     let id=Date.now();
-    while(await storeGet('erpData/customerBookings/'+String(id)))id++;
+    while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;
     const booking={id,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
       advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
