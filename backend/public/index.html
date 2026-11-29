@@ -616,8 +616,9 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
  const themes=['ref1','ref2','ref3','ref4','ref5'];
  function readSaved(){
   try{
-   const saved=localStorage.getItem('rkDesignPreset')||localStorage.getItem('rk-reference-design');
-   return {theme:themes.includes(saved)?saved:'ref1',storageAvailable:true};
+   const savedKeys=[localStorage.getItem('rkDesignPreset'),localStorage.getItem('rk-reference-design')];
+   const saved=savedKeys.find(value=>themes.includes(value));
+   return {theme:saved||'ref1',storageAvailable:true};
   }catch(error){return {theme:'ref1',storageAvailable:false};}
  }
  function apply(selected,save,storageAvailable){
