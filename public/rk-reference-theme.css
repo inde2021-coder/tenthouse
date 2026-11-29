@@ -1226,3 +1226,18 @@ html.rk-ref5 #customerFirstPortal .rk-hero-image{display:block!important;width:m
  html.rk-ref4 #customerFirstPortal .rk-reference-quick,
  html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:none!important}
 }
+
+
+/* FINAL TABLET OVERRIDE — placed after the geometry guard so Reference 2
+   does not keep its three-column desktop grid on 721–1100px screens. */
+@media(max-width:1100px) and (min-width:721px){
+ html.rk-ref2 #customerFirstPortal .rk-customer-shell{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:"booking tracking" "benefits benefits" "footer footer"!important;
+ }
+ html.rk-ref2 #customerFirstPortal .rk-reference-benefits{
+  display:grid!important;grid-area:benefits!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important
+ }
+ html.rk-ref2 #customerFirstPortal .rk-reference-benefits>h3{grid-column:1/-1!important}
+}
