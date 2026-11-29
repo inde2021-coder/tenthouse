@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload } from './whatsapp.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -512,24 +513,51 @@ const receiveWhatsAppWebhook = async (req, res) => {
       const value = change.value || {};
       const contacts = value.contacts || [];
       for (const status of value.statuses || []) {
-        // Delivery/read status events are accepted and logged without exposing message contents.
-        console.log('WhatsApp status update:', JSON.stringify({ id: status.id, status: status.status, timestamp: status.timestamp }));
+        // Persist provider delivery receipts so accepted, delivered, read and failed
+        // messages can be distinguished in the admin audit trail.
+        const statusId = phoneKey(status.id || crypto.randomUUID());
+        await storeSet('erpData/whatsappDelivery/' + statusId, {
+          messageId: status.id || '', status: status.status || 'unknown',
+          recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
+          errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
+          updatedAt: new Date().toISOString()
+        });
       }
       for (const msg of value.messages || []) {
         if (!msg.id) continue;
         const messageKey = phoneKey(msg.id);
         const contact = contacts.find(c => c.wa_id === msg.from) || contacts[0] || {};
-        const textBody = msg.type === 'text' ? (msg.text?.body || '') : '';
+        const textBody = msg.type === 'text' ? (msg.text?.body || '')
+          : msg.type === 'interactive' ? (msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '') : '';
+        const menuChoice = msg.type === 'interactive'
+          ? whatsappMenuPayload(msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id) : '';
+        const parsedBooking = parseWhatsAppBookingMessage(textBody, { contactName: contact.profile?.name || '' });
         const record = {
           id: 'wa-' + messageKey, whatsappMessageId: msg.id,
           from: msg.from || '', name: contact.profile?.name || 'WhatsApp ग्राहक',
-          messageType: msg.type || 'unknown', message: textBody,
+          messageType: msg.type || 'unknown', message: textBody, menuChoice,
+          parsedBooking: parsedBooking.fields, missingFields: parsedBooking.missing,
           receivedAt: new Date(Number(msg.timestamp || Math.floor(Date.now()/1000))*1000).toISOString(),
           status: 'pending-review',
-          note: textBody ? 'ग्राहक का संदेश प्राप्त हुआ; स्टॉक/तारीख जाँचकर बुकिंग की पुष्टि करें।' : 'गैर-टेक्स्ट संदेश मिला; मैन्युअल समीक्षा आवश्यक।'
+          note: textBody ? (parsedBooking.readyForAdminReview
+            ? 'विवरण निकाले गए हैं; Admin को तारीख, स्टॉक और किराया सत्यापित करना है।'
+            : 'ग्राहक से कुछ विवरण माँगे जाने हैं: ' + parsedBooking.missing.join(', '))
+            : 'गैर-टेक्स्ट संदेश मिला; मैन्युअल समीक्षा आवश्यक।'
         };
         const inserted = await storeCreateIfAbsent('erpData/whatsappInbox/' + record.id, record);
         if (!inserted) continue;
+        if (msg.from && textBody) {
+          const reply = parsedBooking.readyForAdminReview
+            ? 'धन्यवाद! आपके Tent House अनुरोध का विवरण मिल गया है। इसे Admin की जाँच और मंजूरी के लिए भेजा जाएगा। अभी यह Confirmed booking नहीं है।'
+            : 'नमस्ते! आपकी Tent House बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: शादी, तारीख 15-12-2026, सामान: कुर्सी, मात्रा: 100।';
+          try { await sendWhatsAppText(msg.from, reply); }
+          catch (sendError) {
+            await storeSet('erpData/whatsappOutbox/' + phoneKey(msg.id + ':reply'), {
+              to: msg.from, body: reply, status: 'failed', attempts: 1,
+              lastError: String(sendError.message || sendError), createdAt: new Date().toISOString()
+            });
+          }
+        }
       }
     }
     return res.sendStatus(200);
