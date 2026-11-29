@@ -909,6 +909,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:650px){#setting .rk-settings-heading,#setting .rk-settings-card-head,#setting .rk-settings-footer{align-items:flex-start;flex-direction:column}#setting .rk-settings-v2 .form-grid,#setting .rk-settings-files{grid-template-columns:minmax(0,1fr)}#setting .rk-settings-live{align-self:flex-start}#setting .rk-settings-footer button{width:100%}}
 </style>
 </style>
+
+<style id="rk-customer-single-view-navigation">
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form,#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer,
+#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,#customerFirstPortal[data-customer-view="track"] .rk-customer-form,#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important}
+#customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #ffe987!important;outline-offset:2px!important;box-shadow:0 0 0 4px #ffe98730,0 8px 20px #0008!important}
+</style>
 </head>
 <body>
 
@@ -961,7 +969,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="printableSlipArea" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 9999999; overflow-y: auto; padding: 30px;"></div>
 
     <!-- Customer Portal -->
-    <div id="customerFirstPortal" class="no-print" style="display: flex;">
+    <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
                 <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
@@ -972,9 +980,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 </div>
                 <div class="rk-customer-brand-seal"><i class="fa-solid fa-shield-check" aria-hidden="true"></i><span>Direct Booking</span></div>
                 <nav class="rk-reference-nav" aria-label="मुख्य नेविगेशन">
-                  <a class="rk-nav-home" href="#rkPortalHome" onclick="document.querySelector('.rk-customer-hero')?.scrollIntoView({behavior:'smooth',block:'start'});return false;" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
-                  <a class="rk-nav-book" href="#portalCustName" onclick="document.getElementById('portalCustName')?.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),350);return false;" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
-                  <a class="rk-nav-track" href="#rkTrackerTitle" onclick="document.getElementById('rkTrackerTitle')?.scrollIntoView({behavior:'smooth',block:'center'});return false;" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
+                  <a class="rk-nav-home" href="#rkPortalHome" onclick="return setCustomerPanelView('home')" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
+                  <a class="rk-nav-book" href="#portalCustName" onclick="return setCustomerPanelView('booking')" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
+                  <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
                   <a class="rk-nav-contact" href="https://wa.me/918120727987?text=Namaste%20Radhe%20Krishn%20Tent%20House%2C%20mujhe%20booking%20ki%20jankari%20chahiye." target="_blank" rel="noopener noreferrer" aria-label="WhatsApp पर संपर्क करें"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp संपर्क</span></a>
                 </nav>
             </header>
@@ -1052,8 +1060,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 </aside>
                 <aside class="rk-reference-quick" aria-label="त्वरित पहुँच और ग्राहक सहायता">
                   <h3><i class="fa-solid fa-bolt"></i> Quick Access</h3>
-                  <a class="rk-quick-link" href="#portalCustName" onclick="document.getElementById('portalCustName')?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName')?.focus({preventScroll:true});return false;"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="#rkTrackerTitle" onclick="document.getElementById('rkTrackerTitle')?.scrollIntoView({behavior:'smooth',block:'center'});return false;"><i class="fa-solid fa-magnifying-glass"></i><span>बुकिंग ट्रैक करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <a class="rk-quick-link" href="#portalCustName" onclick="return setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <a class="rk-quick-link" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass"></i><span>बुकिंग ट्रैक करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                   <a class="rk-quick-link" href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp सहायता</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                   <a class="rk-quick-link" href="tel:+918120727987"><i class="fa-solid fa-phone"></i><span>कॉल करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                   <div class="rk-quick-support"><span>ग्राहक सहायता</span><strong>+91 81207 27987</strong><small>बुकिंग से जुड़ी जानकारी के लिए संपर्क करें।</small></div>
@@ -2511,6 +2519,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   '<div class="rk-tracker-meta"><span>डिस्पैच: '+escapeHtml(b.date||'-')+'</span><span>वापसी: '+escapeHtml(b.returnDate||'-')+'</span><span>डिस्पैच एंट्री: '+(Array.isArray(b.dispatchEntries)?b.dispatchEntries.length:(Number(b.dispatchEntryCount)||0))+'</span><span>रिटर्न एंट्री: '+(Array.isArray(b.returnEntries)?b.returnEntries.length:(Number(b.returnEntryCount)||0))+'</span></div>'+
                   '<ul class="rk-tracker-items">'+itemRows+'</ul><div class="rk-tracker-payment"><span>'+escapeHtml(advanceLabel)+' · ₹'+advance.toFixed(2)+'</span><span>अतिरिक्त जमा: ₹'+payments.toFixed(2)+'</span></div>';
             }catch(error){result.textContent=error.message||'बुकिंग की जानकारी प्राप्त नहीं हो सकी।';}
+        }
+
+        function setCustomerPanelView(view){
+            const portal=document.getElementById('customerFirstPortal');
+            if(!portal||!['home','booking','track'].includes(view))return false;
+            portal.dataset.customerView=view;
+            document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
+                const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'));
+                if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+            });
+            const scroller=portal.querySelector('.customer-scroll-wrap');
+            if(scroller)scroller.scrollTo({top:0,behavior:'smooth'});
+            if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);
+            return false;
         }
 
         async function saveCustomerBooking(event) {
