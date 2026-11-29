@@ -2770,3 +2770,17 @@ test('SMS settings expose only providers implemented by the backend and persist 
   assert.match(backend, /otpSettings\.otpChannel/);
   assert.match(backend, /settings\.smsTemplateId \|\| process\.env\.MSG91_TEMPLATE_ID/);
 });
+test('payment gateway settings explain merchant onboarding and keep secrets out of browser storage', () => {
+  const start = html.indexOf('<section class="rk-settings-card rk-settings-payment">');
+  const end = html.indexOf('<section class="rk-settings-card rk-settings-sms">', start);
+  assert.notEqual(start, -1);
+  assert.ok(end > start);
+  const settings = html.slice(start, end);
+  assert.match(settings, /24×7 Advance Payment Verification Setup/);
+  assert.match(settings, /razorpay\.com/);
+  assert.match(settings, /cashfree\.com/);
+  assert.match(settings, /Pending Verification/);
+  assert.match(settings, /केवल UTR डालने से भुगतान/);
+  assert.match(settings, /Webhook signature/);
+  assert.match(settings, /Secret Key, Secret Token और Webhook Secret यहाँ न डालें/);
+});

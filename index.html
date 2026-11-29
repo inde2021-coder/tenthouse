@@ -1509,7 +1509,22 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                           <div><label for="settingPayGatewayProvider">Gateway Provider</label><select id="settingPayGatewayProvider"><option value="none">अभी नहीं</option><option value="razorpay">Razorpay</option><option value="cashfree">Cashfree</option><option value="phonepe">PhonePe</option><option value="other">अन्य / Custom</option></select></div>
                           <div><label for="settingPayGatewayMode">Payment Mode</label><select id="settingPayGatewayMode"><option value="test">Test / Sandbox</option><option value="live">Live / Production</option></select></div>
                           <div><label for="settingPayGatewayKey">Public Key ID</label><input type="text" id="settingPayGatewayKey" placeholder="Gateway Key ID"></div>
-                        </div><div class="rk-settings-note"><i class="fa-solid fa-lock"></i><span>Secret Key, Secret Token और Webhook Secret यहाँ न डालें। इन्हें Vercel Environment Variables में रखें। यह पैनल provider की पसंद सेव करता है; gateway तभी चलेगा जब backend integration और server credentials configure हों।</span></div></section>
+                        </div><div class="rk-settings-note"><i class="fa-solid fa-lock"></i><span>Secret Key, Secret Token और Webhook Secret यहाँ न डालें। इन्हें Vercel Environment Variables में रखें। यह पैनल provider की पसंद सेव करता है; gateway तभी चलेगा जब backend integration और server credentials configure हों।</span></div>
+                        <div class="rk-settings-note" style="display:block;margin-top:12px;padding:14px;border:1px solid rgba(59,130,246,.28);border-radius:14px;background:rgba(37,99,235,.08)">
+                          <div style="display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:8px"><i class="fa-solid fa-shield-halved"></i> 24×7 Advance Payment Verification Setup</div>
+                          <p style="margin:0 0 10px;line-height:1.6">अभी Merchant Account / API कनेक्शन सेट नहीं है। Account बनने और backend webhook integration टेस्ट होने तक भुगतान <strong>Pending Verification</strong> रहेगा। केवल UTR डालने से भुगतान Verified नहीं होगा।</p>
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px">
+                            <a href="https://razorpay.com/" target="_blank" rel="noopener noreferrer" class="action-btn" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Razorpay Merchant Account</a>
+                            <a href="https://www.cashfree.com/" target="_blank" rel="noopener noreferrer" class="action-btn" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Cashfree Merchant Account</a>
+                          </div>
+                          <ol style="margin:0 0 0 20px;line-height:1.7">
+                            <li>Merchant Account बनाकर KYC और UPI QR सुविधा चालू कराएँ।</li>
+                            <li>Provider की API credentials सुरक्षित server environment में जोड़ें; Secret browser/Firebase settings में नहीं जाएगा।</li>
+                            <li>Webhook signature, transaction amount और payment status verify करके ही booking को Paid अपडेट करें।</li>
+                            <li>Test payment और duplicate webhook tests पास होने के बाद Live Mode सक्रिय करें।</li>
+                          </ol>
+                          <small style="display:block;margin-top:10px">नोट: यह सेटअप मार्गदर्शन है; Merchant Account और backend integration सक्रिय होने से पहले यह अपने-आप payment verification नहीं करता।</small>
+                        </div></section>
                         <section class="rk-settings-card rk-settings-sms"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-comment-sms"></i> SMS Gateway / Customer OTP</h4><p>ग्राहक को OTP भेजने का तरीका चुनें</p></div><label class="rk-settings-switch"><input type="checkbox" id="smsGatewayEnabledSetting"><span>सक्रिय</span></label></div><div class="form-grid">
                           <div><label for="settingSmsProvider">SMS Provider</label><select id="settingSmsProvider"><option value="none">अभी नहीं</option><option value="msg91">MSG91</option><option value="twilio">Twilio</option></select></div>
                           <div><label for="otpChannelSetting">Customer OTP Channel</label><select id="otpChannelSetting"><option value="off">OTP बंद</option><option value="sms">SMS Gateway</option><option value="whatsapp">WhatsApp OTP</option><option value="both">SMS + WhatsApp</option><option value="demo">Demo (केवल testing)</option></select></div>
