@@ -786,7 +786,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
 };
 app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
-app.post('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
+app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
   const supplied = String(req.header('authorization') || '').replace(/^Bearer\s+/i, '');
   if (secret.length < 32 || supplied.length !== secret.length ||
