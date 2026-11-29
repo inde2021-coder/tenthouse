@@ -736,18 +736,26 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
   const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id,booking=await storeGet(path);
-    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
-    const auditBefore = auditBookingSummary(booking);
-    if(!(Number(booking.advanceAmount)>0))return res.status(400).json({error:'No advance payment was submitted.'});
-    booking.advancePaymentVerified=parsed.data.verified;
-    booking.advancePaymentStatus=parsed.data.verified?'verified':'rejected';
-    booking.advancePaymentNote=parsed.data.note||'';
-    booking.updatedAt=new Date().toISOString();
-    await storeSet(path,booking);
+    const path='erpData/customerBookings/'+req.params.id;
+    let before=null,notFound=false,noAdvance=false;
+    const booking=await storeTransitionRecord(path,
+      current=>{
+        notFound=false;noAdvance=false;
+        if(!current){notFound=true;return false;}
+        if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
+        before=auditBookingSummary(current);return true;
+      },
+      current=>({...current,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
+        advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
+    );
+    if(!booking){
+      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
+      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+    }
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before:auditBefore,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
     res.json({ok:true,booking});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -767,12 +775,23 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id,booking=await storeGet(path);
-    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
-    const before=auditBookingSummary(booking);
-    const next={...booking,...parsed.data,updatedAt:new Date().toISOString()};
-    if(next.returnDate<next.date)return res.status(400).json({error:'Return date must not be before dispatch date.'});
-    await storeSet(path,next);
+    const path='erpData/customerBookings/'+req.params.id;
+    let before=null,notFound=false,dateError=false;
+    const next=await storeTransitionRecord(path,
+      current=>{
+        notFound=false;dateError=false;
+        if(!current){notFound=true;return false;}
+        const candidate={...current,...parsed.data};
+        if(candidate.returnDate<candidate.date){dateError=true;return false;}
+        before=auditBookingSummary(current);return true;
+      },
+      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+    );
+    if(!next){
+      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
+      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+    }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
     res.json({ok:true,booking:next});
   }catch(error){res.status(503).json({error:error.message});}
