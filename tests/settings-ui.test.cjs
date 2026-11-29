@@ -150,3 +150,21 @@ test('identical Reference 4 and 5 source images use identical theme tokens', () 
   assert.ok(ref4 && ref5, 'both reference token declarations must exist');
   assert.equal(ref5.slice(ref5.indexOf('{')), ref4.slice(ref4.indexOf('{')), 'byte-identical source references must share identical theme tokens');
 });
+
+
+test('five customer reference compositions contain real benefits and quick-access panels', () => {
+  for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(html, /class="rk-reference-benefits"/);
+    assert.match(html, /class="rk-reference-quick"/);
+    assert.match(html, /class="rk-reference-process"/);
+    assert.match(html, /rkBookingTrackResult/);
+    assert.match(html, /saveCustomerBooking\(event\)/);
+    assert.match(html, /togglePaymentFields\(\)/);
+  }
+  for (const file of ['rk-reference-theme.css', 'public/rk-reference-theme.css', 'backend/public/rk-reference-theme.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    for (const theme of ['rk-ref1', 'rk-ref2', 'rk-ref3', 'rk-ref4', 'rk-ref5']) assert.match(css, new RegExp('html\\.' + theme));
+    assert.match(css, /FINAL STRUCTURAL FIVE-REFERENCE PORTAL LAYOUTS/);
+  }
+});
