@@ -2630,8 +2630,10 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
 });
 
 test('project boundaries are enforced for Tent House', () => {
-  assert.doesNotMatch(html, /Shraddha|shraddha|श्रद्धा|ai-assistant|rk-ai-shell|aiCommandInput|aiAssistantResponse|\\/api\\/ai\\//i);
-  assert.doesNotMatch(backend, /Shraddha|shraddha|श्रद्धा|\\/api\\/ai\\/|TENTHOUSE_AI_TRAINING|aiActionProposals|AI_API_KEY|TTS_MODEL/i);
+  assert.doesNotMatch(html, /Shraddha|shraddha|श्रद्धा|ai-assistant|rk-ai-shell|aiCommandInput|aiAssistantResponse/i);
+  assert.ok(!html.includes('/api/ai/'));
+  assert.doesNotMatch(backend, /Shraddha|shraddha|श्रद्धा|TENTHOUSE_AI_TRAINING|aiActionProposals|AI_API_KEY|TTS_MODEL/i);
+  assert.ok(!backend.includes('/api/ai/'));
 });
 
 test('local ADMIN login uses one masked field and keeps the enrolled six-digit prefix fixed', () => {
