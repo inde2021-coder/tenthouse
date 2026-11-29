@@ -813,4 +813,8 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
   } catch(error) { res.status(503).json({error:error.message}); }
 });
 app.use((err,_req,res,_next) => { console.error(err.message); res.status(500).json({ error: isProd ? 'Internal server error' : err.message }); });
-app.listen(port, () => console.log(`ERP API listening on :${port}`));
+// Export the Express application for Vercel's serverless function adapter.
+// Start a listener only when this module is executed directly (local/Render server).
+export default app;
+const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectExecution) app.listen(port, () => console.log(`ERP API listening on :${port}`));
