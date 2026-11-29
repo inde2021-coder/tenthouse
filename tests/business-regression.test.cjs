@@ -14,6 +14,20 @@ test('customer portal booking ID allocation avoids collisions with admin booking
   assert.ok(allocation.includes("while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;") ,'allocation must check both collections before accepting the ID');
 });
 
+test('booking display serials start at 1000 and allocate atomically without changing primary IDs', () => {
+  assert.match(backend, /erpPrivate\/bookingDisplayCounter/);
+  assert.match(backend, /current\):999\)\?Number\(current\):999/);
+  assert.match(backend, /return last\+amount/);
+  assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
+  assert.match(backend, /const booking=\{id,bookingNo,/);
+  assert.match(backend, /bookingNo:booking\.bookingNo\|\|null/);
+  assert.match(backend, /String\(row\?\.bookingNo\|\|'\'\)===String\(req\.params\.id\)/);
+  assert.match(html, /allocate-display-numbers/);
+  assert.match(html, /bookingNo:allocationData\.bookingNumbers\[i\]/);
+  assert.match(html, /b\.bookingNo\|\|b\.id/);
+  assert.match(html, /!\/^\\d\{1,16\}\$\//);
+});
+
 test('booking cancellation preserves the booking, payment ledger, and dispatched stock history', () => {
   const start = html.indexOf('async function deleteBooking(id)');
   const end = html.indexOf('async function editBooking(id)', start);
