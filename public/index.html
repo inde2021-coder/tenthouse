@@ -1055,8 +1055,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <label>मोबाइल नंबर<input id="rkTrackMobile" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल"></label>
                     <button type="button" class="rk-tracker-submit" onclick="lookupCustomerBookingStatus()"><i class="fa-solid fa-magnifying-glass"></i> बुकिंग देखें</button>
                   </div>
+                  <ol class="rk-reference-process" aria-label="बुकिंग प्रक्रिया">
+                    <li><span>01</span><strong>बुकिंग अनुरोध</strong></li><li><span>02</span><strong>पुष्टि</strong></li><li><span>03</span><strong>डिस्पैच</strong></li><li><span>04</span><strong>वापसी</strong></li>
+                  </ol>
                   <div id="rkBookingTrackResult" class="rk-tracker-result" role="status" aria-live="polite">बुकिंग की जानकारी यहाँ दिखाई जाएगी।</div>
                 </section>
+                <aside class="rk-reference-benefits" aria-label="बुकिंग के लाभ">
+                  <h3><i class="fa-solid fa-star"></i> हमारी खास सुविधाएँ</h3>
+                  <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-calendar-check"></i></span><div><strong>आसान बुकिंग</strong><small>घर बैठे सामान और तारीख चुनें।</small></div></article>
+                  <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-shield-halved"></i></span><div><strong>सुरक्षित भुगतान</strong><small>UPI QR और UTR से भुगतान दर्ज करें।</small></div></article>
+                  <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-route"></i></span><div><strong>बुकिंग ट्रैकिंग</strong><small>अपनी Booking ID से स्थिति देखें।</small></div></article>
+                  <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-headset"></i></span><div><strong>सीधा सहयोग</strong><small>बुकिंग सहायता के लिए संपर्क करें।</small></div></article>
+                </aside>
+                <aside class="rk-reference-quick" aria-label="त्वरित पहुँच और ग्राहक सहायता">
+                  <h3><i class="fa-solid fa-bolt"></i> Quick Access</h3>
+                  <a class="rk-quick-link" href="#portalCustName" onclick="document.getElementById('portalCustName')?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName')?.focus({preventScroll:true});return false;"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <a class="rk-quick-link" href="#rkTrackerTitle" onclick="document.getElementById('rkTrackerTitle')?.scrollIntoView({behavior:'smooth',block:'center'});return false;"><i class="fa-solid fa-magnifying-glass"></i><span>बुकिंग ट्रैक करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <a class="rk-quick-link" href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp सहायता</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <a class="rk-quick-link" href="tel:+918120727987"><i class="fa-solid fa-phone"></i><span>कॉल करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  <div class="rk-quick-support"><span>ग्राहक सहायता</span><strong>+91 81207 27987</strong><small>बुकिंग से जुड़ी जानकारी के लिए संपर्क करें।</small></div>
+                </aside>
                 <footer class="rk-developer-footer" aria-label="सॉफ्टवेयर डेवलपर और कॉपीराइट">
                   <div class="rk-dev-title">SOFTWARE DESIGN &amp; DEVELOPMENT</div>
                   <div class="rk-dev-name">Radhe Krishn Tent House Manager</div>
