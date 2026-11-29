@@ -25,7 +25,7 @@ test('does not mark incomplete or invalid dates ready for admin review', () => {
   assert.equal(result.readyForAdminReview, false);
   assert.ok(result.missing.includes('event address'));
   assert.ok(result.missing.includes('return date (DD-MM-YYYY)'));
-  assert.ok(result.missing.includes('item quantity'));
+  assert.ok(result.missing.some(value => value.startsWith('items with quantities')));
 });
 
 test('parses multiple stock items with independent quantities', () => {
