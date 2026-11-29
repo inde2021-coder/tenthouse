@@ -63,7 +63,8 @@ test('five reference theme choices are persistent and restore without changing b
     assert.match(html, /window\.applyRkDesign=\(name\)=>apply\(name,true\)/);
     assert.match(html, /function restore\(\)\{const saved=readSaved\(\);apply\(saved\.theme,false,saved\.storageAvailable\);\}/);
     assert.match(html, /const savedKeys=\[localStorage\.getItem\('rkDesignPreset'\),localStorage\.getItem\('rk-reference-design'\)\]/);
-    assert.match(html, /const saved=savedKeys\.find\(value=>themes\.includes\(value\)\)/);\n    assert.match(html, /return \{theme:saved\|\|'ref1',storageAvailable:true\}/);
+    assert.match(html, /const saved=savedKeys\.find\(value=>themes\.includes\(value\)\)/);
+    assert.match(html, /return {theme:saved\|\|'ref1',storageAvailable:true\}/);
     assert.match(html, /storageAvailable:false/);
     assert.match(html, /ब्राउज़र स्टोरेज उपलब्ध नहीं; चयन स्थायी रूप से सेव नहीं हुआ/);
     assert.match(html, /aria-describedby="rkDesignStatus"/);
