@@ -119,10 +119,10 @@ test('mobile viewport, admin header controls and customer hero fit within device
     assert.match(html, /#customerFirstPortal \.rk-hero-image\{display:block!important;width:min\(100%,520px\)!important/);
     assert.match(html, /rk-mobile-duplicate-search-guard-2026-11/);
     assert.match(html, /new MutationObserver/);
-    const guard = html.match(/<script id="rk-mobile-duplicate-search-guard-2026-11">([\\s\\S]*?)<\\/script>/);
+    const guard = html.match(/<script id="rk-mobile-duplicate-search-guard-2026-11">([\s\S]*?)<\/script>/);
     assert.ok(guard, 'customer duplicate-search guard must exist');
-    assert.match(guard[1], /if\\(seen\\.has\\(key\\)\\)\\{\\s*input\\.remove\\(\\);\\s*\\}/);
-    assert.doesNotMatch(guard[1], /wrapper\\.remove\\(\\)/);
+    assert.match(guard[1], /if\(seen\.has\(key\)\)\{\s*input\.remove\(\);\s*\}/);
+    assert.doesNotMatch(guard[1], /wrapper\.remove\(\)/);
   }
 });
 
