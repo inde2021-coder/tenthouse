@@ -10,7 +10,7 @@ test('customer portal booking ID allocation avoids collisions with admin booking
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
   const allocation=backend.slice(start,backend.indexOf("const booking={id,...parsed.data",start));
-  assert.match(allocation,/while\(adminBookingIds\.has\(String\(id\)\) \|\| await storeGet\('erpData\/customerBookings\/\'+String\(id\)\)\)id\+\+;/);
+  assert.ok(allocation.includes("while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;") ,'allocation must check both collections before accepting the ID');
 });
 
 test('customer booking workflow accepts missing-item recovery mode used by the UI', () => {
