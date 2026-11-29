@@ -1211,6 +1211,14 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
       const alerts = [];
+      if (before?.status !== afterSummary.status && ['Confirmed','Rejected','Cancelled'].includes(String(afterSummary.status))) {
+        const statusMessage = afterSummary.status === 'Confirmed'
+          ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा APPROVED कर दी गई है।'
+          : afterSummary.status === 'Rejected'
+            ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा REJECT की गई है।'
+            : 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' CANCEL कर दी गई है।';
+        alerts.push(['status-' + String(afterSummary.status).toLowerCase() + '-' + eventSuffix, statusMessage]);
+      }
       if (afterSummary.dispatchedQty > Number(before?.dispatchedQty || 0))
         alerts.push(['dispatch-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का सामान Dispatch कर दिया गया है।']);
       if (afterSummary.returnedQty > Number(before?.returnedQty || 0))
