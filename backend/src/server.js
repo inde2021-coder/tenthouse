@@ -963,7 +963,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
-    const booking=await storeGet('erpData/customerBookings/'+req.params.id);
+    let booking=await storeGet('erpData/customerBookings/'+req.params.id);\n    if(!booking){booking=(await storeList('erpData/customerBookings')).find(row=>String(row?.bookingNo||'')===String(req.params.id))||null;}
     if(!booking||String(booking.mob||'').replace(/\D/g,'').slice(-10)!==mobile)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
     const safeItems=Array.isArray(booking.items)?booking.items.map(item=>({
       name:String(item?.name||'सामान').slice(0,120),
@@ -974,7 +974,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
       date:String(payment?.date||'').slice(0,32)
     })):[];
     const safeBooking={
-      id:booking.id,name:String(booking.name||'').slice(0,120),date:booking.date,returnDate:booking.returnDate,eventType:booking.eventType,
+      id:booking.id,bookingNo:booking.bookingNo||null,name:String(booking.name||'').slice(0,120),date:booking.date,returnDate:booking.returnDate,eventType:booking.eventType,
       guestCount:booking.guestCount,status:booking.status,items:safeItems,
       dispatchEntryCount:Array.isArray(booking.dispatchEntries)?booking.dispatchEntries.length:0,
       returnEntryCount:Array.isArray(booking.returnEntries)?booking.returnEntries.length:0,
