@@ -6,6 +6,13 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
 const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
 
+test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
+  const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
+  assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
+  const allocation=backend.slice(start,backend.indexOf("const booking={id,...parsed.data",start));
+  assert.match(allocation,/while\(adminBookingIds\.has\(String\(id\)\) \|\| await storeGet\('erpData\/customerBookings\/\'+String\(id\)\)\)id\+\+;/);
+});
+
 test('customer booking workflow accepts missing-item recovery mode used by the UI', () => {
   const workflowStart = backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   assert.notEqual(workflowStart, -1);
