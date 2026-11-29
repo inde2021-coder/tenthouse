@@ -145,8 +145,8 @@ test('Reference 2 keeps its benefits third column and all mobile reference heroe
 
 test('identical Reference 4 and 5 source images use identical theme tokens', () => {
   const css = fs.readFileSync(cssFiles[0], 'utf8');
-  const ref4 = css.match(/html\\.rk-ref4\\{([^}]+)\\}/);
-  const ref5 = css.match(/html\\.rk-ref5\\{([^}]+)\\}/);
+  const ref4 = css.split('\\n').find(line => line.startsWith('html.rk-ref4{'));
+  const ref5 = css.split('\\n').find(line => line.startsWith('html.rk-ref5{'));
   assert.ok(ref4 && ref5, 'both reference token declarations must exist');
-  assert.equal(ref5[1], ref4[1], 'byte-identical source references must share identical theme tokens');
+  assert.equal(ref5, ref4, 'byte-identical source references must share identical theme tokens');
 });
