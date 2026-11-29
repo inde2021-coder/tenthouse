@@ -1022,6 +1022,15 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+test('customer booking workflow updates use atomic Firebase transactions to prevent lost concurrent changes', () => {
+  const routeStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
+  const routeEnd=backend.indexOf("app.get('/api/customer/bookings/:id/status'",routeStart);
+  const route=backend.slice(routeStart,routeEnd);
+  assert.ok(route.includes('storeTransitionRecord(path,'),'workflow writes must use the transaction-backed record helper');
+  assert.ok(route.includes('Booking workflow changed concurrently. Refresh and retry.'),'stale concurrent writes must return a conflict');
+  assert.ok(!route.includes('await storeSet(path,booking)'),'workflow updates must not overwrite a newer booking snapshot');
+});
+
 test('backend rejects dispatch and return workflow quantities that cannot reconcile to the booking', () => {
   const start=backend.indexOf('function isValidIsoDate(');
   const isoEnd=backend.indexOf('function getReservedAdminStockByItem(',start);
