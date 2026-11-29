@@ -2773,6 +2773,16 @@ test('SMS settings expose only providers implemented by the backend and persist 
   assert.match(backend, /otpSettings\.otpChannel/);
   assert.match(backend, /settings\.smsTemplateId \|\| process\.env\.MSG91_TEMPLATE_ID/);
 });
+
+test('settings show a fixed QR code for the Tent House website', () => {
+  assert.match(html, /id="rkFixedHostingQrCanvas"/);
+  assert.match(html, /value:'https:\/\/tenthouse2026\.vercel\.app'/);
+  assert.match(html, /id="rkFixedHostingQrLink" href="https:\/\/tenthouse2026\.vercel\.app"/);
+  assert.match(html, /function renderFixedHostingQr\(\)/);
+  assert.match(html, /renderFixedHostingQr\(\);/);
+  assert.equal((html.match(/id="rkFixedHostingQrCanvas"/g)||[]).length, 1);
+});
+
 test('payment gateway settings explain merchant onboarding and keep secrets out of browser storage', () => {
   const start = html.indexOf('<section class="rk-settings-card rk-settings-payment">');
   const end = html.indexOf('<section class="rk-settings-card rk-settings-sms">', start);
