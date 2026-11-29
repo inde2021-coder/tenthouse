@@ -631,9 +631,12 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
       const key = name.toLowerCase();
       const qty = Math.floor(Number(requested?.qty));
       if (!name || !Number.isInteger(qty) || qty < 1) throw new Error('सामान का नाम और मात्रा सही दर्ज करें।');
-      const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === key);
+      const stockItem = stockRows.find(row =>
+        [row?.name, row?.item, row?.nameEn, row?.nameHi].some(value => String(value || '').trim().toLowerCase() === key)
+      );
       if (!stockItem) throw new Error('"' + name + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
-      requestedByName.set(key, (requestedByName.get(key) || 0) + qty);
+      const canonicalKey = String(stockItem.name || stockItem.item).trim().toLowerCase();
+      requestedByName.set(canonicalKey, (requestedByName.get(canonicalKey) || 0) + qty);
       const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0
         ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
       if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में किराया दर सही नहीं है: ' + name);
