@@ -2609,7 +2609,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (shortagePanel) shortagePanel.style.display = tabId === 'dashboard' ? '' : 'none';
 
             document.querySelectorAll('#adminPanel .menu-item').forEach(item => {
-                const selected = item.getAttribute('onclick')?.includes(`'\${tabId}'`) || item.getAttribute('onclick')?.includes(`"\${tabId}"`);
+                const selected = item.getAttribute('onclick')?.includes(`'${tabId}'`) || item.getAttribute('onclick')?.includes(`"${tabId}"`);
                 item.classList.toggle('active', Boolean(selected));
                 item.setAttribute('aria-current', selected ? 'page' : 'false');
             });
@@ -2625,7 +2625,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function rkQuickNav(tabId) {
             const item = Array.from(document.querySelectorAll('#adminPanel .menu-item'))
-                .find(node => node.getAttribute('onclick')?.includes(`'\${tabId}'`) || node.getAttribute('onclick')?.includes(`"\${tabId}"`));
+                .find(node => node.getAttribute('onclick')?.includes(`'${tabId}'`) || node.getAttribute('onclick')?.includes(`"${tabId}"`));
             return switchTab(tabId, item || null);
         }
 
