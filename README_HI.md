@@ -31,10 +31,13 @@
   - चुने गए सामान का किराया server-side Firebase stock catalog से लिया जाता है; client के भेजे rentPrice पर भरोसा नहीं होता। Catalog unavailable या stock कम होने पर item booking fail closed होती है।
 - `GET /api/customer/bookings` — `X-Admin-Token` से Admin नई ग्राहक बुकिंग देखता है।
 - `PATCH /api/customer/bookings/:id/status` — Admin `Confirmed`, `Rejected` या `Cancelled` status सेट करता है।
-- `POST /api/whatsapp/send` — `X-Admin-Token` आवश्यक; body `{ "to": "+919876543210", "message": "..." }`
-- `GET /webhooks/whatsapp` और `POST /webhooks/whatsapp` — Meta Cloud API webhook verification और incoming messages receive करता है; `WHATSAPP_WEBHOOK_VERIFY_TOKEN` तथा `WHATSAPP_APP_SECRET` सेट करें।
-- `GET /api/whatsapp/inbox` — `X-Admin-Token` के साथ आने वाले WhatsApp संदेश/बुकिंग अनुरोध देखें।
-- `POST /api/whatsapp/inbox/:id/status` — अनुरोध को `pending-review`, `approved` या `rejected` सेट करें।
+- `POST /api/whatsapp/send` — `X-Admin-Token` आवश्यक; body `{ "to": "+919876543210", "message": "..." }`।
+- `GET/POST /api/webhook` और `GET/POST /webhooks/whatsapp` — Meta Cloud API webhook verification, incoming text/interactive messages, duplicate protection और delivery receipts।
+- WhatsApp free-text Hindi/English booking intake, menu buttons, missing-field prompts और explicit customer Confirm Booking लागू हैं। Confirm के बाद exact stock/rate/date-overlap validation के साथ ERP `Pending Approval` booking बनती है; Admin approval आवश्यक है।
+- WhatsApp-origin booking approval/rejection और advance verification alerts durable Firebase outbox में queue होते हैं। Failed sends exponential retry और dead-letter status रखते हैं; Vercel Cron `/api/cron/whatsapp-outbox` हर मिनट चलाता है। `CRON_SECRET` server environment में सेट करें।
+- `GET /api/whatsapp/inbox` — Admin authentication के साथ incoming WhatsApp messages/booking requests देखें।
+- `POST /api/whatsapp/inbox/:id/status` — inbox request को `pending-review`, `approved` या `rejected` सेट करें।
+- Setup, approved template requirements और test cases: `backend/WEBHOOK_SETUP_HI.md`।
 - `POST /api/ai/chat` — `X-Admin-Token` आवश्यक; body `{ "messages": [{"role":"user","content":"..."}] }`
 - `POST /api/payments/record-utr` — UTR को pending verification के रूप में रिकॉर्ड करता है। UTR अपने-आप payment confirmation नहीं है।
 - `GET /api/payments/pending` and `POST /api/payments/:id/verify` — admin token आवश्यक।
