@@ -891,15 +891,25 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id,booking=await storeGet(path);
-    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
-    const workflowError=validateBookingWorkflowConsistency(booking,parsed.data);
-    if(workflowError)return res.status(400).json({error:workflowError});
-    const before=auditBookingSummary(booking);
-    Object.assign(booking,parsed.data,{updatedAt:new Date().toISOString()});
-    await storeSet(path,booking);
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:'Workflow, dispatch, return or payment fields updated'});
-    res.json({ok:true,booking});
+    const path='erpData/customerBookings/'+req.params.id;
+    let before=null,validationError=null,notFound=false;
+    const updated=await storeTransitionRecord(path,
+      current=>{
+        if(!current){notFound=true;return false;}
+        validationError=validateBookingWorkflowConsistency(current,parsed.data);
+        if(validationError)return false;
+        before=auditBookingSummary(current);
+        return true;
+      },
+      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+    );
+    if(!updated){
+      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(validationError)return res.status(400).json({error:validationError});
+      return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
+    }
+    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    res.json({ok:true,booking:updated});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
