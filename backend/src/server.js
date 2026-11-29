@@ -406,6 +406,56 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
   return data;
 }
+async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null) {
+  const id = phoneKey(String(idempotencyKey));
+  const path = 'erpData/whatsappOutbox/' + id;
+  const record = {
+    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\\D/g, ''),
+    body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null,
+    status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+  };
+  const inserted = await storeCreateIfAbsent(path, record);
+  if (!inserted) return { id, duplicate: true };
+  await deliverWhatsAppOutboxItem(id);
+  return { id, duplicate: false };
+}
+
+async function deliverWhatsAppOutboxItem(id) {
+  const path = 'erpData/whatsappOutbox/' + id;
+  const now = Date.now();
+  let claimed = false;
+  const item = await storeTransitionRecord(path,
+    current => {
+      if (!current || !['queued','retry'].includes(current.status)) return false;
+      if (current.nextAttemptAt && Date.parse(current.nextAttemptAt) > now) return false;
+      if (Number(current.attempts || 0) >= 7) return false;
+      return true;
+    },
+    current => { claimed = true; return { ...current, status:'processing', leaseUntil:now+45000, updatedAt:new Date().toISOString() }; }
+  );
+  if (!item || !claimed) return { skipped:true };
+  try {
+    const provider = Array.isArray(item.buttons) && item.buttons.length
+      ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
+      : await sendWhatsAppText(item.to, item.body);
+    const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
+    await storeSet(path, { ...item, status:'sent', providerMessageId, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
+    return { sent:true, providerMessageId };
+  } catch (error) {
+    const attempts = Number(item.attempts || 0) + 1;
+    const terminal = attempts >= 7;
+    const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
+    await storeSet(path, {
+      ...item, status:terminal?'dead-letter':'retry', attempts,
+      nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
+      lastError:String(error?.message || error).slice(0,500),
+      updatedAt:new Date().toISOString(), leaseUntil:null
+    });
+    return { sent:false, terminal, attempts };
+  }
+}
+
 async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
@@ -641,13 +691,9 @@ const receiveWhatsAppWebhook = async (req, res) => {
               reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', ' + parsedBooking.fields.itemText + ' × ' + parsedBooking.fields.quantity + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
               buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
             } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान: Plastic Chair, मात्रा: 100।';
-            if (useButtons) await sendWhatsAppButtons(msg.from, reply, buttons);
-            else if (reply) await sendWhatsAppText(msg.from, reply);
+            if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
           } catch (sendError) {
-            await storeSet('erpData/whatsappOutbox/' + phoneKey(msg.id + ':reply'), {
-              to: msg.from, body: reply, buttons: useButtons ? buttons : null, status: 'failed', attempts: 1,
-              lastError: String(sendError.message || sendError), createdAt: new Date().toISOString()
-            });
+            console.error('WhatsApp reply queue failed:', sendError.message);
           }
         }
       }
@@ -660,6 +706,23 @@ const receiveWhatsAppWebhook = async (req, res) => {
 };
 app.post('/api/webhook', requireDurableStore, receiveWhatsAppWebhook);
 app.post('/webhooks/whatsapp', requireDurableStore, receiveWhatsAppWebhook);
+app.post('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
+  const secret = String(process.env.WHATSAPP_CRON_SECRET || '');
+  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  if (secret.length < 32 || supplied.length !== secret.length ||
+      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) {
+    return res.sendStatus(401);
+  }
+  try {
+    const due = (await storeList('erpData/whatsappOutbox'))
+      .filter(item => ['queued','retry'].includes(item?.status) && (!item.nextAttemptAt || Date.parse(item.nextAttemptAt) <= Date.now()))
+      .slice(0, 50);
+    const results = [];
+    for (const item of due) results.push({ id:item.id, ...(await deliverWhatsAppOutboxItem(item.id)) });
+    res.set('Cache-Control','no-store').json({ ok:true, processed:results.length, results });
+  } catch (error) { res.status(503).json({ error:error.message }); }
+});
+
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
     const requests = (await storeList('erpData/whatsappInbox')).sort((a,b) => String(b.receivedAt||'').localeCompare(String(a.receivedAt||''))).slice(0,200);
