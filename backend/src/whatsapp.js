@@ -20,7 +20,7 @@ export function parseWhatsAppBookingMessage(input,{contactName='',contactPhone='
   const qtyMatch=text.match(/(?:qty|quantity|संख्या|मात्रा|कितने|कितनी)\s*[:=]?\s*(\d{1,5})/i)||text.match(/\b(\d{1,5})\s*(?:pcs|piece|pieces|nos|नग|पीस)\b/i);
   const guestMatch=text.match(/(?:guest|guests|मेहमान|लोग|व्यक्ति)\s*[:=]?\s*(\d{1,6})/i);
   const itemMatch=text.match(/(?:item|सामान|सामग्री)\s*[:=]\s*([^,;\n]{2,100})/i);
-  const addressMatch=text.match(/(?:address|पता)\s*[:=]\s*([^;\n]{5,300})/i);
+  const addressMatch=text.match(/(?:address|पता)\s*[:=]\s*([^;\n]{5,300}?)(?=,\s*(?:item|सामान|qty|quantity|मात्रा)\s*[:=]|;|\n|$)/i);
   const eventType=/wedding|शादी|विवाह/.test(lower)?'Wedding':/birthday|जन्मदिन/.test(lower)?'Birthday':/engagement|सगाई/.test(lower)?'Engagement':/reception|रिसेप्शन/.test(lower)?'Reception':'';
   const fields={
     name:String(contactName||'').trim(),mob:String(contactPhone||'').replace(/\D/g,''),
