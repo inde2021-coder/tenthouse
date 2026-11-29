@@ -168,3 +168,24 @@ test('five customer reference compositions contain real benefits and quick-acces
     assert.match(css, /FINAL STRUCTURAL FIVE-REFERENCE PORTAL LAYOUTS/);
   }
 });
+
+
+test('Reference 5 renders the exact same customer composition as Reference 4', () => {
+  const cssFiles = [
+    path.join(root, 'rk-reference-theme.css'),
+    path.join(root, 'public', 'rk-reference-theme.css'),
+    path.join(root, 'backend', 'public', 'rk-reference-theme.css')
+  ];
+  const copies = cssFiles.map(file => fs.readFileSync(file, 'utf8'));
+  assert.equal(new Set(copies).size, 1, 'all deployable CSS copies must stay synchronized');
+  const css = copies[0];
+  const ref4Start = css.indexOf('/* Ref 4: blue RK crown header, booking left and status panel right. */');
+  const ref5Start = css.indexOf('/* Ref 5: byte-identical artwork and layout to Reference 4; separate selector only. */');
+  const responsiveStart = css.indexOf('/* Responsive breakpoints preserve the chosen theme and prevent mobile clipping. */', ref5Start);
+  assert.ok(ref4Start >= 0 && ref5Start > ref4Start && responsiveStart > ref5Start);
+  const ref4 = css.slice(ref4Start, ref5Start).replaceAll('rk-ref4', 'rk-ref5');
+  const ref5 = css.slice(ref5Start, responsiveStart);
+  assert.equal(ref5.trim(), ref4.replace('/* Ref 4: blue RK crown header, booking left and status panel right. */', '/* Ref 5: byte-identical artwork and layout to Reference 4; separate selector only. */').trim());
+  assert.match(css, /html\\.rk-ref2 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref4 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell/);
+  assert.doesNotMatch(css, /html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell\\{grid-template-columns:minmax\\(0,1fr\\)!important;grid-template-areas:"booking" "tracking" "quick"/);
+});
