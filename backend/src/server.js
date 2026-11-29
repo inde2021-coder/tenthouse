@@ -608,25 +608,45 @@ app.get('/webhooks/whatsapp', verifyWhatsAppWebhook);
 async function createWhatsAppPendingBooking(draft, sender, inboxId) {
   const data = draft?.fields || {};
   if (!adminDb) throw new Error('WhatsApp booking के लिए Firebase stock database उपलब्ध नहीं है।');
-  if (!/^\\d{10,15}$/.test(String(sender || ''))) throw new Error('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।');
-  if (!data.name || !data.address || !data.eventType || !data.guestCount || !data.date || !data.returnDate || !data.itemText || !data.quantity) throw new Error('बुकिंग की सभी जरूरी जानकारी उपलब्ध नहीं है।');
-  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
+  if (!/^\d{10,15}$/.test(String(sender || ''))) throw new Error('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।');
+  const requestedItems = Array.isArray(data.items) ? data.items : [];
+  if (!data.name || !data.address || !data.eventType || !data.guestCount || !data.date || !data.returnDate || !requestedItems.length) {
+    throw new Error('बुकिंग की सभी जरूरी जानकारी उपलब्ध नहीं है।');
+  }
+  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) {
+    throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
+  }
   const release = await acquireBookingReservationLock();
   if (!release) throw new Error('दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; थोड़ी देर बाद CONFIRM भेजें।');
   try {
     const stockValue = await storeGet('tent_erp_data/stock');
     const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
-    const requestedName = String(data.itemText).trim().toLowerCase();
-    const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === requestedName);
-    if (!stockItem) throw new Error('"' + data.itemText + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
-    const qty = Math.floor(Number(data.quantity));
-    if (!Number.isInteger(qty) || qty < 1) throw new Error('सामान की मात्रा सही नहीं है।');
-    const [portalBookings, adminBookings] = await Promise.all([storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')]);
+    const [portalBookings, adminBookings] = await Promise.all([
+      storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')
+    ]);
     const reserved = getReservedAdminStockByItem([...adminBookings, ...portalBookings], data.date, data.returnDate);
-    const available = Math.max(0, Number(stockItem.qty) || 0), alreadyReserved = reserved.get(requestedName) || 0;
-    if (qty + alreadyReserved > available) throw new Error('इस तारीख में पर्याप्त स्टॉक उपलब्ध नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
-    const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0 ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
-    if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में इस सामान का किराया सही नहीं है।');
+    const requestedByName = new Map();
+    const resolvedItems = requestedItems.map(requested => {
+      const name = String(requested?.name || '').trim();
+      const key = name.toLowerCase();
+      const qty = Math.floor(Number(requested?.qty));
+      if (!name || !Number.isInteger(qty) || qty < 1) throw new Error('सामान का नाम और मात्रा सही दर्ज करें।');
+      const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === key);
+      if (!stockItem) throw new Error('"' + name + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
+      requestedByName.set(key, (requestedByName.get(key) || 0) + qty);
+      const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0
+        ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
+      if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में किराया दर सही नहीं है: ' + name);
+      return { name:String(stockItem.name || stockItem.item).trim(), qty, rentPrice, missingCharge:0, source:'admin', partyName:'' };
+    });
+    for (const [key, qty] of requestedByName) {
+      const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === key);
+      const available = Math.max(0, Number(stockItem?.qty) || 0);
+      const alreadyReserved = reserved.get(key) || 0;
+      if (qty + alreadyReserved > available) {
+        throw new Error('"' + key + '" के लिए इस तारीख में पर्याप्त स्टॉक नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
+      }
+    }
     const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
     if (existing) return existing;
     const adminIds = new Set(adminBookings.map(row => String(row?.id ?? '')).filter(Boolean));
@@ -637,12 +657,16 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
       id, bookingNo, requestId: crypto.randomUUID(), name: String(data.name).trim(), mob: '+' + sender,
       address: String(data.address).trim(), eventType: String(data.eventType), guestCount: Number(data.guestCount),
       date: data.date, returnDate: data.returnDate, advanceAmount: 0, payMode: 'Cash', utrNumber: '',
-      items: [{ name: String(stockItem.name || stockItem.item).trim(), qty, rentPrice, missingCharge: 0, source: 'admin', partyName: '' }],
-      status: 'Pending Approval', partPayments: [], advancePaymentVerified: false, advancePaymentStatus: 'not-applicable',
-      createdAt: new Date().toISOString(), source: 'whatsapp', whatsappFrom: sender, whatsappInboxId: inboxId
+      items: resolvedItems, status: 'Pending Approval', partPayments: [], advancePaymentVerified: false,
+      advancePaymentStatus: 'not-applicable', createdAt: new Date().toISOString(),
+      source: 'whatsapp', whatsappFrom: sender, whatsappInboxId: inboxId
     };
     if (!await storeCreateIfAbsent('erpData/customerBookings/' + String(id), booking)) throw new Error('Booking record सुरक्षित नहीं हो पाया; कृपया फिर प्रयास करें।');
-    await appendAuditEvent({ actor: null, action: 'whatsapp_customer_booking_created', entityType: 'customer_booking', entityId: String(id), before: null, after: auditBookingSummary(booking), source: 'whatsapp', note: 'Customer explicitly confirmed WhatsApp booking; awaiting admin approval' });
+    await appendAuditEvent({
+      actor: null, action: 'whatsapp_customer_booking_created', entityType: 'customer_booking',
+      entityId: String(id), before: null, after: auditBookingSummary(booking), source: 'whatsapp',
+      note: 'Customer explicitly confirmed WhatsApp booking; awaiting admin approval'
+    });
     return booking;
   } finally { await release(); }
 }
@@ -745,7 +769,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
               if (draft) await storeSet(draftPath, { ...draft, status: 'cancelled', updatedAt: new Date().toISOString() });
               reply = 'आपकी WhatsApp booking request रद्द कर दी गई है।';
             } else if (menuChoice === 'WA_EDIT') reply = 'कृपया सही/बदली हुई पूरी जानकारी एक ही संदेश में भेजें।';
-            else if (menuChoice === 'WA_BOOK') reply = 'नाम, Event type, event date, return date, guests, address, exact stock item name और quantity भेजें।';
+            else if (menuChoice === 'WA_BOOK') reply = 'नाम, Event type, event date, return date, guests, address और items सूची भेजें। उदाहरण: items: Plastic Chair x 100 | Round Table x 10';
             else if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
             else if (/^[0-9]{3,16}$/.test(textBody.trim())) {
               const lookupId = textBody.trim();
@@ -768,7 +792,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
               useButtons = true;
               reply = 'कृपया विवरण जाँचें: ' + parsedBooking.fields.eventType + ', ' + parsedBooking.fields.date + ' से ' + parsedBooking.fields.returnDate + ', ' + parsedBooking.fields.itemText + ' × ' + parsedBooking.fields.quantity + ', मेहमान ' + parsedBooking.fields.guestCount + ', पता ' + parsedBooking.fields.address + '. Confirm करने पर यह Admin approval में जाएगी; अभी final नहीं है।';
               buttons = [{id:'WA_CONFIRM',title:'Confirm Booking'},{id:'WA_EDIT',title:'Edit Details'},{id:'WA_CANCEL',title:'Cancel'}];
-            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, सामान: Plastic Chair, मात्रा: 100।';
+            } else reply = 'बुकिंग के लिए ये जानकारी भेजें: ' + parsedBooking.missing.join(', ') + '. उदाहरण: नाम: Ramesh, शादी, तारीख 15-12-2026, वापसी 16-12-2026, मेहमान 250, पता Civil Lines Jabalpur, items: Plastic Chair x 100 | Round Table x 10।';
             if (reply) await queueWhatsAppMessage('inbound-reply:' + msg.id, msg.from, reply, useButtons ? buttons : null);
             await storeSet(inboxPath, { ...(await storeGet(inboxPath) || record), replyQueuedAt:new Date().toISOString() });
           } catch (sendError) {
