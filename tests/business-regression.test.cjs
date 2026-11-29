@@ -870,30 +870,6 @@ test('OTP verification has a dedicated brute-force rate limit', () => {
   assert.match(backend, /app\.post\('\/api\/otp\/verify', otpVerifyLimiter, requireDurableStore/);
 });
 
-test('AI provider receives aggregate counts and only allow-listed action IDs/statuses, never raw customer or payment details', () => {
-  const start = html.indexOf('const aiBusinessSummary={');
-  const end = html.indexOf('const aiUserMessage=', start);
-  assert.ok(start >= 0 && end > start, 'privacy-safe summary must be built before sending the AI request');
-  const summary = html.slice(start, end);
-  assert.ok(summary.includes('bookingRecordCount:countRecords(allBookings)'));
-  for (const store of ["realStockDatabase", "incomeExpenseDatabase", "thirdPartyDatabase", "thirdPartyPayments"]) {
-    assert.ok(summary.includes("countRecords(safeGetStorage('" + store + "',[]))"), 'aggregate count missing for ' + store);
-  }
-  assert.match(summary,/pendingBookings:allBookings\.filter\(b=>b&&b\.status==='Pending Approval'/);
-  assert.match(summary,/pendingPayments:paymentRows\.filter\(p=>p&&p\.onlineStatus==='pending-verification'&&p\.backendPaymentId/);
-  assert.match(summary,/id:String\(b\.id\),status:b\.status/);
-  assert.match(summary,/bookingId:String\(p\.bookingId\),amount:Math\.max/);
-  assert.doesNotMatch(summary,/\.map\(b=>\(\{[^}]*name:|\.map\(p=>\(\{[^}]*utr:|mob:/);
-  assert.ok(!summary.includes('JSON.stringify(allBookings)'));
-  assert.ok(!summary.includes('JSON.stringify(paymentRows)'));
-});
-
-test('AI chat and TTS endpoints have server-side cost-abuse rate limits', () => {
-  assert.match(backend, /const aiLimiter = rateLimit\(\{ windowMs: 60_000, limit: 20/);
-  assert.match(backend, /app\.post\('\/api\/ai\/chat', aiLimiter, authAdmin/);
-  assert.match(backend, /app\.post\('\/api\/ai\/tts', aiLimiter, authAdmin/);
-});
-
 test('WhatsApp send endpoint has an explicit per-minute rate limit', () => {
   assert.match(backend, /const whatsappSendLimiter = rateLimit\(\{ windowMs: 60_000, limit: 20/);
   assert.match(backend, /app\.post\('\/api\/whatsapp\/send', whatsappSendLimiter, authAdmin/);
@@ -2011,20 +1987,6 @@ test('legacy missing recovery refuses fractional or malformed source stock witho
 });
 
 
-test('server-side AI actions require an allow-listed proposal and exact explicit confirmation', () => {
-  assert.match(backend,/app\.post\('\/api\/ai\/actions\/propose', aiLimiter, authAdmin, requireDurableStore/);
-  assert.match(backend,/type: z\.literal\('customer_booking_status'\)/);
-  assert.match(backend,/status: z\.enum\(\['Confirmed', 'Rejected'\]\)/);
-  assert.match(backend,/confirmationText !== expectedConfirmation/);
-  assert.match(backend,/type: z\.literal\('payment_verification'\)/);
-  assert.match(backend,/Only pending payments can be verified or rejected/);
-  assert.match(backend,/completeAiActionAtomically/);
-  assert.match(backend,/adminDb\.ref\('erpData'\)\.transaction/);
-  assert.match(backend,/Only a booking in Pending Approval/);
-  assert.match(backend,/Action proposal is expired or already used/);
-  assert.doesNotMatch(backend,/app\.post\('\/api\/ai\/actions\/execute'/);
-});
-
 test('server audit log is append-only and records booking and payment mutations', () => {
   assert.match(backend,/async function appendAuditEvent/);
   assert.match(backend,/storeCreateIfAbsent\('erpData\/auditLogs\/' \+ id, event\)/);
@@ -2036,11 +1998,10 @@ test('server audit log is append-only and records booking and payment mutations'
 });
 
 
-test('all 19 Admin modules have a page section and their primary handlers', () => {
+test('all 18 Admin modules have a page section and their primary handlers', () => {
   const modules = {
     dashboard: ['renderRoyalDashboardMetrics', 'calculateDashboardStockShortages'],
     'master-ledger': ['loadMasterLedgerData', 'loadPaymentLedgerTable'],
-    'ai-assistant': ['executeAiCommand'],
     'customer-list': ['loadCustomerList'],
     'booking-list': ['loadBookingsListTable', 'approveBooking'],
     dispatch: ['completeDispatch', 'printDispatchSlip'],
@@ -2058,7 +2019,7 @@ test('all 19 Admin modules have a page section and their primary handlers', () =
     documents: ['saveBusinessDocument', 'printBusinessDocument'],
     setting: ['saveSettings', 'saveAdvancedSettings']
   };
-  assert.equal((html.match(/class=["'][^"']*\bpage-section\b[^"']*["']/g) || []).length, 19);
+  assert.equal((html.match(/class=["'][^"']*\bpage-section\b[^"']*["']/g) || []).length, 18);
   for (const [moduleId, handlers] of Object.entries(modules)) {
     assert.ok(html.includes('id="' + moduleId + '"'), 'missing Admin module section: ' + moduleId);
     for (const handler of handlers) {
@@ -2271,21 +2232,6 @@ test('bill discount and other-charge changes stop when booking persistence fails
   assert.equal(original.otherCharges, 0);
   assert.ok(messages.some(message => message.includes('बिल बदलाव सेव नहीं हुआ')));
   assert.ok(!messages.some(message => message.includes('बिल में लागू हुए')));
-});
-
-
-test('Shraddha AI renders a server proposal and requires an explicit Admin confirmation click', () => {
-  const code = sourceBetween('async function submitAiActionProposal(api,action)', 'function startVoiceRecognition()');
-  assert.match(code,/\/api\/ai\/actions\/propose/);
-  assert.match(code,/addEventListener\('click'/);
-  assert.match(code,/\/api\/ai\/actions\//);
-  assert.match(code,/\/confirm/);
-  assert.match(code,/confirmationText:data\.confirmationText/);
-  assert.match(code,/pendingBookings:/);
-  assert.match(code,/pendingPayments:/);
-  assert.match(code,/केवल ऊपर दिए pending IDs का उपयोग करें/);
-  assert.match(code,/Dispatch, Return, Stock/);
-  assert.match(code,/card\.append\(detail,button\)/);
 });
 
 
@@ -2683,37 +2629,9 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   assert.match(workflow, /node-version: 22/);
 });
 
-test('Shraddha AI is presented as a responsive chat interface with voice and quick prompts', () => {
-  assert.ok(html.includes('class="rk-ai-shell"'));
-  assert.ok(html.includes('id="aiAssistantResponse"'));
-  assert.ok(html.includes('id="aiCommandInput"'));
-  assert.ok(html.includes('id="aiVoiceButton"'));
-  assert.ok(html.includes('function askAiSuggestion(question)'));
-  assert.ok(html.includes('function clearAiChat()'));
-  assert.ok(html.includes('rk-ai-suggestions'));
-  assert.ok(html.includes('rk-ai-chat-styles'));
-});
-
-test('Shraddha AI chat preserves Firebase bearer authentication and backend chat/TTS routes', () => {
-  assert.ok(html.includes("fetch(api+'/api/ai/chat'"));
-  assert.ok(html.includes("fetch(api+'/api/ai/tts'"));
-  assert.ok(html.includes("headers:await firebaseAdminHeaders"));
-  assert.ok(!html.includes("headers:{'Content-Type':'application/json','x-admin-token':token}"));
-});
-
-test('Shraddha AI action proposals remain explicit and require Admin confirmation', () => {
-  assert.ok(html.includes('function submitAiActionProposal(api,action)'));
-  assert.ok(html.includes("fetch(api+'/api/ai/actions/propose'"));
-  assert.ok(html.includes("'/confirm'"));
-  assert.ok(html.includes('Admin पुष्टि करें'));
-  assert.ok(html.includes('RK_ACTION'));
-});
-
-test('Shraddha AI chat keeps bounded multi-turn context and resets on new chat', () => {
-  assert.ok(html.includes('let rkAiConversation=[];'));
-  assert.ok(html.includes('...rkAiConversation.slice(-20)'));
-  assert.ok(html.includes('rkAiConversation=[];'));
-  assert.ok(html.includes('rkAiConversation.length>20'));
+test('project boundaries are enforced for Tent House', () => {
+  assert.doesNotMatch(html, /Shraddha|shraddha|श्रद्धा|ai-assistant|rk-ai-shell|aiCommandInput|aiAssistantResponse|\\/api\\/ai\\//i);
+  assert.doesNotMatch(backend, /Shraddha|shraddha|श्रद्धा|\\/api\\/ai\\/|TENTHOUSE_AI_TRAINING|aiActionProposals|AI_API_KEY|TTS_MODEL/i);
 });
 
 test('local ADMIN login uses one masked field and keeps the enrolled six-digit prefix fixed', () => {
