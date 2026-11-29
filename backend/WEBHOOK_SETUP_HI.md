@@ -16,7 +16,7 @@ Webhook routes `/api/webhook` और `/webhooks/whatsapp` Meta signature verific
 ## Durable retry queue
 - Outgoing replies और booking alerts Firebase RTDB के `erpData/whatsappOutbox` में idempotency key के साथ save होते हैं।
 - Failed sends exponential backoff से retry होते हैं; 7 failed attempts के बाद dead-letter status रहता है।
-- `backend/vercel.json` में Vercel Cron हर मिनट `POST /api/cron/whatsapp-outbox` call करता है।
+- `backend/vercel.json` में Vercel Cron हर मिनट `GET /api/cron/whatsapp-outbox` call करता है।
 - Vercel Project Environment में कम-से-कम 32 characters का random `CRON_SECRET` set करें। Vercel Cron इसी secret को `Authorization: Bearer ...` header में भेजता है।
 - Vercel deployment में Cron enabled होना चाहिए; Cron configuration availability plan/account पर निर्भर हो सकती है। Cron call को manually public न करें।
 
