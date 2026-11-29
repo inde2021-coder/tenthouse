@@ -132,7 +132,7 @@ test('Reference 2 keeps its benefits third column and all mobile reference heroe
   assert.ok(finalCss.includes('html.rk-ref2 #customerFirstPortal .rk-reference-benefits{'));
   assert.ok(finalCss.includes('display:grid!important'));
   for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
-    assert.ok(finalCss.includes('html.' + ref + ' #customerFirstPortal .rk-hero-art'));
-    assert.ok(finalCss.includes('html.' + ref + ' #customerFirstPortal .rk-hero-image'));
+    assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-art'));
+    assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
   }
 });
