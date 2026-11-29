@@ -47,7 +47,7 @@ test('five reference CSS is synchronized across all deployable locations', () =>
 test('all HTML entry points load the cache-busted reference stylesheet', () => {
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.match(html, /rk-reference-theme\.css\?v=15/);
+    assert.match(html, /rk-reference-theme\.css\?v=16/);
     assert.equal((html.match(/data-rk-theme="ref[1-5]"/g) || []).length, 5);
   }
 });
@@ -233,10 +233,10 @@ test('Reference 2 tablet override follows the final geometry guard in cascade or
 test('tablet booking tracker fields stack to avoid narrow-column overflow', () => {
   const css = fs.readFileSync(cssFiles[0], 'utf8');
   const tablet = css.slice(css.lastIndexOf('/* FINAL TABLET OVERRIDE'));
-  assert.match(tablet, /rk-ref1 #customerFirstPortal \.rk-tracker-fields/);
-  assert.match(tablet, /rk-ref2 #customerFirstPortal \.rk-tracker-fields/);
-  assert.match(tablet, /rk-ref3 #customerFirstPortal \.rk-tracker-fields/);
-  assert.match(tablet, /rk-ref4 #customerFirstPortal \.rk-tracker-fields/);
-  assert.match(tablet, /rk-ref5 #customerFirstPortal \.rk-tracker-fields/);
-  assert.ok(tablet.includes('grid-template-columns:minmax(0,1fr)!important'));
+  const executableTablet = tablet.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const ref of ['ref1','ref2','ref3','ref4','ref5']) {
+    assert.match(executableTablet, new RegExp('html\\\\.rk-' + ref + ' #customerFirstPortal \\\\.rk-tracker-fields'));
+  }
+  assert.ok(executableTablet.includes('grid-template-columns:minmax(0,1fr)!important'));
+  assert.ok(executableTablet.indexOf('.rk-tracker-fields') < executableTablet.indexOf('@media(max-width:1100px)'));
 });
