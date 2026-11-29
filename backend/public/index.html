@@ -5091,11 +5091,21 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
   root.querySelectorAll('input[type="search"]').forEach(input=>{
    const key=[(input.getAttribute('placeholder')||'').trim().toLowerCase(),(input.getAttribute('aria-label')||'').trim().toLowerCase()].join('|');
    if(!key.replace('|',''))return;
-   if(seen.has(key)){const wrapper=input.closest('.search-box,.search-wrap,.search-container,.rk-search-field')||input.parentElement;if(wrapper&&wrapper!==root&&wrapper.querySelectorAll('input[type="search"]').length===1)wrapper.remove();else input.remove();}
+   if(seen.has(key)){input.remove();}
    else seen.add(key);
   });
  }
- function init(){dedupeCustomerSearch();const root=document.getElementById('customerFirstPortal');if(root&&window.MutationObserver){let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;dedupeCustomerSearch();});}).observe(root,{childList:true,subtree:true});}}
+ function init(){
+  dedupeCustomerSearch();
+  const root=document.getElementById('customerFirstPortal');
+  if(root&&window.MutationObserver){
+   let queued=false;
+   new MutationObserver(()=>{
+    if(queued)return;queued=true;
+    requestAnimationFrame(()=>{queued=false;dedupeCustomerSearch();});
+   }).observe(root,{childList:true,subtree:true});
+  }
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
