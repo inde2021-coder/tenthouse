@@ -47,7 +47,7 @@ test('five reference CSS is synchronized across all deployable locations', () =>
 test('all HTML entry points load the cache-busted reference stylesheet', () => {
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.match(html, /rk-reference-theme\.css\?v=13/);
+    assert.match(html, /rk-reference-theme\.css\?v=14/);
     assert.equal((html.match(/data-rk-theme="ref[1-5]"/g) || []).length, 5);
   }
 });
@@ -140,4 +140,13 @@ test('Reference 2 keeps its benefits third column and all mobile reference heroe
     assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-art'));
     assert.ok(finalCss.includes('html.rk-' + ref + ' #customerFirstPortal .rk-hero-image'));
   }
+});
+
+
+test('identical Reference 4 and 5 source images use identical theme tokens', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const ref4 = css.match(/html\\.rk-ref4\\{([^}]+)\\}/);
+  const ref5 = css.match(/html\\.rk-ref5\\{([^}]+)\\}/);
+  assert.ok(ref4 && ref5, 'both reference token declarations must exist');
+  assert.equal(ref5[1], ref4[1], 'byte-identical source references must share identical theme tokens');
 });
