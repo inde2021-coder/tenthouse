@@ -229,3 +229,14 @@ test('Reference 2 tablet override follows the final geometry guard in cascade or
   assert.ok(finalTablet.includes('grid-template-areas:"booking tracking" "benefits benefits" "footer footer"'));
   assert.ok(finalTablet.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
+
+test('tablet booking tracker fields stack to avoid narrow-column overflow', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const tablet = css.slice(css.lastIndexOf('/* FINAL TABLET OVERRIDE'));
+  assert.match(tablet, /rk-ref1 #customerFirstPortal \.rk-tracker-fields/);
+  assert.match(tablet, /rk-ref2 #customerFirstPortal \.rk-tracker-fields/);
+  assert.match(tablet, /rk-ref3 #customerFirstPortal \.rk-tracker-fields/);
+  assert.match(tablet, /rk-ref4 #customerFirstPortal \.rk-tracker-fields/);
+  assert.match(tablet, /rk-ref5 #customerFirstPortal \.rk-tracker-fields/);
+  assert.ok(tablet.includes('grid-template-columns:minmax(0,1fr)!important'));
+});
