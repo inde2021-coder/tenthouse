@@ -40,7 +40,7 @@ All supplied screenshots are 1536 x 1024 px.
 
 ## Non-negotiable implementation rules
 
-- These are five distinct selector options. Ref 1 and Ref 3 intentionally render identically because their source images are duplicates.
+- Keep five selector options. References 1, 2, and 3 are distinct source PNGs and must remain distinct compositions; References 4 and 5 are byte-identical source PNGs and must render identically while retaining separate selector entries.
 - Build each reference as a complete customer-portal composition, not merely a palette swap or a few CSS variables.
 - Preserve existing ERP business logic, booking submission, OTP, payment QR/UTR, customer tracking, and backend integrations. Rewire existing controls only when needed to move their presentation into the correct visual panel.
 - Keep all existing working IDs and handlers wherever possible.
