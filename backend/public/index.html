@@ -1216,14 +1216,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div>
                     </div>
 
-                    <!-- Bulk historical booking entry -->
-                    <div class="glass-card-blue" id="rkBulkBookingEntry" style="margin-bottom:14px;padding:14px">
-                        <h3 style="margin:0 0 8px;color:var(--primary-blue)">एक साथ कई बुकिंग दर्ज करें</h3>
-                        <p style="font-size:12px;margin:0 0 8px">हर लाइन में यह क्रम रखें: ग्राहक नाम | मोबाइल | पता | इवेंट | डिस्पैच तारीख (YYYY-MM-DD) | वापसी तारीख (YYYY-MM-DD) | सामान:मात्रा:किराया; सामान:मात्रा:किराया</p>
-                        <textarea id="rkBulkBookingText" rows="5" placeholder="राम कुमार | 9876543210 | सदर, जबलपुर | शादी | 2026-11-28 | 2026-11-29 | कुर्सी:200:5; टेबल:20:50&#10;श्याम | 9876543211 | विजय नगर | जन्मदिन | 2026-11-29 | 2026-11-29 | सोफा:4:300" style="width:100%;min-height:130px"></textarea>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="glass-btn-blue" onclick="previewBulkBookings()">एंट्री जाँचें</button><button type="button" class="glass-btn-green" onclick="saveBulkBookings()">सभी बुकिंग सेव करें</button><span id="rkBulkBookingStatus" role="status" style="font-size:12px;align-self:center"></span></div>
-                        <div id="rkBulkBookingPreview" class="table-responsive" style="margin-top:10px"></div>
-                    </div>
                     <!-- Booking List -->
                     <div id="booking-list" class="page-section">
                         <div class="table-responsive">
@@ -1559,9 +1551,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div></section>
                         <section class="rk-settings-card rk-settings-hosting-qr" aria-labelledby="rkHostingQrHeading">
                           <div class="rk-settings-card-head"><div><h4 id="rkHostingQrHeading"><i class="fa-solid fa-qrcode"></i> Tent House Website QR</h4><p>यह स्थायी QR हमेशा आपके ERP वेबसाइट लिंक को खोलेगा</p></div><span class="rk-settings-live">FIXED LINK</span></div>
-                          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-                            <div style="padding:12px;border-radius:14px;background:#fff;display:inline-flex;align-items:center;justify-content:center"><canvas id="rkFixedHostingQrCanvas" width="220" height="220" aria-label="Tent House website QR code"></canvas></div>
-                            <div style="min-width:0;flex:1"><strong style="display:block;color:#eaf2ff;margin-bottom:8px">वेबसाइट खोलें</strong><a id="rkFixedHostingQrLink" href="https://tenthouse2026.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;overflow-wrap:anywhere">https://tenthouse2026.vercel.app</a><p style="margin:10px 0 0;color:#9db3cc;font-size:12px;line-height:1.6">मोबाइल कैमरा से QR स्कैन करें। यह QR स्थायी है और Payment QR से अलग है।</p></div>
+                          <div class="rk-fixed-site-layout" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;width:100%">
+                            <div style="flex:0 0 220px;max-width:100%;padding:12px;border-radius:14px;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box"><canvas id="rkFixedHostingQrCanvas" width="220" height="220" aria-label="Tent House website QR code" style="display:block;max-width:100%;height:auto"></canvas></div>
+                            <div style="flex:1 1 260px;min-width:220px;max-width:100%;box-sizing:border-box"><strong style="display:block;color:#eaf2ff;margin-bottom:8px">वेबसाइट खोलें</strong><a id="rkFixedHostingQrLink" href="https://tenthouse2026.vercel.app" target="_blank" rel="noopener noreferrer" style="display:inline-block;max-width:100%;color:#7dd3fc;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.6">https://tenthouse2026.vercel.app</a><p style="margin:10px 0 0;color:#9db3cc;font-size:12px;line-height:1.6">मोबाइल कैमरा से QR स्कैन करें। यह QR स्थायी है और Payment QR से अलग है।</p></div>
                           </div>
                         </section>
                         <section class="rk-settings-card rk-settings-payment"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-credit-card"></i> Payment Gateway</h4><p>ऑनलाइन पेमेंट provider और mode चुनें</p></div><label class="rk-settings-switch"><input type="checkbox" id="paymentGatewayEnabledSetting"><span>सक्रिय</span></label></div><div class="form-grid">
@@ -2592,26 +2584,49 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function switchTab(tabId, element) {
-            closeAppMenu();
-            if(tabId==='dashboard' && typeof renderRoyalDashboardMetrics==='function') renderRoyalDashboardMetrics();
-            // Hard-hide every page before showing the selected page. This prevents
-            // dashboard-only widgets (including the low-stock/vendor-order table)
-            // from remaining visible after navigation due to stale CSS state.
-            document.querySelectorAll('.page-section').forEach(sec => {
-                sec.classList.remove('active');
-                sec.style.display = 'none';
-            });
-            const targetSec = document.getElementById(tabId);
-            if (targetSec) {
-                targetSec.classList.add('active');
-                targetSec.style.display = 'block';
+            const targetSec = document.getElementById(String(tabId || ''));
+            if (!targetSec || !targetSec.classList.contains('page-section')) {
+                console.warn('Admin navigation target not found:', tabId);
+                return false;
             }
+            if (typeof closeAppMenu === 'function') closeAppMenu();
+            if(tabId==='dashboard' && typeof renderRoyalDashboardMetrics==='function') renderRoyalDashboardMetrics();
+
+            // A single source of truth: hide every admin page, then reveal only
+            // the requested page. Inline display is reset to avoid stale CSS state.
+            document.querySelectorAll('#adminPanel .page-section').forEach(section => {
+                section.classList.remove('active');
+                section.hidden = true;
+                section.style.display = 'none';
+                section.setAttribute('aria-hidden', 'true');
+            });
+            targetSec.hidden = false;
+            targetSec.classList.add('active');
+            targetSec.style.display = 'block';
+            targetSec.setAttribute('aria-hidden', 'false');
+
             const shortagePanel = document.getElementById('stockShortageDashboard');
-            if (shortagePanel) shortagePanel.style.display = tabId === 'dashboard' ? 'block' : 'none';
-            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
-            if (element) element.classList.add('active');
+            if (shortagePanel) shortagePanel.style.display = tabId === 'dashboard' ? '' : 'none';
+
+            document.querySelectorAll('#adminPanel .menu-item').forEach(item => {
+                const selected = item.getAttribute('onclick')?.includes(`'${tabId}'`) || item.getAttribute('onclick')?.includes(`"${tabId}"`);
+                item.classList.toggle('active', Boolean(selected));
+                item.setAttribute('aria-current', selected ? 'page' : 'false');
+            });
+            if (element?.classList.contains('menu-item')) {
+                document.querySelectorAll('#adminPanel .menu-item').forEach(item => item.classList.remove('active'));
+                element.classList.add('active');
+                element.setAttribute('aria-current', 'page');
+            }
             const title = document.getElementById('pageTitle');
-            if (title) title.textContent = element ? element.textContent.trim() : (targetSec?.getAttribute('data-title') || tabId);
+            if (title) title.textContent = element?.textContent?.trim() || targetSec.getAttribute('data-title') || tabId;
+            return true;
+        }
+
+        function rkQuickNav(tabId) {
+            const item = Array.from(document.querySelectorAll('#adminPanel .menu-item'))
+                .find(node => node.getAttribute('onclick')?.includes(`'${tabId}'`) || node.getAttribute('onclick')?.includes(`"${tabId}"`));
+            return switchTab(tabId, item || null);
         }
 
         function changeCalendarMonth(direction) {
