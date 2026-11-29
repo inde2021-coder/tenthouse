@@ -189,3 +189,16 @@ test('Reference 5 renders the exact same customer composition as Reference 4', (
   assert.match(css, /html\\.rk-ref2 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref4 #customerFirstPortal \\.rk-customer-shell,html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell/);
   assert.doesNotMatch(css, /html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell\\{grid-template-columns:minmax\\(0,1fr\\)!important;grid-template-areas:"booking" "tracking" "quick"/);
 });
+
+
+test('Reference 3 retains its own blue-teal palette and two-column desktop composition', () => {
+  const css = fs.readFileSync(cssFiles[0], 'utf8');
+  const finalRef3 = css.slice(css.lastIndexOf('/* Reference 3 final override:'));
+  assert.ok(finalRef3.length > 0, 'Reference 3 final override must be last');
+  assert.match(finalRef3, /html\\.rk-ref3 #customerFirstPortal \\.rk-customer-brand/);
+  assert.match(finalRef3, /#20a7d8/);
+  assert.match(finalRef3, /grid-template-areas:"booking tracking" "footer footer"/);
+  assert.match(finalRef3, /grid-template-areas:"identity event" "items items" "payment payment" "submit submit"/);
+  assert.match(finalRef3, /@media\\(max-width:720px\\)/);
+  assert.doesNotMatch(finalRef3, /html\\.rk-ref1 #customerFirstPortal/);
+});
