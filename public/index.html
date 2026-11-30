@@ -5326,16 +5326,17 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
     const toggle=document.createElement('button');
     toggle.type='button';toggle.className='rk-nav-menu-toggle';
     toggle.innerHTML='<i class="fa-solid fa-bars" aria-hidden="true"></i><span>मेन्यू</span>';
-    toggle.setAttribute('aria-expanded','true');
+    toggle.setAttribute('aria-expanded','false');
     toggle.addEventListener('click',()=>{const hidden=nav.classList.toggle('rk-nav-hidden');toggle.setAttribute('aria-expanded',String(!hidden));});
     brand?.appendChild(toggle);
+    nav.classList.add('rk-nav-hidden');
     function setView(view){
       portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
       portal.classList.add('rk-view-'+view);
       nav.querySelectorAll('a').forEach(a=>a.removeAttribute('aria-current'));
       const active=nav.querySelector(view==='home'?'.rk-nav-home':view==='booking'?'.rk-nav-book':view==='track'?'.rk-nav-track':'.rk-nav-contact');
       active?.setAttribute('aria-current','page');
-      nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');
+      /* Menu visibility is controlled only by the menu button. */
       if(wrap.scrollTo)wrap.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
       if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),260);
     }
@@ -5345,18 +5346,6 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
       event.preventDefault();
       setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
     });
-    let last=wrap.scrollTop||0,scrollTimer;
-    const onScroll=()=>{
-      const current=wrap.scrollTop||0,delta=current-last;
-      if(Math.abs(delta)>5){
-        if(current>100&&delta>0){nav.classList.add('rk-nav-hidden');toggle.setAttribute('aria-expanded','false');}
-        else if(delta<0){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}
-        else if(current<40){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}
-      }
-      last=current;
-      clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(current<40){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}},180);
-    };
-    wrap.addEventListener('scroll',onScroll,{passive:true});
     setView('booking');
   }
   function makeSettingsGroupsCollapsible(){
