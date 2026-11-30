@@ -265,3 +265,19 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
   const trackerRule = executableTablet.indexOf('.rk-tracker-fields');
   assert.ok(tabletMedia >= 0 && trackerRule > tabletMedia, 'tracker stacking must be active inside the tablet media query');
 });
+
+
+test('admin gate is Google-only and cannot bypass authorization with a device password', () => {
+  for (const file of files) {
+    const html = fs.readFileSync(file, 'utf8');
+    const gateStart = html.indexOf('<div id="welcomeOverlay"');
+    const gateEnd = html.indexOf('<!-- Barcode Print Modal -->', gateStart);
+    assert.ok(gateStart >= 0 && gateEnd > gateStart, 'admin gate markup must exist');
+    const gate = html.slice(gateStart, gateEnd);
+    assert.match(gate, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
+    assert.doesNotMatch(gate, /rkLocalPasswordInput|rkLocalLoginBtn|डिवाइस पासवर्ड से प्रवेश करें/);
+    assert.match(gate, /प्रवेश केवल अधिकृत Google \/ Gmail खाते से होगा/);
+    assert.match(html, /async function handleLocalAdminLogin\(event\)[\\s\\S]*?return false;/);
+    assert.doesNotMatch(html, /function refreshLocalAdminGate\(/);
+  }
+});
