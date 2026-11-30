@@ -3734,7 +3734,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
                 rows.push(['Installment',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'','',amount,amount,'',p.method||'Not recorded','Received','',p.date||'',b.status||'']);
             }));
-            const csv='\\uFEFF'+rows.map(row=>row.map(csvSafeCell).join(',')).join('\\r\\n');
+            const csv='\uFEFF'+rows.map(row=>row.map(csvSafeCell).join(',')).join('\r\n');
             const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
             link.href=url;link.download='Master_Ledger.csv';document.body.appendChild(link);link.click();document.body.removeChild(link);URL.revokeObjectURL(url);
             showActionMessage('Booking, Advance, Cash/UPI भुगतान और Installment सहित Master Ledger डाउनलोड हुआ','success');
