@@ -2438,8 +2438,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
             const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='flex';
         }
-        // Device-local convenience lock. This is not server authentication and must never
-        // be used to authorize protected backend endpoints.
+        // Legacy local login is intentionally disabled; admin access is Google-only.
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             showActionMessage('व्यवस्थापक प्रवेश के लिए अधिकृत Google / Gmail से लॉगिन करें।','error');
