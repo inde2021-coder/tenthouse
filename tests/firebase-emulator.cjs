@@ -19,22 +19,31 @@ function subscribeSnapshot(database, pathName = 'tent_erp_data') {
 
 function waitForSnapshot(database, expected) {
   return new Promise((resolve, reject) => {
-    let unsubscribe;
+    let unsubscribe = () => {};
+    let matched = false;
     const timeout = setTimeout(() => {
-      if (unsubscribe) unsubscribe();
+      unsubscribe();
       reject(new Error('Timed out waiting for RTDB listener snapshot'));
     }, 10000);
-    unsubscribe = onValue(ref(database, 'tent_erp_data'), snapshot => {
-      if (stableJson(snapshot.val()) === stableJson(expected)) {
+    const stop = () => {
+      clearTimeout(timeout);
+      unsubscribe();
+      resolve();
+    };
+    const actualUnsubscribe = onValue(ref(database, 'tent_erp_data'), snapshot => {
+      if (!matched && stableJson(snapshot.val()) === stableJson(expected)) {
+        matched = true;
         clearTimeout(timeout);
-        unsubscribe();
         resolve();
+        unsubscribe();
       }
     }, error => {
       clearTimeout(timeout);
-      if (unsubscribe) unsubscribe();
+      unsubscribe();
       reject(error);
     });
+    unsubscribe = actualUnsubscribe;
+    if (matched) unsubscribe();
   });
 }
 
