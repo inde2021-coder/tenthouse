@@ -56,3 +56,9 @@ export function whatsappMenuPayload(id) {
   const allowed=new Set(['WA_BOOK','WA_TRACK','WA_HUMAN','WA_CONFIRM','WA_EDIT','WA_CANCEL']);
   return allowed.has(String(id))?String(id):'';
 }
+
+export function extractBearerToken(value) {
+  const authorization = String(value || '').trim();
+  const match = authorization.match(/^Bearer[ \t]+([^\s]+)$/i);
+  return match ? match[1] : '';
+}
