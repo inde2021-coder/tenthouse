@@ -2769,18 +2769,11 @@ test('project boundaries are enforced for Tent House', () => {
   assert.ok(!backend.includes('/api/ai/'));
 });
 
-test('local ADMIN login uses one masked field and keeps the enrolled six-digit prefix fixed', () => {
-  const gate=sourceBetween('function refreshLocalAdminGate()', '                async function handleGoogleAdminLogin(event){');
-  const panel=html.slice(html.indexOf('id="rkLocalPrefixWrap"')-300,html.indexOf('id="rkLocalPrefixWrap"')+1300);
-  assert.match(panel,/id="rkLocalPasswordInput" type="password"/);
-  assert.equal((html.match(/id="rkLocalPasswordInput"/g)||[]).length,1);
-  assert.match(gate,/input\.maxLength=4/);
-  assert.match(gate,/input\.placeholder='अंतिम 4 अंक'/);
-  assert.match(gate,/input\.maxLength=10/);
-  assert.match(gate,/credential\.prefix\+value/);
-  assert.match(gate,/prefix:value\.slice\(0,6\)/);
-  assert.match(gate,/iterations:250000/);
-  assert.doesNotMatch(html,/CLOUD_KEY_MAP[\s\S]{0,500}rkLocalAdminCredential/);
+test('admin access is Google-only and the legacy device password cannot unlock the panel', () => {
+  assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\\(event\\)"/);
+  assert.doesNotMatch(html, /rkLocalPasswordInput|rkLocalLoginBtn|rkLocalAdminCredential|function refreshLocalAdminGate\\(/);
+  assert.match(html, /async function handleLocalAdminLogin\\(event\\)[\\s\\S]*?return false;/);
+  assert.match(html, /सुरक्षित प्रवेश केवल अधिकृत Google \\/ Gmail खाते से होगा/);
 });
 
 test('all deployable HTML shells remain byte-identical after the AI chat integration', () => {
