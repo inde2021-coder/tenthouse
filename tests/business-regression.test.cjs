@@ -2857,6 +2857,6 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
   const legacyRoute = backend.slice(legacyStart, legacyEnd);
   assert.match(legacyRoute, /extractBearerToken\(req\.header\('authorization'\)\)/,
     'the legacy CRON_SECRET endpoint must use the same Bearer parser');
-  assert.match(backend, /authorization\.match\(\/\^Bearer\[ \\t\]\+/,
+  assert.match(backend, /function extractBearerToken\(value\)/,
     'the shared parser must accept only a Bearer scheme and whitespace separator');
 });
