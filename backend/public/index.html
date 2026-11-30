@@ -1554,7 +1554,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                           <div class="rk-settings-card-head"><div><h4 id="rkHostingQrHeading"><i class="fa-solid fa-qrcode"></i> Tent House Website QR</h4><p>यह स्थायी QR हमेशा आपके ERP वेबसाइट लिंक को खोलेगा</p></div><span class="rk-settings-live">FIXED LINK</span></div>
                           <div class="rk-fixed-site-layout" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;width:100%">
                             <div style="flex:0 0 220px;max-width:100%;padding:12px;border-radius:14px;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box"><canvas id="rkFixedHostingQrCanvas" width="220" height="220" aria-label="Tent House website QR code" style="display:block;max-width:100%;height:auto"></canvas></div>
-                            <div style="flex:1 1 260px;min-width:220px;max-width:100%;box-sizing:border-box"><strong style="display:block;color:#eaf2ff;margin-bottom:8px">वेबसाइट खोलें</strong><a id="rkFixedHostingQrLink" href="https://tenthouse2026.vercel.app" target="_blank" rel="noopener noreferrer" style="display:inline-block;max-width:100%;color:#7dd3fc;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.6">https://tenthouse2026.vercel.app</a><p style="margin:10px 0 0;color:#9db3cc;font-size:12px;line-height:1.6">मोबाइल कैमरा से QR स्कैन करें। यह QR स्थायी है और Payment QR से अलग है।</p></div>
+                            <div style="flex:1 1 260px;min-width:220px;max-width:100%;box-sizing:border-box"><strong style="display:block;color:#eaf2ff;margin-bottom:8px">वेबसाइट खोलें</strong><a id="rkFixedHostingQrLink" href="https://tenthouse2026.vercel.app" target="_blank" rel="noopener noreferrer" style="display:inline-block;max-width:100%;color:#7dd3fc;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.6">https://tenthouse2026.vercel.app</a><p style="margin:10px 0 0;color:#9db3cc;font-size:12px;line-height:1.6">मोबाइल कैमरा से QR स्कैन करें। यह QR स्थायी है और Payment QR से अलग है।</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="glass-btn-whatsapp" style="width:auto" onclick="shareFixedHostingQrCard()"><i class="fa-solid fa-share-nodes"></i> Share Website QR</button><button type="button" class="action-btn" onclick="downloadFixedHostingQrCard()"><i class="fa-solid fa-download"></i> कार्ड सेव करें</button></div></div>
                           </div>
                         </section>
                         <section class="rk-settings-card rk-settings-payment"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-credit-card"></i> Payment Gateway</h4><p>ऑनलाइन पेमेंट provider और mode चुनें</p></div><label class="rk-settings-switch"><input type="checkbox" id="paymentGatewayEnabledSetting"><span>सक्रिय</span></label></div><div class="form-grid">
@@ -1845,6 +1845,48 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 new QRious({element:canvas,value:'https://tenthouse2026.vercel.app',size:220,level:'H'});
                 canvas.dataset.rendered='true';
             }catch(error){console.warn('Fixed Tent House website QR render failed:',error);}
+        }
+        function buildFixedHostingQrShareBlob(){
+            return new Promise((resolve,reject)=>{
+                const source=document.getElementById('rkFixedHostingQrCanvas');
+                if(!source||!source.width||!source.height){reject(new Error('Website QR अभी तैयार नहीं है'));return;}
+                const settings=safeGetStorage('softwareSettings',{});
+                const shop=String(settings.businessName||'Radha Krishna Tent House').trim()||'Radha Krishna Tent House';
+                const site='https://tenthouse2026.vercel.app';
+                const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+                const ctx=canvas.getContext('2d');
+                if(!ctx){reject(new Error('Share card canvas उपलब्ध नहीं है'));return;}
+                const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#eff6ff');bg.addColorStop(1,'#dbeafe');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+                ctx.fillStyle='#ffffff';ctx.beginPath();ctx.roundRect(54,54,972,1242,42);ctx.fill();
+                ctx.fillStyle='#1e3a8a';ctx.textAlign='center';ctx.font='800 58px Arial,sans-serif';ctx.fillText(shop,540,170,860);
+                ctx.fillStyle='#2563eb';ctx.font='700 34px Arial,sans-serif';ctx.fillText('हमारी वेबसाइट पर आपका स्वागत है',540,242);
+                ctx.fillStyle='#0f172a';ctx.font='700 30px Arial,sans-serif';ctx.fillText('QR CODE SCAN करें',540,330);
+                ctx.fillStyle='#ffffff';ctx.fillRect(260,370,560,560);ctx.drawImage(source,280,390,520,520);
+                ctx.fillStyle='#1e40af';ctx.font='700 32px Arial,sans-serif';ctx.fillText('इस QR को स्कैन करके वेबसाइट खोलें',540,1010);
+                ctx.fillStyle='#334155';ctx.font='28px Arial,sans-serif';ctx.fillText('• बुकिंग और उपलब्ध सेवाओं की जानकारी',540,1080);
+                ctx.fillText('• सामान और किराये की जानकारी',540,1130);
+                ctx.fillText('• संपर्क और बुकिंग ट्रैकिंग',540,1180);
+                ctx.fillStyle='#0f172a';ctx.font='700 26px Arial,sans-serif';ctx.fillText(site,540,1250);
+                canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Share card image नहीं बन पाई')),'image/png');
+            });
+        }
+        async function downloadFixedHostingQrCard(){
+            try{const blob=await buildFixedHostingQrShareBlob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tenthouse-website-qr-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);showActionMessage('Website QR कार्ड सेव हो गया','success');}
+            catch(error){showActionMessage(error.message||'QR कार्ड सेव नहीं हुआ','error');}
+        }
+        async function shareFixedHostingQrCard(){
+            try{
+                const blob=await buildFixedHostingQrShareBlob();
+                const file=new File([blob],'tenthouse-website-qr-card.png',{type:'image/png'});
+                const settings=safeGetStorage('softwareSettings',{});
+                const shop=String(settings.businessName||'Radha Krishna Tent House').trim()||'Radha Krishna Tent House';
+                const shareData={title:shop+' - Website QR',text:shop+' की वेबसाइट खोलने के लिए QR स्कैन करें: https://tenthouse2026.vercel.app',files:[file]};
+                if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share(shareData);showActionMessage('QR कार्ड शेयर करने के लिए खुल गया','success');return;}
+                await downloadFixedHostingQrCard();
+                const wa='https://wa.me/?text='+encodeURIComponent(shareData.text+' (QR कार्ड आपके फोन में सेव किया गया है; उसे WhatsApp में image के रूप में attach करें।)');
+                window.open(wa,'_blank','noopener');
+                showActionMessage('QR कार्ड सेव हुआ; WhatsApp में image attach करें','success');
+            }catch(error){if(error&&error.name==='AbortError')return;showActionMessage(error.message||'QR कार्ड शेयर नहीं हो पाया','error');}
         }
         function loadSettingsToUI() {
             const s=safeGetStorage('softwareSettings',{});
