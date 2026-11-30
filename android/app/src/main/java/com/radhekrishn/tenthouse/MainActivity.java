@@ -9,22 +9,54 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.content.pm.PackageManager;
-import android.os.Message;
+import android.content.Intent;
+import android.net.Uri;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
 import android.view.KeyEvent;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Button;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://tenthouse2026.vercel.app/";
     private WebView webView;
+    private FrameLayout root;
+    private LinearLayout errorPanel;
+    private ProgressBar progress;
+    private TextView errorText;
     private PermissionRequest pendingPermission;
+    private boolean mainFrameFailed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(android.graphics.Color.rgb(9, 13, 22));
-        getWindow().setNavigationBarColor(android.graphics.Color.rgb(9, 13, 22));
+        getWindow().setStatusBarColor(Color.rgb(9, 13, 22));
+        getWindow().setNavigationBarColor(Color.rgb(9, 13, 22));
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(9, 13, 22));
         webView = new WebView(this);
-        setContentView(webView);
+        root.addView(webView, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, dp(4), Gravity.TOP);
+        root.addView(progress, progressParams);
+
+        buildErrorPanel();
+        setContentView(root);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -38,11 +70,62 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameFailed = false;
+                errorPanel.setVisibility(View.GONE);
+                progress.setVisibility(View.VISIBLE);
+                progress.setProgress(5);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                progress.setProgress(100);
+                progress.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    mainFrameFailed = true;
+                    showLoadError("वेबसाइट लोड नहीं हो सकी। " + error.getDescription());
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    mainFrameFailed = true;
+                    showLoadError("सर्वर ने त्रुटि दी (HTTP " + response.getStatusCode() + ")।");
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                showLoadError("सुरक्षित कनेक्शन (SSL) नहीं बन पाया। कृपया नेटवर्क जाँचें।");
+            }
+        });
+
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                progress.setProgress(newProgress);
+                if (newProgress >= 100) progress.setVisibility(View.GONE);
+                else progress.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                android.util.Log.e("TenthouseWeb", message.message() + " -- line " + message.lineNumber());
+                return true;
+            }
+
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
@@ -57,18 +140,82 @@ public class MainActivity extends Activity {
                     if (cameraOk && audioOk) request.grant(request.getResources());
                     else {
                         pendingPermission = request;
-                        if (android.os.Build.VERSION.SDK_INT >= 23) {
-                            java.util.ArrayList<String> permissions = new java.util.ArrayList<>();
-                            if (needsCamera && !cameraOk) permissions.add(Manifest.permission.CAMERA);
-                            if (needsAudio && !audioOk) permissions.add(Manifest.permission.RECORD_AUDIO);
-                            requestPermissions(permissions.toArray(new String[0]), 71);
-                        } else request.deny();
+                        java.util.ArrayList<String> permissions = new java.util.ArrayList<>();
+                        if (needsCamera && !cameraOk) permissions.add(Manifest.permission.CAMERA);
+                        if (needsAudio && !audioOk) permissions.add(Manifest.permission.RECORD_AUDIO);
+                        requestPermissions(permissions.toArray(new String[0]), 71);
                     }
                 });
             }
         });
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState);
-        else webView.loadUrl(APP_URL);
+
+        if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
+            // Restored WebView state; progress callbacks will report the result.
+        } else {
+            loadApp();
+        }
+    }
+
+    private void buildErrorPanel() {
+        errorPanel = new LinearLayout(this);
+        errorPanel.setOrientation(LinearLayout.VERTICAL);
+        errorPanel.setGravity(Gravity.CENTER);
+        errorPanel.setPadding(dp(28), dp(28), dp(28), dp(28));
+        errorPanel.setBackgroundColor(Color.rgb(9, 13, 22));
+
+        TextView title = new TextView(this);
+        title.setText("Tenthouse ERP");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(24);
+        title.setGravity(Gravity.CENTER);
+        errorPanel.addView(title);
+
+        errorText = new TextView(this);
+        errorText.setText("इंटरनेट से कनेक्ट होकर ऐप दोबारा लोड करें।");
+        errorText.setTextColor(Color.LTGRAY);
+        errorText.setTextSize(15);
+        errorText.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        textParams.setMargins(0, dp(18), 0, dp(22));
+        errorPanel.addView(errorText, textParams);
+
+        Button retry = new Button(this);
+        retry.setText("दोबारा प्रयास करें");
+        retry.setOnClickListener(v -> loadApp());
+        errorPanel.addView(retry);
+
+        Button browser = new Button(this);
+        browser.setText("Chrome में खोलें");
+        browser.setOnClickListener(v -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL))); }
+            catch (Exception ignored) { }
+        });
+        errorPanel.addView(browser);
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        root.addView(errorPanel, params);
+        errorPanel.setVisibility(View.GONE);
+    }
+
+    private void showLoadError(String message) {
+        runOnUiThread(() -> {
+            progress.setVisibility(View.GONE);
+            errorText.setText(message + "\n\nकृपया इंटरनेट कनेक्शन जाँचें या Chrome में वेबसाइट खोलकर देखें।");
+            errorPanel.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void loadApp() {
+        mainFrameFailed = false;
+        errorPanel.setVisibility(View.GONE);
+        progress.setVisibility(View.VISIBLE);
+        webView.loadUrl(APP_URL);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     @Override
