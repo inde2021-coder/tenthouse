@@ -153,14 +153,20 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(await compareAndSwap(adminA, largeBaseline, { auditPayload: { sample: 'x'.repeat(256 * 1024) } }), true);
   assert.equal((await get(ref(adminA, 'tent_erp_data/auditPayload/sample'))).val().length, 256 * 1024);
 
-  // Concurrent SDK transactions preserve both writes despite transaction retries.
-  let callsA = 0;
-  let callsB = 0;
-  const increment = (db, count) => runTransaction(ref(db, 'tent_erp_data/concurrentCounter'), current => {
-    count();
-    return (Number(current) || 0) + 1;
-  }, { applyLocally: false });
-  await Promise.all([increment(adminA, () => callsA++), increment(adminB, () => callsB++)]);
-  assert.equal((await get(ref(adminA, 'tent_erp_data/concurrentCounter'))).val(), 2);
-  assert.ok(callsA >= 1 && callsB >= 1);
-});
+  // Two admins submit conflicting parent-node compare-and-swap transactions
+  // from the same baseline at the same time. Exactly one may commit; the
+  // losing transaction must re-read the changed node and abort rather than
+  // overwrite the winner. This tests the production sync contract directly.
+  const contentionBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const [raceA, raceB] = await Promise.all([
+    compareAndSwap(adminA, contentionBaseline, {
+      stock: { chairs: 31, tables: 4 }
+    }),
+    compareAndSwap(adminB, contentionBaseline, {
+      stock: { chairs: 32, tables: 4 }
+    })
+  ]);
+  assert.equal(Number(raceA) + Number(raceB), 1);
+  const afterContention = (await get(ref(adminA, 'tent_erp_data'))).val();
+  assert.ok([31, 32].includes(afterContention.stock.chairs));
+  assert.equal(afterContention.stock.tables, 4);
