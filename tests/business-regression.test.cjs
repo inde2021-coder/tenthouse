@@ -2829,3 +2829,18 @@ test('customer advance verification sends the matching WhatsApp payment alert af
   assert.ok(handler.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;"), 'alert must only run after Firebase write confirmation');
   assert.ok(handler.includes("if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');"), 'verified and rejected advance payments must notify the customer');
 });
+
+test('backend blocks switching a finalized customer booking decision until an admin edits the booking', () => {
+  const start = backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const end = backend.indexOf("app.post('/api/whatsapp/send'", start);
+  assert.notEqual(start, -1, 'customer booking decision route must exist');
+  assert.notEqual(end, -1, 'customer booking decision route must end before WhatsApp send route');
+  const route = backend.slice(start, end);
+  assert.match(route, /const finalDecisionStatuses = new Set\(\['Confirmed','Rejected'\]\)/);
+  assert.match(route, /decisionConflict/);
+  assert.match(route, /finalDecisionStatuses\.has\(String\(existing\.status\|\|''\)\)/);
+  assert.match(route, /finalDecisionStatuses\.has\(String\(current\.status\|\|''\)\)/);
+  assert.match(route, /Booking decision is already final/);
+  assert.match(backend, /status:'Pending',updatedAt:new Date\(\)\.toISOString\(\)/,
+    'admin booking edits must reopen the decision by resetting status to Pending');
+});
