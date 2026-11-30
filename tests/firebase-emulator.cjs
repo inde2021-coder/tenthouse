@@ -170,3 +170,4 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const afterContention = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.ok([31, 32].includes(afterContention.stock.chairs));
   assert.equal(afterContention.stock.tables, 4);
+});
