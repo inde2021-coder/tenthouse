@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -867,16 +867,13 @@ async function runWhatsAppOutboxSweep(res) {
 }
 app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
-  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const supplied = extractBearerToken(req.header('authorization'));
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
 });
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
-  const authorization = String(req.header('authorization') || '');
-  const token = authorization.toLowerCase().startsWith('bearer ')
-    ? authorization.slice(7).trim()
-    : '';
+  const token = extractBearerToken(req.header('authorization'));
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
 });
