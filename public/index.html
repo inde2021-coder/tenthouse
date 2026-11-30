@@ -4708,13 +4708,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-<style id="rk-remove-customer-quick-access">
-/* Customer panel: remove the redundant Quick Access panel and generated shortcut card. */
-#customerFirstPortal .rk-reference-quick,
-#customerFirstPortal .rk-reference-side-card.rk-reference-quick,
-#customerFirstPortal .rk-customer-shell:after{display:none!important;content:none!important}
-</style>
 </body></html>';
+
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
  document.querySelectorAll('#hostingUrlInput,#backendApiUrlInput,#otpChannelSetting,#requireItemSelectionSetting,#enableOfflineSetting').forEach(el=>el.addEventListener('change',saveAdvancedSettings));
@@ -5548,46 +5543,32 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 }
 
 @media print{@page{size:A4 landscape;margin:8mm}}
-</style>
-<style id="rk-remove-quick-access-final">
+
+/* Customer panel: hide the removed Quick Access card and theme pseudo-card. */
 #customerFirstPortal .rk-reference-quick,
-#customerFirstPortal .rk-reference-side-card.rk-reference-quick{display:none!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:none!important;display:none!important}
-</style>
+#customerFirstPortal .rk-reference-side-card.rk-reference-quick,
+html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{display:none!important;content:none!important}
 
-
-<style id="rk-stable-interface-no-jitter">
-/* Stable ERP UI: stop decorative motion and hover-driven layout movement. */
+/* Stable ERP UI: prevent decorative motion and hover-driven layout movement. */
 html,body,#customerFirstPortal,#adminPanel,
-#customerFirstPortal .customer-scroll-wrap,
-#adminPanel .content-body{
-  overflow-anchor:none!important;
-  scroll-behavior:auto!important;
+#customerFirstPortal .customer-scroll-wrap,#adminPanel .content-body{
+  overflow-anchor:none!important;scroll-behavior:auto!important;
 }
 #customerFirstPortal *,#customerFirstPortal *::before,#customerFirstPortal *::after,
 #adminPanel *,#adminPanel *::before,#adminPanel *::after{
-  animation:none!important;
-  transition:none!important;
-  scroll-behavior:auto!important;
-  will-change:auto!important;
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important;
 }
-#customerFirstPortal button:hover,
-#customerFirstPortal button:active,
-#customerFirstPortal .rk-reference-nav a:hover,
-#customerFirstPortal .rk-reference-nav a:focus-visible,
-#customerFirstPortal .rk-hero-cta:hover,
-#customerFirstPortal .rk-customer-submit:hover,
-#adminPanel button:hover,
-#adminPanel button:active,
-#adminPanel .menu-item:hover,
-#adminPanel .action-btn:hover{
+#customerFirstPortal button:hover,#customerFirstPortal button:active,
+#customerFirstPortal .rk-reference-nav a:hover,#customerFirstPortal .rk-reference-nav a:focus-visible,
+#customerFirstPortal .rk-hero-cta:hover,#customerFirstPortal .rk-customer-submit:hover,
+#adminPanel button:hover,#adminPanel button:active,#adminPanel .menu-item:hover,#adminPanel .action-btn:hover{
   transform:none!important;
 }
-#adminPanel .action-btn,
-#adminPanel button,
-#customerFirstPortal button{
-  background-position:center!important;
-}
+#adminPanel .action-btn,#adminPanel button,#customerFirstPortal button{background-position:center!important}
 </style>
+
+
+
+
 
 </body></html>
