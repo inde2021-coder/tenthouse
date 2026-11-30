@@ -37,3 +37,22 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('backend/package.json','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('backend/vercel.json','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+
+  firebase-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Java for Realtime Database Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install isolated Firebase test dependencies
+        run: npm install --no-save --no-package-lock --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
+      - name: Run Realtime Database Emulator integration tests
+        run: npm run test:firebase-emulator
