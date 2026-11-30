@@ -72,6 +72,25 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
   assert.match(html,/dbRef\.child\(cloudKey\)\.set\(cloudSafeSettings\)/);
 });
 
+test('Firebase dataset sync uses compare-and-swap against the last cloud baseline', () => {
+  const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
+  assert.match(sync,/dbRef\.transaction\(current=>/);
+  assert.match(sync,/stableCloudJson\(remote\)!==stableCloudJson\(baseline\[key\]\)/);
+  assert.match(sync,/reason:'remote-changed'/);
+  assert.match(sync,/rkCloudSyncBaseline/);
+});
+test('offline pending sync and critical inventory batches refuse stale cloud overwrites', () => {
+  const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
+  assert.match(sync,/Pending sync stopped due to remote conflict/);
+  assert.match(batch,/commitCloudSyncUpdates\(updates\)/);
+  assert.match(batch,/Firebase conflict/);
+  assert.doesNotMatch(batch,/await dbRef\.update\(updates\)/);
+});
+test('Firebase value listener records server baseline before applying remote datasets', () => {
+  assert.match(html,/const cloudBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\)/);
+  assert.match(html,/cloudBaseline\[cloudKey\]=Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)\?cloudData\[cloudKey\]:null/);
+});
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
