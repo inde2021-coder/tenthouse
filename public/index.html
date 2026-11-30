@@ -5555,4 +5555,39 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:none!important;display:none!important}
 </style>
 
+
+<style id="rk-stable-interface-no-jitter">
+/* Stable ERP UI: stop decorative motion and hover-driven layout movement. */
+html,body,#customerFirstPortal,#adminPanel,
+#customerFirstPortal .customer-scroll-wrap,
+#adminPanel .content-body{
+  overflow-anchor:none!important;
+  scroll-behavior:auto!important;
+}
+#customerFirstPortal *,#customerFirstPortal *::before,#customerFirstPortal *::after,
+#adminPanel *,#adminPanel *::before,#adminPanel *::after{
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
+  will-change:auto!important;
+}
+#customerFirstPortal button:hover,
+#customerFirstPortal button:active,
+#customerFirstPortal .rk-reference-nav a:hover,
+#customerFirstPortal .rk-reference-nav a:focus-visible,
+#customerFirstPortal .rk-hero-cta:hover,
+#customerFirstPortal .rk-customer-submit:hover,
+#adminPanel button:hover,
+#adminPanel button:active,
+#adminPanel .menu-item:hover,
+#adminPanel .action-btn:hover{
+  transform:none!important;
+}
+#adminPanel .action-btn,
+#adminPanel button,
+#customerFirstPortal button{
+  background-position:center!important;
+}
+</style>
+
 </body></html>
