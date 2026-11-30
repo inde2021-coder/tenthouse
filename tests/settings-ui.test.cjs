@@ -280,4 +280,3 @@ test('admin gate is Google-only and cannot bypass authorization with a device pa
     assert.match(html, /async function handleLocalAdminLogin\(event\)[\s\S]*?return false;/);
     assert.doesNotMatch(html, /function refreshLocalAdminGate\(/);
   }
-});
