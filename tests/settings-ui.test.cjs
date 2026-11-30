@@ -178,7 +178,8 @@ test('five customer reference compositions retain benefits while Quick Access st
   for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.match(html, /class="rk-reference-benefits"/);
-    assert.doesNotMatch(html, /<aside[^>]*class="rk-reference-quick"/);\n    assert.match(html, /rk-reference-quick/);
+    assert.doesNotMatch(html, /<aside[^>]*class="rk-reference-quick"/);
+    assert.match(html, /rk-reference-quick/);
     assert.match(html, /class="rk-reference-process"/);
     assert.match(html, /rkBookingTrackResult/);
     assert.match(html, /saveCustomerBooking\(event\)/);
