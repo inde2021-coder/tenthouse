@@ -22,7 +22,7 @@ async function compareAndSwap(database, baseline, updates) {
     const next = current && typeof current === 'object' ? { ...current } : {};
     for (const key of Object.keys(updates)) {
       const remote = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null;
-      if (stableJson(remote) !== stableJson(baseline[key])) return;
+      if (stableJson(remote) !== stableJson(baseline[key])) { console.log('CAS baseline mismatch', key, { remote, expected: baseline[key] }); return; }
     }
     for (const [key, value] of Object.entries(updates)) {
       if (value === null) delete next[key];
