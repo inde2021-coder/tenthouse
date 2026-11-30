@@ -99,7 +99,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // Empty dataset seeding succeeds only against an unchanged empty baseline.
   const emptyBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.equal(await compareAndSwap(adminA, emptyBaseline, { emptyDataset: { initialized: true } }), true);
-  assert.equal(await compareAndSwap(adminB, emptyBaseline, { staleSeed: { initialized: true } }), false);
+  assert.equal(await compareAndSwap(adminB, emptyBaseline, { emptyDataset: { initialized: false } }), false);
 
   // Representative 256 KiB payload verifies a realistic larger transaction.
   const largeBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
