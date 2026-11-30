@@ -1406,15 +1406,31 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     const existing=await storeGet(path);
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
-    let before=null,notFound=false;
+    const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
+    if(finalDecisionStatuses.has(String(existing.status||'')) &&
+       finalDecisionStatuses.has(parsed.data.status) &&
+       existing.status!==parsed.data.status)
+      return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
+    let before=null,notFound=false,decisionConflict=false;
     const booking=await storeTransitionRecord(path,
-      current=>{notFound=false;if(!current){notFound=true;return false;}if(current.status===parsed.data.status){before=null;return false;}before=auditBookingSummary(current);return true;},
+      current=>{
+        notFound=false;decisionConflict=false;
+        if(!current){notFound=true;return false;}
+        if(current.status===parsed.data.status){before=null;return false;}
+        if(finalDecisionStatuses.has(String(current.status||'')) &&
+           finalDecisionStatuses.has(parsed.data.status) &&
+           current.status!==parsed.data.status){decisionConflict=true;return false;}
+        before=auditBookingSummary(current);return true;
+      },
       current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
       if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
       if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
+      if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
+         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
+        return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     let auditWarning=false;
