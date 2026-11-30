@@ -277,7 +277,7 @@ test('admin gate is Google-only and cannot bypass authorization with a device pa
     assert.match(gate, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
     assert.doesNotMatch(gate, /rkLocalPasswordInput|rkLocalLoginBtn|डिवाइस पासवर्ड से प्रवेश करें/);
     assert.match(gate, /प्रवेश केवल अधिकृत Google \/ Gmail खाते से होगा/);
-    assert.match(html, /async function handleLocalAdminLogin\(event\)[\\s\\S]*?return false;/);
+    assert.match(html, /async function handleLocalAdminLogin\(event\)[\s\S]*?return false;/);
     assert.doesNotMatch(html, /function refreshLocalAdminGate\(/);
   }
 });
