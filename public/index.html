@@ -3652,7 +3652,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(currentQty<oldQty){showActionMessage('पुराने सामान की पूरी खरीदी मात्रा स्टॉक में उपलब्ध नहीं है; Dispatch/उपयोग हो चुका सामान दूसरे नाम में नहीं बदला जा सकता।','error');return;}
                 oldStock.qty=currentQty-oldQty;
                 const target=stock.find(x=>String(x.name||x.item||'').trim().toLowerCase()===newName.toLowerCase());
-                if(target)target.qty=Math.max(0,Number(target.qty)||0)+nQty;
+                if(target){const targetQty=Number(target.qty),combinedQty=targetQty+nQty;if(!Number.isSafeInteger(targetQty)||targetQty<0||!Number.isSafeInteger(combinedQty)){showActionMessage('जिस नए सामान में स्टॉक जोड़ना है उसकी मौजूदा मात्रा सही नहीं है; Purchase अपडेट नहीं हुई।','error');return;}target.qty=combinedQty;}
                 else stock.push({name:newName,qty:nQty,setRent:0,singleRent:0,missingCharge:0,missingUnitPrice:0,barcode:'ITM-'+Math.floor(100000+Math.random()*900000)});
             }
             rows[index]={...p,itemName:newName,qty:nQty,price:nPrice,supplier:supplier.trim()};
@@ -3710,19 +3710,34 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function exportLedgerToExcel() {
-            let bookings = safeGetStorage('softwareBookings', []);
-            let csvContent = "data:text/csv;charset=utf-8,BookingID,CustomerName,Mobile,Address,EventType,Advance,Status\n";
-            bookings.forEach(b => {
-                csvContent += `${b.id},"${b.name}",${b.mob},"${b.address}",${b.eventType},${b.advanceAmount},${b.status}\n`;
+            const bookings=safeGetStorage('softwareBookings',[]),ledger=safeGetStorage('rkPaymentLedger',[]);
+            const header=['Record Type','Booking ID','Customer Name','Mobile','Address','Event Type','Event Date','Return Date','Booking Total','Amount','Total Paid','Due','Payment Method','Payment Status','UTR','Record Date','Booking Status'];
+            const rows=[header];
+            bookings.forEach(b=>{
+                const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b);
+                rows.push(['Booking',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'',Number(total)||0,'',Number(paid)||0,Math.max(0,(Number(total)||0)-(Number(paid)||0)),'','','','',b.status||'']);
+                const advance=Math.max(0,Number(b.advanceAmount)||0);
+                if(advance>0){
+                    const mode=String(b.payMode||'Cash'),cash=mode.toLowerCase()==='cash';
+                    const verified=cash||(b.source==='customer-portal'?b.advancePaymentVerified===true:b.advancePaymentVerified===true);
+                    rows.push(['Advance',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'','',advance,verified?advance:0,'',mode,verified?'Verified':(b.advancePaymentStatus||'Pending verification'),b.utrNumber||'',b.createdAt||'',b.status||'']);
+                }
             });
-            let encodedUri = encodeURI(csvContent);
-            let link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", "Master_Ledger.csv");
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showActionMessage("डाउनलोड हो गया", "success");
+            ledger.forEach(p=>{
+                const b=bookings.find(x=>String(x.id)===String(p.bookingId))||{};
+                const common=[p.bookingId,b.name||p.customer||'',b.mob||p.mobile||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'',''];
+                const cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
+                if(cash>0)rows.push(['Payment',...common,cash,cash,'','Cash','Received','',p.createdAt||'',b.status||'']);
+                if(online>0){const verified=p.onlineStatus==='verified';rows.push(['Payment',...common,online,verified?online:0,'','UPI / Online',verified?'Verified':String(p.onlineStatus||'Pending verification'),p.utr||'',p.createdAt||'',b.status||'']);}
+            });
+            bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach(p=>{
+                const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
+                rows.push(['Installment',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'','',amount,amount,'',p.method||'Not recorded','Received','',p.date||'',b.status||'']);
+            }));
+            const csv='\\uFEFF'+rows.map(row=>row.map(csvSafeCell).join(',')).join('\\r\\n');
+            const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
+            link.href=url;link.download='Master_Ledger.csv';document.body.appendChild(link);link.click();document.body.removeChild(link);URL.revokeObjectURL(url);
+            showActionMessage('Booking, Advance, Cash/UPI भुगतान और Installment सहित Master Ledger डाउनलोड हुआ','success');
         }
 
         function buildGstr1TaxInvoiceRows(invoices){
@@ -4009,6 +4024,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
             const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
             if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
+            if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
             area.innerHTML=`<div class="rk-slip rk-return-slip rk-print-document" style="font-family:Arial,'Noto Sans Devanagari',sans-serif;color:#111;background:#fff">
@@ -4096,10 +4112,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function recordThirdPartyPayment(event){
-            event.preventDefault();const party=document.getElementById('tpPaymentParty').value,amount=Number(document.getElementById('tpPaymentAmount').value);
-            if(!party||!Number.isFinite(amount)||amount<=0){showActionMessage('वेंडर और सही भुगतान राशि चुनें','error');return;}
-            const rows=safeGetStorage('thirdPartyPayments',[]);rows.push({id:'TPPAY-'+Date.now(),partyName:party,amount,date:new Date().toISOString(),method:document.getElementById('tpPaymentMethod').value||'Cash',note:document.getElementById('tpPaymentNote').value.trim(),type:'vendor-payment'});
-            if(!await safeSetStorageBatchAndConfirmCloud([['thirdPartyPayments',rows]]))return;event.target.reset();loadThirdPartyLedger();showActionMessage('वेंडर भुगतान Firebase में सुरक्षित हुआ','success');
+            event.preventDefault();
+            if(globalThis.__rkVendorPaymentInProgress){showActionMessage('वेंडर भुगतान पहले से सेव हो रहा है; दोबारा क्लिक न करें।','warning');return;}
+            globalThis.__rkVendorPaymentInProgress=true;
+            try{
+                const party=document.getElementById('tpPaymentParty').value,amount=Number(document.getElementById('tpPaymentAmount').value);
+                if(!party||!Number.isFinite(amount)||amount<=0){showActionMessage('वेंडर और सही भुगतान राशि चुनें','error');return;}
+                const rows=safeGetStorage('thirdPartyPayments',[]);rows.push({id:'TPPAY-'+Date.now(),partyName:party,amount:Math.round(amount*100)/100,date:new Date().toISOString(),method:document.getElementById('tpPaymentMethod').value||'Cash',note:document.getElementById('tpPaymentNote').value.trim(),type:'vendor-payment'});
+                if(!await safeSetStorageBatchAndConfirmCloud([['thirdPartyPayments',rows]]))return;
+                event.target.reset();loadThirdPartyLedger();showActionMessage('वेंडर भुगतान Firebase में सुरक्षित हुआ','success');
+            }finally{globalThis.__rkVendorPaymentInProgress=false;}
         }
 
         function getVendorLedgerRate(entry,item,rows,kind){
