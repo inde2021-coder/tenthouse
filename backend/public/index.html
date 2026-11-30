@@ -12,8 +12,8 @@
     <style id="rk-table-actions-and-payment-contrast-fix">
 /* Keep every table action clickable and visible above decorative layers. */
 .table-responsive, .table-responsive table, .table-responsive tbody, .table-responsive tr, td.table-actions { position:relative; }
-.table-responsive td.table-actions { z-index:2; white-space:nowrap; }
-.table-responsive td.table-actions button, td.table-actions button, table button.action-btn { position:relative; z-index:3; pointer-events:auto!important; cursor:pointer!important; opacity:1!important; filter:none; }
+.table-responsive td.table-actions { position:static!important; z-index:auto!important; white-space:nowrap; }
+.table-responsive td.table-actions button, td.table-actions button, table button.action-btn { position:static; z-index:auto; pointer-events:auto!important; cursor:pointer!important; opacity:1!important; filter:none; }
 /* High-contrast totals: strong text on clear surfaces, not pale/neon-on-neon. */
 .rk-payment-total-card { flex:1; min-width:160px; padding:12px 16px; border-radius:12px; border:2px solid; box-shadow:0 2px 7px rgba(15,23,42,.12); }
 .rk-payment-total-card span { display:block; color:#172033!important; font-size:14px; font-weight:800; }
@@ -4644,7 +4644,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-mobile-table-touch-visibility-fix">
+/* Mobile: action cells stay in normal table flow; horizontal scrolling reveals them without covering data. */
+@media (hover:none), (pointer:coarse) {
+  .table-responsive tbody tr:hover,
+  .table-responsive tbody tr:hover td { filter:none!important; outline:0!important; }
+  .table-responsive tbody tr:hover td { background:rgba(18,31,49,.72)!important; color:#dce7f5!important; }
+  .table-responsive tbody tr:nth-child(even):hover td { background:rgba(23,39,59,.78)!important; }
+  .table-responsive tbody tr:hover td:first-child { border-left-color:transparent!important; }
+  .table-responsive tbody tr:focus-within td { background:inherit!important; }
+  .table-responsive td.table-actions { position:static!important; right:auto!important; z-index:auto!important; box-shadow:none!important; }
+  .table-responsive td.table-actions button { transform:none!important; }
+}
+</style>
+</body></html>';
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
  document.querySelectorAll('#hostingUrlInput,#backendApiUrlInput,#otpChannelSetting,#requireItemSelectionSetting,#enableOfflineSetting').forEach(el=>el.addEventListener('change',saveAdvancedSettings));
@@ -4968,7 +4982,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
       .table-responsive tbody tr:hover td{background:linear-gradient(90deg,rgba(61,113,168,.2),rgba(37,73,111,.16))!important;color:#fff!important}
       .table-responsive tbody tr:last-child td{border-bottom:0!important}.table-responsive tbody tr:last-child td:first-child{border-radius:0 0 0 10px}.table-responsive tbody tr:last-child td:last-child{border-radius:0 0 10px 0}
       .table-responsive tbody tr td:first-child{border-left:2px solid transparent!important}.table-responsive tbody tr:hover td:first-child{border-left-color:#70c8e6!important}
-      .table-responsive td.table-actions{position:sticky;right:0;z-index:4;background:linear-gradient(90deg,rgba(17,31,49,.97),rgba(19,35,55,.99))!important;box-shadow:-9px 0 14px rgba(0,0,0,.18);white-space:nowrap}
+      .table-responsive td.table-actions{position:static!important;right:auto!important;z-index:auto!important;background:rgba(18,31,49,.72)!important;box-shadow:none!important;white-space:nowrap}
       .table-responsive td.table-actions button,.table-responsive td:last-child button{margin:2px 3px!important;min-height:32px!important;padding:7px 10px!important;border-radius:9px!important;font-size:11px!important}
       .table-responsive .action-btn{background:linear-gradient(150deg,#334d6d,#1c3049)!important;border:1px solid rgba(166,202,237,.2)!important;color:#eaf4ff!important;box-shadow:0 3px 8px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14)!important}
       .table-responsive .danger,.table-responsive .danger-btn,.table-responsive button.delete-btn{background:linear-gradient(150deg,#bd5260,#792d3b)!important}
