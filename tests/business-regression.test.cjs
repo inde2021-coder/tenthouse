@@ -91,6 +91,19 @@ test('Firebase value listener records server baseline before applying remote dat
   assert.match(html,/const cloudBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\)/);
   assert.match(html,/cloudBaseline\[cloudKey\]=Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)\?cloudData\[cloudKey\]:null/);
 });
+
+test('conflicted inventory rollback restores local snapshots and queues only the restored values', () => {
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
+  const rollback=batch.slice(batch.indexOf('} catch (error) {'));
+  const commit=sourceBetween('async function commitCloudSyncUpdates(updates)', '        // Keep local writes immediate');
+  assert.match(rollback,/for \(const \[key, previous\] of snapshots\)/);
+  assert.match(rollback,/previous === null \? null : JSON\.parse\(previous\)/);
+  assert.match(rollback,/localStorage\.removeItem\(key\)/);
+  assert.match(rollback,/syncToCloud\(key, oldValue\)/);
+  assert.match(commit,/if\(!result\.committed\)return \{committed:false,conflictKeys:keys,reason:'remote-changed'\}/);
+  assert.match(commit,/localStorage\.setItem\('rkCloudSyncBaseline'/);
+});
+
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
