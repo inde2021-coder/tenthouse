@@ -1007,7 +1007,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="राधा कृष्ण लोगो" tabindex="-1"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     <div class="rk-customer-eyebrow">RADHE KRISHN · TENT HOUSE</div>
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -1015,10 +1015,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 </div>
                 <div class="rk-customer-brand-seal"><i class="fa-solid fa-shield-check" aria-hidden="true"></i><span>Direct Booking</span></div>
                 <nav class="rk-reference-nav" aria-label="मुख्य नेविगेशन">
-                  <a class="rk-nav-home" href="#rkPortalHome" onclick="return setCustomerPanelView('home')" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
-                  <a class="rk-nav-book" href="#portalCustName" onclick="return setCustomerPanelView('booking')" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
-                  <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
-                  <a class="rk-nav-contact" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-address-card"></i><span>Contact Me</span></a>
+                  <a class="rk-nav-home" href="#rkPortalHome" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
+                  <a class="rk-nav-book" href="#portalCustName" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
+                  <a class="rk-nav-track" href="#rkTrackerTitle" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
+                  <a class="rk-nav-contact" href="#rkDeveloperDetails" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-address-card"></i><span>Contact Me</span></a>
                 </nav>
             </header>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
@@ -2705,6 +2705,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const portal=document.getElementById('customerFirstPortal');
             if(!portal||!['home','booking','track','developer'].includes(view))return false;
             portal.dataset.customerView=view;
+            portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
+            portal.classList.add('rk-view-'+view);
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-contact'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
@@ -4718,7 +4720,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
+  // Secret admin entry is keyboard-only. Header/navigation taps never reveal it.
+  const isBrand=()=>null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
@@ -4732,12 +4735,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     cancelHold();fired=false;holdTimer=setTimeout(show,1200);
   },true);
   ['pointerup','pointercancel','mouseup','touchend','touchcancel'].forEach(type=>document.addEventListener(type,cancelHold,true));
-  document.addEventListener('click',e=>{
-    if(!isBrand(e.target))return;
-    clickCount++;clearTimeout(clickWindow);
-    if(clickCount>=3){clickCount=0;show();return;}
-    clickWindow=setTimeout(()=>{clickCount=0;},2400);
-  },true);
+  // No click-count or long-press trigger: repeated customer navigation taps
+  // must never open the administrator login overlay.
+
   window.addEventListener('blur',cancelHold);
 })();
 </script>
@@ -5271,9 +5271,12 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
     }
     nav.addEventListener('click',event=>{
       const link=event.target.closest('a');if(!link)return;
-      if(link.classList.contains('rk-nav-contact')){event.preventDefault();setView('developer');return;}
       event.preventDefault();
-      setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
+      const view=link.classList.contains('rk-nav-home')?'home':
+        link.classList.contains('rk-nav-track')?'track':
+        link.classList.contains('rk-nav-contact')?'developer':'booking';
+      if(typeof window.setCustomerPanelView==='function')window.setCustomerPanelView(view);
+      else setView(view);
     });
     let last=wrap.scrollTop||0,scrollTimer;
     const onScroll=()=>{
