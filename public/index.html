@@ -1093,14 +1093,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-route"></i></span><div><strong>बुकिंग ट्रैकिंग</strong><small>अपनी Booking ID से स्थिति देखें।</small></div></article>
                   <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-headset"></i></span><div><strong>सीधा सहयोग</strong><small>बुकिंग सहायता के लिए संपर्क करें।</small></div></article>
                 </aside>
-                <aside class="rk-reference-quick" aria-label="त्वरित पहुँच और ग्राहक सहायता">
-                  <h3><i class="fa-solid fa-bolt"></i> Quick Access</h3>
-                  <a class="rk-quick-link" href="#portalCustName" onclick="return setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass"></i><span>बुकिंग ट्रैक करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp सहायता</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="tel:+918120727987"><i class="fa-solid fa-phone"></i><span>कॉल करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <div class="rk-quick-support"><span>ग्राहक सहायता</span><strong>+91 81207 27987</strong><small>बुकिंग से जुड़ी जानकारी के लिए संपर्क करें।</small></div>
-                </aside>
+
                 <footer id="rkDeveloperDetails" class="rk-developer-footer" aria-label="सॉफ्टवेयर डेवलपर और कॉपीराइट">
                   <div class="rk-dev-title">SOFTWARE DESIGN &amp; DEVELOPMENT</div>
                   <div class="rk-dev-name">Radhe Krishn Tent House Manager</div>
@@ -2870,18 +2863,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),advance=Number(b.advanceAmount)||0;
                 const payStatus=advance<=0?'नहीं दिया':b.advancePaymentVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
                 const verifyAction=advance>0&&!b.advancePaymentVerified?`<button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)" class="action-btn">UTR सत्यापित</button><button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)" class="action-btn danger-action">अस्वीकार</button>`:'';
-                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions"><button type="button" onclick="approveBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">रिजेक्ट</button><button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                const decisionActions=['Confirmed','Rejected'].includes(String(b.status||''))?'<button type="button" class="action-btn" disabled aria-disabled="true">कन्फर्म</button><button type="button" class="action-btn danger-action" disabled aria-disabled="true">रिजेक्ट</button>':'<button type="button" onclick="approveBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+')" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+')" class="action-btn danger-action">रिजेक्ट</button>';
+                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions">${decisionActions}<button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
             }).join('');
         }
 
         async function approveBooking(id){
             const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(id));if(!b)return;
+            if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Confirmed')){showActionMessage('Backend पर बुकिंग Confirm नहीं हुई; दोबारा प्रयास करें','error');return;}
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
         async function rejectBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
+            if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
             if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected')){showActionMessage('Backend पर बुकिंग Reject नहीं हुई; दोबारा प्रयास करें','error');return;}
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
@@ -2915,7 +2911,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
                 catch(error){showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message,'error');return;}
             }else Object.assign(b,patch);
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();showActionMessage('बुकिंग Firebase में अपडेट हुई','success');
+            b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
         }
         async function verifyCustomerAdvance(id,verified){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b||!(Number(b.advanceAmount)>0))return;
@@ -4697,6 +4693,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
  document.querySelectorAll('#hostingUrlInput,#backendApiUrlInput,#otpChannelSetting,#requireItemSelectionSetting,#enableOfflineSetting').forEach(el=>el.addEventListener('change',saveAdvancedSettings));
@@ -4711,11 +4708,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   if(!shell||shell.querySelector('.rk-reference-benefits'))return;
   var benefits=document.createElement('aside');benefits.className='rk-reference-side-card rk-reference-benefits';
   benefits.innerHTML='<h3><i class="fa-solid fa-crown"></i> Premium Bartan Collection</h3><div class="rk-benefit"><i class="fa-solid fa-shield-heart"></i><span>Hygienic &amp; Well Maintained</span></div><div class="rk-benefit"><i class="fa-solid fa-headset"></i><span>24×7 Customer Support</span></div><div class="rk-benefit"><i class="fa-solid fa-handshake"></i><span>Trusted Service</span></div>';
-  var quick=document.createElement('aside');quick.className='rk-reference-side-card rk-reference-quick';
-  quick.innerHTML='<h3><i class="fa-solid fa-bolt"></i> Quick Access</h3><a href="#rkTrackerTitle" onclick="document.getElementById(\'rkTrackerTitle\').scrollIntoView({behavior:\'smooth\'})"><i class="fa-solid fa-calendar-check"></i>&nbsp; My Booking Status</a><a href="#rkTrackerTitle" onclick="document.getElementById(\'rkTrackerTitle\').scrollIntoView({behavior:\'smooth\'})"><i class="fa-solid fa-file-arrow-down"></i>&nbsp; Booking Documents</a><a href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i>&nbsp; Customer Support</a>';
-  var tracker=shell.querySelector('.rk-booking-tracker'),footer=shell.querySelector('.rk-developer-footer');
+  var tracker=shell.querySelector('.rk-booking-tracker');
   if(tracker) shell.insertBefore(benefits,tracker);
-  if(footer) shell.insertBefore(quick,footer); else shell.appendChild(quick);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addReferencePanels,{once:true});else addReferencePanels();
 })();
@@ -5308,16 +5302,17 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
     const toggle=document.createElement('button');
     toggle.type='button';toggle.className='rk-nav-menu-toggle';
     toggle.innerHTML='<i class="fa-solid fa-bars" aria-hidden="true"></i><span>मेन्यू</span>';
-    toggle.setAttribute('aria-expanded','true');
+    toggle.setAttribute('aria-expanded','false');
     toggle.addEventListener('click',()=>{const hidden=nav.classList.toggle('rk-nav-hidden');toggle.setAttribute('aria-expanded',String(!hidden));});
     brand?.appendChild(toggle);
+    nav.classList.add('rk-nav-hidden');
     function setView(view){
       portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
       portal.classList.add('rk-view-'+view);
       nav.querySelectorAll('a').forEach(a=>a.removeAttribute('aria-current'));
       const active=nav.querySelector(view==='home'?'.rk-nav-home':view==='booking'?'.rk-nav-book':view==='track'?'.rk-nav-track':'.rk-nav-contact');
       active?.setAttribute('aria-current','page');
-      nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');
+      /* Menu visibility is controlled only by the menu button. */
       if(wrap.scrollTo)wrap.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
       if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),260);
     }
@@ -5327,18 +5322,6 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
       event.preventDefault();
       setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
     });
-    let last=wrap.scrollTop||0,scrollTimer;
-    const onScroll=()=>{
-      const current=wrap.scrollTop||0,delta=current-last;
-      if(Math.abs(delta)>5){
-        if(current>100&&delta>0){nav.classList.add('rk-nav-hidden');toggle.setAttribute('aria-expanded','false');}
-        else if(delta<0){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}
-        else if(current<40){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}
-      }
-      last=current;
-      clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(current<40){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}},180);
-    };
-    wrap.addEventListener('scroll',onScroll,{passive:true});
     setView('booking');
   }
   function makeSettingsGroupsCollapsible(){
@@ -5544,5 +5527,32 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 }
 
 @media print{@page{size:A4 landscape;margin:8mm}}
+
+/* Customer panel: hide the removed Quick Access card and theme pseudo-card. */
+#customerFirstPortal .rk-reference-quick,
+#customerFirstPortal .rk-reference-side-card.rk-reference-quick,
+html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{display:none!important;content:none!important}
+
+/* Stable ERP UI: prevent decorative motion and hover-driven layout movement. */
+html,body,#customerFirstPortal,#adminPanel,
+#customerFirstPortal .customer-scroll-wrap,#adminPanel .content-body{
+  overflow-anchor:none!important;scroll-behavior:auto!important;
+}
+#customerFirstPortal *,#customerFirstPortal *::before,#customerFirstPortal *::after,
+#adminPanel *,#adminPanel *::before,#adminPanel *::after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important;
+}
+#customerFirstPortal button:hover,#customerFirstPortal button:active,
+#customerFirstPortal .rk-reference-nav a:hover,#customerFirstPortal .rk-reference-nav a:focus-visible,
+#customerFirstPortal .rk-hero-cta:hover,#customerFirstPortal .rk-customer-submit:hover,
+#adminPanel button:hover,#adminPanel button:active,#adminPanel .menu-item:hover,#adminPanel .action-btn:hover{
+  transform:none!important;
+}
+#adminPanel .action-btn,#adminPanel button,#customerFirstPortal button{background-position:center!important}
 </style>
+
+
+
+
+
 </body></html>

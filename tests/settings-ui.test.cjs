@@ -174,11 +174,12 @@ test('identical Reference 4 and 5 source images use identical theme tokens', () 
 });
 
 
-test('five customer reference compositions contain real benefits and quick-access panels', () => {
+test('five customer reference compositions retain benefits while Quick Access stays removed', () => {
   for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.match(html, /class="rk-reference-benefits"/);
-    assert.match(html, /class="rk-reference-quick"/);
+    assert.doesNotMatch(html, /<aside[^>]*class="rk-reference-quick"/);
+    assert.match(html, /rk-reference-quick/);
     assert.match(html, /class="rk-reference-process"/);
     assert.match(html, /rkBookingTrackResult/);
     assert.match(html, /saveCustomerBooking\(event\)/);

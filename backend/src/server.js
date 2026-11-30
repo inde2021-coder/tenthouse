@@ -1189,7 +1189,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -1400,16 +1400,30 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
+    // A prior request may have committed the RTDB status change but lost its
+    // HTTP response (or failed while writing the audit event). Treat retries
+    // of the same decision as successful instead of reporting a false failure.
+    const existing=await storeGet(path);
+    if(!existing)return res.status(404).json({error:'Customer booking not found.'});
+    if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
     let before=null,notFound=false;
     const booking=await storeTransitionRecord(path,
-      current=>{notFound=false;if(!current){notFound=true;return false;}before=auditBookingSummary(current);return true;},
+      current=>{notFound=false;if(!current){notFound=true;return false;}if(current.status===parsed.data.status){before=null;return false;}before=auditBookingSummary(current);return true;},
       current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
     );
     if(!booking){
-      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      const latest=await storeGet(path);
+      if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
+      if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+    let auditWarning=false;
+    try{
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+    }catch(auditError){
+      auditWarning=true;
+      console.error('Customer booking status committed but audit append failed:',auditError.message);
+    }
     if (booking.source === 'whatsapp') {
       const alertText = parsed.data.status === 'Confirmed'
         ? 'बधाई! आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा APPROVED कर दी गई है। कार्यक्रम तारीख: ' + booking.date + '.'
@@ -1419,7 +1433,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       try { await queueBookingWhatsAppAlert(booking, 'status-' + parsed.data.status.toLowerCase(), alertText); }
       catch (notifyError) { console.error('WhatsApp booking status alert queue failed:', notifyError.message); }
     }
-    res.json({ok:true,booking});
+    res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
