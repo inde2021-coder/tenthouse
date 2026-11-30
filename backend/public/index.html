@@ -2663,7 +2663,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                 let dayBookings = bookings.filter(b => !['Rejected','Cancelled'].includes(String(b.status||'')) && String(b.date||'') <= currentDateStr && currentDateStr <= String(b.actualReturnDate||b.returnDate||''));
                 let hasBookingClass = dayBookings.length > 0 ? 'has-booking' : '';
-                let bookingTags = dayBookings.map(b => `<div class="calendar-booking-tag" title="${escapeHtml(b.name||'')} (#${escapeHtml(b.id)})">#${escapeHtml(b.id)} ${escapeHtml(b.name||'')}</div>`).join('');
+                let bookingTags = dayBookings.map(b => `<div class="calendar-booking-tag" title="${escapeHtml(b.name||'')} (#${escapeHtml(getBookingDisplayNumber(b))})">#${escapeHtml(getBookingDisplayNumber(b))} ${escapeHtml(b.name||'')}</div>`).join('');
 
                 container.innerHTML += `
                     <div class="calendar-day-cell ${hasBookingClass}">
@@ -2906,7 +2906,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 let pending = bookings.filter(b => ['Confirmed','Dispatched','Partially Returned'].includes(b.status) && !b.fullyReturnedAt);
                 tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
                     <tr>
-                        <td>#${escapeHtml(b.id)}</td>
+                        <td>#${escapeHtml(getBookingDisplayNumber(b))}</td>
                         <td><b>${escapeHtml(b.name)}</b></td>
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
@@ -3238,8 +3238,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let q = document.getElementById('dispatchSearchId').value.trim();
             if(!q) { showActionMessage("आईडी दर्ज करें", "error"); return; }
             let bookings = safeGetStorage('softwareBookings', []);
-            let found = bookings.find(b => b.id.toString() === q || b.mob === q);
-            if(found) showActionMessage(`बुकिंग मिल गई: #${found.id} (${found.name})`, "success");
+            let found = bookings.find(b => b.id.toString() === q || String(b.bookingNo||'') === q || b.mob === q);
+            if(found) showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name})`, "success");
             else showActionMessage("कोई बुकिंग नहीं मिली", "error");
         }
 
@@ -3812,14 +3812,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(advanceVerified){if(mode==='cash')cashSum+=amount;else onlineSum+=amount;}else if(mode!=='cash')pendingOnlineSum+=amount;
                 const status=advanceVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
                 const action=!advanceVerified&&b.source==='customer-portal'?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
-                rows.push(`<tr class="${mode==='cash'?'rk-payment-cash-row':'rk-payment-online-row'}"><td>#${escapeHtml(b.id)}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${mode==='cash'?'rk-payment-mode-cash':'rk-payment-mode-online'}">${escapeHtml(b.payMode||'Cash')} Advance</span></td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${status}</td><td>${action}</td></tr>`);
+                rows.push(`<tr class="${mode==='cash'?'rk-payment-cash-row':'rk-payment-online-row'}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${mode==='cash'?'rk-payment-mode-cash':'rk-payment-mode-online'}">${escapeHtml(b.payMode||'Cash')} Advance</span></td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${status}</td><td>${action}</td></tr>`);
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
                 const method=String(p.method||'').toLowerCase(),isCash=method==='cash';
                 if(isCash)cashSum+=amount;
                 const label=isCash?'Cash किस्त':'Manual किस्त · method दर्ज नहीं';
-                rows.push(`<tr class="rk-payment-cash-row"><td>#${escapeHtml(b.id)}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode rk-payment-mode-cash">${label}</span></td><td>-</td><td>जमा · ${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
+                rows.push(`<tr class="rk-payment-cash-row"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode rk-payment-mode-cash">${label}</span></td><td>-</td><td>जमा · ${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
             }));
             if(document.getElementById('totalCashSum'))document.getElementById('totalCashSum').textContent=money(cashSum);
             if(document.getElementById('totalOnlineSum'))document.getElementById('totalOnlineSum').textContent=money(onlineSum);
@@ -3875,7 +3875,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             preview.innerHTML = `
               <div class="rk-print-document rk-rental-invoice" style="background:#fff;color:#111;padding:16px;border:1px solid #333;font-family:Arial,'Noto Sans Devanagari',sans-serif">
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधा कृष्णा टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
-                <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Invoice No.:</b> INV-${escapeHtml(b.id)}</td><td style="padding:8px;border:1px solid #333"><b>Date:</b> ${invoiceToday}</td></tr><tr><td colspan="2" style="padding:8px;border:1px solid #333;text-align:center"><h2>RENTAL INVOICE / किराया बिल</h2></td></tr></table>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Invoice No.:</b> INV-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="padding:8px;border:1px solid #333"><b>Date:</b> ${invoiceToday}</td></tr><tr><td colspan="2" style="padding:8px;border:1px solid #333;text-align:center"><h2>RENTAL INVOICE / किराया बिल</h2></td></tr></table>
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>HSN</th><th>Qty</th><th>Rate ₹</th><th>Days</th><th>Amount ₹</th></tr></thead><tbody>${invoiceRentRows.map((e,i)=>{const days=calculateRentalDays(e.date,e.endDate),item=(b.items||[]).find(x=>String(x.name)===String(e.name))||{};return `<tr><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(item.hsnCode||item.hsn||'-')}</td><td>${e.qty}</td><td>${Number(e.rate).toFixed(2)}</td><td>${days}</td><td>${(e.qty*e.rate*days).toFixed(2)}</td></tr>`;}).join('')}</tbody></table>
                 ${missingChargeRows.length?`<section style="margin-top:8px"><b>मिसिंग सामान शुल्क विवरण (स्वतः लागू)</b><table style="width:100%;border-collapse:collapse" border="1"><thead><tr><th>सामान</th><th>Missing Qty</th><th>प्रति पीस ₹</th><th>कुल ₹</th></tr></thead><tbody>${missingChargeRows.map(row=>`<tr><td>${escapeHtml(row.item)}</td><td>${Number(row.qty)||0}</td><td>${(Number(row.unitCharge)||0).toFixed(2)}</td><td>${(Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))).toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`:''}
                 <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Terms &amp; Conditions</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions||'सामान सही स्थिति में वापस करें।')}</p></td><td style="width:30%;padding:8px;border:1px solid #333;vertical-align:top"><p>किराया: ₹${Math.max(0,totalRent-(Number(b.otherCharges)||0)+(Number(b.discountAmount)||0)).toFixed(2)}</p><p>Missing सामान का लागू शुल्क: ₹${missingChargeTotal.toFixed(2)}</p><p>अन्य चार्ज: ₹${(Number(b.otherCharges)||0).toFixed(2)}</p><p>छूट: ₹${(Number(b.discountAmount)||0).toFixed(2)}</p><hr><h3>कुल देय: ₹${totalRent.toFixed(2)}</h3><p>जमा: ₹${invoicePaid.toFixed(2)}</p><h3>बाकी: ₹${invoiceBalance.toFixed(2)}</h3></td></tr></table>
