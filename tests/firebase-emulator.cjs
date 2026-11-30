@@ -72,10 +72,15 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
 
   // Both admins start from the same cloud baseline. The second stale/offline
   // replay must abort and must not consume its pending payload.
-  const baseA = (await get(ref(adminA, 'tent_erp_data'))).val();
-  const baseB = (await get(ref(adminB, 'tent_erp_data'))).val();
+  const liveA = await subscribeSnapshot(adminA);
+  const liveB = await subscribeSnapshot(adminB);
+  subscriptions.push(liveA.unsubscribe, liveB.unsubscribe);
+  const baseA = liveA.value;
+  const baseB = liveB.value;
   const pendingB = { stock: { chairs: 7, tables: 4 } };
+  goOffline(adminB);
   assert.equal(await compareAndSwap(adminA, baseA, { stock: { chairs: 8, tables: 4 } }), true);
+  goOnline(adminB);
   assert.equal(await compareAndSwap(adminB, baseB, pendingB), false);
   assert.deepEqual(pendingB, { stock: { chairs: 7, tables: 4 } });
   assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 8);
