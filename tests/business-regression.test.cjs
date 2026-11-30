@@ -472,6 +472,11 @@ test('dispatch decrements admin stock by the actual dispatched quantity', async 
   assert.equal(store.softwareBookings[0].status, 'Dispatched');
 });
 
+test('return slip refuses to print planned quantities when dispatch history is absent', () => {
+  const code=sourceBetween('function printReturnSlip()', 'function calculateDashboardStockShortages');
+  assert.match(code,/if\(!Array\.isArray\(b\.dispatchEntries\)\|\|!b\.dispatchEntries\.length\)/);
+  assert.match(code,/वास्तविक Dispatch इतिहास उपलब्ध नहीं है/);
+});
 test('return slip prints missing quantities only and never a missing charge', () => {
   const start = html.indexOf('function printReturnSlip()');
   const end = html.indexOf('function ', start + 20);
@@ -1563,6 +1568,20 @@ test('purchase deletion is blocked if the full purchased quantity is no longer i
   assert.equal(store.realStockDatabase[0].qty,2);
 });
 
+test('purchase rename validates target stock quantity before adding purchased quantity', () => {
+  const code=sourceBetween('function purchaseHasDispatchReference(', 'async function editIncomeExpense(index)');
+  assert.match(code,/const targetQty=Number\(target\.qty\),combinedQty=targetQty\+nQty/);
+  assert.match(code,/!Number\.isSafeInteger\(targetQty\).*!Number\.isSafeInteger\(combinedQty\)/);
+});
+test('vendor payment submission has a concurrency lock and releases it after persistence', () => {
+  const code=sourceBetween('async function recordThirdPartyPayment(event)', 'function getVendorLedgerRate');
+  assert.match(code,/__rkVendorPaymentInProgress/);
+  assert.match(code,/finally\{globalThis\.__rkVendorPaymentInProgress=false;\}/);
+});
+test('Master Ledger export includes advances, cash/UPI payments and installments with CSV-safe cells', () => {
+  const code=sourceBetween('function exportLedgerToExcel()', 'function buildGstr1TaxInvoiceRows');
+  for(const token of ['rkPaymentLedger','partPayments','advanceAmount','csvSafeCell','Master_Ledger.csv']) assert.ok(code.includes(token),token+' missing');
+});
 test('purchase deletion atomically removes the record and its full available stock quantity', () => {
   const code=sourceBetween('function purchaseHasDispatchReference(', 'async function editIncomeExpense(index)');
   const store={purchaseDatabase:[{itemName:'Chair',qty:5}],realStockDatabase:[{name:'Chair',qty:8}]};
