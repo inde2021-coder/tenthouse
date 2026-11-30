@@ -2851,8 +2851,12 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
   assert.notEqual(start, -1, 'GitHub Actions outbox endpoint must exist');
   assert.notEqual(end, -1, 'GitHub Actions outbox endpoint must end before admin outbox route');
   const route = backend.slice(start, end);
-  assert.match(route, /authorization\.toLowerCase\(\)\.startsWith\('bearer '\)/);
-  assert.match(route, /authorization\.slice\(7\)\.trim\(\)/);
-  assert.doesNotMatch(route, /replace\(\/\^Bearer\\\\s\+/,
-    'the authorization parser must not use an over-escaped whitespace regex');
+  assert.match(route, /extractBearerToken\(req\.header\('authorization'\)\)/);
+  const legacyStart = backend.indexOf("app.get('/api/cron/whatsapp-outbox'");
+  const legacyEnd = backend.indexOf("app.get('/api/cron/whatsapp-outbox/github-actions'", legacyStart);
+  const legacyRoute = backend.slice(legacyStart, legacyEnd);
+  assert.match(legacyRoute, /extractBearerToken\(req\.header\('authorization'\)\)/,
+    'the legacy CRON_SECRET endpoint must use the same Bearer parser');
+  assert.match(backend, /authorization\.match\(\/\^Bearer\[ \\t\]\+/,
+    'the shared parser must accept only a Bearer scheme and whitespace separator');
 });
