@@ -95,6 +95,17 @@ test('Google admin login verifies the Firebase ID token and server UID grant bef
   assert.ok(completion.includes('response.status===403'));
 });
 
+test('settings save distinguishes local queued persistence from Firebase-confirmed persistence', () => {
+  const code=sourceBetween('async function saveSettings(event)', 'let customerCart = []');
+  assert.match(code,/hasOwnProperty\.call\(safeGetStorage\('rkPendingCloudSync',\{\}\),'settings'\)/);
+  assert.match(code,/Firebase Cloud Sync बाकी है/);
+});
+test('backup restore warns that payment ledger is replaced and distinguishes pending cloud sync', () => {
+  const code=sourceBetween('function restoreFullBackup(event)', 'function resetAllSoftwareData()');
+  assert.match(code,/Payment Ledger और अन्य चुने हुए रिकॉर्ड भी शामिल हैं/);
+  assert.match(code,/entries\.some\(\(\[key\]\)=>Object\.prototype\.hasOwnProperty\.call\(pendingCloud,CLOUD_KEY_MAP\[key\]\)\)/);
+  assert.match(code,/Payment Ledger सहित चुना हुआ डेटा Firebase में sync होना बाकी है/);
+});
 test('full backups and restores exclude private settings credentials', () => {
   const backup=html.slice(html.indexOf('function exportFullBackup()'),html.indexOf('function restoreFullBackup(event)'));
   const restore=html.slice(html.indexOf('function restoreFullBackup(event)'),html.indexOf('function resetAllSoftwareData()'));
