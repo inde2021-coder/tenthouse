@@ -1751,24 +1751,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
                 showActionMessage('शुरुआती 26 सामान की सूची मौजूदा स्टॉक सुरक्षित रखते हुए जोड़ दी गई।','success');
             }, false);
-        }(cloudStock) {
-            if (!Array.isArray(cloudStock) || cloudStock.length !== 0 || globalThis.__rkStockSeedInProgress) return;
-            const localStock = safeGetStorage('realStockDatabase', []);
-            if (!Array.isArray(localStock) || localStock.length !== 0 || !dbRef) return;
-            globalThis.__rkStockSeedInProgress = true;
-            dbRef.child('stock').transaction(current => {
-                if (current === null || (Array.isArray(current) && current.length === 0)) return RK_INITIAL_RENTAL_STOCK;
-                return;
-            }, (error, committed, snapshot) => {
-                globalThis.__rkStockSeedInProgress = false;
-                if (error) { console.error('Initial rental stock seed failed:', error); showActionMessage('शुरुआती स्टॉक Firebase में सेव नहीं हुआ: '+(error.message||'permission denied'),'error'); return; }
-                if (!committed) return;
-                const saved = snapshot.val();
-                if (!Array.isArray(saved) || saved.length !== RK_INITIAL_RENTAL_STOCK.length) return;
-                localStorage.setItem('realStockDatabase', JSON.stringify(saved));
-                if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
-                showActionMessage('आपकी शुरुआती 26 स्टॉक एंट्री Firebase में सेव हो गईं। रेट और मिसिंग चार्ज ₹0 हैं।','success');
-            }, false);
         }
 
         function initFirebaseConnection() {
