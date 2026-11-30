@@ -2844,3 +2844,15 @@ test('backend blocks switching a finalized customer booking decision until an ad
   assert.match(backend, /status:'Pending',updatedAt:new Date\(\)\.toISOString\(\)/,
     'admin booking edits must reopen the decision by resetting status to Pending');
 });
+
+test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JWT verification', () => {
+  const start = backend.indexOf("app.get('/api/cron/whatsapp-outbox/github-actions'");
+  const end = backend.indexOf("app.get('/api/whatsapp/outbox'", start);
+  assert.notEqual(start, -1, 'GitHub Actions outbox endpoint must exist');
+  assert.notEqual(end, -1, 'GitHub Actions outbox endpoint must end before admin outbox route');
+  const route = backend.slice(start, end);
+  assert.match(route, /authorization\.toLowerCase\(\)\.startsWith\('bearer '\)/);
+  assert.match(route, /authorization\.slice\(7\)\.trim\(\)/);
+  assert.doesNotMatch(route, /replace\(\/\^Bearer\\\\s\+/,
+    'the authorization parser must not use an over-escaped whitespace regex');
+});
