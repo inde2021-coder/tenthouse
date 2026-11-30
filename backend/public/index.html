@@ -3318,7 +3318,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const qty=Number(document.getElementById('stockItemQty').value);
             const setRent=Number(document.getElementById('stockItemSetRent').value);
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
-            const missingCharge=Number(document.getElementById('stockItemMissing').value);\n            const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
+            const missingCharge=Number(document.getElementById('stockItemMissing').value);
+            const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
             if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
