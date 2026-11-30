@@ -51,7 +51,7 @@ async function compareAndSwap(database, baseline, updates) {
     const next = current && typeof current === 'object' ? { ...current } : {};
     for (const key of Object.keys(updates)) {
       const remote = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null;
-      if (stableJson(remote) !== stableJson(baseline[key])) { console.log('CAS mismatch', key, stableJson(remote), stableJson(baseline[key])); return; }
+      if (stableJson(remote) !== stableJson(baseline[key])) return;
     }
     for (const [key, value] of Object.entries(updates)) {
       if (value === null) delete next[key];
@@ -117,8 +117,11 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(afterBatch.thirdPartyDatabase.vendor1.chairs, 2);
 
   // A conflict in one dataset rejects the entire stale batch.
-  assert.equal(await compareAndSwap(adminB, afterBatch, { stock: { chairs: 5, tables: 4 } }), true);
-  assert.equal(await compareAndSwap(adminA, afterBatch, {
+  await waitForSnapshot(adminB, afterBatch);
+  assert.equal(await compareAndSwap(adminA, afterBatch, { stock: { chairs: 5, tables: 4 } }), true);
+  const afterAdminA = (await get(ref(adminA, 'tent_erp_data'))).val();
+  await waitForSnapshot(adminB, afterAdminA);
+  assert.equal(await compareAndSwap(adminB, afterBatch, {
     stock: { chairs: 4, tables: 4 },
     thirdPartyDatabase: { vendor1: { chairs: 1 } }
   }), false);
