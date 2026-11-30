@@ -11,6 +11,7 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
+import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -824,15 +825,8 @@ async function verifyGitHubActionsOidcToken(token) {
     header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
   } catch { return false; }
-  const now = Math.floor(Date.now() / 1000);
   if (header.alg !== 'RS256' || !header.kid ||
-      claims.iss !== 'https://token.actions.githubusercontent.com' ||
-      claims.aud !== 'tenthouse-whatsapp-outbox' ||
-      claims.repository !== 'inde2021-coder/tenthouse' ||
-      claims.ref !== 'refs/heads/main' ||
-      claims.workflow_ref !== 'inde2021-coder/tenthouse/.github/workflows/whatsapp-outbox.yml@refs/heads/main' ||
-      !['schedule', 'workflow_dispatch'].includes(claims.event_name) ||
-      Number(claims.exp) <= now || Number(claims.nbf || 0) > now + 30) return false;
+      !isAllowedGitHubActionsClaims(claims)) return false;
   try {
     if (githubOidcJwksCache.expiresAt <= Date.now()) {
       const response = await fetch('https://token.actions.githubusercontent.com/.well-known/jwks', {
