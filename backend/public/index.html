@@ -1007,7 +1007,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="राधे कृष्ण लोगो" title="व्यवस्थापक प्रवेश के लिए देर तक दबाएँ"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     <div class="rk-customer-eyebrow">RADHE KRISHN · TENT HOUSE</div>
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -2705,7 +2705,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const portal=document.getElementById('customerFirstPortal');
             if(!portal||!['home','booking','track','developer'].includes(view))return false;
             portal.dataset.customerView=view;
-            document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
+            portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
+            portal.classList.add('rk-view-'+view);
+            const nav=portal.querySelector('.rk-reference-nav');
+            nav?.classList.remove('rk-nav-hidden');
+            portal.querySelector('.rk-nav-menu-toggle')?.setAttribute('aria-expanded','true');
+            nav?.querySelectorAll('a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-contact'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
             });
@@ -4707,7 +4712,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
 <script id="rk-secret-admin-entry">
 (()=> {
-  let holdTimer=null, clickCount=0, clickWindow=null, fired=false;
+  let holdTimer=null, fired=false;
   const show=()=>{
     if(fired)return;
     fired=true;
@@ -4718,7 +4723,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand-mark'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
@@ -4734,9 +4739,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   ['pointerup','pointercancel','mouseup','touchend','touchcancel'].forEach(type=>document.addEventListener(type,cancelHold,true));
   document.addEventListener('click',e=>{
     if(!isBrand(e.target))return;
-    clickCount++;clearTimeout(clickWindow);
-    if(clickCount>=3){clickCount=0;show();return;}
-    clickWindow=setTimeout(()=>{clickCount=0;},2400);
+    // Secret login is deliberately not available through repeated ordinary taps.
   },true);
   window.addEventListener('blur',cancelHold);
 })();
@@ -5269,12 +5272,7 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
       if(wrap.scrollTo)wrap.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
       if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),260);
     }
-    nav.addEventListener('click',event=>{
-      const link=event.target.closest('a');if(!link)return;
-      if(link.classList.contains('rk-nav-contact')){event.preventDefault();setView('developer');return;}
-      event.preventDefault();
-      setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
-    });
+    // Navigation links use the single authoritative setCustomerPanelView() handler.
     let last=wrap.scrollTop||0,scrollTimer;
     const onScroll=()=>{
       const current=wrap.scrollTop||0,delta=current-last;
@@ -5287,7 +5285,7 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
       clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(current<40){nav.classList.remove('rk-nav-hidden');toggle.setAttribute('aria-expanded','true');}},180);
     };
     wrap.addEventListener('scroll',onScroll,{passive:true});
-    setView('booking');
+    window.setCustomerPanelView('home');
   }
   function makeSettingsGroupsCollapsible(){
     const form=document.querySelector('#setting form.rk-settings-v2');if(!form||form.dataset.rkCollapseReady==='1')return;
