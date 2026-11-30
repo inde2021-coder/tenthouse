@@ -265,3 +265,19 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
   const trackerRule = executableTablet.indexOf('.rk-tracker-fields');
   assert.ok(tabletMedia >= 0 && trackerRule > tabletMedia, 'tracker stacking must be active inside the tablet media query');
 });
+
+
+test('ADMIN local login keeps its original verification flow and matches Gmail login styling', () => {
+  for (const file of files) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
+    assert.match(html, /id="rkLocalLoginBtn"[^>]*onclick="handleLocalAdminLogin\(event\)"/);
+    assert.match(html, /class="rk-admin-local-option"/);
+    assert.match(html, /id="rkLocalPasswordInput" type="password"/);
+    assert.match(html, /id="rkLocalPrefixWrap"/);
+    assert.match(html, /id="rkLocalLoginBtn"[^>]*min-height:50px[^>]*background:linear-gradient\(135deg,#315b9c,#19365f\)/);
+    assert.match(html, /function refreshLocalAdminGate\(\)/);
+    assert.match(html, /function handleLocalAdminLogin\(event\)/);
+    assert.match(html, /iterations:250000/);
+  }
+});
