@@ -2770,10 +2770,10 @@ test('project boundaries are enforced for Tent House', () => {
 });
 
 test('admin access is Google-only and the legacy device password cannot unlock the panel', () => {
-  assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\\(event\\)"/);
-  assert.doesNotMatch(html, /rkLocalPasswordInput|rkLocalLoginBtn|rkLocalAdminCredential|function refreshLocalAdminGate\\(/);
-  assert.match(html, /async function handleLocalAdminLogin\\(event\\)[\\s\\S]*?return false;/);
-  assert.match(html, /सुरक्षित प्रवेश केवल अधिकृत Google \\/ Gmail खाते से होगा/);
+  assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
+  assert.doesNotMatch(html, /rkLocalPasswordInput|rkLocalLoginBtn|rkLocalAdminCredential|function refreshLocalAdminGate\(/);
+  assert.match(html, /async function handleLocalAdminLogin\(event\)[\s\S]*?return false;/);
+  assert.match(html, /सुरक्षित प्रवेश केवल अधिकृत Google \/ Gmail खाते से होगा/);
 });
 
 test('all deployable HTML shells remain byte-identical after the AI chat integration', () => {
