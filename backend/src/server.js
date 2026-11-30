@@ -873,7 +873,10 @@ app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   await runWhatsAppOutboxSweep(res);
 });
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
-  const token = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const authorization = String(req.header('authorization') || '');
+  const token = authorization.toLowerCase().startsWith('bearer ')
+    ? authorization.slice(7).trim()
+    : '';
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
 });
