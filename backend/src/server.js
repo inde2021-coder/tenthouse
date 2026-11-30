@@ -1189,7 +1189,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
