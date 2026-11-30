@@ -1330,13 +1330,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
                                 <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="700"></div>
                                 <div><label>मिसिंग चार्ज</label><input type="number" id="stockItemMissing" required min="0" placeholder="100"></div>
+                                <div><label>सामान की गुणवत्ता</label><select id="stockItemQuality"><option value="अच्छा">अच्छा</option><option value="सामान्य">सामान्य</option><option value="मरम्मत योग्य">मरम्मत योग्य</option><option value="खराब">खराब</option></select></div>
                                 <button type="submit" class="glass-btn-green" style="grid-column: 1/-1;">सेव करें</button>
                             </div>
                         </form>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>HSN</th><th>बारकोड</th><th>एक्शन</th></tr></thead>
-                                <tbody id="stockTableBody"><tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
+                                <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>गुणवत्ता</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>HSN</th><th>बारकोड</th><th>एक्शन</th></tr></thead>
+                                <tbody id="stockTableBody"><tr><td colspan="10" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -2904,7 +2905,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');
         }
 
-        async function editStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;const name=prompt('सामान का नाम (English)',item.name||item.nameEn||'');if(name===null)return;const nameHi=prompt('सामान का नाम (हिंदी)',item.nameHi||'');if(nameHi===null)return;const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');if(hsn===null)return;const qty=prompt('स्टॉक मात्रा',item.qty??0);if(qty===null)return;const single=prompt('Single rent ₹',item.singleRent??0);if(single===null)return;const set=prompt('Set/Bulk rent ₹',item.setRent??0);if(set===null)return;const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);if(missing===null)return;const nums=[qty,single,set,missing].map(Number);if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(v=>!Number.isFinite(v)||v<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');return}rows[index]={...item,name:name.trim(),nameEn:name.trim(),nameHi:nameHi.trim(),hsn:hsn.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3]};if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक के दोनों भाषा नाम, HSN और दरें Firebase में अपडेट हुईं','success');}
+        async function editStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;const name=prompt('सामान का नाम (English)',item.name||item.nameEn||'');if(name===null)return;const nameHi=prompt('सामान का नाम (हिंदी)',item.nameHi||'');if(nameHi===null)return;const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');if(hsn===null)return;const qty=prompt('स्टॉक मात्रा',item.qty??0);if(qty===null)return;const single=prompt('Single rent ₹',item.singleRent??0);if(single===null)return;const set=prompt('Set/Bulk rent ₹',item.setRent??0);if(set===null)return;const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);if(missing===null)return;const quality=prompt('गुणवत्ता: अच्छा / सामान्य / मरम्मत योग्य / खराब',item.quality||'अच्छा');if(quality===null)return;const nums=[qty,single,set,missing].map(Number);if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(v=>!Number.isFinite(v)||v<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');return}rows[index]={...item,name:name.trim(),nameEn:name.trim(),nameHi:nameHi.trim(),hsn:hsn.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3],quality:quality.trim()||'अच्छा',qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक के दोनों भाषा नाम, HSN और दरें Firebase में अपडेट हुईं','success');}
         function hasOpenStockReturnReference(source,itemName,partyName=''){
             const bookings=safeGetStorage('softwareBookings',[]),missing=safeGetStorage('missingItemsDatabase',[]);
             const sourceKey=source==='third-party'?'third-party':'admin';
@@ -3275,7 +3276,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const qty=Number(document.getElementById('stockItemQty').value);
             const setRent=Number(document.getElementById('stockItemSetRent').value);
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
-            const missingCharge=Number(document.getElementById('stockItemMissing').value);
+            const missingCharge=Number(document.getElementById('stockItemMissing').value);\n            const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
             if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
@@ -3286,12 +3287,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     showActionMessage('मौजूदा सामान की Stock मात्रा गलत या सीमा से बाहर है; पहले रिकॉर्ड सुधारें','error');return;
                 }
                 if(!confirm('यह सामान स्टॉक में पहले से है। क्या मौजूदा स्टॉक में मात्रा जोड़कर दरें अपडेट करें?'))return;
-                existing.qty=combinedQty; existing.nameHi=nameHi||existing.nameHi||''; existing.hsn=hsn||existing.hsn||''; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge;
+                existing.qty=combinedQty; existing.nameHi=nameHi||existing.nameHi||''; existing.hsn=hsn||existing.hsn||''; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge; existing.quality=quality; existing.qualityOptions=['अच्छा','सामान्य','मरम्मत योग्य','खराब'];
             }else{
                 const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
                 const barcode='ITM-'+randomId;
                 if(stock.some(row=>String(row.barcode||'')===barcode)){showActionMessage('Unique Barcode नहीं बन पाया; दोबारा प्रयास करें','error');return;}
-                stock.push({name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode});
+                stock.push({name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब'],barcode});
             }
             stock=mergeDuplicateStockRows(stock);
             if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
