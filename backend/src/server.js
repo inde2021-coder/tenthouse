@@ -867,7 +867,7 @@ async function runWhatsAppOutboxSweep(res) {
 }
 app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
-  const supplied = String(req.header('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const supplied = extractBearerToken(req.header('authorization'));
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
