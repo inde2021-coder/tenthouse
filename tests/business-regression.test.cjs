@@ -822,11 +822,12 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
   });
 });
 
-test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
+test('dispatch, return, and missing recovery require confirmed conflict-safe Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
-  assert.match(html, /await dbRef\.update\(updates\)/);
-  assert.match(html, /await dbRef\.update\(updates\)/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates\)/);
+  assert.match(html, /dbRef\.transaction\(current=>/);
+  assert.match(html, /Firebase conflict/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
