@@ -3,13 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { ref, get, set, runTransaction } = require('firebase/database');
+const { ref, get, set, runTransaction, onValue, goOffline, goOnline } = require('firebase/database');
 
 const projectId = 'demo-rk-tenthouse';
 const rules = fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8');
 let env;
 
-function stableJson(value) {
+function subscribeSnapshot(database, pathName = 'tent_erp_data') {\n  let unsubscribe;\n  const initial = new Promise((resolve, reject) => {\n    unsubscribe = onValue(ref(database, pathName), snapshot => resolve(snapshot.val()), reject);\n  });\n  return initial.then(value => ({ value, unsubscribe }));\n}\n\nfunction stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableJson(value[k])).join(',') + '}';
   return JSON.stringify(value === undefined ? null : value);
@@ -22,7 +22,7 @@ async function compareAndSwap(database, baseline, updates) {
     const next = current && typeof current === 'object' ? { ...current } : {};
     for (const key of Object.keys(updates)) {
       const remote = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null;
-      if (stableJson(remote) !== stableJson(baseline[key])) { console.log('CAS baseline mismatch', key, { remote, expected: baseline[key] }); return; }
+      if (stableJson(remote) !== stableJson(baseline[key])) return;
     }
     for (const [key, value] of Object.entries(updates)) {
       if (value === null) delete next[key];
@@ -38,7 +38,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
     projectId,
     database: { host: '127.0.0.1', port: 9000, rules }
   });
-  t.after(async () => env.cleanup());
+  const subscriptions = [];\n  t.after(async () => { subscriptions.forEach(stop => stop()); await env.cleanup(); });
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(async ctx => set(ref(ctx.database()), {
     erp_admins: { 'admin-a': true, 'admin-b': true },
