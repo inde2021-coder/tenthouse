@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -54,4 +54,14 @@ test('accepts only known WhatsApp menu payloads', () => {
   assert.equal(whatsappMenuPayload('WA_TRACK'), 'WA_TRACK');
   assert.equal(whatsappMenuPayload('WA_CONFIRM'), 'WA_CONFIRM');
   assert.equal(whatsappMenuPayload('WA_ADMIN'), '');
+});
+
+test('extracts bearer tokens safely for both cron authentication paths', () => {
+  assert.equal(extractBearerToken('Bearer abc.def.ghi'), 'abc.def.ghi');
+  assert.equal(extractBearerToken('bearer   abc123'), 'abc123');
+  assert.equal(extractBearerToken('BEARER\\tabc123'), '');
+  assert.equal(extractBearerToken('Basic abc123'), '');
+  assert.equal(extractBearerToken('Bearer '), '');
+  assert.equal(extractBearerToken('Bearer abc123 extra'), '');
+  assert.equal(extractBearerToken(''), '');
 });
