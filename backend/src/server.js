@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -873,10 +873,7 @@ app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   await runWhatsAppOutboxSweep(res);
 });
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
-  const authorization = String(req.header('authorization') || '');
-  const token = authorization.toLowerCase().startsWith('bearer ')
-    ? authorization.slice(7).trim()
-    : '';
+  const token = extractBearerToken(req.header('authorization'));
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
 });
