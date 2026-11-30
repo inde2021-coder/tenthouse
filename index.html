@@ -1093,14 +1093,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-route"></i></span><div><strong>बुकिंग ट्रैकिंग</strong><small>अपनी Booking ID से स्थिति देखें।</small></div></article>
                   <article class="rk-benefit-card"><span class="rk-benefit-icon"><i class="fa-solid fa-headset"></i></span><div><strong>सीधा सहयोग</strong><small>बुकिंग सहायता के लिए संपर्क करें।</small></div></article>
                 </aside>
-                <aside class="rk-reference-quick" aria-label="त्वरित पहुँच और ग्राहक सहायता">
-                  <h3><i class="fa-solid fa-bolt"></i> Quick Access</h3>
-                  <a class="rk-quick-link" href="#portalCustName" onclick="return setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass"></i><span>बुकिंग ट्रैक करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp सहायता</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <a class="rk-quick-link" href="tel:+918120727987"><i class="fa-solid fa-phone"></i><span>कॉल करें</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                  <div class="rk-quick-support"><span>ग्राहक सहायता</span><strong>+91 81207 27987</strong><small>बुकिंग से जुड़ी जानकारी के लिए संपर्क करें।</small></div>
-                </aside>
+
                 <footer id="rkDeveloperDetails" class="rk-developer-footer" aria-label="सॉफ्टवेयर डेवलपर और कॉपीराइट">
                   <div class="rk-dev-title">SOFTWARE DESIGN &amp; DEVELOPMENT</div>
                   <div class="rk-dev-name">Radhe Krishn Tent House Manager</div>
@@ -4736,11 +4729,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   if(!shell||shell.querySelector('.rk-reference-benefits'))return;
   var benefits=document.createElement('aside');benefits.className='rk-reference-side-card rk-reference-benefits';
   benefits.innerHTML='<h3><i class="fa-solid fa-crown"></i> Premium Bartan Collection</h3><div class="rk-benefit"><i class="fa-solid fa-shield-heart"></i><span>Hygienic &amp; Well Maintained</span></div><div class="rk-benefit"><i class="fa-solid fa-headset"></i><span>24×7 Customer Support</span></div><div class="rk-benefit"><i class="fa-solid fa-handshake"></i><span>Trusted Service</span></div>';
-  var quick=document.createElement('aside');quick.className='rk-reference-side-card rk-reference-quick';
-  quick.innerHTML='<h3><i class="fa-solid fa-bolt"></i> Quick Access</h3><a href="#rkTrackerTitle" onclick="document.getElementById(\'rkTrackerTitle\').scrollIntoView({behavior:\'smooth\'})"><i class="fa-solid fa-calendar-check"></i>&nbsp; My Booking Status</a><a href="#rkTrackerTitle" onclick="document.getElementById(\'rkTrackerTitle\').scrollIntoView({behavior:\'smooth\'})"><i class="fa-solid fa-file-arrow-down"></i>&nbsp; Booking Documents</a><a href="https://wa.me/918120727987" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i>&nbsp; Customer Support</a>';
-  var tracker=shell.querySelector('.rk-booking-tracker'),footer=shell.querySelector('.rk-developer-footer');
+  var tracker=shell.querySelector('.rk-booking-tracker');
   if(tracker) shell.insertBefore(benefits,tracker);
-  if(footer) shell.insertBefore(quick,footer); else shell.appendChild(quick);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addReferencePanels,{once:true});else addReferencePanels();
 })();
@@ -5559,4 +5549,10 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 
 @media print{@page{size:A4 landscape;margin:8mm}}
 </style>
+<style id="rk-remove-quick-access-final">
+#customerFirstPortal .rk-reference-quick,
+#customerFirstPortal .rk-reference-side-card.rk-reference-quick{display:none!important}
+html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:none!important;display:none!important}
+</style>
+
 </body></html>
