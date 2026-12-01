@@ -4685,6 +4685,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof togglePaymentFields === "function") window.togglePaymentFields = togglePaymentFields; } catch (_) {}
         try { if (typeof toggleThirdPartyDispatchBox === "function") window.toggleThirdPartyDispatchBox = toggleThirdPartyDispatchBox; } catch (_) {}
         try { if (typeof updateDynamicPaymentQR === "function") window.updateDynamicPaymentQR = updateDynamicPaymentQR; } catch (_) {}
+        // Explicit global exports are required by inline HTML handlers and the secret admin entry.
+        try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
+        try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
+        try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
+        try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
+        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
+        try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
+        try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
 
 </script>
 
