@@ -958,7 +958,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box;padding:22px!important;border:1px solid rgba(137,177,239,.32)!important;border-radius:22px!important;background:linear-gradient(145deg,#101d32,#07101f)!important;box-shadow:0 24px 70px #000b,inset 0 1px #ffffff18!important}
 #welcomeOverlay .rk-admin-gate-mark{width:48px;height:48px;margin:0 auto 12px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#f5d98b,#b47a25);color:#172033;font-size:19px}
 #welcomeOverlay #rkAdminGateTitle{margin:0 0 18px!important;color:#f7f9ff!important;font-size:22px!important}
-#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{width:100%;min-height:48px;border:1px solid rgba(137,177,239,.42);border-radius:12px;background:linear-gradient(135deg,#315b9c,#19365f);color:#fff;font-weight:800}
+#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{width:100%;min-height:50px;border:1px solid rgba(137,177,239,.42);border-radius:12px;background:linear-gradient(135deg,#315b9c,#19365f);color:#fff;font-weight:800}
 #welcomeOverlay .rk-gate-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#8397b4;font-size:11px}
 #welcomeOverlay .rk-gate-divider:before,#welcomeOverlay .rk-gate-divider:after{content:"";height:1px;flex:1;background:rgba(160,185,220,.2)}
 #welcomeOverlay .rk-admin-local-option{padding:14px!important;border:1px solid rgba(130,175,255,.25)!important;border-radius:14px!important;background:rgba(12,27,48,.72)!important}
@@ -1068,7 +1068,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="गुप्त व्यवस्थापक प्रवेश" title="गुप्त व्यवस्थापक प्रवेश"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -2806,7 +2806,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function setCustomerPanelView(view){
             const portal=document.getElementById('customerFirstPortal');
-            if(!portal||!['home','booking','track','developer'].includes(view))return false;
+            if(!portal||!['home','booking','track'].includes(view))return false;
             portal.dataset.customerView=view;
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-contact'));
