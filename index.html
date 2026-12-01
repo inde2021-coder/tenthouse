@@ -976,6 +976,41 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-tracker-result:empty{display:none!important}
 @media(max-width:640px){#welcomeOverlay .rk-admin-gate-card{padding:18px!important}#customerFirstPortal .rk-hero-copy h2{font-size:27px!important}}
 </style>
+
+<style id="rk-customer-layout-final-2026">
+#customerFirstPortal .customer-scroll-wrap{width:100%;max-width:1240px;margin:0 auto;padding:clamp(8px,1.8vw,22px)!important;gap:12px!important}
+#customerFirstPortal .rk-customer-brand{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:12px!important;padding:12px 16px!important;min-height:unset!important;border-radius:16px!important}
+#customerFirstPortal .rk-customer-brand-mark{width:48px!important;height:48px!important;flex:0 0 48px!important}
+#customerFirstPortal .rk-customer-brand-mark img{width:100%!important;height:100%!important}
+#customerFirstPortal .rk-customer-brand h1{font-size:clamp(18px,2.5vw,25px)!important;margin:2px 0!important}
+#customerFirstPortal .rk-customer-eyebrow{font-size:9px!important;letter-spacing:.12em!important}
+#customerFirstPortal .rk-customer-subtitle{font-size:11px!important}
+#customerFirstPortal .rk-reference-nav{display:flex!important;flex:1 1 100%!important;justify-content:flex-end!important;gap:7px!important}
+#customerFirstPortal .rk-reference-nav a{min-height:38px!important;padding:7px 12px!important;font-size:12px!important;border-radius:11px!important}
+#customerFirstPortal .rk-customer-shell{width:100%!important;max-width:1080px!important;margin:0 auto!important;gap:12px!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"identity event" "items payment" "submit submit"!important;gap:12px!important;padding:0!important}
+#customerFirstPortal .rk-customer-identity{grid-area:identity!important}
+#customerFirstPortal .rk-customer-event{grid-area:event!important}
+#customerFirstPortal .rk-customer-items{grid-area:items!important}
+#customerFirstPortal .rk-customer-payment{grid-area:payment!important}
+#customerFirstPortal .rk-customer-submit{grid-area:submit!important}
+#customerFirstPortal .rk-customer-section{min-width:0!important;margin:0!important;padding:15px!important;border-radius:15px!important}
+#customerFirstPortal .rk-customer-section-title,#customerFirstPortal .rk-customer-identity>div:first-child{font-size:13px!important;margin-bottom:10px!important}
+#customerFirstPortal .rk-customer-section label{font-size:11px!important;margin-bottom:5px!important}
+#customerFirstPortal .rk-customer-section input,#customerFirstPortal .rk-customer-section select,#customerFirstPortal .rk-customer-section textarea{min-height:40px!important;padding:9px 10px!important;font-size:13px!important}
+#customerFirstPortal .rk-customer-submit{min-height:48px!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{max-width:760px!important}
+#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{padding:18px!important}
+@media(max-width:700px){
+ #customerFirstPortal .customer-scroll-wrap{padding:7px!important;gap:9px!important}
+ #customerFirstPortal .rk-customer-brand{padding:9px!important;gap:8px!important}
+ #customerFirstPortal .rk-reference-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ #customerFirstPortal .rk-reference-nav a{min-width:0!important;justify-content:center!important;padding:7px 3px!important;font-size:10px!important}
+ #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important;gap:9px!important}
+ #customerFirstPortal .rk-customer-section{padding:12px!important}
+ #customerFirstPortal .rk-customer-submit{width:100%!important}
+}
+</style>
 </head>
 <body>
 
@@ -995,7 +1030,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
           <div id="rkLocalPrefixWrap" style="display:none;align-items:center;gap:8px;margin-bottom:9px">
             <span id="rkLocalPrefix" style="padding:10px 12px;border-radius:10px;background:#1c2c43;color:#d8e8ff;font-weight:900;letter-spacing:2px"></span>
           </div>
-          <input id="rkLocalPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" pattern="[0-9]{4,10}" placeholder="10 अंकों का पासवर्ड" aria-label="ADMIN पासवर्ड" />
+          <input id="rkLocalPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" pattern="[0-9]{4,10}" placeholder="10 अंकों का पासवर्ड" aria-label="ADMIN पासवर्ड" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Local Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite"></p>
         </div>
