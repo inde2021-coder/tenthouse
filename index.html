@@ -1011,6 +1011,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  #customerFirstPortal .rk-customer-submit{width:100%!important}
 }
 </style>
+
+<style id="rk-customer-copy-trim-2026">
+#customerFirstPortal .rk-customer-eyebrow,#customerFirstPortal .rk-customer-subtitle,#customerFirstPortal .rk-developer-footer{display:none!important}
+#customerFirstPortal .rk-customer-form .rk-customer-section{line-height:1.4!important}
+#customerFirstPortal .rk-customer-form .rk-customer-section .form-grid{gap:9px!important}
+#customerFirstPortal .rk-customer-form .rk-customer-section label{font-weight:700!important}
+#customerFirstPortal .rk-customer-payment #portalQrHint{font-size:11px!important;margin:5px 0 8px!important}
+</style>
 </head>
 <body>
 
@@ -1062,9 +1070,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <header class="rk-customer-brand">
                 <button type="button" class="rk-customer-brand-mark" aria-label="गुप्त व्यवस्थापक प्रवेश" title="गुप्त व्यवस्थापक प्रवेश"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
-                    <div class="rk-customer-eyebrow">RADHE KRISHN · TENT HOUSE</div>
+                    
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
-                    <div class="rk-customer-subtitle">कस्टमर बुकिंग पोर्टल</div>
+                    
                 </div>
                 
                 <nav class="rk-reference-nav" aria-label="मुख्य नेविगेशन">
@@ -1114,12 +1122,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div class="glass-card-blue rk-customer-section rk-customer-payment">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-credit-card"></i> एडवांस पेमेंट</div>
                         <div class="form-grid">
-                            <div><label for="portalAdvanceAmount">एडवांस पेमेंट / Advance Payment (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
+                            <div><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
                             <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
                         </div>
                         <div id="onlinePaymentSection" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
-                            <p id="portalQrHint" style="font-size:12px;margin:4px 0 8px">Advance राशि डालने पर उसी राशि का QR बनेगा।</p>
+                            <p id="portalQrHint" style="font-size:12px;margin:4px 0 8px">QR स्कैन करके UTR दर्ज करें</p>
                             <div><label for="portalUtrNumber">UTR नंबर (भुगतान के बाद)</label><input type="text" id="portalUtrNumber" maxlength="80" placeholder="UPI UTR दर्ज करें" style="margin-bottom:0;"></div>
                         </div>
                     </div>
@@ -1128,7 +1136,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <section class="rk-customer-section rk-booking-tracker" aria-labelledby="rkTrackerTitle">
                   <div class="rk-customer-section-title" id="rkTrackerTitle"><i class="fa-solid fa-route"></i> अपनी बुकिंग ट्रैक करें</div>
                                     <div class="rk-tracker-fields">
-                    <label>Booking Number<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग नंबर (1000 से)"></label>
+                    <label>बुकिंग नंबर<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग नंबर (1000 से)"></label>
                     <label>मोबाइल नंबर<input id="rkTrackMobile" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल"></label>
                     <button type="button" class="rk-tracker-submit" onclick="lookupCustomerBookingStatus()"><i class="fa-solid fa-magnifying-glass"></i> बुकिंग देखें</button>
                   </div>
