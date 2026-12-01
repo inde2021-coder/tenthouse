@@ -4778,6 +4778,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  };
  document.querySelectorAll('#hostingUrlInput,#backendApiUrlInput,#otpChannelSetting,#requireItemSelectionSetting,#enableOfflineSetting').forEach(el=>el.addEventListener('change',saveAdvancedSettings));
  if(typeof window.loadSettingsToUI==='function')window.loadSettingsToUI();
+ function init(){const s=settings();if($('hostingUrlInput')&&!$('hostingUrlInput').value)$('hostingUrlInput').value=s.hostingUrl||location.href;if($('backendApiUrlInput'))$('backendApiUrlInput').value=s.backendApiUrl||getBackendApiUrl(s);if($('otpChannelSetting'))$('otpChannelSetting').value=s.otpChannel||'off';if($('requireItemSelectionSetting'))$('requireItemSelectionSetting').checked=s.requireItemSelection!==false;if($('enableOfflineSetting'))$('enableOfflineSetting').checked=s.enableOffline!==false;['hostingUrlInput','backendApiUrlInput','otpChannelSetting','requireItemSelectionSetting','enableOfflineSetting'].forEach(id=>$(id)?.addEventListener('change',saveAdvancedSettings));if(typeof window.loadSettingsToUI==='function')window.loadSettingsToUI()}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ const tick=()=>{const d=new Date();if($('rkClockTime'))$('rkClockTime').textContent=d.toLocaleTimeString('en-IN',{hour12:true});if($('rkClockDate'))$('rkClockDate').textContent=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};tick();setInterval(tick,1000);
+ function setDateBounds(){const now=new Date();now.setHours(0,0,0,0);const min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);const d=$('portalEventDate'),r=$('portalReturnDate');if(d){d.min=min;if(d.value&&d.value<min)d.value=min}if(r){r.min=d&&d.value&&d.value>=min?d.value:min;if(d)d.addEventListener('change',()=>{r.min=d.value||min;if(r.value&&r.value<r.min)r.value=r.min})}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDateBounds);else setDateBounds();
+ ['approveBooking','rejectBooking','editBooking','deleteBooking','openDueInstallment','saveInstallment','loadCustomerList','loadBookingsListTable','switchTab','showActionMessage'].forEach(name=>{try{if(typeof window[name]!=='function'&&typeof eval(name)==='function')window[name]=eval(name)}catch(_){}});
 })();
 </script>
 
@@ -4864,18 +4871,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     clickWindow=setTimeout(()=>{clickCount=0;},2400);
   },true);
   window.addEventListener('blur',cancelHold);
-})();
-</script>
-</body></html>');w.document.close();w.onload=()=>setTimeout(()=>{w.focus();w.print()},250)};
-
- function init(){const s=settings();if($('hostingUrlInput')&&!$('hostingUrlInput').value)$('hostingUrlInput').value=s.hostingUrl||location.href;if($('backendApiUrlInput'))$('backendApiUrlInput').value=s.backendApiUrl||getBackendApiUrl(s);if($('otpChannelSetting'))$('otpChannelSetting').value=s.otpChannel||'off';if($('requireItemSelectionSetting'))$('requireItemSelectionSetting').checked=s.requireItemSelection!==false;if($('enableOfflineSetting'))$('enableOfflineSetting').checked=s.enableOffline!==false;['hostingUrlInput','backendApiUrlInput','otpChannelSetting','requireItemSelectionSetting','enableOfflineSetting'].forEach(id=>$(id)?.addEventListener('change',saveAdvancedSettings));if(typeof window.loadSettingsToUI==='function')window.loadSettingsToUI()}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
- const tick=()=>{const d=new Date();if($('rkClockTime'))$('rkClockTime').textContent=d.toLocaleTimeString('en-IN',{hour12:true});if($('rkClockDate'))$('rkClockDate').textContent=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};tick();setInterval(tick,1000);
- function setDateBounds(){const now=new Date();now.setHours(0,0,0,0);const min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);const d=$('portalEventDate'),r=$('portalReturnDate');if(d){d.min=min;if(d.value&&d.value<min)d.value=min}if(r){r.min=d&&d.value&&d.value>=min?d.value:min;if(d)d.addEventListener('change',()=>{r.min=d.value||min;if(r.value&&r.value<r.min)r.value=r.min})}}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDateBounds);else setDateBounds();
- // Ensure inline table actions remain callable from browser HTML attributes.
- ['approveBooking','rejectBooking','editBooking','deleteBooking','openDueInstallment','saveInstallment','loadCustomerList','loadBookingsListTable','switchTab','showActionMessage'].forEach(name=>{try{if(typeof window[name]!=='function'&&typeof eval(name)==='function')window[name]=eval(name)}catch(_){}});
 })();
 </script>
 
