@@ -1010,8 +1010,7 @@ test('premium design loads after legacy styles and final admin controls override
 });
 
 test('admin login stays hidden and uses Firebase Google popup authentication', () => {
-  assert.ok(html.includes('e.ctrlKey&&e.shiftKey'));
-  assert.ok(html.includes('e.ctrlKey&&e.altKey&&e.shiftKey'));
+  assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'), 'secret shortcut must accept Ctrl/Alt + Shift + K');
   assert.ok(html.includes('setTimeout(show,1200)'));
   assert.ok(html.includes('clickCount>=3'));
   assert.ok(html.includes('/api/admin/session'));
