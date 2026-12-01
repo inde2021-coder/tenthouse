@@ -180,7 +180,7 @@ test('five customer reference compositions retain benefits while Quick Access st
     assert.match(html, /class="rk-reference-benefits"/);
     assert.doesNotMatch(html, /<aside[^>]*class="rk-reference-quick"/);
     assert.match(html, /rk-reference-quick/);
-    assert.match(html, /class="rk-reference-process"/);
+    assert.match(html, /#customerFirstPortal \.rk-reference-benefits,#customerFirstPortal \.rk-reference-process[^}]*display:none!important/);
     assert.match(html, /rkBookingTrackResult/);
     assert.match(html, /saveCustomerBooking\(event\)/);
     assert.match(html, /togglePaymentFields\(\)/);
@@ -275,7 +275,7 @@ test('ADMIN local login keeps its original verification flow and matches Gmail l
     assert.match(html, /class="rk-admin-local-option"/);
     assert.match(html, /id="rkLocalPasswordInput" type="password"/);
     assert.match(html, /id="rkLocalPrefixWrap"/);
-    assert.match(html, /id="rkLocalLoginBtn"[^>]*min-height:50px[^>]*background:linear-gradient\(135deg,#315b9c,#19365f\)/);
+    assert.match(html, /#welcomeOverlay \.rk-gate-google,#welcomeOverlay \.rk-gate-local\{[^}]*min-height:50px[^}]*background:linear-gradient\(135deg,#315b9c,#19365f\)/);
     assert.match(html, /function refreshLocalAdminGate\(\)/);
     assert.match(html, /function handleLocalAdminLogin\(event\)/);
     assert.match(html, /iterations:250000/);
