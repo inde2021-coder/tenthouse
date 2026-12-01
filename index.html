@@ -4703,6 +4703,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
 
 </script>
+<script id="rk-global-handler-bridge">
+/* Re-export handlers from the main classic script for inline HTML and mobile WebViews. */
+(function(){
+  const expose=(name)=>{
+    try{
+      if(typeof window[name]==='function')return;
+      const candidate=globalThis[name];
+      if(typeof candidate==='function')window[name]=candidate;
+    }catch(error){console.warn('Handler bridge could not expose '+name,error);}
+  };
+  ['revealAdminGate','openCustomerLogin','refreshLocalAdminGate','handleLocalAdminLogin',
+   'handleGoogleAdminLogin','closeWelcomeOverlay','lookupCustomerBookingStatus',
+   'setCustomerPanelView','saveCustomerBooking','sendCustomerOtp','verifyCustomerOtp',
+   'togglePaymentFields'].forEach(expose);
+})();
+</script>
+
 
 
 <script id="rk-action-and-date-compat-fix-v1">
