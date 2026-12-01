@@ -761,9 +761,8 @@ test('customer navigation displays only the selected Home, Booking, or Tracker v
   assert.ok(html.includes("return setCustomerPanelView('home')"));
   assert.ok(html.includes("return setCustomerPanelView('booking')"));
   assert.ok(html.includes("return setCustomerPanelView('track')"));
-  assert.ok(html.includes("return setCustomerPanelView('developer')"));
-  assert.ok(html.includes('id="rkDeveloperDetails"'));
-  assert.ok(html.includes('#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer'));
+  assert.ok(!html.includes("return setCustomerPanelView('developer')"), 'customer navigation exposes only Home, Booking and Tracker');
+  assert.ok(html.includes("!['home','booking','track'].includes(view)"), 'unsupported customer views are rejected');
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-customer-form'));
@@ -1011,8 +1010,7 @@ test('premium design loads after legacy styles and final admin controls override
 });
 
 test('admin login stays hidden and uses Firebase Google popup authentication', () => {
-  assert.ok(html.includes('e.ctrlKey&&e.shiftKey'));
-  assert.ok(html.includes('e.ctrlKey&&e.altKey&&e.shiftKey'));
+  assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'), 'secret shortcut must accept Ctrl/Alt + Shift + K');
   assert.ok(html.includes('setTimeout(show,1200)'));
   assert.ok(html.includes('clickCount>=3'));
   assert.ok(html.includes('/api/admin/session'));
@@ -1273,7 +1271,7 @@ test('secret admin gate is reachable from shop-name action and hidden keyboard/m
   const opener = sourceBetween('function openCustomerLogin(event)', 'function closeWelcomeOverlay()');
   assert.match(opener, /return revealAdminGate\(\)/);
   const secret = sourceBetween('<script id="rk-secret-admin-entry">', '</script>');
-  assert.match(secret, /e\.ctrlKey&&e\.shiftKey/);
+  assert.match(secret, /\(e\.ctrlKey\|\|e\.altKey\)&&e\.shiftKey/);
   assert.match(secret, /\.rk-customer-brand/);
   assert.match(secret, /clickCount>=3/);
   assert.match(secret, /setTimeout\(show,1200\)/);
