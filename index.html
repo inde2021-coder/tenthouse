@@ -2233,7 +2233,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let dataSummary=null;
             try{
                 const summaryToken=await signedInUser.getIdToken();
-                const summaryResponse=await fetch(api.replace(/\\/+$/,'')+'/api/admin/diagnostics/data-summary',{
+                const summaryResponse=await fetch(api.replace(/\/+$/,'')+'/api/admin/diagnostics/data-summary',{
                     method:'GET',headers:{Authorization:'Bearer '+summaryToken,Accept:'application/json'},
                     cache:'no-store',credentials:'same-origin'
                 });
