@@ -288,7 +288,7 @@ const moneySchema = z.number().finite().positive().max(10_000_000);
 const authAdmin = async (req, res, next) => {
   try {
     const authorization = String(req.header('authorization') || '');
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     const localToken = String(req.header('x-admin-token') || '');
     const configuredLocalToken = String(process.env.ADMIN_API_TOKEN || '');
     if (!isProd && localToken && configuredLocalToken) {

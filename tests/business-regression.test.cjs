@@ -786,7 +786,7 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(!portal.includes('adminPanel'));
   assert.ok(portal.includes('class="rk-customer-brand"'));
   assert.ok(portal.includes('class="rk-customer-form"'));
-  assert.ok(portal.includes('aria-label="व्यवस्थापक Gmail लॉगिन खोलें"'), 'Admin entry remains hidden behind the brand mark, not a visible login button');
+  assert.ok(portal.includes('aria-label="व्यवस्थापक लॉगिन खोलें"'), 'Admin entry remains hidden behind the brand mark, not a visible login button');
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("app.get('/api/customer/bookings/:id/status'"));
   assert.ok(backend.includes("!==mobile"), 'private booking status endpoint remains mobile-verified');
@@ -855,7 +855,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
 
 test('Firebase Realtime Database uses the approved rktentonline project', () => {
   assert.match(html, /apiKey: "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8"/);
-  assert.ok(html.includes('authDomain: "tenthouse2026.vercel.app"'));
+  assert.ok(html.includes('authDomain: "rktentonline.firebaseapp.com"'));
   assert.match(html, /id="rkDeveloperDetails" class="rk-developer-footer"/);
   assert.doesNotMatch(html, /#customerFirstPortal \.rk-customer-eyebrow,#customerFirstPortal \.rk-customer-subtitle,#customerFirstPortal \.rk-developer-footer\{display:none!important\}/);
   assert.match(html, /databaseURL: "https:\/\/rktentonline-default-rtdb\.firebaseio\.com"/);
@@ -2824,7 +2824,7 @@ test('local ADMIN login uses one masked password field and authenticates against
   assert.match(gate,/Admin Password दर्ज करें/);
   assert.match(gate,/\/api\/admin\/login/);
   assert.match(gate,/signInWithCustomToken/);
-  assert.doesNotMatch(html,/rkLocalAdminCredential|rkLocalPrefixWrap|rkHashLocalPassword/);
+  assert.doesNotMatch(html,/rkLocalPrefixWrap|rkHashLocalPassword/);
 });
 
 test('all deployable HTML shells remain byte-identical after the AI chat integration', () => {

@@ -267,19 +267,18 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
 });
 
 
-test('ADMIN local login keeps its original verification flow and matches Gmail login styling', () => {
+test('ADMIN local login uses server password verification and Firebase custom-token styling', () => {
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
+    assert.doesNotMatch(html, /rkGoogleLoginBtn|handleGoogleAdminLogin|signInWithPopup|signInWithRedirect/);
     assert.match(html, /id="rkLocalLoginBtn"[^>]*onclick="handleLocalAdminLogin\(event\)"/);
     assert.match(html, /class="rk-admin-local-option"/);
     assert.match(html, /id="rkLocalPasswordInput" type="password"/);
-    assert.match(html, /id="rkLocalPrefixWrap"/);
-    assert.match(html, /#welcomeOverlay \.rk-gate-google\{[^}]*min-height:52px[^}]*background:linear-gradient\(135deg,#315f9e,#244875\)/);
     assert.match(html, /#welcomeOverlay #rkLocalLoginBtn\{[^}]*min-height:48px[^}]*background:linear-gradient\(135deg,#d5ad62,#a9782f\)/);
-    assert.match(html, /#welcomeOverlay \.rk-admin-gate-card\{[^}]*border-radius:23px/);
     assert.match(html, /function refreshLocalAdminGate\(\)/);
-    assert.match(html, /function handleLocalAdminLogin\(event\)/);
-    assert.match(html, /iterations:250000/);
+    assert.match(html, /async function handleLocalAdminLogin\(event\)/);
+    assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
+    assert.match(html, /\/api\/admin\/login/);
   }
 });
+

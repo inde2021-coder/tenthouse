@@ -2155,7 +2155,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
             if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
             const idToken=await signedInUser.getIdToken(true);
-            const response=await fetch(api.replace(/\\/+$/, '')+'/api/admin/session',{
+            const response=await fetch(api.replace(/\/+$/, '')+'/api/admin/session',{
                 method:'GET',headers:{Authorization:'Bearer '+idToken,Accept:'application/json'},
                 cache:'no-store',credentials:'same-origin'
             });
@@ -2767,7 +2767,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
                 if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
                 if(button){button.disabled=true;button.textContent='सत्यापन हो रहा है…';}
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/login',{
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/login',{
                     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
                     body:JSON.stringify({password}),cache:'no-store',credentials:'same-origin'
                 });
