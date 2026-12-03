@@ -1107,6 +1107,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <a class="rk-nav-home" href="#rkPortalHome" onclick="return setCustomerPanelView('home')" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
                   <a class="rk-nav-book" href="#portalCustName" onclick="return setCustomerPanelView('booking')" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
                   <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
+                  <a class="rk-nav-developer" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-code"></i><span>Developer</span></a>
                 </nav>
             </header>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
@@ -1810,10 +1811,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const result = await firebase.auth().getRedirectResult();
                 const user = result && result.user ? result.user : firebase.auth().currentUser;
                 if (user) await completeGoogleAdminLogin(user);
+                else showActionMessage('Google redirect वापस आया, लेकिन Firebase ने कोई signed-in user नहीं दिया। कृपया Firebase Console में Google provider और OAuth client configuration जाँचें।','error');
             } catch (error) {
                 console.error('Google redirect login failed:', error);
-                const message = error && error.message ? String(error.message).slice(0, 240) : 'Google redirect login विफल';
-                showActionMessage('Google लॉगिन पूरा नहीं हुआ: ' + message, 'error');
+                const code = String(error && error.code || 'unknown').slice(0,120);
+                const message = String(error && error.message || 'Google redirect login विफल').replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,300);
+                const customData = error && error.customData && typeof error.customData === 'object' ? error.customData : {};
+                const response = customData._tokenResponse && typeof customData._tokenResponse === 'object' ? customData._tokenResponse : {};
+                const serverError = response.error && typeof response.error === 'object' ? response.error : {};
+                const serverCode = String(serverError.code || serverError.error || '').slice(0,120);
+                const serverMessage = String(serverError.message || serverError.error_description || '').replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,240);
+                const details = ['Code: '+code,'Message: '+message,serverCode?'Server code: '+serverCode:'',serverMessage?'Server message: '+serverMessage:''].filter(Boolean).join(' | ');
+                showActionMessage('Google लॉगिन पूरा नहीं हुआ। '+details,'error');
             }
         }
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji","nameEn":"Ganji","nameHi":"","hsn":"99000001","qty":75,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Jhakni","nameEn":"Jhakni","nameHi":"","hsn":"99000002","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","hsn":"99000003","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","hsn":"99000004","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","hsn":"99000005","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Jug","nameEn":"Jug","nameHi":"","hsn":"99000006","qty":5,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Balti","nameEn":"Balti","nameHi":"","hsn":"99000007","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","hsn":"99000008","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","hsn":"99000009","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","hsn":"99000010","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","hsn":"99000011","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","hsn":"99000012","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","hsn":"99000013","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","hsn":"99000014","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","hsn":"99000015","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","hsn":"99000016","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","hsn":"99000017","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","hsn":"99000018","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","hsn":"99000019","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","hsn":"99000020","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","hsn":"99000021","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","hsn":"99000022","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katora","nameEn":"Katora","nameHi":"","hsn":"99000023","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","hsn":"99000024","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","hsn":"99000025","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Karret","nameEn":"Karret","nameHi":"","hsn":"99000026","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
@@ -3054,10 +3063,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function setCustomerPanelView(view){
             const portal=document.getElementById('customerFirstPortal');
-            if(!portal||!['home','booking','track'].includes(view))return false;
+            if(!portal||!['home','booking','track','developer'].includes(view))return false;
             portal.dataset.customerView=view;
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
-                const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-contact'));
+                const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-developer'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
             });
             const scroller=portal.querySelector('.customer-scroll-wrap');
@@ -5996,4 +6005,19 @@ html,body,#customerFirstPortal,#adminPanel,
 </style>
 
 
+
+<style id="rk-restore-developer-details-and-home-footer">
+/* Keep the developer credit and support details visible again on the customer home screen. */
+#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:block!important}
+#customerFirstPortal .rk-nav-developer{display:inline-flex!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="home"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="home"] .rk-reference-quick{display:none!important}
+#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:16px auto 0!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important}
+#customerFirstPortal .rk-nav-developer{align-items:center;gap:7px}
+@media(max-width:520px){#customerFirstPortal .rk-nav-developer span{display:inline!important}}
+</style>
 </body></html>
