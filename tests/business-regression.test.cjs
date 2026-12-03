@@ -683,6 +683,15 @@ test('admin edits for customer portal bookings are sent to backend', () => {
 });
 
 
+
+
+test('customer-facing booking number prefers bookingNo and falls back to legacy id', () => {
+  const code = sourceBetween('function getBookingDisplayNumber(booking)', 'function getBookingPaidAmount(b)');
+  const getNumber = vm.runInNewContext(code + '\\ngetBookingDisplayNumber;', { String });
+  assert.equal(getNumber({ bookingNo: 'BK-204', id: 12 }), 'BK-204');
+  assert.equal(getNumber({ id: 12 }), '12');
+});
+
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
   assert.ok(code.includes("b.source === 'customer-portal'"));
