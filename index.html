@@ -2457,26 +2457,49 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             cloudSyncWriteQueue=operation.catch(()=>{});
             return operation;
         }
+        function persistMergedCloudValue(cloudKey, originalValue, committedValue) {
+            const localKey=CLOUD_TO_LOCAL_KEY[cloudKey];
+            if(!localKey)return false;
+            const raw=localStorage.getItem(localKey);
+            if(raw===null)return false;
+            let current;
+            try{current=JSON.parse(raw);}catch(_){return false;}
+            if(stableCloudJson(sanitizeCloudValue(cloudKey,current))!==stableCloudJson(originalValue))return false;
+            if(stableCloudJson(originalValue)===stableCloudJson(committedValue))return false;
+            if(committedValue===null)localStorage.removeItem(localKey);
+            else if(localKey==='softwareSettings'){
+                const existing=current||{},next={...sanitizeCloudSettings(committedValue)};
+                for(const secretKey of Object.keys(existing)){
+                    if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))next[secretKey]=existing[secretKey];
+                }
+                localStorage.setItem(localKey,JSON.stringify(next));
+            }else localStorage.setItem(localKey,JSON.stringify(normalizeCloudCollection(committedValue)));
+            return true;
+        }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
-            // A multi-dataset inventory operation suppresses per-key writes and
-            // commits its complete payload through one atomic RTDB transaction.
             if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
             const safeValue = sanitizeCloudValue(cloudKey, value);
+            const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             try { const q=safeGetStorage('rkPendingCloudSync',{});q[cloudKey]=safeValue;localStorage.setItem('rkPendingCloudSync',JSON.stringify(q)); } catch (_) {}
             updateRkSyncStatus();
             if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) return Promise.resolve(false);
-            return commitCloudSyncUpdates({[cloudKey]:safeValue}).then(result=>{
+            return commitCloudSyncUpdates({[cloudKey]:safeValue},expectedBaseline).then(result=>{
                 if(!result.committed){
                     updateRkSyncStatus();
-                    showActionMessage('दूसरे डिवाइस पर इस डेटा में नया बदलाव है। पुराना डेटा overwrite नहीं किया गया; conflict review जरूरी है।','warning');
+                    showActionMessage('दूसरे डिवाइस के बदलाव से टकराव है। आपका डेटा Pending में सुरक्षित है; मिलान के बिना कुछ overwrite नहीं किया।','warning');
                     return false;
                 }
+                const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:safeValue;
+                const localMerged=persistMergedCloudValue(cloudKey,safeValue,committedValue);
                 const q=safeGetStorage('rkPendingCloudSync',{});
-                if(JSON.stringify(q[cloudKey])===JSON.stringify(safeValue))delete q[cloudKey];
-                localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));updateRkSyncStatus();return true;
+                if(Object.prototype.hasOwnProperty.call(q,cloudKey)&&
+                   (stableCloudJson(q[cloudKey])===stableCloudJson(safeValue)||stableCloudJson(q[cloudKey])===stableCloudJson(committedValue)))delete q[cloudKey];
+                localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));
+                if(localMerged&&typeof loadAllFirebaseData==='function')loadAllFirebaseData();
+                updateRkSyncStatus();return true;
             }).catch(error=>{
                 console.error('Firebase write failed:',key,error);
                 updateRkSyncStatus();
