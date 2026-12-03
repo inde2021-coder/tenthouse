@@ -19,6 +19,8 @@ test('web ERP pages use the new Firebase project and browser Google login flow',
   assert.match(page, /firebase-auth-compat\.js/);
   assert.match(page, /firebase\.auth\(\)\.signInWithPopup\(provider\)/);
   assert.match(page, /firebase\.auth\(\)\.signInWithRedirect\(provider\)/);
+  assert.match(page, /const fallbackCodes=\['auth\/popup-blocked','auth\/popup-closed-by-user','auth\/cancelled-popup-request','auth\/operation-not-supported-in-this-environment'\]/);
+  assert.doesNotMatch(page, /fallbackCodes=\[[^\]]*'auth\/internal-error'/);
   assert.match(page, /finishGoogleRedirectLogin\(\)/);
   assert.match(page, /RK_GOOGLE_REDIRECT_PENDING/);
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
