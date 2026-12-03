@@ -10,7 +10,7 @@ const htmlPaths = [
   'backend/public/index.html'
 ];
 
-test('all shipped ERP pages keep the same Firebase Google login implementation', () => {
+test('web ERP pages use the new Firebase project and browser Google login flow', () => {
   const pages = htmlPaths.map((file) => fs.readFileSync(path.join(root, file), 'utf8'));
   assert.ok(pages.every((page) => page === pages[0]), 'the three shipped HTML copies must remain byte-identical');
   const page = pages[0];
@@ -21,7 +21,6 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.match(page, /firebase\.auth\(\)\.signInWithRedirect\(provider\)/);
   assert.match(page, /finishGoogleRedirectLogin\(\)/);
   assert.match(page, /RK_GOOGLE_REDIRECT_PENDING/);
-  assert.match(page, /isAndroidWebView/);
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
   assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
@@ -35,22 +34,3 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
 });
 
-test('Android app uses native Credential Manager Google sign-in instead of embedded OAuth', () => {
-  const activity = fs.readFileSync(
-    path.join(root, 'android/app/src/main/java/com/radhekrishn/tenthouse/MainActivity.java'),
-    'utf8'
-  );
-  assert.match(activity, /setSupportMultipleWindows\(true\)/);
-  assert.match(activity, /setJavaScriptCanOpenWindowsAutomatically\(true\)/);
-  assert.match(activity, /boolean onCreateWindow\(/);
-  assert.match(activity, /WebView\.WebViewTransport/);
-  assert.match(activity, /void onCloseWindow\(/);
-  assert.match(activity, /setAcceptThirdPartyCookies\(popup, true\)/);
-  assert.match(activity, /CredentialManager\.create\(this\)/);
-  assert.match(activity, /GetGoogleIdOption/);
-  assert.match(activity, /GoogleIdTokenCredential\.createFrom/);
-  assert.match(activity, /addJavascriptInterface\(new NativeAuthBridge\(\), "TenthouseNativeAuth"\)/);
-  const gradle = fs.readFileSync(path.join(root, 'android/app/build.gradle'), 'utf8');
-  assert.match(gradle, /androidx\.credentials:credentials/);
-  assert.match(gradle, /com\.google\.android\.libraries\.identity\.googleid:googleid/);
-});
