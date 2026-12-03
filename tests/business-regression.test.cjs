@@ -847,14 +847,14 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
 });
 
-test('Firebase Realtime Database uses the approved radhe-krishna-online-booking project', () => {
-  assert.match(html, /apiKey: "AIzaSyCH5pXri5I6Mo8ccCM9tsq2PupHIjxne_I"/);
-  assert.ok(html.includes('authDomain: "radhe-krishna-online-booking.firebaseapp.com"'));
+test('Firebase Realtime Database uses the approved rktentonline project', () => {
+  assert.match(html, /apiKey: "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8"/);
+  assert.ok(html.includes('authDomain: "tenthouse2026.vercel.app"'));
   assert.match(html, /id="rkDeveloperDetails" class="rk-developer-footer"/);
   assert.doesNotMatch(html, /#customerFirstPortal \.rk-customer-eyebrow,#customerFirstPortal \.rk-customer-subtitle,#customerFirstPortal \.rk-developer-footer\{display:none!important\}/);
-  assert.match(html, /databaseURL: "https:\/\/radhe-krishna-online-booking-default-rtdb\.firebaseio\.com"/);
-  assert.match(html, /projectId: "radhe-krishna-online-booking"/);
-  assert.match(html, /appId: "1:1010400653483:web:fb2a78ec593b3c2888c7ee"/);
+  assert.match(html, /databaseURL: "https:\/\/rktentonline-default-rtdb\.firebaseio\.com"/);
+  assert.match(html, /projectId: "rktentonline"/);
+  assert.match(html, /appId: "1:757846487046:web:1207debaa6b947523ad387"/);
   assert.doesNotMatch(html, /if \(!firebaseConfig\.databaseURL\) \{ console\.warn/);
   assert.match(html, /if \(!firebaseConfig\.databaseURL \|\| !navigator\.onLine/);
 });
