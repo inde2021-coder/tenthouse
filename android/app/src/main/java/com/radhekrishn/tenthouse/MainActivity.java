@@ -3,6 +3,7 @@ package com.radhekrishn.tenthouse;
 import android.Manifest;
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Message;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -30,6 +31,7 @@ import android.widget.Button;
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://tenthouse2026.vercel.app/";
     private WebView webView;
+    private WebView authPopup;
     private FrameLayout root;
     private LinearLayout errorPanel;
     private ProgressBar progress;
@@ -60,6 +62,10 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
+        // Firebase Auth popup sign-in uses window.open(). Android WebView blocks
+        // that flow unless multiple-window support and a popup WebView are provided.
+        settings.setSupportMultipleWindows(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
@@ -113,6 +119,53 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // Render Firebase/Google OAuth in a real child WebView so window.opener
+                // messaging used by signInWithPopup() remains available.
+                if (authPopup != null) {
+                    try { root.removeView(authPopup); authPopup.destroy(); } catch (Exception ignored) { }
+                    authPopup = null;
+                }
+                WebView popup = new WebView(MainActivity.this);
+                authPopup = popup;
+                WebSettings popupSettings = popup.getSettings();
+                popupSettings.setJavaScriptEnabled(true);
+                popupSettings.setDomStorageEnabled(true);
+                popupSettings.setDatabaseEnabled(true);
+                popupSettings.setSupportZoom(false);
+                popupSettings.setJavaScriptCanOpenWindowsAutomatically(true);
+                popupSettings.setSupportMultipleWindows(true);
+                CookieManager.getInstance().setAcceptCookie(true);
+                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true);
+                popup.setBackgroundColor(Color.WHITE);
+                popup.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView child, WebResourceRequest request) {
+                        // OAuth and Firebase handler URLs must stay inside this popup.
+                        // Block non-web schemes rather than handing auth data to another app.
+                        return request.getUrl() == null || !"https".equalsIgnoreCase(request.getUrl().getScheme());
+                    }
+                });
+                popup.setWebChromeClient(new WebChromeClient() {
+                    @Override
+                    public void onCloseWindow(WebView window) {
+                        if (window == authPopup) {
+                            root.removeView(window);
+                            window.stopLoading();
+                            window.destroy();
+                            authPopup = null;
+                        }
+                    }
+                });
+                root.addView(popup, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(popup);
+                resultMsg.sendToTarget();
+                return true;
+            }
+
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 progress.setProgress(newProgress);
@@ -244,6 +297,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (authPopup != null) { authPopup.stopLoading(); authPopup.destroy(); authPopup = null; }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
