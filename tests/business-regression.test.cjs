@@ -2981,6 +2981,43 @@ test('offline pending sync never rebases a stale device over a changed Firebase 
   assert.deepEqual({...committedBaseline},{stock:changedRemote});
 });
 
+test('three-way sync merges distinct record additions and disjoint fields but rejects competing stock quantities', () => {
+  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const context={Object,Array,JSON,Map,Set};
+  vm.runInNewContext(protocol,context);
+  const base=[{id:'chair',qty:10,note:'base'},{id:'table',qty:4}];
+  const local=[{id:'chair',qty:10,note:'local note'},{id:'table',qty:4},{id:'offline-new',qty:2}];
+  const remote=[{id:'chair',qty:10,note:'base',location:'warehouse'},{id:'table',qty:4},{id:'server-new',qty:3}];
+  const merged=context.mergeCloudValuesThreeWay(base,local,remote);
+  assert.equal(merged.ok,true);
+  assert.deepEqual(merged.value.map(row=>row.id).sort(),['chair','offline-new','server-new','table']);
+  const chair=merged.value.find(row=>row.id==='chair');
+  assert.equal(chair.note,'local note');
+  assert.equal(chair.location,'warehouse');
+
+  const competing=context.mergeCloudValuesThreeWay(
+    [{id:'chair',qty:10}],
+    [{id:'chair',qty:7}],
+    [{id:'chair',qty:8}]
+  );
+  assert.equal(competing.ok,false,'competing quantity changes must not be last-write-wins');
+});
+
+test('same-tab Firebase writes use the baseline captured when each local edit occurred', () => {
+  assert.match(html,/const expectedBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\);[\s\S]*?commitCloudSyncUpdates\(\{\[cloudKey\]:safeValue\},expectedBaseline\)/);
+  assert.match(html,/function mergeCloudValuesThreeWay\(base, local, remote\)/);
+  assert.match(html,/const merged=mergeCloudValuesThreeWay\(baseline\[key\],updates\[key\],remote\)/);
+});
+
+test('offline inventory transitions remain one atomic queued batch until Firebase confirms the whole batch', () => {
+  assert.match(html,/function queuePendingCloudBatch\(entries, expectedBaseline\)/);
+  assert.match(html,/rkPendingCloudBatches/);
+  const flush=sourceBetween('async function flushPendingCloudSync()', "window.addEventListener('online'");
+  assert.ok(flush.indexOf("safeGetStorage('rkPendingCloudBatches',[])") < flush.indexOf("for(const [cloudKey,value] of Object.entries(q))"));
+  assert.match(html,/commitCloudSyncUpdates\(batch\.updates\|\|\{\},batch\.baseline\|\|\{\}\)/);
+  assert.match(html,/पूरा batch सुरक्षित रखा है; कोई आधा update नहीं किया/);
+});
+
 test('pending sync with no known baseline remains queued and cannot overwrite existing cloud data', () => {
   const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON};
