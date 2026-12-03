@@ -2476,28 +2476,47 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const missingBaseline=keys.filter(key=>!Object.prototype.hasOwnProperty.call(baseline,key));
                 if(missingBaseline.length)return {committed:false,conflictKeys:missingBaseline,reason:'baseline-missing'};
                 if(!dbRef)dbRef=firebase.database().ref('tent_erp_data');
-                const result=await dbRef.transaction(current=>{
-                    const next=current&&typeof current==='object'?{...current}:{};
-                    const mergedValues={};
-                    for(const key of keys){
-                        const remote=Object.prototype.hasOwnProperty.call(next,key)?next[key]:null;
+                let values={};
+                if(keys.length===1){
+                    const key=keys[0];
+                    const result=await dbRef.child(key).transaction(current=>{
+                        const remote=current===undefined?null:current;
                         const merged=mergeCloudValuesThreeWay(
                             normalizeCloudSyncMergeValue(key,baseline[key]),
                             normalizeCloudSyncMergeValue(key,updates[key]),
                             normalizeCloudSyncMergeValue(key,remote)
                         );
                         if(!merged.ok)return;
-                        mergedValues[key]=merged.value;
+                        values={[key]:merged.value};
+                        return merged.value===null?null:merged.value;
+                    },undefined,false);
+                    if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
+                    const committedValue=result.snapshot?.val()??null;
+                    values={[key]:committedValue};
+                    baseline[key]=committedValue;
+                }else{
+                    const result=await dbRef.transaction(current=>{
+                        const next=current&&typeof current==='object'?{...current}:{};
+                        const mergedValues={};
+                        for(const key of keys){
+                            const remote=Object.prototype.hasOwnProperty.call(next,key)?next[key]:null;
+                            const merged=mergeCloudValuesThreeWay(
+                                normalizeCloudSyncMergeValue(key,baseline[key]),
+                                normalizeCloudSyncMergeValue(key,updates[key]),
+                                normalizeCloudSyncMergeValue(key,remote)
+                            );
+                            if(!merged.ok)return;
+                            mergedValues[key]=merged.value;
+                        }
+                        for(const key of keys)next[key]=mergedValues[key]===null?null:mergedValues[key];
+                        return next;
+                    },undefined,false);
+                    if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
+                    const latest=result.snapshot?.val()||{};
+                    for(const key of keys){
+                        values[key]=Object.prototype.hasOwnProperty.call(latest,key)?latest[key]:null;
+                        baseline[key]=values[key];
                     }
-                    for(const key of keys)next[key]=mergedValues[key]===null?null:mergedValues[key];
-                    return next;
-                },undefined,false);
-                if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
-                const latest=result.snapshot?.val()||{};
-                const values={};
-                for(const key of keys){
-                    values[key]=Object.prototype.hasOwnProperty.call(latest,key)?latest[key]:null;
-                    baseline[key]=values[key];
                 }
                 localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
                 return {committed:true,conflictKeys:[],values};
