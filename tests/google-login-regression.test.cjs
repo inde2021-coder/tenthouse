@@ -26,6 +26,12 @@ test('web ERP pages use the new Firebase project and browser Google login flow',
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
   assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
+  assert.match(page, /const fullDiagnostic=JSON\\.stringify\\(redactDiagnostic\\(diagnostic\\),null,2\\)/);
+  assert.match(page, /stack:error&&error\\.stack/);
+  assert.doesNotMatch(page, /safeText\\(error&&error\\.message\\)\\)\\.slice\\(0,300\\)/);
+  assert.match(page, /max-height:78vh!important/);
+  assert.match(page, /overflow-y:auto!important/);
+  assert.match(page, /white-space:pre-wrap!important/);
   const backend = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
   const authProxy = fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8');
   assert.ok(authProxy.includes('"source": "/__/auth/:path*"'));
