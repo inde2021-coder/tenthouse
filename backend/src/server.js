@@ -1068,7 +1068,14 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       try{await storeSet('erpData/payments/advance-'+id,{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt});}
       catch(error){await storeDelete('erpData/customerBookings/'+String(id)).catch(()=>{});await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});throw error;}
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_created',entityType:'customer_booking',entityId:String(id),before:null,after:auditBookingSummary(booking),source:'customer-portal',note:'New customer portal booking'});
+    // The booking is already durable at this point. Audit logging is secondary:
+    // an audit write failure must never turn a successfully saved booking into an
+    // HTTP error, because the customer would retry and see a false failure.
+    try {
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_created',entityType:'customer_booking',entityId:String(id),before:null,after:auditBookingSummary(booking),source:'customer-portal',note:'New customer portal booking'});
+    } catch (auditError) {
+      console.error('Customer booking saved but audit event append failed:', auditError.message);
+    }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
   }catch(error){res.status(503).json({error:error.message});}
   finally{if(releaseReservationLock){try{await releaseReservationLock();}catch(lockError){console.error('Customer booking reservation lock release failed:',lockError.message);}}}

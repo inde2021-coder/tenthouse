@@ -189,6 +189,9 @@ test('cash customer booking allows an empty cart; online advance requires an ite
 });
 
 test('customer item bookings fail closed when the server stock catalog is unavailable', async () => {
+  // Keep the request valid regardless of when CI runs; the API rejects past dates.
+  const bookingDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const returnDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const response = await request('/api/customer/bookings', {
     method: 'POST',
     body: JSON.stringify({
@@ -197,8 +200,8 @@ test('customer item bookings fail closed when the server stock catalog is unavai
       address: 'Test Address',
       eventType: 'Wedding',
       guestCount: 50,
-      date: '2026-12-01',
-      returnDate: '2026-12-02',
+      date: bookingDate,
+      returnDate,
       advanceAmount: 0,
       payMode: 'Cash',
       items: [{ name: 'Chair', qty: 1, rentPrice: 0, source: 'admin' }]
