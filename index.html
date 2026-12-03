@@ -2117,21 +2117,49 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             loadAllFirebaseData();await flushPendingCustomerWorkflowSync();await syncCustomerBookingsFromBackend();
             showActionMessage('Gmail व्यवस्थापक लॉगिन सफल।','success');return true;
         }
+        // Android uses the native Credential Manager picker; OAuth is never launched inside WebView.
+        function signInWithNativeGoogle(){
+            return new Promise((resolve,reject)=>{
+                window.__rkNativeGoogleAuthResolve=resolve;
+                window.__rkNativeGoogleAuthReject=reject;
+                try { window.TenthouseNativeAuth.signIn(); }
+                catch(error){ window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;reject(error); }
+            });
+        }
+        window.__rkNativeGoogleAuthSuccess=async function(idToken){
+            const resolve=window.__rkNativeGoogleAuthResolve;
+            const reject=window.__rkNativeGoogleAuthReject;
+            window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;
+            try{
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ');
+                if(!firebase.apps.length)initFirebaseConnection();
+                const credential=firebase.auth.GoogleAuthProvider.credential(idToken);
+                const result=await firebase.auth().signInWithCredential(credential);
+                await completeGoogleAdminLogin(result.user||firebase.auth().currentUser);
+                if(resolve)resolve(true);
+            }catch(error){if(reject)reject(error);}
+        };
+        window.__rkNativeGoogleAuthFailure=function(message){
+            const reject=window.__rkNativeGoogleAuthReject;
+            window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;
+            if(reject)reject(new Error(message||'Native Google Login विफल'));
+        };
         async function loginWithGoogle(){
             if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ');
             if(!firebase.apps.length)initFirebaseConnection();
+            if(window.TenthouseNativeAuth&&/Android/i.test(navigator.userAgent||''))
+                return await signInWithNativeGoogle();
             const provider=new firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({prompt:'select_account'});
             provider.addScope('email');
             try{
-                // Start popup synchronously from the click handler where supported.
                 const credential=await firebase.auth().signInWithPopup(provider);
                 return await completeGoogleAdminLogin(credential.user||firebase.auth().currentUser);
             }catch(error){
                 console.error('Google popup login failed:',error);
-                const isAndroidWebView=/(;\s*wv\)|\bwv\b)/i.test(navigator.userAgent||'');
+                const isAndroidWebView=/(;\\s*wv\\)|\\bwv\\b)/i.test(navigator.userAgent||'');
                 if(isAndroidWebView){
-                    const fallback=new Error('Android ऐप के अंदर Google OAuth WebView में प्रतिबंधित हो सकता है। कृपया फिलहाल इसी वेबसाइट को Chrome में खोलकर Gmail लॉगिन करें।');
+                    const fallback=new Error('इस Android ऐप में Native Google Sign-In उपलब्ध नहीं है। ऐप को अपडेट करें या वेबसाइट Chrome में खोलें।');
                     fallback.code=error&&error.code||'auth/web-storage-unsupported';
                     throw fallback;
                 }
@@ -2139,8 +2167,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(error&&fallbackCodes.includes(error.code)){
                     try { sessionStorage.setItem(RK_GOOGLE_REDIRECT_PENDING,'1'); }
                     catch (_) { throw new Error('ब्राउज़र redirect session सुरक्षित नहीं कर सका। Chrome में third-party cookies और site storage की अनुमति जाँचें।'); }
-                    // Redirect opens the Google account chooser as a full page,
-                    // avoiding popup blockers and preserving Firebase's OAuth handler.
                     return await firebase.auth().signInWithRedirect(provider);
                 }
                 throw error;
