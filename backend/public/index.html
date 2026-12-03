@@ -1099,16 +1099,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         <p class="rk-gate-eyebrow">RADHE KRISHN TENT HOUSE</p>
         <h2 id="rkAdminGateTitle">व्यवस्थापक लॉगिन</h2>
         <p class="rk-gate-subtitle">सुरक्षित एडमिन पैनल में प्रवेश करने के लिए लॉगिन करें।</p>
-        <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-google"><i class="fa-brands fa-google"></i> Google / Gmail से लॉगिन करें</button>
-        <div class="rk-gate-divider"><span>या पासवर्ड</span></div>
         <div class="rk-admin-local-option">
-          <div class="rk-gate-local-title">डिवाइस पासवर्ड</div>
-          <div id="rkLocalPrefixWrap" style="display:none;align-items:center;gap:8px;margin-bottom:9px">
-            <span id="rkLocalPrefix" style="padding:10px 12px;border-radius:10px;background:#1c2c43;color:#d8e8ff;font-weight:900;letter-spacing:2px"></span>
-          </div>
-          <input id="rkLocalPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" pattern="[0-9]{4,10}" placeholder="पासवर्ड दर्ज करें" aria-label="डिवाइस पासवर्ड" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
-          <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">पासवर्ड से प्रवेश करें</button>
-          <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite"></p>
+          <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
+          <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
+          <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
+          <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
         </div>
         <button type="button" onclick="closeWelcomeOverlay()" class="action-btn rk-admin-cancel">वापस जाएँ</button>
       </div>
@@ -1136,7 +1131,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -1843,32 +1838,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.classList.remove('print-area-active');if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
-        // Popup is preferred, but normal browsers get a full-page redirect fallback.
-        // Only consume redirect state when this app explicitly started that flow.
-        const RK_GOOGLE_REDIRECT_PENDING = 'rkGoogleRedirectPending';
-        async function finishGoogleRedirectLogin() {
-            let pending = false;
-            try { pending = sessionStorage.getItem(RK_GOOGLE_REDIRECT_PENDING) === '1'; } catch (_) {}
-            if (!pending || !window.firebase || !firebase.apps.length) return;
-            try { sessionStorage.removeItem(RK_GOOGLE_REDIRECT_PENDING); } catch (_) {}
-            try {
-                const result = await firebase.auth().getRedirectResult();
-                const user = result && result.user ? result.user : firebase.auth().currentUser;
-                if (user) await completeGoogleAdminLogin(user);
-                else showActionMessage('Google redirect वापस आया, लेकिन Firebase ने कोई signed-in user नहीं दिया। कृपया Firebase Console में Google provider और OAuth client configuration जाँचें।','error');
-            } catch (error) {
-                console.error('Google redirect login failed:', error);
-                const code = String(error && error.code || 'unknown').slice(0,120);
-                const message = String(error && error.message || 'Google redirect login विफल').replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,300);
-                const customData = error && error.customData && typeof error.customData === 'object' ? error.customData : {};
-                const response = customData._tokenResponse && typeof customData._tokenResponse === 'object' ? customData._tokenResponse : {};
-                const serverError = response.error && typeof response.error === 'object' ? response.error : {};
-                const serverCode = String(serverError.code || serverError.error || '').slice(0,120);
-                const serverMessage = String(serverError.message || serverError.error_description || '').replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,240);
-                const details = ['Code: '+code,'Message: '+message,serverCode?'Server code: '+serverCode:'',serverMessage?'Server message: '+serverMessage:''].filter(Boolean).join(' | ');
-                showActionMessage('Google लॉगिन पूरा नहीं हुआ। '+details,'error');
-            }
-        }
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji + Jhakni","nameEn":"Ganji + Jhakni","nameHi":"","hsn":"99000201","qty":9,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","hsn":"99000202","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","hsn":"99000203","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","hsn":"99000204","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Steel Balti","nameEn":"Steel Balti","nameHi":"","hsn":"99000205","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kalai Balti","nameEn":"Kalai Balti","nameHi":"","hsn":"99000206","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","hsn":"99000207","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","hsn":"99000208","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","hsn":"99000209","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","hsn":"99000210","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","hsn":"99000211","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","hsn":"99000212","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","hsn":"99000213","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","hsn":"99000214","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","hsn":"99000215","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","hsn":"99000216","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","hsn":"99000217","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","hsn":"99000218","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Tray","nameEn":"Pani Tray","nameHi":"","hsn":"99000219","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","hsn":"99000220","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","hsn":"99000221","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","hsn":"99000222","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","hsn":"99000223","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","hsn":"99000224","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Carret","nameEn":"Carret","nameHi":"","hsn":"99000225","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"1/2 Drum","nameEn":"1/2 Drum","nameHi":"","hsn":"99000226","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
 
         function seedRentalStockOnlyWhenCloudIsEmpty(cloudStock) {
@@ -1907,7 +1876,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 else firebaseApp = firebase.app();
                 dbRef = firebase.database().ref('tent_erp_data');
                 // Only attach the shared business-data listener after a signed-in user exists.
-                finishGoogleRedirectLogin();
                 firebase.auth().onAuthStateChanged((user) => {
                     if (!user) return;
                     flushPendingCloudSync();updateRkSyncStatus();
@@ -2182,85 +2150,28 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
         }
 
-        async function completeGoogleAdminLogin(signedInUser){
-            if(!signedInUser)throw new Error('Google लॉगिन पूरा नहीं हुआ।');
+        async function completeAdminLogin(signedInUser){
+            if(!signedInUser)throw new Error('Admin Login पूरा नहीं हुआ।');
             const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-            if(!api)throw new Error('ERP Backend उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।');
+            if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
             const idToken=await signedInUser.getIdToken(true);
-            const response=await fetch(api.replace(/\/+$/, '')+'/api/admin/session',{
-                method:'GET',
-                headers:{Authorization:'Bearer '+idToken,Accept:'application/json'},
-                cache:'no-store',
-                credentials:'same-origin'
+            const response=await fetch(api.replace(/\\/+$/, '')+'/api/admin/session',{
+                method:'GET',headers:{Authorization:'Bearer '+idToken,Accept:'application/json'},
+                cache:'no-store',credentials:'same-origin'
             });
             if(!response.ok){
                 const detail=await response.json().catch(()=>({}));
-                if(response.status===401)throw new Error('Gmail session सत्यापित नहीं हुआ। कृपया दोबारा Gmail चुनें।');
-                if(response.status===403)throw new Error('यह Gmail खाता ERP Admin सूची में अधिकृत नहीं है।');
-                if(response.status===429)throw new Error('बहुत अधिक लॉगिन प्रयास हुए हैं। 15 मिनट बाद पुनः प्रयास करें।');
-                if(response.status===503)throw new Error('Server पर Firebase Admin Authentication सेटअप अधूरा है।');
-                throw new Error(detail.error||'Backend ने Gmail व्यवस्थापक अनुमति सत्यापित नहीं की।');
+                if(response.status===401)throw new Error('Admin session सत्यापित नहीं हुआ।');
+                if(response.status===403)throw new Error('यह Firebase session Admin के लिए अधिकृत नहीं है।');
+                if(response.status===429)throw new Error('बहुत अधिक लॉगिन प्रयास हुए हैं।');
+                if(response.status===503)throw new Error(detail.error||'Firebase Admin सेवा तैयार नहीं है।');
+                throw new Error(detail.error||'Backend ने Admin अनुमति सत्यापित नहीं की।');
             }
             const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
             const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
             const panel=document.getElementById('adminPanel');if(panel)panel.style.display='block';
             loadAllFirebaseData();await flushPendingCustomerWorkflowSync();await syncCustomerBookingsFromBackend();
-            showActionMessage('Gmail व्यवस्थापक लॉगिन सफल।','success');return true;
-        }
-        // Android uses the native Credential Manager picker; OAuth is never launched inside WebView.
-        function signInWithNativeGoogle(){
-            return new Promise((resolve,reject)=>{
-                window.__rkNativeGoogleAuthResolve=resolve;
-                window.__rkNativeGoogleAuthReject=reject;
-                try { window.TenthouseNativeAuth.signIn(); }
-                catch(error){ window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;reject(error); }
-            });
-        }
-        window.__rkNativeGoogleAuthSuccess=async function(idToken){
-            const resolve=window.__rkNativeGoogleAuthResolve;
-            const reject=window.__rkNativeGoogleAuthReject;
-            window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;
-            try{
-                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ');
-                if(!firebase.apps.length)initFirebaseConnection();
-                const credential=firebase.auth.GoogleAuthProvider.credential(idToken);
-                const result=await firebase.auth().signInWithCredential(credential);
-                await completeGoogleAdminLogin(result.user||firebase.auth().currentUser);
-                if(resolve)resolve(true);
-            }catch(error){if(reject)reject(error);}
-        };
-        window.__rkNativeGoogleAuthFailure=function(message){
-            const reject=window.__rkNativeGoogleAuthReject;
-            window.__rkNativeGoogleAuthResolve=null;window.__rkNativeGoogleAuthReject=null;
-            if(reject)reject(new Error(message||'Native Google Login विफल'));
-        };
-        async function loginWithGoogle(){
-            if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ');
-            if(!firebase.apps.length)initFirebaseConnection();
-            if(window.TenthouseNativeAuth&&/Android/i.test(navigator.userAgent||''))
-                return await signInWithNativeGoogle();
-            const provider=new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({prompt:'select_account'});
-            provider.addScope('email');
-            try{
-                const credential=await firebase.auth().signInWithPopup(provider);
-                return await completeGoogleAdminLogin(credential.user||firebase.auth().currentUser);
-            }catch(error){
-                console.error('Google popup login failed:',error);
-                const isAndroidWebView=/(;\s*wv\)|\bwv\b)/i.test(navigator.userAgent||'');
-                if(isAndroidWebView){
-                    const fallback=new Error('इस Android ऐप में Native Google Sign-In उपलब्ध नहीं है। ऐप को अपडेट करें या वेबसाइट Chrome में खोलें।');
-                    fallback.code=error&&error.code||'auth/web-storage-unsupported';
-                    throw fallback;
-                }
-                const fallbackCodes=['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/operation-not-supported-in-this-environment'];
-                if(error&&fallbackCodes.includes(error.code)){
-                    try { sessionStorage.setItem(RK_GOOGLE_REDIRECT_PENDING,'1'); }
-                    catch (_) { throw new Error('ब्राउज़र redirect session सुरक्षित नहीं कर सका। Chrome में third-party cookies और site storage की अनुमति जाँचें।'); }
-                    return await firebase.auth().signInWithRedirect(provider);
-                }
-                throw error;
-            }
+            showActionMessage('Admin Login सफल। Firebase Cloud Sync चालू है।','success');return true;
         }
         // Never send credentials or secret material to the shared Firebase settings node.
         function sanitizeCloudSettings(settings) {
@@ -2433,7 +2344,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 entries.forEach(([key, value]) => { syncToCloud(key, value); });
                 updateRkSyncStatus();
                 showActionMessage(browserOnline
-                    ? 'बदलाव इस डिवाइस में सुरक्षित हैं; दूसरे डिवाइस पर भेजने के लिए Gmail Cloud Sync आवश्यक है।'
+                    ? 'बदलाव इस डिवाइस में सुरक्षित हैं; दूसरे डिवाइस पर भेजने के लिए Admin Login के बाद Firebase Cloud Sync चालू होगा।'
                     : 'बदलाव इस डिवाइस में सुरक्षित हैं; इंटरनेट आने पर Cloud Sync होगा।', 'warning');
                 return true;
             }
@@ -2839,84 +2750,42 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
             const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='flex';
         }
-        // Device-local convenience lock. This is not server authentication and must never
-        // be used to authorize protected backend endpoints.
-        function rkBytesToBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)));}
-        function rkBase64ToBytes(value){return Uint8Array.from(atob(value),c=>c.charCodeAt(0));}
-        async function rkHashLocalPassword(password,salt){
-            if(!window.crypto||!crypto.subtle)throw new Error('इस ब्राउज़र में सुरक्षित डिवाइस पासवर्ड उपलब्ध नहीं है। HTTPS पर खोलें।');
-            const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-            return crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,256);
-        }
         function refreshLocalAdminGate(){
-            const credential=safeGetStorage('rkLocalAdminCredential',null),input=document.getElementById('rkLocalPasswordInput'),wrap=document.getElementById('rkLocalPrefixWrap'),prefix=document.getElementById('rkLocalPrefix'),hint=document.getElementById('rkLocalLoginHint');
-            if(!input)return;
-            if(credential&&/^\d{6}$/.test(String(credential.prefix||''))){wrap.style.display='flex';prefix.textContent=credential.prefix;input.maxLength=4;input.placeholder='अंतिम 4 अंक';input.autocomplete='current-password';hint.textContent='पहले 6 अंक लॉक हैं। केवल अंतिम 4 अंक दर्ज करें।';}
-            else{wrap.style.display='none';input.maxLength=10;input.placeholder='पहली बार: 10 अंक सेट करें';hint.textContent='पहली बार पूरा 10 अंकों का पासवर्ड सेट होगा। उसके बाद केवल अंतिम 4 अंक भरने होंगे।';}
+            const input=document.getElementById('rkLocalPasswordInput');
+            const hint=document.getElementById('rkLocalLoginHint');
+            if(input){input.maxLength=128;input.placeholder='Admin Password दर्ज करें';}
+            if(hint)hint.textContent='Admin Password सर्वर पर सत्यापित होगा; सफल Login पर Firebase Sync चालू होगा।';
         }
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             const input=document.getElementById('rkLocalPasswordInput'),button=document.getElementById('rkLocalLoginBtn');
-            const value=String(input?.value||'').trim(),credential=safeGetStorage('rkLocalAdminCredential',null);
+            const password=String(input?.value||'');
             try{
-                if(button){button.disabled=true;button.textContent='जाँच हो रही है…';}
-                if(!credential){
-                    if(!/^\d{10}$/.test(value))throw new Error('पहली बार सेटअप के लिए 10 अंकों का पासवर्ड दर्ज करें।');
-                    const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await rkHashLocalPassword(value,salt);
-                    const saved={version:1,loginId:'ADMIN',prefix:value.slice(0,6),salt:rkBytesToBase64(salt),hash:rkBytesToBase64(hash),iterations:250000,createdAt:new Date().toISOString()};
-                    if(!safeSetStorage('rkLocalAdminCredential',saved))throw new Error('डिवाइस पर पासवर्ड सेट नहीं हो पाया।');
-                    showActionMessage('डिवाइस पासवर्ड सेट हो गया। अब इस डिवाइस पर प्रवेश कर सकते हैं।','success');
-                }else{
-                    if(!/^\d{4}$/.test(value))throw new Error('केवल अंतिम 4 अंक दर्ज करें।');
-                    const candidate=credential.prefix+value,actual=await rkHashLocalPassword(candidate,rkBase64ToBytes(credential.salt));
-                    const expected=rkBase64ToBytes(credential.hash),a=new Uint8Array(actual);
-                    if(a.length!==expected.length||!a.every((v,i)=>v===expected[i]))throw new Error('डिवाइस पासवर्ड गलत है।');
+                if(password.length<12)throw new Error('Admin Password कम से कम 12 अक्षरों का होना चाहिए।');
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
+                if(button){button.disabled=true;button.textContent='सत्यापन हो रहा है…';}
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/login',{
+                    method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+                    body:JSON.stringify({password}),cache:'no-store',credentials:'same-origin'
+                });
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok){
+                    if(response.status===401)throw new Error('Admin Password गलत है।');
+                    if(response.status===429)throw new Error('बहुत अधिक गलत प्रयास हुए हैं।');
+                    if(response.status===503)throw new Error(data.error||'Server पर Admin Login या Firebase सेवा तैयार नहीं है।');
+                    throw new Error(data.error||'Admin Login विफल हुआ।');
                 }
-                const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
-                const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
-                const panel=document.getElementById('adminPanel');if(panel)panel.style.display='block';
+                if(!data.customToken)throw new Error('Server ने Firebase Login Token नहीं दिया।');
+                const credential=await firebase.auth().signInWithCustomToken(data.customToken);
+                await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                try{localStorage.removeItem('rkLocalAdminCredential');}catch(_){}
                 if(input)input.value='';
-                loadAllFirebaseData();updateRkSyncStatus();
-                showActionMessage('डिवाइस लोकल लॉगिन सफल। क्लाउड सिंक के लिए अलग Gmail लॉगिन आवश्यक है।','success');return true;
-            }catch(error){showActionMessage(error.message||'डिवाइस लॉगिन विफल।','error');return false;}
-            finally{if(button){button.disabled=false;button.textContent='Local Login';}}
-        }
-                async function handleGoogleAdminLogin(event){
-            if(event){event.preventDefault();event.stopPropagation();}
-            const button=document.getElementById('rkGoogleLoginBtn');
-            if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Gmail लॉगिन जारी…';}
-            try{await loginWithGoogle();}
-            catch(error){
-                const hints={'auth/unauthorized-domain':'Firebase Console → Authentication → Settings → Authorized domains में इस वेबसाइट का domain जोड़ें।','auth/operation-not-allowed':'Firebase Console → Authentication → Sign-in method में Google Enable करें।','auth/invalid-api-key':'Firebase project की Web API key जाँचें।','auth/network-request-failed':'Internet connection जाँचकर फिर प्रयास करें।','auth/internal-error':'Firebase ने Sign-in request अस्वीकार की। नीचे दिख रहे विवरण से OAuth/Firebase configuration की जाँच करें।'};
-                const redactDiagnostic=(value,key='',depth=0)=>{
-                    if(/access.?token|refresh.?token|id.?token|client.?secret|password|private.?key|api.?key|credential|authorization/i.test(key))return '[redacted]';
-                    if(typeof value==='string')return value.replace(/(access_token|refresh_token|id_token|client_secret|api_key|apikey|authorization)=?[^&\\s]*/ig,'$1=[redacted]').replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,'[redacted private key]');
-                    if(value===null||typeof value==='number'||typeof value==='boolean')return value;
-                    if(depth>8)return '[maximum diagnostic depth reached]';
-                    if(Array.isArray(value))return value.map(item=>redactDiagnostic(item,'',depth+1));
-                    if(value&&typeof value==='object'){
-                        const result={};
-                        for(const [childKey,childValue] of Object.entries(value))result[childKey]=redactDiagnostic(childValue,childKey,depth+1);
-                        return result;
-                    }
-                    return String(value);
-                };
-                const diagnostic={
-                    name:error&&error.name||'Error',
-                    code:error&&error.code||'',
-                    message:error&&error.message||String(error||'Unknown login error'),
-                    stack:error&&error.stack||'',
-                    customData:error&&error.customData||{},
-                    serverResponse:error&&(error.serverResponse||error.response)||null,
-                    cause:error&&error.cause||null
-                };
-                const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2);
-                console.error('Google admin login full diagnostic:',fullDiagnostic);
-                showActionMessage('Google लॉगिन विफल। पूरा तकनीकी विवरण नीचे है।\\n\\n'+fullDiagnostic,'error');
-            }finally{
-                if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> Google / Gmail से लॉगिन करें';}
-            }
-            return false;
+                return true;
+            }catch(error){console.error('Local Admin Login failed:',error);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
+            finally{if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
         function returnToCustomerPortal() {
             closeAppMenu();
@@ -4888,14 +4757,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof loadStockDropdowns === "function") window.loadStockDropdowns = loadStockDropdowns; } catch (_) {}
         try { if (typeof loadThirdPartyDropdownsForDispatch === "function") window.loadThirdPartyDropdownsForDispatch = loadThirdPartyDropdownsForDispatch; } catch (_) {}
         try { if (typeof loadThirdPartyLedger === "function") window.loadThirdPartyLedger = loadThirdPartyLedger; } catch (_) {}
-        try { if (typeof loginWithGoogle === "function") window.loginWithGoogle = loginWithGoogle; } catch (_) {}
         try { if (typeof mergeDuplicateStockRows === "function") window.mergeDuplicateStockRows = mergeDuplicateStockRows; } catch (_) {}
         try { if (typeof moneyToPaise === "function") window.moneyToPaise = moneyToPaise; } catch (_) {}
         try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
         try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
         try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
         try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
-        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
         try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
         try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
         try { if (typeof openDueInstallment === "function") window.openDueInstallment = openDueInstallment; } catch (_) {}
@@ -5009,7 +4876,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof loadStockDropdowns === "function") window.loadStockDropdowns = loadStockDropdowns; } catch (_) {}
         try { if (typeof loadThirdPartyDropdownsForDispatch === "function") window.loadThirdPartyDropdownsForDispatch = loadThirdPartyDropdownsForDispatch; } catch (_) {}
         try { if (typeof loadThirdPartyLedger === "function") window.loadThirdPartyLedger = loadThirdPartyLedger; } catch (_) {}
-        try { if (typeof loginWithGoogle === "function") window.loginWithGoogle = loginWithGoogle; } catch (_) {}
         try { if (typeof mergeDuplicateStockRows === "function") window.mergeDuplicateStockRows = mergeDuplicateStockRows; } catch (_) {}
         try { if (typeof moneyToPaise === "function") window.moneyToPaise = moneyToPaise; } catch (_) {}
         try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
@@ -5059,7 +4925,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
         try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
         try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
-        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
         try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
         try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
 
@@ -5075,7 +4940,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }catch(error){console.warn('Handler bridge could not expose '+name,error);}
   };
   ['revealAdminGate','openCustomerLogin','refreshLocalAdminGate','handleLocalAdminLogin',
-   'handleGoogleAdminLogin','closeWelcomeOverlay','lookupCustomerBookingStatus',
+   'closeWelcomeOverlay','lookupCustomerBookingStatus',
    'setCustomerPanelView','saveCustomerBooking','sendCustomerOtp','verifyCustomerOtp',
    'togglePaymentFields'].forEach(expose);
 })();

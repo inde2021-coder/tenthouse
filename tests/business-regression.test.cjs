@@ -109,12 +109,18 @@ test('Firebase rules allow an authenticated admin to read only their own UID gra
   assert.equal(rules.erp_admins['$uid']['.read'], 'auth != null && auth.uid === $uid');
   assert.equal(rules.erp_admins['$uid']['.write'], false);
 });
-test('Google admin login verifies the Firebase ID token and server UID grant before revealing admin data', () => {
-  const completion = sourceBetween('async function completeGoogleAdminLogin(signedInUser)', 'async function loginWithGoogle()');
+test('local Admin login exchanges a server password for a Firebase custom token before revealing admin data', () => {
+  const completion = sourceBetween('async function completeAdminLogin(signedInUser)', '// Never send credentials');
   assert.ok(completion.includes("'/api/admin/session'"));
   assert.ok(completion.includes("Authorization:'Bearer '+idToken"));
   assert.ok(completion.indexOf('if(!response.ok)') >= 0 && completion.indexOf('if(!response.ok)') < completion.indexOf("const panel=document.getElementById('adminPanel')"));
-  assert.ok(completion.includes('response.status===403'));
+  const login = sourceBetween('async function handleLocalAdminLogin(event)', 'function returnToCustomerPortal()');
+  assert.ok(login.includes("'/api/admin/login'"));
+  assert.ok(login.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.match(backend, /ADMIN_LOCAL_PASSWORD/);
+  assert.match(backend, /adminAuth\.createCustomToken\(uid/);
+  assert.match(backend, /sign_in_provider !== 'custom'/);
+  assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
 });
 
 test('settings save distinguishes local queued persistence from Firebase-confirmed persistence', () => {
@@ -1046,22 +1052,18 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
 
-test('admin login stays hidden and uses Firebase Google popup authentication', () => {
-  assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'), 'secret shortcut must accept Ctrl/Alt + Shift + K');
+test('admin login stays hidden and uses Firebase custom-token authentication', () => {
+  assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'));
   assert.ok(html.includes('setTimeout(show,1200)'));
-  assert.ok(html.includes('onclick="openCustomerLogin(event)"'), 'the transparent brand-mark button opens the secret login');
-  assert.ok(html.includes("closest('.rk-customer-brand-mark')"), 'only the logo button is a touch/hold target');
-  assert.ok(!html.includes("closest('.rk-customer-brand')"), 'the whole header must not open the login');
-  assert.ok(html.includes('/api/admin/session'));
-  assert.ok(html.includes('async function loginWithGoogle()'));
-  assert.ok(html.includes('signInWithPopup(provider)'));
-  assert.ok(!html.includes("'x-admin-token':token"));
-  assert.ok(html.includes('firebase.auth().signInWithRedirect(provider)'));
-  assert.ok(html.includes('finishGoogleRedirectLogin()'));
-  assert.ok(html.includes('RK_GOOGLE_REDIRECT_PENDING'));
-  assert.ok(html.includes('isAndroidWebView'));
-  assert.ok(!html.includes("pass === '8120727987'"));
-  assert.ok(!html.includes("pass === 'admin'"));
+  assert.ok(html.includes('onclick="openCustomerLogin(event)"'));
+  assert.ok(html.includes("closest('.rk-customer-brand-mark')"));
+  assert.ok(!html.includes("closest('.rk-customer-brand')"));
+  assert.ok(html.includes('/api/admin/login'));
+  assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(!html.includes('signInWithPopup'));
+  assert.ok(!html.includes('signInWithRedirect'));
+  assert.ok(!html.includes('GoogleAuthProvider'));
+  assert.ok(!html.includes('rkGoogleLoginBtn'));
 });
 
 test('backend admin session validation is rate-limited and never returns the configured secret', () => {
@@ -1322,13 +1324,12 @@ test('secret admin gate is reachable from shop-name action and hidden keyboard/m
   assert.ok(!opener.includes('व्यवस्थापक प्रवेश लॉक है'));
 });
 
-test('Google login reports Firebase and backend errors without exposing credentials', () => {
-  const login = sourceBetween('async function handleGoogleAdminLogin(event)', 'function returnToCustomerPortal()');
-  assert.ok(login.includes('loginWithGoogle()'));
-  assert.ok(login.includes("showActionMessage('Google लॉगिन विफल। पूरा तकनीकी विवरण नीचे है।"));
-  assert.ok(login.includes('const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2)'));
-  assert.ok(login.includes('stack:error&&error.stack'));
-  assert.ok(login.includes('error.code'));
+test('local Admin login reports server errors without exposing the password', () => {
+  const login = sourceBetween('async function handleLocalAdminLogin(event)', 'function returnToCustomerPortal()');
+  assert.ok(login.includes("'/api/admin/login'"));
+  assert.ok(login.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(login.includes('console.error'));
+  assert.ok(login.includes('showActionMessage(error.message'));
 });
 
 test('admin text fields override legacy light-theme and browser autofill styles', () => {
@@ -1343,16 +1344,10 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Google login prefers popup and falls back to redirect only for supported browsers', () => {
-  const login = sourceBetween('async function loginWithGoogle()', '// Never send credentials');
-  assert.ok(login.includes('signInWithPopup(provider)'));
-  assert.ok(login.includes('firebase.auth().signInWithRedirect(provider)'));
-  assert.ok(login.includes('isAndroidWebView'));
-  assert.ok(login.includes('throw error'));
-  assert.ok(!login.includes('firebase.auth().setPersistence('));
-  const redirect = sourceBetween('async function finishGoogleRedirectLogin()', 'const RK_INITIAL_RENTAL_STOCK');
-  assert.ok(redirect.includes('firebase.auth().getRedirectResult()'));
-  assert.ok(redirect.includes('RK_GOOGLE_REDIRECT_PENDING'));
+test('Web Admin login contains no Google popup or redirect authentication flow', () => {
+  assert.doesNotMatch(html, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|finishGoogleRedirectLogin/);
+  assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
+  assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {
@@ -2820,18 +2815,16 @@ test('project boundaries are enforced for Tent House', () => {
   assert.ok(!backend.includes('/api/ai/'));
 });
 
-test('local ADMIN login uses one masked field and keeps the enrolled six-digit prefix fixed', () => {
-  const gate=sourceBetween('function refreshLocalAdminGate()', '                async function handleGoogleAdminLogin(event){');
-  const panel=html.slice(html.indexOf('id="rkLocalPrefixWrap"')-300,html.indexOf('id="rkLocalPrefixWrap"')+1300);
+test('local ADMIN login uses one masked password field and authenticates against the server', () => {
+  const gate=sourceBetween('function refreshLocalAdminGate()', 'function returnToCustomerPortal()');
+  const panel=html.slice(html.indexOf('id="rkLocalPasswordInput"')-250,html.indexOf('id="rkLocalPasswordInput"')+900);
   assert.match(panel,/id="rkLocalPasswordInput" type="password"/);
   assert.equal((html.match(/id="rkLocalPasswordInput"/g)||[]).length,1);
-  assert.match(gate,/input\.maxLength=4/);
-  assert.match(gate,/input\.placeholder='अंतिम 4 अंक'/);
-  assert.match(gate,/input\.maxLength=10/);
-  assert.match(gate,/credential\.prefix\+value/);
-  assert.match(gate,/prefix:value\.slice\(0,6\)/);
-  assert.match(gate,/iterations:250000/);
-  assert.doesNotMatch(html,/CLOUD_KEY_MAP[\s\S]{0,500}rkLocalAdminCredential/);
+  assert.match(gate,/input\.maxLength=128/);
+  assert.match(gate,/Admin Password दर्ज करें/);
+  assert.match(gate,/\/api\/admin\/login/);
+  assert.match(gate,/signInWithCustomToken/);
+  assert.doesNotMatch(html,/rkLocalAdminCredential|rkLocalPrefixWrap|rkHashLocalPassword/);
 });
 
 test('all deployable HTML shells remain byte-identical after the AI chat integration', () => {

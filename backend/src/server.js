@@ -25,10 +25,8 @@ app.set('trust proxy', 1);
 // Firebase and CDN assets listed below. Keep a strict source allowlist and retain
 // the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
 app.use(helmet({
-  // Firebase Google sign-in communicates with its OAuth popup through window.opener.
-  // Helmet's default COOP policy (same-origin) severs that relationship after the
-  // popup navigates to Google and can break signInWithPopup() in Chrome.
-  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  // No OAuth popup is used; Admin sign-in exchanges a server-issued Firebase custom token.
+  crossOriginOpenerPolicy: { policy: 'same-origin' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
@@ -37,10 +35,10 @@ app.use(helmet({
       fontSrc: ["'self'", 'https:', 'data:'],
       formAction: ["'self'", 'https://wa.me'],
       frameAncestors: ["'self'"],
-      frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
+      frameSrc: ["'self'", 'https://*.firebaseapp.com'],
       imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
       objectSrc: ["'none'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://apis.google.com', 'https://cdn.jsdelivr.net'],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net'],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
       connectSrc: [
@@ -290,10 +288,7 @@ const moneySchema = z.number().finite().positive().max(10_000_000);
 const authAdmin = async (req, res, next) => {
   try {
     const authorization = String(req.header('authorization') || '');
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
-    // Local-only compatibility for API integration tests and local development.
-    // This path is unreachable in production, where Gmail ID-token verification
-    // and the erp_admins/{uid} grant remain mandatory.
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
     const localToken = String(req.header('x-admin-token') || '');
     const configuredLocalToken = String(process.env.ADMIN_API_TOKEN || '');
     if (!isProd && localToken && configuredLocalToken) {
@@ -303,26 +298,21 @@ const authAdmin = async (req, res, next) => {
         return next();
       }
     }
-    // Reject an absent credential as unauthorized even when Firebase Admin is
-    // temporarily misconfigured. This avoids leaking infrastructure state.
-    if (!match) return res.status(401).json({ error: 'Gmail sign-in required.' });
+    if (!match) return res.status(401).json({ error: 'Admin login required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
-    // One-time bootstrap for the explicitly configured, verified owner Gmail.
-    // Firebase Admin writes the UID grant; no client can grant itself admin access.
-    const bootstrapEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
-    if (bootstrapEmail && decoded.email_verified === true && String(decoded.email || '').trim().toLowerCase() === bootstrapEmail) {
-      await adminDb.ref('erp_admins/' + decoded.uid).set(true);
+    if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
+      return res.status(401).json({ error: 'A valid local Admin session is required.' });
     }
     const grant = await adminDb.ref('erp_admins/' + decoded.uid).get();
-    if (grant.val() !== true) return res.status(403).json({ error: 'This Google account is not authorized as an ERP administrator.' });
-    req.actor = { type: 'firebase-admin', id: decoded.uid, email: decoded.email || null };
+    if (grant.val() !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
+    req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
     return next();
   } catch (error) {
     const code = String(error?.code || '');
     const status = code.startsWith('auth/') ? 401 : 500;
     if (status === 500) console.error('Admin authentication failed:', error.message);
-    return res.status(status).json({ error: status === 401 ? 'Invalid or expired Gmail session.' : 'Admin authentication failed.' });
+    return res.status(status).json({ error: status === 401 ? 'Invalid or expired Admin session.' : 'Admin authentication failed.' });
   }
 };
 const healthCheck = (_req, res) => res.json({ ok: true, service: 'rk-tent-house-erp-api', time: new Date().toISOString() });
@@ -359,7 +349,33 @@ const readinessCheck = async (_req, res) => {
 };
 app.get('/ready', readinessCheck);
 app.get('/api/ready', readinessCheck);
-// Admin API access requires a verified Firebase ID token and erp_admins/{uid} grant.
+// Password is stored only as a sensitive Vercel environment variable, never in browser storage or Firebase data.
+app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
+  try {
+    const expectedPassword = String(process.env.ADMIN_LOCAL_PASSWORD || '');
+    if (!expectedPassword || expectedPassword.length < 12) {
+      return res.status(503).set('Cache-Control', 'no-store').json({ error: 'ADMIN_LOCAL_PASSWORD is not configured on the Production server.' });
+    }
+    if (!adminAuth || !adminDb) {
+      return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase Admin Auth/Database is not configured.' });
+    }
+    const suppliedPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const supplied = Buffer.from(suppliedPassword, 'utf8');
+    const expected = Buffer.from(expectedPassword, 'utf8');
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+      return res.status(401).set('Cache-Control', 'no-store').json({ error: 'Admin Password is incorrect.' });
+    }
+    const uid = 'tenthouse-local-admin';
+    await adminDb.ref('erp_admins/' + uid).set(true);
+    const customToken = await adminAuth.createCustomToken(uid, { role: 'admin', authMethod: 'local-password' });
+    return res.set('Cache-Control', 'no-store').json({ ok: true, customToken });
+  } catch (error) {
+    console.error('Local Admin login failed:', error.message);
+    return res.status(500).set('Cache-Control', 'no-store').json({ error: 'Admin Login could not be completed.' });
+  }
+});
+
+// Admin API access requires a Firebase custom-auth ID token and erp_admins/{uid} grant.
 app.get('/api/admin/session', adminLoginLimiter, authAdmin, (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, scope: 'admin' }));
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
