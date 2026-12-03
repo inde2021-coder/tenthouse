@@ -258,5 +258,5 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
     thirdPartyDatabase: { vendor2: { chairs: 1 } }
   });
   assert.equal(rejectedBatch.committed, false);
-  assert.deepEqual((await get(ref(adminA, 'tent_erp_data/thirdPartyDatabase'))).val(), beforeVendor);
+  assert.deepEqual((await get(ref(adminA, 'tent_erp_data/thirdPartyDatabase'))).val(), beforeVendor ?? null);
 });
