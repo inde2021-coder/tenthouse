@@ -1669,7 +1669,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div><small id="rkDesignStatus" role="status" aria-live="polite" aria-atomic="true">चुनी गई थीम की स्थिति यहाँ दिखाई जाएगी।</small></div></details>
                         <details class="settings-section"><summary><i class="fa-solid fa-file-image"></i> लोगो और प्रिंट स्टैम्प</summary><div class="settings-section-body rk-settings-files">
                           <div><label for="settingDispatchStampFile">Dispatch Stamp / Logo</label><img id="rkDispatchStampPreview" alt="Dispatch stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingDispatchStampFile" accept="image/*" onchange="handleImageUpload(event, 'dispatchStamp')"></div><div><label for="settingReturnStampFile">Return Stamp</label><img id="rkReturnStampPreview" alt="Received stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingReturnStampFile" accept="image/*" onchange="handleImageUpload(event, 'returnStamp')"></div><div><label for="settingPaidStampFile">Paid Bill Stamp</label><img id="rkPaidStampPreview" alt="Paid stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingPaidStampFile" accept="image/*" onchange="handleImageUpload(event, 'paidStamp')"></div>
-                          <div class="rk-settings-full"><label for="settingCustomerHeroFile">Customer Website Hero Image</label><input type="file" id="settingCustomerHeroFile" accept="image/png,image/jpeg,image/webp" onchange="handleImageUpload(event, 'customerHeroImage')"><small>टेंट / डेकोरेशन की फोटो चुनें। JPG, PNG या WEBP; फोटो चुनने के बाद Preview तुरंत अपडेट होगा।</small><img id="rkCustomerHeroPreview" alt="Customer Hero image preview" style="display:none;width:100%;max-width:360px;max-height:150px;object-fit:cover;border:1px solid #64748b;border-radius:12px;margin:10px 0"><button type="button" class="action-btn" onclick="removeCustomerHeroImage()">Default Hero वापस लगाएं</button></div>
+                          <div class="rk-settings-full"><label for="settingCustomerHeroFile">Customer Website Hero Images (एक साथ कई फोटो चुनें)</label><input type="file" id="settingCustomerHeroFile" accept="image/png,image/jpeg,image/webp" multiple onchange="handleImageUpload(event, 'customerHeroImage')"><small>एक बार में अधिकतम 6 अलग-अलग JPG, PNG या WEBP फोटो चुनें। सभी फोटो Hero में 5 सेकंड के अंतर से Smooth Fade Animation के साथ बदलेंगी।</small><div id="rkCustomerHeroPreview" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0"></div><button type="button" class="action-btn" onclick="removeCustomerHeroImage()">सभी Hero फोटो हटाएँ / Default Hero लगाएँ</button></div>
                         </div></details>
                         <details class="settings-section"><summary><i class="fa-solid fa-database"></i> डेटा बैकअप और सुरक्षा</summary><div class="settings-section-body"><div class="settings-actions"><button type="button" class="glass-btn-green" onclick="exportFullBackup()">पूरा डेटा बैकअप</button><label class="glass-btn-blue file-button">बैकअप रिस्टोर <input type="file" accept=".json,application/json" onchange="restoreFullBackup(event)" style="display:none"></label><button type="button" class="glass-btn-cyan" onclick="resetAllSoftwareData()">लोकल डेटा रीसेट</button></div><small>Backup में API Token, Gateway Key और अन्य secrets शामिल नहीं होंगे। रीसेट से पहले बैकअप लें।</small></div></details>
                         <div class="rk-settings-footer"><span>बदलाव सेव करने के बाद क्लाउड सिंक उपलब्ध होने पर अपडेट होगा।</span><button type="submit" class="glass-btn-blue"><i class="fa-solid fa-floppy-disk"></i> सभी सेटिंग सेव करें</button></div>
@@ -2485,15 +2485,36 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
         }
 
+        function getCustomerHeroImages(settings = safeGetStorage('softwareSettings', {})) {
+            const saved = Array.isArray(settings.customerHeroImages) ? settings.customerHeroImages : [];
+            const legacy = typeof settings.customerHeroImage === 'string' ? [settings.customerHeroImage] : [];
+            return [...saved, ...legacy].filter((src, index, all) =>
+                typeof src === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(src) && all.indexOf(src) === index
+            ).slice(0, 6);
+        }
+        function renderCustomerHeroPreview(images) {
+            const preview = document.getElementById('rkCustomerHeroPreview');
+            if (!preview) return;
+            preview.innerHTML = '';
+            images.forEach((src, index) => {
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'position:relative;width:112px';
+                const img = document.createElement('img');
+                img.src = src; img.alt = 'Hero image ' + (index + 1);
+                img.style.cssText = 'width:112px;height:72px;object-fit:cover;border:1px solid #64748b;border-radius:9px';
+                const label = document.createElement('small');
+                label.textContent = 'फोटो ' + (index + 1);
+                label.style.cssText = 'display:block;text-align:center';
+                wrap.append(img, label); preview.appendChild(wrap);
+            });
+        }
         function applyCustomerHeroSettings() {
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
-            const settings = safeGetStorage('softwareSettings', {});
-            const image = typeof settings.customerHeroImage === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(settings.customerHeroImage)
-                ? settings.customerHeroImage : '';
+            const images = getCustomerHeroImages();
             if (hero) {
-                hero.classList.toggle('has-custom-image', !!image);
+                hero.classList.toggle('has-custom-image', images.length > 0);
                 let background = document.getElementById('rkCustomerHeroBackground');
-                if (image) {
+                if (images.length) {
                     if (!background) {
                         background = document.createElement('img');
                         background.id = 'rkCustomerHeroBackground';
@@ -2502,27 +2523,114 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         background.decoding = 'async';
                         hero.insertBefore(background, hero.firstChild);
                     }
-                    if (background.src !== image) background.src = image;
+                    let index = 0;
+                    background.src = images[index];
                     background.hidden = false;
-                } else if (background) {
-                    background.remove();
+                    if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
+                    if (images.length > 1) {
+                        window.rkHeroSlideTimer = setInterval(() => {
+                            background.classList.add('rk-hero-fade-out');
+                            setTimeout(() => {
+                                index = (index + 1) % images.length;
+                                background.src = images[index];
+                                background.classList.remove('rk-hero-fade-out');
+                            }, 450);
+                        }, 5000);
+                    }
+                } else {
+                    if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
+                    if (background) background.remove();
                 }
             }
-            const preview = document.getElementById('rkCustomerHeroPreview');
-            if (preview) {
-                if (image) { preview.src = image; preview.style.display = 'block'; }
-                else { preview.removeAttribute('src'); preview.style.display = 'none'; }
-            }
+            renderCustomerHeroPreview(images);
         }
         async function removeCustomerHeroImage() {
             const settings = safeGetStorage('softwareSettings', {});
             delete settings.customerHeroImage;
+            delete settings.customerHeroImages;
             if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) return;
             applyCustomerHeroSettings();
             const input = document.getElementById('settingCustomerHeroFile');
             if (input) input.value = '';
             const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
-            showActionMessage(cloudPending ? 'Default Hero इस डिवाइस पर वापस लगा; Firebase sync बाकी है।' : 'Default Hero वापस लगा और Firebase में sync हुआ।', cloudPending ? 'warning' : 'success');
+            showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस से हटाई गईं; Firebase sync बाकी है।' : 'सभी Hero फोटो हट गईं और Default Hero वापस लग गया।', cloudPending ? 'warning' : 'success');
+        }
+
+        // Compress and save multiple Hero photos sequentially to keep storage usage controlled.
+        async function handleImageUpload(event, fieldName) {
+            const input = event && event.target;
+            const files = input && input.files ? Array.from(input.files) : [];
+            if (!files.length) return;
+            const isHero = fieldName === 'customerHeroImage';
+            if (isHero && files.length > 6) {
+                showActionMessage('एक बार में अधिकतम 6 Hero फोटो चुनें।', 'error');
+                if (input) input.value = '';
+                return;
+            }
+            if (files.some(file => !/^image\/(png|jpeg|webp)$/i.test(file.type || '') || file.size > 15 * 1024 * 1024)) {
+                showActionMessage('कृपया 15 MB से छोटी PNG, JPG या WEBP इमेज चुनें।', 'error');
+                if (input) input.value = '';
+                return;
+            }
+            const readAndCompress = file => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('इमेज पढ़ी नहीं जा सकी।'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('इमेज खुल नहीं सकी।'));
+                    img.onload = () => {
+                        try {
+                            const maxSide = isHero ? 1280 : 900;
+                            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+                            canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            let dataUrl;
+                            if (isHero) {
+                                let quality = 0.68;
+                                dataUrl = canvas.toDataURL('image/jpeg', quality);
+                                while (dataUrl.length > 450000 && quality > 0.42) {
+                                    quality = Math.max(0.42, quality - 0.07);
+                                    dataUrl = canvas.toDataURL('image/jpeg', quality);
+                                }
+                                if (dataUrl.length > 450000) throw new Error('फोटो बहुत बड़ी है; छोटी फोटो चुनें।');
+                            } else dataUrl = canvas.toDataURL('image/png');
+                            resolve(dataUrl);
+                        } catch (error) { reject(error); }
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            try {
+                if (isHero) {
+                    const settings = safeGetStorage('softwareSettings', {});
+                    const existing = getCustomerHeroImages(settings);
+                    const uploaded = [];
+                    for (const file of files) uploaded.push(await readAndCompress(file));
+                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index).slice(0, 6);
+                    settings.customerHeroImages = combined;
+                    delete settings.customerHeroImage;
+                    if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('फोटो सेव नहीं हुईं; पुरानी सेटिंग बरकरार रखी गई।');
+                    applyCustomerHeroSettings();
+                    const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
+                    showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस में सेव हुईं; Firebase sync बाकी है।' : 'सभी Hero फोटो सेव और sync हो गईं।', cloudPending ? 'warning' : 'success');
+                } else {
+                    const dataUrl = await readAndCompress(files[0]);
+                    const settings = safeGetStorage('softwareSettings', {});
+                    settings[fieldName] = dataUrl;
+                    if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज सेव नहीं हुई।');
+                    showActionMessage('स्टाम्प इमेज सेव हो गई। प्रिंट से पहले Preview जाँचें।', 'success');
+                }
+            } catch (err) {
+                console.error('Image upload failed:', fieldName, err);
+                showActionMessage(err.message || 'इमेज सेव नहीं हुई। छोटी इमेज चुनें।', 'error');
+            } finally {
+                if (input) input.value = '';
+            }
         }
 
         // Compress hero photos before local/cloud persistence to avoid storage quota failures.
@@ -5801,6 +5909,9 @@ html,body,#customerFirstPortal,#adminPanel,
   /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
   #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
   #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
+  @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
   #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
   #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
   #customerFirstPortal .rk-customer-hero .rk-hero-copy,
