@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/__/auth/:path*",
-      "destination": "https://radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"
+      "destination": "https://rktentonline.firebaseapp.com/__/auth/:path*"
     }
   ]
 }
