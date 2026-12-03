@@ -275,7 +275,9 @@ test('ADMIN local login keeps its original verification flow and matches Gmail l
     assert.match(html, /class="rk-admin-local-option"/);
     assert.match(html, /id="rkLocalPasswordInput" type="password"/);
     assert.match(html, /id="rkLocalPrefixWrap"/);
-    assert.match(html, /#welcomeOverlay \.rk-gate-google,#welcomeOverlay \.rk-gate-local\{[^}]*min-height:50px[^}]*background:linear-gradient\(135deg,#315b9c,#19365f\)/);
+    assert.match(html, /#welcomeOverlay \.rk-gate-google\{[^}]*min-height:52px[^}]*background:linear-gradient\(135deg,#315f9e,#244875\)/);
+    assert.match(html, /#welcomeOverlay #rkLocalLoginBtn\{[^}]*min-height:48px[^}]*background:linear-gradient\(135deg,#d5ad62,#a9782f\)/);
+    assert.match(html, /#welcomeOverlay \.rk-admin-gate-card\{[^}]*border-radius:23px/);
     assert.match(html, /function refreshLocalAdminGate\(\)/);
     assert.match(html, /function handleLocalAdminLogin\(event\)/);
     assert.match(html, /iterations:250000/);

@@ -1002,17 +1002,21 @@ test('premium design loads after legacy styles and final admin controls override
   const start = html.indexOf('<style id="rk-premium-enterprise-visual-system">');
   const end = html.indexOf('</style>', start);
   const adminStart = html.indexOf('<style id="rk-admin-dark-controls-final">');
-  const adminEnd = html.indexOf('</style>', adminStart);
+  const finalStart = html.indexOf('<style id="rk-final-admin-and-hero-overrides">');
+  const finalEnd = html.indexOf('</style>', finalStart);
   assert.ok(start > html.lastIndexOf('</style>', start - 1), 'premium layer is not duplicated');
-  assert.ok(adminStart > end, 'final admin controls must load after the premium design layer');
-  assert.equal(adminEnd, html.lastIndexOf('</style>'), 'admin control override must be the final stylesheet');
+  assert.ok(adminStart > end, 'admin dark controls must load after the premium design layer');
+  assert.ok(finalStart > adminStart, 'final admin and hero overrides must load after all earlier styles');
+  assert.equal(finalEnd, html.lastIndexOf('</style>'), 'final admin and hero override must be the final stylesheet');
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
 
 test('admin login stays hidden and uses Firebase Google popup authentication', () => {
   assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'), 'secret shortcut must accept Ctrl/Alt + Shift + K');
   assert.ok(html.includes('setTimeout(show,1200)'));
-  assert.ok(html.includes('clickCount>=3'));
+  assert.ok(html.includes('onclick="openCustomerLogin(event)"'), 'the transparent brand-mark button opens the secret login');
+  assert.ok(html.includes("closest('.rk-customer-brand-mark')"), 'only the logo button is a touch/hold target');
+  assert.ok(!html.includes("closest('.rk-customer-brand')"), 'the whole header must not open the login');
   assert.ok(html.includes('/api/admin/session'));
   assert.ok(html.includes('async function loginWithGoogle()'));
   assert.ok(html.includes('signInWithPopup(provider)'));
@@ -1236,13 +1240,16 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('id="settingCustomerHeroFile"'));
   assert.ok(html.includes("handleImageUpload(event, 'customerHeroImage')"));
   assert.ok(html.includes('function applyCustomerHeroSettings()'));
-  assert.ok(html.includes("hero.style.setProperty('--rk-hero-bg'"));
+  assert.ok(html.includes("document.getElementById('rkCustomerHeroBackground')"));
+  assert.ok(html.includes("background.id = 'rkCustomerHeroBackground'"));
+  assert.ok(html.includes('id="rkCustomerHeroPreview"'));
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
-  assert.ok(html.includes("canvas.toDataURL('image/jpeg', 0.78)"));
+  assert.ok(html.includes("canvas.toDataURL('image/jpeg', quality)"));
+  assert.ok(html.includes('while (dataUrl.length > 1200000 && quality > 0.5)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
-  assert.ok(html.includes('.rk-customer-hero.has-custom-image::after'));
+  assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
   assert.ok(html.includes('@media(max-width:720px)'));
   assert.ok(html.includes("document.getElementById('portalCustName').scrollIntoView"));
   assert.ok(html.includes('onsubmit="saveCustomerBooking(event)"'));
@@ -1274,8 +1281,8 @@ test('secret admin gate is reachable from shop-name action and hidden keyboard/m
   assert.match(opener, /return revealAdminGate\(\)/);
   const secret = sourceBetween('<script id="rk-secret-admin-entry">', '</script>');
   assert.match(secret, /\(e\.ctrlKey\|\|e\.altKey\)&&e\.shiftKey/);
-  assert.match(secret, /\.rk-customer-brand/);
-  assert.match(secret, /clickCount>=3/);
+  assert.match(secret, /closest\('\.rk-customer-brand-mark'\)/);
+  assert.doesNotMatch(secret, /closest\('\.rk-customer-brand'\)/);
   assert.match(secret, /setTimeout\(show,1200\)/);
   assert.ok(!opener.includes('व्यवस्थापक प्रवेश लॉक है'));
 });
@@ -1295,7 +1302,7 @@ test('admin text fields override legacy light-theme and browser autofill styles'
 });
 
 test('the primary HTML document is explicitly closed after the final style overrides', () => {
-  assert.match(html, /<style id="rk-admin-dark-controls-final">[\s\S]*?<\/style>\s*<\/body>\s*<\/html>\s*$/);
+  assert.match(html, /<style id="rk-final-admin-and-hero-overrides">[\s\S]*?<\/style>\s*<\/body>\s*<\/html>\s*$/);
 });
 
 
