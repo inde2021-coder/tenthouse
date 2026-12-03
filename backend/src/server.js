@@ -1087,6 +1087,9 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===key);
         if(!stockItem)return res.status(409).json({error:'चुना गया सामान अब stock catalog में उपलब्ध नहीं है: '+key});
         const physicalAvailable=Math.max(0,Number(stockItem.qty)||0);
+        const singleRent=Number(stockItem.singleRent),setRent=Number(stockItem.setRent);
+        if(!(Number.isFinite(singleRent)&&singleRent>0)&&!(Number.isFinite(setRent)&&setRent>0))
+          return res.status(409).json({error:'इस सामान का किराया Admin ने अभी तय नहीं किया है: '+key});
         const alreadyReserved=reservedByName.get(key)||0;
         if(qty+alreadyReserved>physicalAvailable)return res.status(409).json({error:'चुनी गई तारीखों में सामान उपलब्ध नहीं है: '+key+' (स्टॉक '+physicalAvailable+', पहले से बुक '+alreadyReserved+')'});
       }
@@ -1094,7 +1097,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase());
         const setRent=Number(stockItem.setRent)||0,singleRent=Number(stockItem.singleRent)||0;
         const qty=Math.max(0,Number(item.qty)||0);const rentPrice=qty>=3&&setRent>0?setRent:(singleRent>0?singleRent:setRent);
-        if(!Number.isFinite(rentPrice)||rentPrice<0)throw new Error('Stock catalog में किराया दर सही नहीं है: '+item.name);
+        if(!Number.isFinite(rentPrice)||rentPrice<=0)throw new Error('Stock catalog में किराया दर सही नहीं है: '+item.name);
         return {...item,rentPrice,missingCharge:0,source:'admin',partyName:''};
       });
     }
@@ -1162,16 +1165,20 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
       ? await firebaseRestGet('tent_erp_data/stock', { timeoutMs: 12000 })
       : await storeGet('tent_erp_data/stock');
     const rows=Array.isArray(value)?value:Object.values(value||{});
-    const items=rows.filter(row=>row&&typeof row==='object'&&String(row.name||row.item||'').trim()&&Math.max(0,Number(row.qty)||0)>0)
-      .map(row=>({
-        name:String(row.name||row.item).trim(),
-        nameEn:String(row.nameEn||row.name||row.item).trim(),
-        nameHi:String(row.nameHi||'').trim(),
-        hsn:String(row.hsn||'').trim(),
-        qty:Math.max(0,Number(row.qty)||0),
-        singleRent:Math.max(0,Number(row.singleRent)||0),
-        setRent:Math.max(0,Number(row.setRent)||0)
-      }));
+    const safeRate=value=>{const amount=Number(value);return Number.isFinite(amount)?Math.max(0,amount):0;};
+    const items=rows.filter(row=>{
+      if(!row||typeof row!=='object'||!String(row.name||row.item||'').trim()||Math.max(0,Number(row.qty)||0)<=0)return false;
+      // Do not offer unrated stock to customers; a zero-price rental is not a valid catalog entry.
+      return safeRate(row.singleRent)>0||safeRate(row.setRent)>0;
+    }).map(row=>({
+      name:String(row.name||row.item).trim(),
+      nameEn:String(row.nameEn||row.name||row.item).trim(),
+      nameHi:String(row.nameHi||'').trim(),
+      hsn:String(row.hsn||'').trim(),
+      qty:Math.max(0,Number(row.qty)||0),
+      singleRent:safeRate(row.singleRent),
+      setRent:safeRate(row.setRent)
+    }));
     res.set('Cache-Control','no-store');
     res.json({items});
   } catch(error) { res.status(503).json({error:error.message}); }
