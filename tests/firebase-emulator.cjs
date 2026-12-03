@@ -82,6 +82,19 @@ async function compareAndSwap(database, baseline, updates) {
 // Exercises the exact three-way merge helper shipped in the production frontend.
 async function compareAndMerge(database, baseline, updates) {
   let committedValues = {};
+  const keys = Object.keys(updates);
+  if (keys.length === 1) {
+    const key = keys[0];
+    const result = await runTransaction(ref(database, 'tent_erp_data/' + key), current => {
+      const remote = current === undefined ? null : current;
+      const merged = mergeCloudValuesThreeWay(baseline[key], updates[key], remote);
+      if (!merged.ok) return;
+      const value = JSON.parse(JSON.stringify(merged.value));
+      committedValues = { [key]: value };
+      return value === null ? null : value;
+    }, { applyLocally: false });
+    return { committed: result.committed, values: committedValues };
+  }
   const result = await runTransaction(ref(database, 'tent_erp_data'), current => {
     const next = current && typeof current === 'object' ? { ...current } : {};
     const mergedValues = {};
