@@ -2942,6 +2942,11 @@ test('owner rental inventory syncs all 26 requested items without overwriting ex
   assert.equal((html.match(/"barcode":"ITM-RKSTK\d{3}"/g)||[]).length,26);
   assert.match(html,/if\(byName\.has\(key\)\) continue/);
   assert.match(html,/rows\.push\(item\)/);
+  const seedStart=html.indexOf('function seedRentalStockOnlyWhenCloudIsEmpty');
+  const seedEnd=html.indexOf('function initFirebaseConnection',seedStart);
+  const seed=html.slice(seedStart,seedEnd);
+  assert.match(seed,/const rows = normalizeCloudCollection\(current\)/);
+  assert.doesNotMatch(seed,/Array\.isArray\(current\) \? current\.slice\(\) : \[\]/);
   assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(Array\.isArray\(cloudData\.stock\) \? cloudData\.stock : \[\]\)/);
 });
 
