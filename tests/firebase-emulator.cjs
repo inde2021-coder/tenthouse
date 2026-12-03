@@ -127,7 +127,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   t.after(async () => { subscriptions.forEach(stop => stop()); await env.cleanup(); });
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(async ctx => set(ref(ctx.database()), {
-    erp_admins: { 'admin-a': true, 'admin-b': true },
+    erp_admins: { 'admin-a': true, 'admin-b': true, 'tenthouse-local-admin': true },
     tent_erp_data: {
       stock: { chairs: 10, tables: 4 },
       bookings: { booking1: { status: 'pending' } },
@@ -139,6 +139,8 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const staff = env.authenticatedContext('staff-user').database();
   const adminA = env.authenticatedContext('admin-a').database();
   const adminB = env.authenticatedContext('admin-b').database();
+  // This is the exact UID minted by /api/admin/login in production.
+  const localAdmin = env.authenticatedContext('tenthouse-local-admin').database();
 
   await assertFails(get(ref(anon, 'tent_erp_data')));
   await assertFails(set(ref(anon, 'tent_erp_data/stock'), { chairs: 999 }));
@@ -146,6 +148,9 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   await assertFails(set(ref(staff, 'tent_erp_data/stock'), { chairs: 999 }));
   await assertSucceeds(get(ref(adminA, 'tent_erp_data')));
   await assertSucceeds(get(ref(adminB, 'tent_erp_data')));
+  await assertSucceeds(get(ref(localAdmin, 'tent_erp_data')));
+  await assertSucceeds(set(ref(localAdmin, 'tent_erp_data/_authRegressionProbe'), { allowed: true }));
+  await assertFails(get(ref(env.authenticatedContext('wrong-local-admin').database(), 'tent_erp_data')));
 
   // Both admins start from the same cloud baseline. The second stale/offline
   // replay must abort and must not consume its pending payload.
