@@ -2320,10 +2320,74 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
             return JSON.stringify(value===undefined?null:value);
         }
-        // Reconcile a queued snapshot only when it is provably safe.
-        // A remote value equal to the pending value means the write already committed.
-        // A remote value equal to the old baseline means the pending write can be retried.
-        // Any other difference is a real conflict: keep both the queue and old baseline.
+        // Three-way merge: only combine changes when they touch different records/fields.
+        // A stock quantity or booking field changed differently on both devices is a conflict.
+        function mergeCloudValuesThreeWay(base, local, remote) {
+            const same=(a,b)=>stableCloudJson(a)===stableCloudJson(b);
+            if(same(local,base))return {ok:true,value:remote};
+            if(same(remote,base))return {ok:true,value:local};
+            if(same(local,remote))return {ok:true,value:local};
+            if(Array.isArray(base)&&Array.isArray(local)&&Array.isArray(remote)){
+                const toMap=rows=>{
+                    const map=new Map();
+                    for(const row of rows){
+                        if(!row||typeof row!=='object'||Array.isArray(row)||row.id===undefined||row.id===null||row.id==='')return null;
+                        const id=String(row.id);
+                        if(map.has(id))return null;
+                        map.set(id,row);
+                    }
+                    return map;
+                };
+                const b=toMap(base),l=toMap(local),r=toMap(remote);
+                if(!b||!l||!r)return {ok:false};
+                const merged=new Map();
+                const ids=[...new Set([...r.keys(),...l.keys(),...b.keys()])];
+                for(const id of ids){
+                    const bh=b.has(id),lh=l.has(id),rh=r.has(id);
+                    const bv=b.get(id),lv=l.get(id),rv=r.get(id);
+                    const eq=(ah,av,ch,cv)=>ah===ch&&(!ah||same(av,cv));
+                    if(eq(lh,lv,bh,bv)){if(rh)merged.set(id,rv);continue;}
+                    if(eq(rh,rv,bh,bv)){if(lh)merged.set(id,lv);continue;}
+                    if(eq(lh,lv,rh,rv)){if(lh)merged.set(id,lv);continue;}
+                    if(!bh&&lh&&rh){
+                        const both=mergeCloudValuesThreeWay({},lv,rv);
+                        if(!both.ok)return {ok:false};
+                        merged.set(id,both.value);continue;
+                    }
+                    if(bh&&lh&&rh){
+                        const both=mergeCloudValuesThreeWay(bv,lv,rv);
+                        if(!both.ok)return {ok:false};
+                        merged.set(id,both.value);continue;
+                    }
+                    return {ok:false};
+                }
+                return {ok:true,value:ids.filter(id=>merged.has(id)).map(id=>merged.get(id))};
+            }
+            const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+            if(plain(base)&&plain(local)&&plain(remote)){
+                const merged={};
+                const keys=new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)]);
+                for(const key of keys){
+                    const bh=Object.prototype.hasOwnProperty.call(base,key),lh=Object.prototype.hasOwnProperty.call(local,key),rh=Object.prototype.hasOwnProperty.call(remote,key);
+                    const bv=base[key],lv=local[key],rv=remote[key];
+                    const eq=(ah,av,ch,cv)=>ah===ch&&(!ah||same(av,cv));
+                    if(eq(lh,lv,bh,bv)){if(rh)merged[key]=rv;continue;}
+                    if(eq(rh,rv,bh,bv)){if(lh)merged[key]=lv;continue;}
+                    if(eq(lh,lv,rh,rv)){if(lh)merged[key]=lv;continue;}
+                    if(key==='updatedAt'&&lh&&rh&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv>rv?lv:rv;continue;}
+                    if(key==='createdAt'&&lh&&rh&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv<rv?lv:rv;continue;}
+                    if(bh&&lh&&rh){
+                        const nested=mergeCloudValuesThreeWay(bv,lv,rv);
+                        if(!nested.ok)return {ok:false};
+                        merged[key]=nested.value;continue;
+                    }
+                    return {ok:false};
+                }
+                return {ok:true,value:merged};
+            }
+            return {ok:false};
+        }
+        // A queued write is retried only after a conflict-free three-way merge.
         function reconcilePendingCloudSnapshot(cloudKey, remoteValue, pendingCloud, cloudBaseline) {
             const pendingValue=pendingCloud[cloudKey];
             if(stableCloudJson(remoteValue)===stableCloudJson(pendingValue)){
@@ -2332,8 +2396,19 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return 'already-committed';
             }
             if(!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey))return 'baseline-missing';
-            if(stableCloudJson(remoteValue)===stableCloudJson(cloudBaseline[cloudKey]))return 'safe-to-retry';
-            return 'conflict';
+            const merged=mergeCloudValuesThreeWay(cloudBaseline[cloudKey],pendingValue,remoteValue);
+            if(!merged.ok)return 'conflict';
+            if(stableCloudJson(merged.value)===stableCloudJson(remoteValue)){
+                cloudBaseline[cloudKey]=remoteValue;
+                delete pendingCloud[cloudKey];
+                return 'already-committed';
+            }
+            if(stableCloudJson(remoteValue)!==stableCloudJson(cloudBaseline[cloudKey])){
+                cloudBaseline[cloudKey]=remoteValue;
+                pendingCloud[cloudKey]=merged.value;
+                return 'merged';
+            }
+            return 'safe-to-retry';
         }
         async function commitCloudSyncUpdates(updates) {
             const operation=cloudSyncWriteQueue.then(async()=>{
