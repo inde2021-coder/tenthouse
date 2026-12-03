@@ -2364,6 +2364,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
             return JSON.stringify(value===undefined?null:value);
         }
+        function normalizeCloudSyncMergeValue(cloudKey,value) {
+            if(cloudKey==='settings'||value===null||value===undefined)return value===undefined?null:value;
+            return normalizeCloudCollection(value);
+        }
         // Three-way merge: only combine changes when they touch different records/fields.
         // A stock quantity or booking field changed differently on both devices is a conflict.
         function mergeCloudValuesThreeWay(base, local, remote) {
@@ -2444,7 +2448,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return 'already-committed';
             }
             if(!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey))return 'baseline-missing';
-            const merged=mergeCloudValuesThreeWay(cloudBaseline[cloudKey],pendingValue,remoteValue);
+            const merged=mergeCloudValuesThreeWay(
+                normalizeCloudSyncMergeValue(cloudKey,cloudBaseline[cloudKey]),
+                normalizeCloudSyncMergeValue(cloudKey,pendingValue),
+                normalizeCloudSyncMergeValue(cloudKey,remoteValue)
+            );
             if(!merged.ok)return 'conflict';
             if(stableCloudJson(merged.value)===stableCloudJson(remoteValue)){
                 cloudBaseline[cloudKey]=remoteValue;
@@ -2473,7 +2481,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const mergedValues={};
                     for(const key of keys){
                         const remote=Object.prototype.hasOwnProperty.call(next,key)?next[key]:null;
-                        const merged=mergeCloudValuesThreeWay(baseline[key],updates[key],remote);
+                        const merged=mergeCloudValuesThreeWay(
+                            normalizeCloudSyncMergeValue(key,baseline[key]),
+                            normalizeCloudSyncMergeValue(key,updates[key]),
+                            normalizeCloudSyncMergeValue(key,remote)
+                        );
                         if(!merged.ok)return;
                         mergedValues[key]=merged.value;
                     }
