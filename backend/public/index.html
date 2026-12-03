@@ -1088,6 +1088,29 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 .rk-login-developer-details summary{cursor:pointer;font-size:12px;font-weight:800;color:#f4d28a}
 .rk-login-developer-details pre{margin:10px 0 0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#dbeafe}
 </style>
+
+<style id="rk-design-corrections-2026-12">
+/* Customer portal: remove the top navigation strip; booking and tracking content remain available in-page. */
+#customerFirstPortal .rk-reference-nav{display:none!important}
+#customerFirstPortal .rk-customer-brand{justify-content:flex-start!important}
+/* Digital clock: the old collapsed sidebar hid every child and clipped the clock on phones. */
+.admin-container.sidebar-collapsed .sidebar{overflow:visible!important}
+.admin-container.sidebar-collapsed .sidebar>#rkDigitalClock{display:block!important}
+#adminPanel #rkDigitalClock{position:fixed!important;top:max(8px,env(safe-area-inset-top))!important;right:max(10px,env(safe-area-inset-right))!important;z-index:100000!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:max-content!important;max-width:calc(100vw - 20px)!important;margin:0!important;padding:8px 12px!important;border-radius:12px!important;font-size:12px!important;line-height:1.25!important;white-space:nowrap!important;box-shadow:0 5px 18px #0005!important}
+#adminPanel .main-content>.header{padding-right:190px!important;min-height:58px!important}
+/* Quote/invoice preview: readable hierarchy and robust mobile table sizing. */
+#businessDocumentPreview{box-sizing:border-box!important;max-width:100%!important;overflow:hidden!important;background:#fff!important;color:#172033!important}
+#businessDocumentPreview .rk-slip{box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 auto!important;padding:clamp(12px,2.5vw,24px)!important;border:1px solid #d7deea!important;border-radius:14px!important;background:#fff!important;color:#172033!important;box-shadow:0 5px 20px #0f172a12!important}
+#businessDocumentPreview .rk-slip header{margin-bottom:14px!important;color:#172033!important}
+#businessDocumentPreview .rk-slip header h2{font-size:clamp(17px,3vw,24px)!important;font-weight:900!important;line-height:1.3!important;color:#172554!important}
+#businessDocumentPreview .rk-slip header h3{display:inline-block!important;margin-top:9px!important;padding:5px 13px!important;border-radius:7px!important;background:#eaf1ff!important;color:#1e3a8a!important;font-size:14px!important;font-weight:900!important}
+#businessDocumentPreview .rk-document-preview-table{width:100%!important;max-width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:fixed!important;color:#172033!important}
+#businessDocumentPreview .rk-document-preview-table th{background:#eaf1ff!important;color:#1e3a8a!important;font-weight:800!important}
+#businessDocumentPreview .rk-document-preview-table th,#businessDocumentPreview .rk-document-preview-table td{padding:8px 6px!important;border:1px solid #cbd5e1!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(10px,1.2vw,13px)!important}
+#businessDocumentPreview .rk-slip p{overflow-wrap:anywhere!important;line-height:1.55!important}
+@media(max-width:700px){#adminPanel .main-content>.header{padding-right:150px!important}#adminPanel #rkDigitalClock{font-size:10px!important;padding:7px 8px!important;gap:4px!important}#businessDocumentPreview .rk-slip{padding:10px!important;border-radius:10px!important}#businessDocumentPreview .rk-document-preview-table th,#businessDocumentPreview .rk-document-preview-table td{padding:5px 3px!important;font-size:10px!important}}
+@media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
+</style>
 </head>
 <body>
 
@@ -4769,6 +4792,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){showActionMessage('Online भुगतान सत्यापन विफल: '+error.message,'error');}
             } finally { globalThis.__rkPaymentVerifyInProgress=false; }
         }
+        function closePrintableSlipPreview(){
+            const area=document.getElementById('printableSlipArea');
+            if(!area)return;
+            area.classList.remove('print-area-active');
+            area.innerHTML='';
+            area.style.display='none';
+            delete area.dataset.printRestore;
+        }
+
         function printReturnSlip(){
             const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
             const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
@@ -4784,7 +4816,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <section style="margin-top:12px;border:1px solid #555;padding:9px;break-inside:avoid"><b>मिसिंग सामान की अलग सूची (केवल गिनती) — यहाँ कोई शुल्क नहीं</b>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).length?`<ul>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).map(item=>`<li>${escapeHtml(item.name)} — ${Number(item.missingQty)||0}</li>`).join('')}</ul>`:'<p>कोई Missing सामान नहीं।</p>'}</section>
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
-              <div class="no-print" style="margin-top:16px;text-align:center"><button onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button></div>
+              <div class="no-print" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px;text-align:center">
+                <button type="button" onclick="printWithStampImages()" class="glass-btn-green"><i class="fa-solid fa-print"></i> प्रिंट करें</button>
+                <button type="button" onclick="closePrintableSlipPreview()" class="action-btn" style="justify-content:center"><i class="fa-solid fa-xmark"></i> बंद करें</button>
+              </div>
             </div>`;
 ;
         }
@@ -5233,6 +5268,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof printDispatchSlip === "function") window.printDispatchSlip = printDispatchSlip; } catch (_) {}
         try { if (typeof printInvoice === "function") window.printInvoice = printInvoice; } catch (_) {}
         try { if (typeof printReturnSlip === "function") window.printReturnSlip = printReturnSlip; } catch (_) {}
+        try { if (typeof closePrintableSlipPreview === "function") window.closePrintableSlipPreview = closePrintableSlipPreview; } catch (_) {}
         try { if (typeof printSingleBarcode === "function") window.printSingleBarcode = printSingleBarcode; } catch (_) {}
         try { if (typeof printWithStampImages === "function") window.printWithStampImages = printWithStampImages; } catch (_) {}
         try { if (typeof recordThirdPartyPayment === "function") window.recordThirdPartyPayment = recordThirdPartyPayment; } catch (_) {}
