@@ -2252,7 +2252,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     fallback.code=error&&error.code||'auth/web-storage-unsupported';
                     throw fallback;
                 }
-                const fallbackCodes=['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/internal-error','auth/operation-not-supported-in-this-environment'];
+                const fallbackCodes=['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/operation-not-supported-in-this-environment'];
                 if(error&&fallbackCodes.includes(error.code)){
                     try { sessionStorage.setItem(RK_GOOGLE_REDIRECT_PENDING,'1'); }
                     catch (_) { throw new Error('ब्राउज़र redirect session सुरक्षित नहीं कर सका। Chrome में third-party cookies और site storage की अनुमति जाँचें।'); }
