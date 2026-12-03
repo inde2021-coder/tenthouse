@@ -2854,6 +2854,14 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   assert.match(workflow, /node-version: 22/);
 });
 
+test('Admin login diagnostics show total, customer-visible, and unrated stock counts', () => {
+  assert.match(backend,/stockCatalog:\{total:stockRows\.length,withQuantity:stockWithQuantity\.length,customerVisible:ratedStock\.length,needsRentalRate:stockWithQuantity\.length-ratedStock\.length\}/);
+  assert.match(backend,/Number\.isFinite\(single\)&&single>0/);
+  assert.match(html,/const stockSummary=dataSummary\.stockCatalog\|\|\{\}/);
+  assert.match(html,/ग्राहक सूची में:/);
+  assert.match(html,/किराया दर बाकी:/);
+});
+
 test('deployment documentation matches the production Local Admin and Firebase security architecture', () => {
   const readme=fs.readFileSync(require('node:path').join(__dirname,'..','README_HI.md'),'utf8');
   const envExample=fs.readFileSync(require('node:path').join(__dirname,'..','backend','.env.example'),'utf8');
