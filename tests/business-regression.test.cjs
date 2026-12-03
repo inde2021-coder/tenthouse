@@ -2957,7 +2957,8 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
 
 test('offline pending sync never rebases a stale device over a changed Firebase snapshot', () => {
   const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
-  const context={Object,Array,JSON};
+  const context={Object,Array,JSON,Map,Set};
+  vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   vm.runInNewContext(protocol,context);
   const base={stock:[{id:'chair',qty:10,updatedAt:'2026-12-01T00:00:00.000Z'}]};
   const pending={stock:[{id:'chair',qty:7,updatedAt:'2026-12-02T00:00:00.000Z'}]};
@@ -2996,6 +2997,7 @@ test('customer portal bookings refresh automatically on both authenticated admin
 test('three-way sync merges distinct record additions and disjoint fields but rejects competing stock quantities', () => {
   const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON,Map,Set};
+  vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   vm.runInNewContext(protocol,context);
   const base=[{id:'chair',qty:10,note:'base'},{id:'table',qty:4}];
   const local=[{id:'chair',qty:10,note:'local note'},{id:'table',qty:4},{id:'offline-new',qty:2}];
