@@ -20,6 +20,8 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
   assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
+  const backend = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
+  assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'\s*\}/);
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
 });
 
