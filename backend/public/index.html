@@ -2045,7 +2045,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!navigator.onLine)throw new Error('इंटरनेट उपलब्ध नहीं है; ग्राहक बुकिंग अभी sync नहीं हो सकती।');
             try{
                 const token=await getFirebaseAdminIdToken();
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/customer/bookings',{
+                const apiBase=api.endsWith('/')?api.slice(0,-1):api;
+                const response=await fetch(apiBase+'/api/customer/bookings',{
                     method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},
                     cache:'no-store',credentials:'same-origin'
                 });
@@ -2059,6 +2060,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
                     const key=String(remote.id),existing=byId.get(key);
+                    if(remote.status==='Cancelled'){
+                        if(existing&&remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
+                        continue;
+                    }
                     if(!existing){
                         const imported={...remote,source:remote.source||'customer-portal'};
                         local.push(imported);byId.set(key,imported);added++;
