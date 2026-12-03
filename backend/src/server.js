@@ -308,6 +308,12 @@ const authAdmin = async (req, res, next) => {
     if (!match) return res.status(401).json({ error: 'Gmail sign-in required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
+    // One-time bootstrap for the explicitly configured, verified owner Gmail.
+    // Firebase Admin writes the UID grant; no client can grant itself admin access.
+    const bootstrapEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+    if (bootstrapEmail && decoded.email_verified === true && String(decoded.email || '').trim().toLowerCase() === bootstrapEmail) {
+      await adminDb.ref('erp_admins/' + decoded.uid).set(true);
+    }
     const grant = await adminDb.ref('erp_admins/' + decoded.uid).get();
     if (grant.val() !== true) return res.status(403).json({ error: 'This Google account is not authorized as an ERP administrator.' });
     req.actor = { type: 'firebase-admin', id: decoded.uid, email: decoded.email || null };
