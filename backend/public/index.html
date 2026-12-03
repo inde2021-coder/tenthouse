@@ -1899,10 +1899,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
                                 if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                    const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,cloudBaseline);
+                                    const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
+                                        ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
+                                    const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,pendingBaseline);
                                     if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
-                                    else if(reconciliation==='merged')pendingCloudBase[cloudKey]=remoteValue;
-                                    else if(reconciliation==='already-committed')delete pendingCloudBase[cloudKey];
+                                    else if(reconciliation==='merged'){pendingCloudBase[cloudKey]=remoteValue;cloudBaseline[cloudKey]=remoteValue;}
+                                    else if(reconciliation==='already-committed'){delete pendingCloudBase[cloudKey];cloudBaseline[cloudKey]=remoteValue;}
                                     if(reconciliation==='merged'||reconciliation==='already-committed'){
                                         const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
                                         if(resolvedValue===null)localStorage.removeItem(localKey);
@@ -2524,15 +2526,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const q=safeGetStorage('rkPendingCloudSync',{});
             for(const [cloudKey,value] of Object.entries(q)){
                 try{
-                    const result=await commitCloudSyncUpdates({[cloudKey]:sanitizeCloudValue(cloudKey,value)});
+                    const pendingBase=safeGetStorage('rkPendingCloudBase',{});
+                    const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
+                    if(Object.prototype.hasOwnProperty.call(pendingBase,cloudKey))expectedBaseline[cloudKey]=pendingBase[cloudKey];
+                    const result=await commitCloudSyncUpdates({[cloudKey]:sanitizeCloudValue(cloudKey,value)},expectedBaseline);
                     if(!result.committed){
                         console.warn('Pending sync stopped due to remote conflict',cloudKey,result.reason);
                         updateRkSyncStatus();
-                        showActionMessage('पुराना Offline डेटा क्लाउड पर overwrite नहीं किया गया। '+cloudKey+' में conflict है; पहले मिलान करें।','warning');
+                        showActionMessage('Offline '+cloudKey+' डेटा में दूसरे डिवाइस का बदलाव मिला। दोनों बदलाव सुरक्षित रखे हैं; मिलान के बिना कोई डेटा overwrite नहीं होगा।','warning');
                         return false;
                     }
+                    const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:value;
+                    const localMerged=persistMergedCloudValue(cloudKey,value,committedValue);
                     const latest=safeGetStorage('rkPendingCloudSync',{});
-                    if(JSON.stringify(latest[cloudKey])===JSON.stringify(value)){delete latest[cloudKey];localStorage.setItem('rkPendingCloudSync',JSON.stringify(latest));}
+                    if(Object.prototype.hasOwnProperty.call(latest,cloudKey)&&
+                       (stableCloudJson(latest[cloudKey])===stableCloudJson(value)||stableCloudJson(latest[cloudKey])===stableCloudJson(committedValue))){
+                        delete latest[cloudKey];
+                        const latestBase=safeGetStorage('rkPendingCloudBase',{});delete latestBase[cloudKey];localStorage.setItem('rkPendingCloudBase',JSON.stringify(latestBase));
+                    }
+                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(latest));
+                    if(localMerged)loadAllFirebaseData();
                 }catch(e){console.warn('Pending sync remains queued',cloudKey,e);updateRkSyncStatus();return false;}
             }
             updateRkSyncStatus();return true;
