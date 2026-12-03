@@ -1085,6 +1085,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #documents #businessDocumentPreview .rk-document-preview-table th,#documents #businessDocumentPreview .rk-document-preview-table td{padding:6px 4px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
 @media(max-width:650px){#documents #businessDocumentPreview .rk-slip{padding:9px!important}#documents #businessDocumentPreview .rk-document-preview-table{font-size:10px!important}#documents #businessDocumentPreview .rk-document-preview-table th,#documents #businessDocumentPreview .rk-document-preview-table td{padding:5px 3px!important}}
 </style>
+<style id="rk-login-developer-details-style">
+.rk-login-developer-details{margin:12px 0 0;padding:10px 12px;text-align:left;border:1px solid rgba(148,163,184,.35);border-radius:11px;background:rgba(2,8,20,.48);color:#dbeafe}
+.rk-login-developer-details summary{cursor:pointer;font-size:12px;font-weight:800;color:#f4d28a}
+.rk-login-developer-details pre{margin:10px 0 0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#dbeafe}
+</style>
 </head>
 <body>
 
@@ -1105,6 +1110,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
         </div>
+        <details id="rkLoginDeveloperDetails" class="rk-login-developer-details" hidden>
+          <summary>Developer Details / पूरा तकनीकी विवरण</summary>
+          <pre id="rkLoginDeveloperDetailsText">लॉगिन की तकनीकी जानकारी यहाँ दिखाई जाएगी।</pre>
+        </details>
         <button type="button" onclick="closeWelcomeOverlay()" class="action-btn rk-admin-cancel">वापस जाएँ</button>
       </div>
     </div>
@@ -2756,10 +2765,36 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(input){input.maxLength=128;input.placeholder='Admin Password दर्ज करें';}
             if(hint)hint.textContent='Admin Password सर्वर पर सत्यापित होगा; सफल Login पर Firebase Sync चालू होगा।';
         }
+        function showAdminLoginDeveloperDetails(error, phase='admin-login') {
+            const panel=document.getElementById('rkLoginDeveloperDetails');
+            const output=document.getElementById('rkLoginDeveloperDetailsText');
+            if(!panel||!output)return;
+            const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+            const diagnostics={
+                phase,
+                time:new Date().toISOString(),
+                pageOrigin:window.location.origin,
+                backendOrigin:(()=>{try{return new URL(api).origin}catch(_){return 'unavailable'}})(),
+                firebaseProjectId:firebaseConfig?.projectId||'unavailable',
+                firebaseAuthDomain:firebaseConfig?.authDomain||'unavailable',
+                firebaseSdkLoaded:!!(window.firebase&&firebase.apps?.length),
+                firebaseUserSignedIn:!!(window.firebase&&firebase.apps?.length&&firebase.auth().currentUser),
+                online:navigator.onLine===true,
+                errorName:String(error?.name||'Error'),
+                errorCode:error?.code||null,
+                httpStatus:error?.httpStatus||null,
+                message:String(error?.message||error||'Unknown error').slice(0,1200),
+                stack:String(error?.stack||'').slice(0,3000)
+            };
+            output.textContent=JSON.stringify(diagnostics,null,2);
+            panel.hidden=false;
+            panel.open=true;
+        }
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             const input=document.getElementById('rkLocalPasswordInput'),button=document.getElementById('rkLocalLoginBtn');
             const password=String(input?.value||'');
+            let phase='client-initialization';
             try{
                 if(password.length<12)throw new Error('Admin Password कम से कम 12 अक्षरों का होना चाहिए।');
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
@@ -2779,12 +2814,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     throw new Error(data.error||'Admin Login विफल हुआ।');
                 }
                 if(!data.customToken)throw new Error('Server ने Firebase Login Token नहीं दिया।');
+                phase='firebase-custom-token-sign-in';
                 const credential=await firebase.auth().signInWithCustomToken(data.customToken);
+                phase='admin-session-verification';
                 await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                const debugPanel=document.getElementById('rkLoginDeveloperDetails');if(debugPanel){debugPanel.hidden=true;debugPanel.open=false;}
                 try{localStorage.removeItem('rkLocalAdminCredential');}catch(_){}
                 if(input)input.value='';
                 return true;
-            }catch(error){console.error('Local Admin Login failed:',error);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
+            }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
             finally{if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
         function returnToCustomerPortal() {
