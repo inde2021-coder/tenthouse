@@ -687,7 +687,7 @@ test('admin edits for customer portal bookings are sent to backend', () => {
 
 test('customer-facing booking number prefers bookingNo and falls back to legacy id', () => {
   const code = sourceBetween('function getBookingDisplayNumber(booking)', 'function getBookingPaidAmount(b)');
-  const getNumber = vm.runInNewContext(code + '\\ngetBookingDisplayNumber;', { String });
+  const getNumber = vm.runInNewContext(code + '\ngetBookingDisplayNumber;', { String });
   assert.equal(getNumber({ bookingNo: 'BK-204', id: 12 }), 'BK-204');
   assert.equal(getNumber({ id: 12 }), '12');
 });
@@ -2324,6 +2324,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
     safeGetStorage: key => key === 'softwareBookings' ? bookings : [],
     document: { getElementById: id => ({ paymentLedgerTableBody: ledgerBody, totalCashSum: cashTotal, totalOnlineSum: onlineTotal, totalOnlinePendingSum: pendingTotal }[id] || null) },
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     Math, Number, String, Array
   };
   vm.runInNewContext(paymentCode + '\nloadPaymentLedgerTable();', paymentContext);
