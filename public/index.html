@@ -2970,14 +2970,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }).join('');
         }
 
-        async function approveBooking(id){
+        async async function approveBooking(id){
             const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Confirmed')){showActionMessage('Backend पर बुकिंग Confirm नहीं हुई; दोबारा प्रयास करें','error');return;}
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
-        async function rejectBooking(id){
+        async async function rejectBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
