@@ -1892,18 +1892,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         const cloudData = snapshot.val() || {};
                         const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
                         const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
+                        const pendingConflicts=[];
                         applyingCloudSnapshot = true;
                         try {
                             for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
                                 if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                    const pendingValue=pendingCloud[cloudKey];
-                                    cloudBaseline[cloudKey]=remoteValue;
-                                    if (localKey !== 'softwareSettings' && pendingValue && typeof pendingValue==='object' && remoteValue && typeof remoteValue==='object') {
-                                        const merged=mergeCloudCollectionsPreservingRecords(pendingValue,remoteValue);
-                                        pendingCloud[cloudKey]=merged;
-                                        localStorage.setItem(localKey,JSON.stringify(merged));
-                                    }
+                                    const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,cloudBaseline);
+                                    if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
                                     continue;
                                 }
                                 cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
@@ -1931,6 +1927,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             if (!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey) && !Object.prototype.hasOwnProperty.call(cloudData,cloudKey)) cloudBaseline[cloudKey]=null;
                         }
                         localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
+                        if(pendingConflicts.length){
+                            const conflictKey=pendingConflicts.sort().join(',');
+                            if(window.__rkLastCloudConflictKeyList!==conflictKey){
+                                window.__rkLastCloudConflictKeyList=conflictKey;
+                                showActionMessage('Firebase में '+conflictKey+' पर दूसरे डिवाइस का नया बदलाव मिला। आपका Offline डेटा सुरक्षित रखा है; इसे बिना मिलान के overwrite नहीं किया गया।','warning');
+                            }
+                        }else window.__rkLastCloudConflictKeyList='';
                         // First-time setup: upload local data only for cloud fields that do not exist yet.
                         const missing = {};
                         for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
@@ -2312,25 +2315,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Serialize writes in this tab so overlapping forms cannot commit from the same stale baseline.
         let cloudSyncWriteQueue=Promise.resolve();
-        // Merge an offline collection with Firebase without dropping records.
-        // This is intentionally additive: deletions are never inferred from a stale device.
-        function mergeCloudCollectionsPreservingRecords(localValue, remoteValue) {
-            const localRows=normalizeCloudCollection(localValue),remoteRows=normalizeCloudCollection(remoteValue);
-            const rows=new Map(),anonymous=[];
-            const stamp=value=>{const n=Date.parse(value?.updatedAt||value?.createdAt||'');return Number.isFinite(n)?n:0;};
-            for(const row of [...remoteRows,...localRows]){
-                if(!row||typeof row!=='object'||Array.isArray(row)){anonymous.push(row);continue;}
-                const id=row.id===undefined||row.id===null||row.id===''?null:String(row.id);
-                if(id===null){anonymous.push(row);continue;}
-                const previous=rows.get(id);
-                if(!previous){rows.set(id,{...row});continue;}
-                const newer=stamp(row)>stamp(previous)?row:previous;
-                const older=newer===row?previous:row;
-                rows.set(id,{...older,...newer});
+        // Reconcile a queued snapshot only when it is provably safe.
+        // A remote value equal to the pending value means the write already committed.
+        // A remote value equal to the old baseline means the pending write can be retried.
+        // Any other difference is a real conflict: keep both the queue and old baseline.
+        function reconcilePendingCloudSnapshot(cloudKey, remoteValue, pendingCloud, cloudBaseline) {
+            const pendingValue=pendingCloud[cloudKey];
+            if(stableCloudJson(remoteValue)===stableCloudJson(pendingValue)){
+                cloudBaseline[cloudKey]=remoteValue;
+                delete pendingCloud[cloudKey];
+                return 'already-committed';
             }
-            const uniqueAnonymous=new Map();
-            for(const row of anonymous)uniqueAnonymous.set(stableCloudJson(row),row);
-            return [...rows.values(),...uniqueAnonymous.values()];
+            if(!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey))return 'baseline-missing';
+            if(stableCloudJson(remoteValue)===stableCloudJson(cloudBaseline[cloudKey]))return 'safe-to-retry';
+            return 'conflict';
         }
         function stableCloudJson(value) {
             if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
