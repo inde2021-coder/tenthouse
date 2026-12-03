@@ -29,8 +29,8 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   const authProxy = fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8');
   assert.ok(authProxy.includes('"source": "/__/auth/:path*"'));
   assert.ok(page.includes('authDomain: "tenthouse2026.vercel.app"'));
-  assert.ok(authProxy.includes('"destination": "https://radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"'));
-  assert.ok(authProxy.includes("radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"));
+  assert.ok(authProxy.includes('"destination": "https://rktentonline.firebaseapp.com/__/auth/:path*"'));
+  assert.ok(authProxy.includes("rktentonline.firebaseapp.com/__/auth/:path*"));
   assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'\s*\}/);
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
 });
