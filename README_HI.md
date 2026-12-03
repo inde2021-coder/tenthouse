@@ -14,10 +14,10 @@
 3. HTML बदलने पर hosted web app refresh/reopen करने पर नया HTML fetch होगा। Browser cache/service worker के कारण कभी-कभी hard refresh या cache version update करना पड़ सकता है। Native Android code अपने-आप update नहीं होगा।
 
 ## 2. Backend API चलाना
-1. Node.js 20+ इंस्टॉल करें।
+1. Node.js 22.x इंस्टॉल करें (Repository और CI दोनों Node 22 उपयोग करते हैं)।
 2. `backend/.env.example` को `backend/.env` नाम से copy करें और secrets भरें। `AI_API_KEY`, WhatsApp token, SMS provider secrets **सिर्फ server .env/secret manager में रखें**।
 3. `backend/` में `npm install` फिर `npm start` चलाएँ। `GET /health` से जाँचें।
-4. `PUBLIC_ORIGIN` में अपनी exact HTTPS frontend origin दें। Production में `NODE_ENV=production`, strong random `ADMIN_API_TOKEN`, unique `OTP_HMAC_SECRET`, HTTPS और provider credentials जरूरी हैं।
+4. `PUBLIC_ORIGIN` में अपनी exact HTTPS frontend origin दें। Production में `NODE_ENV=production`, Sensitive server variable `ADMIN_LOCAL_PASSWORD` (कम-से-कम 12 अक्षर; बेहतर 16+ अक्षर), अलग `OTP_HMAC_SECRET` (कम-से-कम 32 अक्षर), Firebase service-account credentials और HTTPS जरूरी हैं। `ADMIN_API_TOKEN` केवल non-production development fallback है; Production login में इसका उपयोग नहीं होता।
 5. WhatsApp Cloud API के लिए Meta Business/WhatsApp app, verified phone-number ID, access token और messaging policies/templates की सेटअप जरूरत पड़ सकती है। Meta App Dashboard में Webhooks के `messages` field को subscribe करें और callback URL `https://आपका-backend-domain/webhooks/whatsapp` रखें। `.env` में `WHATSAPP_WEBHOOK_VERIFY_TOKEN` और Meta App Secret (`WHATSAPP_APP_SECRET`) सही भरें। सर्वर पर वैध HTTPS होना चाहिए।
 6. OTP के लिए `OTP_PROVIDER=twilio` या `msg91` और सही credentials/approved templates भरें; WhatsApp OTP के लिए WhatsApp templates/provider rules का पालन करें। `demo` OTP केवल local development के लिए है, production में demo OTP नहीं लौटेगा।
 7. Backend अब Firebase Admin SDK के जरिए OTP, UTR/payment ledger, WhatsApp inbox और customer booking requests को Realtime Database में persist कर सकता है। इसके लिए `FIREBASE_SERVICE_ACCOUNT_JSON` और `FIREBASE_DATABASE_URL` दोनों server environment में सेट करना अनिवार्य है। Production में database configuration न होने पर ये data APIs 503 लौटाती हैं; वे चुपचाप memory में data नहीं खोतीं। Backups, restore drill, retention/cleanup और per-user authorization फिर भी जरूरी हैं।
@@ -59,13 +59,13 @@
 ## 6. महत्वपूर्ण सुरक्षा/गुणवत्ता सीमाएँ
 
 - Customer Booking Requests अब public backend endpoint से durable database में जाती हैं; Admin Login के बाद backend से नई bookings merge होती हैं। Backend URL default `https://tenthouse2026.vercel.app` है; यदि hosting बदलती है तो Settings में सही URL रखें।
-- Admin का Google Login अभी Firebase client auth है। Shared Firebase business data का listener login के बाद ही जुड़ता है; guest users को सीधे पूरे ERP database का read/write access नहीं दिया गया है।
-- Firebase Realtime Database security rules इस Repository में शामिल नहीं हैं। उन्हें अलग से configure और test करना होगा; Admin SDK backend rules bypass करता है और केवल server secret से चलता है।
+- Web Admin के लिए Google Login हटाकर Local Admin Password रखा गया है। Password केवल backend के `ADMIN_LOCAL_PASSWORD` server variable में रहता है; backend स्थिर UID `tenthouse-local-admin` के लिए Firebase custom token देता है। दोनों डिवाइस पर यही Admin Login इस्तेमाल करने से एक ही Firebase identity और साझा business data मिलता है। Guest/customer को पूरे ERP database का read/write access नहीं मिलता।
+- Firebase Realtime Database rules `database.rules.json` में शामिल हैं और CI में Firebase Emulator पर जाँचे जाते हैं। Vercel deployment Firebase Console के rules अपने-आप publish नहीं करता; Production Firebase project `rktentonline` में इन्हीं rules को अलग से publish/verify करना और Admin UID grant व्यवहार जाँचना आवश्यक है। Backend Firebase Admin SDK server credentials से database access करता है; browser clients पर rules लागू रहते हैं।
 - OCR अब Tesseract.js (English + Hindi) से text extract करता है; पहचान/मात्रा का अनुमान user को सेव करने से पहले सत्यापित करना है। पहली बार OCR चलाने पर CDN और language data डाउनलोड होंगे।
 - Camera Barcode Scanner browser के native `BarcodeDetector` API पर निर्भर है। HTTPS, camera permission और समर्थित Android Chrome/browser जरूरी हैं; हर browser/device पर support की गारंटी नहीं।
-- Dispatch/Return/Stock और invoice में कुछ प्रमुख logic सुधारा गया है, लेकिन सभी vendor accounting, tax/GST, refunds, thermal printer, physical print, Firebase merge conflicts और device flows अभी end-to-end प्रमाणित नहीं हैं।
+- Dispatch/Return/Stock, vendor ledger, payment ledger, invoices, GST calculations और booking workflows के लिए regression tests तथा synthetic booking-to-return accounting E2E test मौजूद हैं। Firebase Emulator में दो Admin clients, offline stale replay, atomic batches और rules tests भी CI में चलते हैं। फिर भी वास्तविक Production data पर दोनों भौतिक devices का live test, वास्तविक printer output, bank settlement/refund, और बाहरी SMS/WhatsApp provider delivery अलग से प्रमाणित नहीं हुए हैं।
 - UPI QR केवल भुगतान अनुरोध बनाता है; यह पैसा आने की पुष्टि नहीं करता। UTR backend में pending verification रहता है; bank/provider settlement confirmation अभी अलग manual/provider प्रक्रिया है।
-- `ADMIN_API_TOKEN` अभी shared-token scaffold है और browser localStorage में रखा जाता है। Public production launch से पहले Firebase ID token/JWT verification, per-user roles, audit logs और least-privilege access लागू करें।
+- Production backend Admin APIs Firebase custom-auth ID token, Admin role claim और `erp_admins/{uid}` grant सत्यापित करती हैं; server audit log भी उपलब्ध है। `ADMIN_API_TOKEN` का fallback केवल development में enabled है, Production में नहीं। `ADMIN_LOCAL_PASSWORD` कभी frontend/localStorage में न रखें।
 - PWA manifest में SVG brand icon मौजूद है; native Android launcher PNGs और APK source इस Repository में मौजूद नहीं हैं।
 
 ## 7. Deploy से पहले checklist
@@ -81,8 +81,8 @@
 
 
 ## 8. WhatsApp से आने वाली बुकिंग — महत्वपूर्ण सीमा
-- Incoming WhatsApp संदेश अब webhook endpoint पर प्राप्त होकर API inbox में `pending-review` अनुरोध के रूप में रखे जाते हैं। Admin API token से `/api/whatsapp/inbox` देख सकते हैं और status बदल सकते हैं।
-- यह scaffold संदेश के टेक्स्ट से अभी अपने-आप तारीख/सामान/मात्रा निकालकर final booking नहीं बनाता, न स्टॉक रिज़र्व करता है और न ग्राहक को automatic confirmation भेजता है। पहले वास्तविक database, booking parser/AI validation, date/stock/rate checks, duplicate protection और customer confirmation workflow जोड़ना होगा।
+- Incoming WhatsApp संदेश webhook पर signature verification और duplicate protection के बाद Firebase inbox में persist होते हैं। Hindi/English booking parser नाम, तारीख, सामान और मात्रा निकालता है; आवश्यक जानकारी पूछता है और ग्राहक की explicit Confirm Booking के बाद stock/date/rate validation के साथ `Pending Approval` booking बनाता है। Admin को फिर भी booking approve/reject करनी होती है।
+- WhatsApp booking flow final Admin approval का विकल्प नहीं है। वास्तविक Meta number, approved templates, customer opt-in और delivery callbacks को Production में configure करके test करना आवश्यक है। Outgoing messages Firebase outbox में retry/dead-letter tracking के साथ queue होते हैं।
 - Inbox अब Firebase Realtime Database में persist होता है, बशर्ते Firebase Admin credentials configured हों। Production में credentials न होने पर webhook 503 लौटाता है ताकि Meta retry कर सके। Webhook request की Meta signature verify की जाती है; app secret server `.env` में ही रखें।
 
 
@@ -90,8 +90,8 @@
 
 AI असिस्टेंट के लिए केवल HTML या APK पर्याप्त नहीं है। असली AI उत्तर देने हेतु Backend चालू और AI provider key configured होना ज़रूरी है।
 
-1. `backend/.env.example` को देखकर अपने Node hosting provider के Environment Variables में `PUBLIC_ORIGIN`, `ADMIN_API_TOKEN`, `AI_API_KEY`, `AI_MODEL` और `AI_BASE_URL` सेट करें। असली `.env` फ़ाइल GitHub में upload न करें।
-2. `ADMIN_API_TOKEN` कम-से-कम 32 अक्षरों का random secret हो। वही token ऐप में Settings → भुगतान / OTP / Backend → AI Access Token में डालना पड़ता है। यह token ब्राउज़र के local storage में रहता है; साझा/पब्लिक डिवाइस पर इस्तेमाल न करें। बेहतर production setup में per-user Firebase-authenticated backend authorization लागू करें।
+1. `backend/.env.example` देखकर Vercel Production में आवश्यक server variables सेट करें: `PUBLIC_ORIGIN`, `ADMIN_LOCAL_PASSWORD`, Firebase service-account/database variables, तथा जिस सुविधा का उपयोग करना हो उसके AI/SMS/WhatsApp provider variables। असली `.env` या secrets GitHub में upload न करें।
+2. Production में Admin Login के लिए वही Local Admin Password इस्तेमाल होता है जो server के Sensitive `ADMIN_LOCAL_PASSWORD` variable में सेट है। AI और अन्य Admin APIs उसी Firebase custom-auth session के Bearer ID token से सुरक्षित हैं; browser में कोई shared Admin API token डालने की जरूरत नहीं है।
 3. ऐप की Settings में Backend API URL में `https://` वाला backend base URL डालें, जैसे `https://api.example.com` (अंत में `/api` न जोड़ें)।
 4. Backend के `/health` endpoint पर `ok: true` देखकर सर्वर चालू होने की पुष्टि करें। इसके बाद AI पेज पर टेक्स्ट सवाल भेजें।
 5. वेब पर Voice Recognition आमतौर पर HTTPS और समर्थित ब्राउज़र मांगता है। APK में Android Speech Recognizer इस्तेमाल होता है; पहली बार Microphone अनुमति स्वीकार करें। जवाब Android Text-to-Speech से बोला जाएगा, यदि डिवाइस में भाषा/वॉइस उपलब्ध है।
@@ -99,7 +99,7 @@ AI असिस्टेंट के लिए केवल HTML या APK प
 
 ### सीमाएँ और सुरक्षा
 - AI जवाब देना चालू किया गया है, लेकिन यह अपने-आप Firebase रिकॉर्ड बदलने, स्क्रीन को बिना अनुमति पढ़ने, दूसरे ऐप नियंत्रित करने, SMS भेजने या कॉल करने का दावा नहीं करता। इन कामों के लिए अलग-अलग सत्यापित tools, Android permissions और provider integration चाहिए।
-- `ADMIN_API_TOKEN` को ब्राउज़र में रखना पूर्ण सुरक्षा नहीं है; यह ऐप के local storage में होता है। सार्वजनिक production उपयोग के लिए authenticated per-user backend authorization जोड़ना आवश्यक है।
+- Production में `ADMIN_API_TOKEN` browser में इस्तेमाल नहीं होता। Local Admin password केवल backend environment में रखें; उसे chat, source code या browser storage में कभी न डालें।
 - नेटवर्क, API billing/quota, CORS, microphone permission और Android speech service पर निर्भरता रहती है; किसी भी सिस्टम के लिए बिना वास्तविक डिवाइस/hosting पर परीक्षण के “शून्य गलती” की गारंटी नहीं दी जा सकती।
 
 
@@ -118,13 +118,13 @@ AI असिस्टेंट के लिए केवल HTML या APK प
 - Android permissions/AI provider configuration जोड़ना अपने-आप screen reading, दूसरे ऐप नियंत्रण, SMS या कॉल को सक्षम नहीं करता; इनके लिए अलग Android services, explicit user grants, provider configuration और device testing जरूरी हैं। इस पैकेज में APK build/run परीक्षण का दावा नहीं है।
 
 ## API/OTP की जाँच (नया)
-- `GET /api/diagnostics/providers` — `X-Admin-Token: <ADMIN_API_TOKEN>` के साथ provider readiness का सुरक्षित सारांश देता है; किसी secret की वास्तविक value नहीं लौटाता।
+- `GET /api/diagnostics/providers` — Firebase custom-auth Bearer ID token के साथ provider readiness का सुरक्षित सारांश देता है; किसी secret की वास्तविक value नहीं लौटाता।
 - Gemini के लिए `AI_PROVIDER=gemini`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta`, और अपने खाते में उपलब्ध `AI_MODEL` रखें। Gemini key केवल Vercel server environment में रखें।
 - SMS OTP के लिए `OTP_PROVIDER=twilio` और `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`; या `OTP_PROVIDER=msg91` और `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` configure करें। MSG91 पर approved OTP template जरूरी है।
 - `OTP_HMAC_SECRET` अलग random secret, कम-से-कम 32 अक्षर होना चाहिए। सही secret के बिना OTP endpoint fail-closed रहता है।
 - WhatsApp message send के लिए `WHATSAPP_ACCESS_TOKEN` और `WHATSAPP_PHONE_NUMBER_ID`; webhook के लिए इनके अलावा `WHATSAPP_WEBHOOK_VERIFY_TOKEN` और `WHATSAPP_APP_SECRET` भी जरूरी हैं। WhatsApp business messaging policy/template/opt-in नियम लागू रहते हैं।
 - `channel=both` में अब endpoint प्रत्येक चैनल की सफलता/विफलता लौटाता है और कम-से-कम एक चैनल सफल होने पर ही OTP verify-store करता है।
-- OTP records और WhatsApp inbox अभी process memory में हैं; server restart या multiple Vercel instances पर state साझा नहीं होती। Production में Redis/DB जोड़ना जरूरी है, वरना OTP verification intermittent हो सकता है।
+- OTP challenges, attempt counters और WhatsApp inbox/outbox Firebase Realtime Database में persist होते हैं; Production में memory-only state पर निर्भर नहीं हैं। OTP भेजने के लिए वास्तविक Twilio/MSG91/WhatsApp provider credentials और approved templates चाहिए। Provider delivery और OTP receipt का live परीक्षण अलग से करें।
 
 
 ## 9. Business Card, Quotation और Tax Invoice
