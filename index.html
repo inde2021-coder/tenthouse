@@ -2489,7 +2489,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const saved = Array.isArray(settings.customerHeroImages) ? settings.customerHeroImages : [];
             const legacy = typeof settings.customerHeroImage === 'string' ? [settings.customerHeroImage] : [];
             return [...saved, ...legacy].filter((src, index, all) =>
-                typeof src === 'string' && /^data:image\\/(png|jpeg|webp);base64,/i.test(src) && all.indexOf(src) === index
+                typeof src === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(src) && all.indexOf(src) === index
             ).slice(0, 6);
         }
         function renderCustomerHeroPreview(images) {
@@ -2567,7 +2567,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if (input) input.value = '';
                 return;
             }
-            if (files.some(file => !/^image\\/(png|jpeg|webp)$/i.test(file.type || '') || file.size > 15 * 1024 * 1024)) {
+            if (files.some(file => !/^image\/(png|jpeg|webp)$/i.test(file.type || '') || file.size > 15 * 1024 * 1024)) {
                 showActionMessage('कृपया 15 MB से छोटी PNG, JPG या WEBP इमेज चुनें।', 'error');
                 if (input) input.value = '';
                 return;
