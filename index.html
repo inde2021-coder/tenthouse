@@ -2494,13 +2494,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
         function queuePendingCloudBatch(entries, expectedBaseline) {
+            const queueKeys=['rkPendingCloudSync','rkPendingCloudBase','rkPendingCloudBatches'];
+            const previous=new Map(queueKeys.map(key=>[key,localStorage.getItem(key)]));
             const updates={},pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
             for(const [localKey,value] of entries){
                 const cloudKey=CLOUD_KEY_MAP[localKey];
                 if(!cloudKey||cloudKey.includes('/')||Object.prototype.hasOwnProperty.call(updates,cloudKey))return false;
                 const safeValue=sanitizeCloudValue(cloudKey,value);
                 updates[cloudKey]=safeValue;pending[cloudKey]=safeValue;
-                if(!Object.prototype.hasOwnProperty.call(pendingBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline,cloudKey))pendingBase[cloudKey]=expectedBaseline[cloudKey];
+                if(!Object.prototype.hasOwnProperty.call(pendingBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline||{},cloudKey))pendingBase[cloudKey]=expectedBaseline[cloudKey];
             }
             try{
                 const batches=safeGetStorage('rkPendingCloudBatches',[]);
@@ -2511,6 +2513,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 updateRkSyncStatus();
                 return true;
             }catch(error){
+                for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(restoreError){console.error('Offline queue rollback failed:',key,restoreError);}}
                 console.error('Offline inventory batch queue failed:',error);
                 showActionMessage('ऑफलाइन Inventory batch की Cloud queue सेव नहीं हुई; बदलाव दूसरे डिवाइस पर नहीं भेजे गए।','error');
                 return false;
