@@ -2103,13 +2103,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         async function updateRemoteCustomerBookingStatus(id,status){
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-            if(!api||!navigator.onLine)return false;
+            if(!api){showActionMessage('Backend API URL उपलब्ध नहीं है; बुकिंग की स्थिति नहीं बदली।','error');return false;}
+            if(!navigator.onLine){showActionMessage('इंटरनेट बंद है; Backend पर बुकिंग Confirm नहीं हो सकती।','error');return false;}
             try{
-                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status})});
+                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status}),cache:'no-store'});
                 const data=await response.json().catch(()=>({}));
-                if(!response.ok)throw new Error(data.error||'Status update failed');
+                if(!response.ok){
+                    const error=new Error(data.error||'Backend ने booking status update स्वीकार नहीं किया।');
+                    error.httpStatus=response.status;
+                    throw error;
+                }
+                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status))
+                    throw new Error('Backend से booking status की पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
                 return true;
-            }catch(error){showActionMessage('लोकल स्थिति सेव हुई, Backend अपडेट विफल: '+error.message,'error');return false;}
+            }catch(error){
+                const statusCode=Number(error.httpStatus)||0;
+                const detail=statusCode?'HTTP '+statusCode+': ':'';
+                showActionMessage('Backend बुकिंग अपडेट विफल: '+detail+error.message,'error');
+                return false;
+            }
         }
         function savePendingCustomerWorkflow(booking,remove=false){
             if(!booking||booking.id==null)return;
@@ -3196,7 +3208,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function approveBooking(id){
             const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Confirmed')){showActionMessage('Backend पर बुकिंग Confirm नहीं हुई; दोबारा प्रयास करें','error');return;}
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Confirmed'))return;
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
@@ -3204,7 +3216,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected')){showActionMessage('Backend पर बुकिंग Reject नहीं हुई; दोबारा प्रयास करें','error');return;}
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
         }
         async function deleteBooking(id){
