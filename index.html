@@ -1892,12 +1892,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         const cloudData = snapshot.val() || {};
                         const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
                         const pendingCloudBase=safeGetStorage('rkPendingCloudBase',{});
+                        const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
+                        const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));
                         const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
                         const pendingConflicts=[];
                         applyingCloudSnapshot = true;
                         try {
                             for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
                                 if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
+                                    if(batchPendingKeys.has(cloudKey))continue;
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                     const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
                                         ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
@@ -1937,8 +1940,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                     } else localStorage.setItem(localKey, JSON.stringify(normalizeCloudCollection(cloudData[cloudKey])));
                                 }
                             }
+                            for(const batch of pendingBatches){
+                                batch.baseline=batch.baseline&&typeof batch.baseline==='object'?batch.baseline:{};
+                                for(const cloudKey of Object.keys(batch.updates||{})){
+                                    if(!Object.prototype.hasOwnProperty.call(batch.baseline,cloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,cloudKey))batch.baseline[cloudKey]=null;
+                                }
+                            }
                             localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
                             localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingCloudBase));
+                            localStorage.setItem('rkPendingCloudBatches',JSON.stringify(pendingBatches));
                         } finally { applyingCloudSnapshot = false; }
                         for (const cloudKey of Object.keys(pendingCloud)) {
                             // Null is safe only when Firebase has no dataset at all.
