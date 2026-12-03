@@ -1017,8 +1017,10 @@ test('admin login stays hidden and uses Firebase Google popup authentication', (
   assert.ok(html.includes('async function loginWithGoogle()'));
   assert.ok(html.includes('signInWithPopup(provider)'));
   assert.ok(!html.includes("'x-admin-token':token"));
-  assert.ok(!html.includes('firebase.auth().signInWithRedirect('));
-  assert.ok(!html.includes('firebase.auth().getRedirectResult('));
+  assert.ok(html.includes('firebase.auth().signInWithRedirect(provider)'));
+  assert.ok(html.includes('finishGoogleRedirectLogin()'));
+  assert.ok(html.includes('RK_GOOGLE_REDIRECT_PENDING'));
+  assert.ok(html.includes('isAndroidWebView'));
   assert.ok(!html.includes("pass === '8120727987'"));
   assert.ok(!html.includes("pass === 'admin'"));
 });
@@ -1297,13 +1299,16 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Google login uses popup only and propagates errors without redirect state handling', () => {
+test('Google login prefers popup and falls back to redirect only for supported browsers', () => {
   const login = sourceBetween('async function loginWithGoogle()', '// Never send credentials');
   assert.ok(login.includes('signInWithPopup(provider)'));
+  assert.ok(login.includes('firebase.auth().signInWithRedirect(provider)'));
+  assert.ok(login.includes('isAndroidWebView'));
   assert.ok(login.includes('throw error'));
   assert.ok(!login.includes('firebase.auth().setPersistence('));
-  assert.ok(!login.includes('firebase.auth().signInWithRedirect('));
-  assert.ok(!login.includes('firebase.auth().getRedirectResult('));
+  const redirect = sourceBetween('async function finishGoogleRedirectLogin()', 'const RK_INITIAL_RENTAL_STOCK');
+  assert.ok(redirect.includes('firebase.auth().getRedirectResult()'));
+  assert.ok(redirect.includes('RK_GOOGLE_REDIRECT_PENDING'));
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {

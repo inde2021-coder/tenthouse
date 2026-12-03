@@ -17,6 +17,10 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.match(page, /firebase-app-compat\.js/);
   assert.match(page, /firebase-auth-compat\.js/);
   assert.match(page, /firebase\.auth\(\)\.signInWithPopup\(provider\)/);
+  assert.match(page, /firebase\.auth\(\)\.signInWithRedirect\(provider\)/);
+  assert.match(page, /finishGoogleRedirectLogin\(\)/);
+  assert.match(page, /RK_GOOGLE_REDIRECT_PENDING/);
+  assert.match(page, /isAndroidWebView/);
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
   assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
