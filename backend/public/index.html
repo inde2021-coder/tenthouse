@@ -2041,9 +2041,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function syncCustomerBookingsFromBackend(){
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-            if(!api)throw new Error('Backend API URL सेट नहीं है; Settings में Backend URL जाँचें।');
-            if(!navigator.onLine)throw new Error('इंटरनेट उपलब्ध नहीं है; ग्राहक बुकिंग अभी sync नहीं हो सकती।');
             try{
+                if(!api)throw new Error('Backend API URL सेट नहीं है; Settings में Backend URL जाँचें।');
+                if(!navigator.onLine)throw new Error('इंटरनेट उपलब्ध नहीं है; ग्राहक बुकिंग अभी sync नहीं हो सकती।');
                 const token=await getFirebaseAdminIdToken();
                 const apiBase=api.endsWith('/')?api.slice(0,-1):api;
                 const response=await fetch(apiBase+'/api/customer/bookings',{
@@ -2091,7 +2091,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return {ok:true,total:data.bookings.length,added,updated};
             }catch(error){
                 showActionMessage('ग्राहक बुकिंग sync नहीं हुआ: '+error.message,'error');
-                throw error;
+                return {ok:false,error:error.message};
             }
         }
         async function loadWhatsAppInbox(){
