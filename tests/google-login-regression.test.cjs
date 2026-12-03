@@ -25,7 +25,7 @@ test('web ERP pages use the new Firebase project and browser Google login flow',
   assert.match(page, /RK_GOOGLE_REDIRECT_PENDING/);
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
-  assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
+  assert.ok(page.includes('serverResponse:error&&(error.serverResponse||error.response)||null'));
   assert.ok(page.includes('const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2)'));
   assert.ok(page.includes('stack:error&&error.stack'));
   const loginHandler = page.slice(page.indexOf('async function handleGoogleAdminLogin'), page.indexOf('function returnToCustomerPortal'));
