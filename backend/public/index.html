@@ -43,6 +43,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 }
 #customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
 #customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
+#customerFirstPortal .rk-shop-tagline{display:block!important;width:100%!important;margin:4px 0 0!important;color:#f3d7a0!important;font-size:clamp(8px,1.7vw,12px)!important;font-weight:700!important;line-height:1.2!important;letter-spacing:-.2px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -618,6 +619,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-hero-float{position:absolute;display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid rgba(255,255,255,.23);border-radius:13px;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);box-shadow:0 12px 28px rgba(0,0,0,.15);color:#fff;font-size:10px;font-weight:800;white-space:nowrap}
 #customerFirstPortal .rk-hero-float i{color:#f5d194;font-size:15px}#customerFirstPortal .rk-hero-float.f1{right:-1%;top:48px}#customerFirstPortal .rk-hero-float.f2{left:-2%;bottom:35px}
 #customerFirstPortal .rk-hero-bottomline{position:absolute;left:clamp(24px,4.4vw,54px);right:clamp(24px,4.4vw,54px);bottom:16px;display:flex;justify-content:space-between;gap:12px;color:rgba(255,255,255,.43);font-size:8px;font-weight:800;letter-spacing:1.4px}
+#customerFirstPortal .rk-hero-footerline{position:absolute!important;left:clamp(22px,4.4vw,54px)!important;right:clamp(22px,4.4vw,54px)!important;bottom:38px!important;width:auto!important;margin:0!important;text-align:center!important;color:#f6d8a5!important;font-size:clamp(11px,1.35vw,15px)!important;font-weight:800!important;line-height:1.45!important;letter-spacing:0!important}
 #customerFirstPortal #portalShopTitle{color:#17213e!important;font-size:clamp(21px,3vw,30px)!important}
 #customerFirstPortal .customer-scroll-wrap>.glass-card-blue{max-width:1180px!important;margin:0 auto!important;border-radius:20px!important}
 #customerFirstPortal .customer-scroll-wrap>div[style*="max-width: 800px"]{max-width:1180px!important}
@@ -632,6 +634,12 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
 #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
 @media(max-width:720px){#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important;padding-bottom:12px!important}}
+#customerFirstPortal .rk-hero-marquee{width:100%;max-width:1180px;margin:0 auto 12px;overflow:hidden;border:1px solid rgba(220,168,94,.35);border-radius:14px;background:linear-gradient(90deg,#111a35,#283354 50%,#422d4c);box-shadow:0 8px 22px rgba(25,32,63,.12);color:#f6d8a5}
+#customerFirstPortal .rk-hero-marquee-track{display:flex;width:max-content;align-items:center;animation:rkHeroMarquee 24s linear infinite}
+#customerFirstPortal .rk-hero-marquee-track span{flex:0 0 auto;padding:12px 38px;font-size:clamp(12px,1.35vw,15px);font-weight:800;letter-spacing:.01em;white-space:nowrap}
+#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track{animation-play-state:paused}
+@keyframes rkHeroMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-marquee-track{animation:none;transform:none}}
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-cta{transition:none}}
 </style>
     <link rel="stylesheet" href="./rk-reference-theme.css?v=16">
@@ -1100,6 +1108,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
+                    <p class="rk-shop-tagline">यादगार समारोह की शानदार शुरुआत</p>
                     
                 </div>
                 
@@ -1110,10 +1119,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <a class="rk-nav-developer" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-code"></i><span>Developer</span></a>
                 </nav>
             </header>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
-<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><p class="rk-hero-eyebrow">हर खुशी के मौके पर</p><h2>यादगार समारोह की<br><em>शानदार शुरुआत</em></h2><p class="rk-hero-description">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
+<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><p class="rk-hero-eyebrow">हर खुशी के मौके पर</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><img class="rk-hero-image" src="./customer-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
-<div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>CELEBRATE BEAUTIFULLY · BOOK EASILY</span></div></section>
+<div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>CELEBRATE BEAUTIFULLY · BOOK EASILY</span></div><p class="rk-hero-footerline" style="grid-column:1/-1;margin:10px 0 0;text-align:center;color:#f6d8a5;font-size:clamp(12px,1.5vw,16px);font-weight:800;line-height:1.5;">हर खुशी के मौके पर, आपके समारोह की हर जरूरत का भरोसेमंद नाम!</p></section>
             <div class="rk-customer-shell">
                 <form class="rk-customer-form" onsubmit="saveCustomerBooking(event)">
                     <div class="glass-card-blue rk-customer-section rk-customer-identity">
