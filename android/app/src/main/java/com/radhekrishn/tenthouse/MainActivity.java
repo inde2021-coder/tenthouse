@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Message;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -242,7 +244,7 @@ public class MainActivity extends Activity {
                 .addCredentialOption(googleIdOption)
                 .build();
             credentialManager.getCredentialAsync(
-                this, request, null, getMainExecutor(),
+                this, request, null, command -> new Handler(Looper.getMainLooper()).post(command),
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
                     public void onResult(GetCredentialResponse response) {
