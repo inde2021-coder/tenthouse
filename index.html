@@ -1895,7 +1895,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         applyingCloudSnapshot = true;
                         try {
                             for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                                if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) continue;
+                                if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
+                                    const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
+                                    const pendingValue=pendingCloud[cloudKey];
+                                    if (Array.isArray(pendingValue) && Array.isArray(remoteValue)) {
+                                        const merged=mergeCloudCollectionsPreservingRecords(pendingValue,remoteValue);
+                                        pendingCloud[cloudKey]=merged;
+                                        localStorage.setItem(localKey,JSON.stringify(merged));
+                                    }
+                                    continue;
+                                }
                                 cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                 if (Object.prototype.hasOwnProperty.call(cloudData, cloudKey) && cloudData[cloudKey] !== null) {
                                     if (localKey === 'softwareSettings') {
@@ -1914,6 +1923,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                     } else localStorage.setItem(localKey, JSON.stringify(normalizeCloudCollection(cloudData[cloudKey])));
                                 }
                             }
+                            localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
                         } finally { applyingCloudSnapshot = false; }
                         for (const cloudKey of Object.keys(pendingCloud)) {
                             // Null is safe only when Firebase has no dataset at all.
@@ -2296,6 +2306,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Serialize writes in this tab so overlapping forms cannot commit from the same stale baseline.
         let cloudSyncWriteQueue=Promise.resolve();
+        // Merge an offline collection with Firebase without dropping records.
+        // This is intentionally additive: deletions are never inferred from a stale device.
+        function mergeCloudCollectionsPreservingRecords(localValue, remoteValue) {
+            const localRows=normalizeCloudCollection(localValue),remoteRows=normalizeCloudCollection(remoteValue);
+            const rows=new Map(),anonymous=[];
+            const stamp=value=>{const n=Date.parse(value?.updatedAt||value?.createdAt||'');return Number.isFinite(n)?n:0;};
+            for(const row of [...remoteRows,...localRows]){
+                if(!row||typeof row!=='object'||Array.isArray(row)){anonymous.push(row);continue;}
+                const id=row.id===undefined||row.id===null||row.id===''?null:String(row.id);
+                if(id===null){anonymous.push(row);continue;}
+                const previous=rows.get(id);
+                if(!previous){rows.set(id,{...row});continue;}
+                const newer=stamp(row)>=stamp(previous)?row:previous;
+                const older=newer===row?previous:row;
+                rows.set(id,{...older,...newer});
+            }
+            const uniqueAnonymous=new Map();
+            for(const row of anonymous)uniqueAnonymous.set(stableCloudJson(row),row);
+            return [...rows.values(),...uniqueAnonymous.values()];
+        }
         function stableCloudJson(value) {
             if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
             if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
