@@ -2885,16 +2885,13 @@ test('rental invoice and dispatch/return slips use GST-free A4 business print la
 });
 
 
-test('initial rental inventory merges missing defaults without overwriting existing Firebase stock',()=>{
+test('owner rental inventory syncs the requested 24 items and exact quantities idempotently',()=>{
   assert.match(html,/const RK_INITIAL_RENTAL_STOCK = \[/);
-  assert.equal((html.match(/"name":"(?:Ganji|Jhakni|Glass|Thali Blue|Thali White|Jug|Balti|Dawla|Tray Tin|Tray Plastic|Chulha|Table|Pani Drum|Dhama \+ Dhakkan|Chawal Tap|Kawcha|Danda Ganji|Katori|Roti Tawa|Chammach|Glainder Machine|Chawal Chhanna|Katora|RO Kent|Kadai|Karret)"/g)||[]).length,26);
-  assert.match(html,/setRent:0,singleRent:0,missingCharge:0,missingUnitPrice:0/);
-  assert.match(html,/"hsn":"9900000[1-9]"/); assert.equal((html.match(/"hsn":"990000[0-9]{2}"/g)||[]).length,26);
-  assert.match(html,/"barcode":"ITM-RK000001"/);
-  assert.match(html,/const missing = RK_INITIAL_RENTAL_STOCK\.filter\(item => !known\.has/);
-  assert.match(html,/const rows = Array\.isArray\(current\) \? current\.slice\(\) : \[\]/);
-  assert.match(html,/if \(!names\.has\(key\)\) \{ rows\.push\(item\); names\.add\(key\); \}/);
-  assert.match(html,/if \(!missing\.length\) return/);
+  const expected=[["Ganji \+ Jhakni",9],["Glass",200],["Chawal Tap",7],["Kawcha",7],["Steel Balti",6],["Kalai Balti",6],["Chawal Chhanna",3],["Chulha",6],["Pani Drum",8],["Table",2],["Glainder Machine",1],["Dhama \+ Dhakkan",7],["Dawla",12],["Chammach",10],["Kadai",2],["RO Kent",2],["Thali Blue",200],["Thali White",300],["Pani Tray",1],["Tray Tin",4],["Tray Plastic",2],["Danda Ganji",4],["Katori",500],["Roti Tawa",1]];
+  for(const [name,qty] of expected){assert.ok(html.includes('"name":"'+name+'"'),name+' is in initial stock');assert.ok(html.includes('"qty":'+qty),name+' has the requested quantity');}
+  assert.equal((html.match(/"barcode":"ITM-RKSTK\d{3}"/g)||[]).length,24);
+  assert.match(html,/legacySeedBarcode/);
+  assert.match(html,/rows\[existingIndex\]=\{\.\.\.existing,qty:item\.qty/);
   assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(cloudData\.stock\)/);
 });
 
