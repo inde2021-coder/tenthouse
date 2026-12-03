@@ -1898,6 +1898,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                     const pendingValue=pendingCloud[cloudKey];
+                                    cloudBaseline[cloudKey]=remoteValue;
                                     if (Array.isArray(pendingValue) && Array.isArray(remoteValue)) {
                                         const merged=mergeCloudCollectionsPreservingRecords(pendingValue,remoteValue);
                                         pendingCloud[cloudKey]=merged;
