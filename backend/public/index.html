@@ -242,10 +242,11 @@ button:focus-visible, input[type="button"]:focus-visible, input[type="submit"]:f
  #actionToast.error{background:#991b1b!important;color:#fff!important;border:2px solid #fecaca!important;font-weight:800}
  #actionToast.success{background:#065f46!important;color:#fff!important;border:2px solid #a7f3d0!important;font-weight:800}
  #welcomeOverlay{z-index:2147483000!important;backdrop-filter:blur(5px)!important}
- #rkSyncStatus{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147482500;padding:7px 11px;border-radius:999px;background:#142238eF;border:1px solid #6684aa66;color:#dceaff;font:700 11px/1.2 system-ui;box-shadow:0 5px 18px #0005;max-width:calc(100vw - 20px);pointer-events:none}
- #rkSyncStatus[data-state="offline"]{color:#ffe1a6;border-color:#d99b3c88}
- #rkSyncStatus[data-state="pending"]{color:#bdeaff;border-color:#4daedb88}
- #rkSyncStatus[data-state="online"]{color:#b8f5ce;border-color:#4bbd7c88}
+ #rkSyncStatus{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147482500;width:10px;height:10px;min-width:10px;padding:0;border:0;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px #f59e0b22,0 0 10px #f59e0b88;font-size:0;line-height:0;pointer-events:none}
+ #rkSyncStatus[data-state="offline"]{background:#ef4444;box-shadow:0 0 0 3px #ef444422,0 0 10px #ef444488}
+ #rkSyncStatus[data-state="pending"]{background:#38bdf8;box-shadow:0 0 0 3px #38bdf822,0 0 10px #38bdf888}
+ #rkSyncStatus[data-state="online"]{background:#22c55e;box-shadow:0 0 0 3px #22c55e22,0 0 10px #22c55e88}
+ #rkSyncStatus[data-state="local"]{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b22,0 0 10px #f59e0b88}
 @media(max-width:600px){.calendar-grid-header{gap:4px;padding:8px}.calendar-grid-header .action-btn{padding:6px 7px!important;font-size:11px!important;margin:0;min-height:34px}.calendar-grid-header h3{font-size:14px!important}.calendar-weekdays,.calendar-days-grid{gap:3px}.calendar-days-grid{padding:4px}.calendar-day-cell{min-height:62px;padding:4px 3px;border-radius:7px}.calendar-day-number{font-size:12px}.calendar-booking-tag{font-size:9px;padding:2px 3px}.calendar-weekdays>*{font-size:10px;padding:5px 0}}
 
 </style>
@@ -1024,7 +1025,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
 
     <div id="actionToast"></div>
-    <div id="rkSyncStatus" data-state="offline" role="status" aria-live="polite">स्थानीय मोड तैयार</div>
+    <div id="rkSyncStatus" data-state="offline" role="status" aria-label="ऑफलाइन" title="ऑफलाइन" aria-live="polite"></div>
 
     <!-- Secret admin gate: revealed only by Alt+Shift+K or a deliberate long-press on the developer mark. -->
     <div id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="rkAdminGateTitle" style="display:none;position:fixed;inset:0;background:rgba(2,7,15,.88);backdrop-filter:blur(22px);justify-content:center;align-items:center;z-index:2147483000;padding:18px">
@@ -2190,10 +2191,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const pending=Object.keys(safeGetStorage('rkPendingCloudSync',{})).length;
             const online=navigator.onLine===true;
             const signedIn=!!(window.firebase&&firebase.apps.length&&firebase.auth().currentUser);
-            if(!online){el.dataset.state='offline';el.textContent='ऑफलाइन · डिवाइस में सेव';}
-            else if(pending){el.dataset.state='pending';el.textContent='सिंक बाकी · '+pending+' डेटा सेट';}
-            else if(signedIn){el.dataset.state='online';el.textContent='ऑनलाइन · क्लाउड सिंक';}
-            else{el.dataset.state='offline';el.textContent='ऑनलाइन · लोकल मोड (Gmail सिंक हेतु लॉगिन)';}
+            if(!online){el.dataset.state='offline';el.setAttribute('aria-label','ऑफलाइन');el.title='ऑफलाइन';}
+            else if(pending){el.dataset.state='pending';el.setAttribute('aria-label','सिंक बाकी');el.title='सिंक बाकी';}
+            else if(signedIn){el.dataset.state='online';el.setAttribute('aria-label','ऑनलाइन');el.title='ऑनलाइन';}
+            else{el.dataset.state='local';el.setAttribute('aria-label','लोकल मोड');el.title='लोकल मोड';}
         }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
