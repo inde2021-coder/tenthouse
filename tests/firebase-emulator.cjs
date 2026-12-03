@@ -2,11 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { ref, get, set, runTransaction, onValue, goOffline, goOnline } = require('firebase/database');
 
 const projectId = 'demo-rk-tenthouse';
 const rules = fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8');
+const frontendHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const protocolStart = frontendHtml.indexOf('function stableCloudJson(value)');
+const protocolEnd = frontendHtml.indexOf('async function commitCloudSyncUpdates(updates, expectedBaseline)', protocolStart);
+if (protocolStart < 0 || protocolEnd < 0) throw new Error('Production Firebase merge protocol is missing from index.html.');
+const protocolContext = { Object, Array, JSON, Map, Set, String };
+vm.runInNewContext(frontendHtml.slice(protocolStart, protocolEnd), protocolContext);
+const mergeCloudValuesThreeWay = protocolContext.mergeCloudValuesThreeWay;
 let env;
 
 function subscribeSnapshot(database, pathName = 'tent_erp_data') {
@@ -69,6 +77,28 @@ async function compareAndSwap(database, baseline, updates) {
     return next;
   }, { applyLocally: false });
   return result.committed;
+}
+
+// Exercises the exact three-way merge helper shipped in the production frontend.
+async function compareAndMerge(database, baseline, updates) {
+  let committedValues = {};
+  const result = await runTransaction(ref(database, 'tent_erp_data'), current => {
+    const next = current && typeof current === 'object' ? { ...current } : {};
+    const mergedValues = {};
+    for (const [key, value] of Object.entries(updates)) {
+      const remote = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null;
+      const merged = mergeCloudValuesThreeWay(baseline[key], value, remote);
+      if (!merged.ok) return;
+      mergedValues[key] = JSON.parse(JSON.stringify(merged.value));
+    }
+    for (const [key, value] of Object.entries(mergedValues)) {
+      if (value === null) delete next[key];
+      else next[key] = value;
+    }
+    committedValues = mergedValues;
+    return next;
+  }, { applyLocally: false });
+  return { committed: result.committed, values: committedValues };
 }
 
 test('RTDB emulator: admin rules, stale replay, atomic batches and transaction contention', async t => {
@@ -170,4 +200,46 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const afterContention = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.ok([31, 32].includes(afterContention.stock.chairs));
   assert.equal(afterContention.stock.tables, 4);
+
+  // The exact production merge helper must preserve independent edits made by
+  // two clients from the same baseline, rather than dropping either booking.
+  const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const [bookingA, bookingB] = await Promise.all([
+    compareAndMerge(adminA, sharedBaseline, {
+      bookings: { ...sharedBaseline.bookings, 'offline-admin-a': { status: 'pending', source: 'device-a' } }
+    }),
+    compareAndMerge(adminB, sharedBaseline, {
+      bookings: { ...sharedBaseline.bookings, 'offline-admin-b': { status: 'pending', source: 'device-b' } }
+    })
+  ]);
+  assert.equal(bookingA.committed, true);
+  assert.equal(bookingB.committed, true);
+  const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
+  assert.ok(mergedBookings['offline-admin-a']);
+  assert.ok(mergedBookings['offline-admin-b']);
+
+  // Competing changes to the same physical stock quantity are not merged.
+  const stockBase = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const stockWinner = await compareAndMerge(adminA, stockBase, {
+    stock: { ...stockBase.stock, chairs: 41 }
+  });
+  const stockLoser = await compareAndMerge(adminB, stockBase, {
+    stock: { ...stockBase.stock, chairs: 42 }
+  });
+  assert.equal(stockWinner.committed, true);
+  assert.equal(stockLoser.committed, false);
+  assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 41);
+
+  // A conflict in one dataset rejects the complete multi-dataset inventory batch.
+  const atomicBase = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const beforeVendor = atomicBase.thirdPartyDatabase;
+  assert.equal((await compareAndMerge(adminA, atomicBase, {
+    stock: { ...atomicBase.stock, chairs: 40 }
+  })).committed, true);
+  const rejectedBatch = await compareAndMerge(adminB, atomicBase, {
+    stock: { ...atomicBase.stock, chairs: 39 },
+    thirdPartyDatabase: { vendor2: { chairs: 1 } }
+  });
+  assert.equal(rejectedBatch.committed, false);
+  assert.deepEqual((await get(ref(adminA, 'tent_erp_data/thirdPartyDatabase'))).val(), beforeVendor);
 });
