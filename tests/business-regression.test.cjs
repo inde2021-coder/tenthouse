@@ -64,7 +64,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
   const sync=sourceBetween('function sanitizeCloudSettings(settings)', "        window.addEventListener('online'");
   assert.match(sync,/sanitizeCloudValue\(cloudKey, value\)/);
   assert.match(html,/sanitizeCloudValue\(cloudKey, JSON.parse\(raw\)\)/);
-  assert.match(sync,/stableCloudJson\\(latest\\[cloudKey\\]\\)===stableCloudJson\\(value\\)/);
+  assert.match(sync,/stableCloudJson\(latest\[cloudKey\]\)===stableCloudJson\(value\)/);
   assert.match(sync,/delete latest\[cloudKey\]/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
@@ -76,7 +76,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
 test('Firebase dataset sync uses compare-and-swap against the last cloud baseline', () => {
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   assert.match(sync,/dbRef\.transaction\(current=>/);
-  assert.match(sync,/stableCloudJson\(remote\)!==stableCloudJson\(baseline\[key\]\)/);
+  assert.match(sync,/mergeCloudValuesThreeWay\(baseline\[key\],updates\[key\],remote\)/);
   assert.match(sync,/reason:'remote-changed'/);
   assert.match(sync,/rkCloudSyncBaseline/);
   assert.match(sync,/cloudSyncWriteQueue\.then/);
@@ -95,7 +95,7 @@ test('offline pending sync and critical inventory batches refuse stale cloud ove
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.match(sync,/Pending sync stopped due to remote conflict/);
-  assert.match(batch,/commitCloudSyncUpdates\(updates\)/);
+  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline\)/);
   assert.match(batch,/Firebase conflict/);
   assert.doesNotMatch(batch,/await dbRef\.update\(updates\)/);
 });
@@ -865,7 +865,7 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
 test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
-  assert.match(html, /await commitCloudSyncUpdates\\(updates,expectedBaseline\\)/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
   assert.match(html, /await commitCloudSyncUpdates\\(updates,expectedBaseline\\)/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
