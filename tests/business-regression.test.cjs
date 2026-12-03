@@ -2261,6 +2261,7 @@ test('cash installments persist safely and update the booking due exactly once',
     safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
     safeSetStorageBatchAndConfirmCloud: async entries => { for (const [key,value] of entries) store[key] = value; return true; },
     getBookingPaidAmount: b => Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
     calculateBookingTotalRent: b => 1000,
     syncCustomerBookingWorkflow: async () => true,
@@ -2327,6 +2328,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
     safeGetStorage: key => key === 'softwareBookings' ? bookings : [],
     document: { getElementById: id => id === 'ledgerBookingTableBody' ? masterBody : null },
     calculateBookingTotalRent: b => b.total, getBookingPaidAmount: b => b.paid,
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
     Math, Number, String, Array
   };
@@ -2375,6 +2377,7 @@ test('calendar excludes cancelled bookings, ends early returns on the actual dat
     document: { getElementById: id => id === 'calendarMonthTitle' ? title : id === 'calendarDaysContainer' ? grid : null },
     safeGetStorage: () => bookings,
     escapeHtml: value => String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     Date, String, Array
   };
   vm.runInNewContext(code + '\nloadCalendarGrid();', context);
