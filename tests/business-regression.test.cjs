@@ -81,6 +81,16 @@ test('Firebase dataset sync uses compare-and-swap against the last cloud baselin
   assert.match(sync,/rkCloudSyncBaseline/);
   assert.match(sync,/cloudSyncWriteQueue\.then/);
 });
+test('queued offline changes are retried after every Firebase snapshot, not only initial login', () => {
+  const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {");
+  const listenerEnd=html.indexOf("}, (error) => {",listenerStart);
+  assert.ok(listenerStart>=0&&listenerEnd>listenerStart);
+  const listener=html.slice(listenerStart,listenerEnd);
+  assert.match(listener,/if \(Object\.keys\(safeGetStorage\('rkPendingCloudSync',\{\}\)\)\.length\)\s*\{\s*await flushPendingCloudSync\(\);\s*\}/);
+  assert.match(listener,/window\.__rkCloudInitialSnapshotReady = true;/);
+  assert.doesNotMatch(listener,/if \(!window\.__rkCloudInitialSnapshotReady\)\s*\{[^}]*await flushPendingCloudSync/s);
+});
+
 test('offline pending sync and critical inventory batches refuse stale cloud overwrites', () => {
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
