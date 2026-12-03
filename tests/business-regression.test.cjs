@@ -827,7 +827,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
 
 test('Firebase Realtime Database uses the approved radhe-krishna-online-booking project', () => {
   assert.match(html, /apiKey: "AIzaSyCH5pXri5I6Mo8ccCM9tsq2PupHIjxne_I"/);
-  assert.match(html, /authDomain: "tenthouse2026\\.vercel\\.app"/);
+  assert.ok(html.includes('authDomain: "tenthouse2026.vercel.app"'));
   assert.match(html, /id="rkDeveloperDetails" class="rk-developer-footer"/);
   assert.doesNotMatch(html, /#customerFirstPortal \.rk-customer-eyebrow,#customerFirstPortal \.rk-customer-subtitle,#customerFirstPortal \.rk-developer-footer\{display:none!important\}/);
   assert.match(html, /databaseURL: "https:\/\/radhe-krishna-online-booking-default-rtdb\.firebaseio\.com"/);
