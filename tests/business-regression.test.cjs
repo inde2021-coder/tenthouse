@@ -2885,14 +2885,14 @@ test('rental invoice and dispatch/return slips use GST-free A4 business print la
 });
 
 
-test('owner rental inventory syncs the requested 24 items and exact quantities idempotently',()=>{
+test('owner rental inventory syncs all 26 requested items without overwriting existing Firebase quantities',()=>{
   assert.match(html,/const RK_INITIAL_RENTAL_STOCK = \[/);
-  const expected=[["Ganji \+ Jhakni",9],["Glass",200],["Chawal Tap",7],["Kawcha",7],["Steel Balti",6],["Kalai Balti",6],["Chawal Chhanna",3],["Chulha",6],["Pani Drum",8],["Table",2],["Glainder Machine",1],["Dhama \+ Dhakkan",7],["Dawla",12],["Chammach",10],["Kadai",2],["RO Kent",2],["Thali Blue",200],["Thali White",300],["Pani Tray",1],["Tray Tin",4],["Tray Plastic",2],["Danda Ganji",4],["Katori",500],["Roti Tawa",1]];
+  const expected=[["Ganji \+ Jhakni",9],["Glass",200],["Chawal Tap",7],["Kawcha",7],["Steel Balti",6],["Kalai Balti",6],["Chawal Chhanna",3],["Chulha",6],["Pani Drum",8],["Table",2],["Glainder Machine",1],["Dhama \+ Dhakkan",7],["Dawla",12],["Chammach",10],["Kadai",2],["RO Kent",2],["Thali Blue",200],["Thali White",300],["Pani Tray",1],["Tray Tin",4],["Tray Plastic",2],["Danda Ganji",4],["Katori",500],["Roti Tawa",1],["Carret",8],["1/2 Drum",2]];
   for(const [name,qty] of expected){assert.ok(html.includes('"name":"'+name+'"'),name+' is in initial stock');assert.ok(html.includes('"qty":'+qty),name+' has the requested quantity');}
-  assert.equal((html.match(/"barcode":"ITM-RKSTK\d{3}"/g)||[]).length,24);
-  assert.match(html,/legacySeedBarcode/);
-  assert.match(html,/rows\[existingIndex\]=\{\.\.\.existing,qty:item\.qty/);
-  assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(cloudData\.stock\)/);
+  assert.equal((html.match(/"barcode":"ITM-RKSTK\d{3}"/g)||[]).length,26);
+  assert.match(html,/if\(byName\.has\(key\)\) continue/);
+  assert.match(html,/rows\.push\(item\)/);
+  assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(Array\.isArray\(cloudData\.stock\) \? cloudData\.stock : \[\]\)/);
 });
 
 
