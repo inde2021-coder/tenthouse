@@ -1736,8 +1736,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         const firebaseConfig = {
             apiKey: "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8",
-            // Route Firebase Auth through this same-origin Vercel domain; backend/vercel.json proxies /__/auth/* to Firebase.
-            authDomain: "tenthouse2026.vercel.app",
+            // Use the Firebase project's default Auth domain. The app is hosted on Vercel,
+            // so do not treat the Vercel domain as a Firebase Hosting custom auth domain.
+            authDomain: "rktentonline.firebaseapp.com",
             databaseURL: "https://rktentonline-default-rtdb.firebaseio.com",
             projectId: "rktentonline",
             storageBucket: "rktentonline.firebasestorage.app",
