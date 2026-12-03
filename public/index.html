@@ -4943,9 +4943,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -5796,34 +5794,6 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<style id="rk-final-admin-and-hero-overrides">
-  /* Keep the logo hit target visually transparent even after legacy theme rules. */
-  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
-  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
-  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
-  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
-  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
-  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
-  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
-  /* Final polish for the existing Google and device-password login controls. */
-  #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
-  #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
-  #welcomeOverlay .rk-admin-gate-mark{width:56px!important;height:56px!important;margin:0 auto 14px!important;border-radius:17px!important;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important}
-  #welcomeOverlay .rk-gate-eyebrow{color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
-  #welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important}
-  #welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
-  #welcomeOverlay .rk-gate-google{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;border:1px solid rgba(148,184,224,.28)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:13px!important;font-weight:850!important}
-  #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid rgba(130,175,255,.18)!important;border-radius:15px!important;background:rgba(5,13,25,.55)!important}
-  #welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:49px!important;margin:0 0 10px!important;padding:12px 14px!important;border:1px solid rgba(155,183,218,.3)!important;border-radius:11px!important;background:#f4f7fc!important;color:#15243a!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important}
-  #welcomeOverlay #rkLocalLoginBtn{width:100%!important;min-height:48px!important;border:1px solid rgba(255,225,163,.35)!important;border-radius:11px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;font-weight:900!important}
-  #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
-  @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
-</style>
-
 <style id="rk-dispatch-return-billing-toolbar-v1">
 .rk-page-action-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:12px 0;border:1px solid #dbe5f1;border-radius:14px;background:linear-gradient(135deg,#f8fbff,#fff);box-shadow:0 5px 16px rgba(15,23,42,.06)}
 .rk-page-action-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
@@ -5882,4 +5852,33 @@ html,body,#customerFirstPortal,#adminPanel,
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style id="rk-final-admin-and-hero-overrides">
+  /* Keep the logo hit target visually transparent even after legacy theme rules. */
+  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
+  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
+  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
+  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
+  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
+  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
+  /* Final polish for the existing Google and device-password login controls. */
+  #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+  #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
+  #welcomeOverlay .rk-admin-gate-mark{width:56px!important;height:56px!important;margin:0 auto 14px!important;border-radius:17px!important;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important}
+  #welcomeOverlay .rk-gate-eyebrow{color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
+  #welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important}
+  #welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
+  #welcomeOverlay .rk-gate-google{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;border:1px solid rgba(148,184,224,.28)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:13px!important;font-weight:850!important}
+  #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid rgba(130,175,255,.18)!important;border-radius:15px!important;background:rgba(5,13,25,.55)!important}
+  #welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:49px!important;margin:0 0 10px!important;padding:12px 14px!important;border:1px solid rgba(155,183,218,.3)!important;border-radius:11px!important;background:#f4f7fc!important;color:#15243a!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important}
+  #welcomeOverlay #rkLocalLoginBtn{width:100%!important;min-height:48px!important;border:1px solid rgba(255,225,163,.35)!important;border-radius:11px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;font-weight:900!important}
+  #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
+  @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
+</style>
+
+
 </body></html>
