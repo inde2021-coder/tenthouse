@@ -1770,9 +1770,24 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.classList.remove('print-area-active');if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
-        // Google login uses signInWithPopup only. Do not call getRedirectResult:
-        // this app no longer starts redirect-based authentication, and stale
-        // redirect state can trigger "missing initial state" on page load.
+        // Popup is preferred, but normal browsers get a full-page redirect fallback.
+        // Only consume redirect state when this app explicitly started that flow.
+        const RK_GOOGLE_REDIRECT_PENDING = 'rkGoogleRedirectPending';
+        async function finishGoogleRedirectLogin() {
+            let pending = false;
+            try { pending = sessionStorage.getItem(RK_GOOGLE_REDIRECT_PENDING) === '1'; } catch (_) {}
+            if (!pending || !window.firebase || !firebase.apps.length) return;
+            try { sessionStorage.removeItem(RK_GOOGLE_REDIRECT_PENDING); } catch (_) {}
+            try {
+                const result = await firebase.auth().getRedirectResult();
+                const user = result && result.user ? result.user : firebase.auth().currentUser;
+                if (user) await completeGoogleAdminLogin(user);
+            } catch (error) {
+                console.error('Google redirect login failed:', error);
+                const message = error && error.message ? String(error.message).slice(0, 240) : 'Google redirect login विफल';
+                showActionMessage('Google लॉगिन पूरा नहीं हुआ: ' + message, 'error');
+            }
+        }
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji","nameEn":"Ganji","nameHi":"","hsn":"99000001","qty":75,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Jhakni","nameEn":"Jhakni","nameHi":"","hsn":"99000002","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","hsn":"99000003","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","hsn":"99000004","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","hsn":"99000005","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Jug","nameEn":"Jug","nameHi":"","hsn":"99000006","qty":5,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Balti","nameEn":"Balti","nameHi":"","hsn":"99000007","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","hsn":"99000008","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","hsn":"99000009","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","hsn":"99000010","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","hsn":"99000011","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","hsn":"99000012","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","hsn":"99000013","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","hsn":"99000014","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","hsn":"99000015","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","hsn":"99000016","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","hsn":"99000017","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","hsn":"99000018","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","hsn":"99000019","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","hsn":"99000020","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","hsn":"99000021","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","hsn":"99000022","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katora","nameEn":"Katora","nameHi":"","hsn":"99000023","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","hsn":"99000024","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","hsn":"99000025","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Karret","nameEn":"Karret","nameHi":"","hsn":"99000026","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RK000026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
         function seedRentalStockOnlyWhenCloudIsEmpty(cloudStock) {
             if (!Array.isArray(cloudStock) || globalThis.__rkStockSeedInProgress || !dbRef) return;
@@ -1809,6 +1824,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 else firebaseApp = firebase.app();
                 dbRef = firebase.database().ref('tent_erp_data');
                 // Only attach the shared business-data listener after a signed-in user exists.
+                finishGoogleRedirectLogin();
                 firebase.auth().onAuthStateChanged((user) => {
                     if (!user) return;
                     flushPendingCloudSync();updateRkSyncStatus();
@@ -2108,17 +2124,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             provider.setCustomParameters({prompt:'select_account'});
             provider.addScope('email');
             try{
-                // Open the OAuth popup immediately inside the user's click gesture.
-                // Awaiting setPersistence first can consume transient user activation
-                // and cause browsers to block or mis-handle the Firebase popup.
+                // Start popup synchronously from the click handler where supported.
                 const credential=await firebase.auth().signInWithPopup(provider);
                 return await completeGoogleAdminLogin(credential.user||firebase.auth().currentUser);
             }catch(error){
-                // Do not fall back to signInWithRedirect here. Redirect sign-in
-                // depends on sessionStorage state surviving the round trip and
-                // fails in storage-partitioned browsers with "missing initial state".
-                // Keep this flow popup-only and surface the original Firebase error.
-                console.error('Google popup login failed; redirect fallback disabled:',error);
+                console.error('Google popup login failed:',error);
+                const isAndroidWebView=/(;\s*wv\)|\bwv\b)/i.test(navigator.userAgent||'');
+                if(isAndroidWebView){
+                    const fallback=new Error('Android ऐप के अंदर Google OAuth WebView में प्रतिबंधित हो सकता है। कृपया फिलहाल इसी वेबसाइट को Chrome में खोलकर Gmail लॉगिन करें।');
+                    fallback.code=error&&error.code||'auth/web-storage-unsupported';
+                    throw fallback;
+                }
+                const fallbackCodes=['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request','auth/internal-error','auth/operation-not-supported-in-this-environment'];
+                if(error&&fallbackCodes.includes(error.code)){
+                    try { sessionStorage.setItem(RK_GOOGLE_REDIRECT_PENDING,'1'); }
+                    catch (_) { throw new Error('ब्राउज़र redirect session सुरक्षित नहीं कर सका। Chrome में third-party cookies और site storage की अनुमति जाँचें।'); }
+                    // Redirect opens the Google account chooser as a full page,
+                    // avoiding popup blockers and preserving Firebase's OAuth handler.
+                    return await firebase.auth().signInWithRedirect(provider);
+                }
                 throw error;
             }
         }
