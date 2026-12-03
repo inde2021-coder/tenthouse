@@ -2556,7 +2556,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{await loginWithGoogle();}
             catch(error){
                 const hints={'auth/unauthorized-domain':'Firebase Console → Authentication → Settings → Authorized domains में इस वेबसाइट का domain जोड़ें।','auth/operation-not-allowed':'Firebase Console → Authentication → Sign-in method में Google Enable करें।','auth/invalid-api-key':'Firebase project की Web API key जाँचें।','auth/network-request-failed':'Internet connection जाँचकर फिर प्रयास करें।','auth/internal-error':'Firebase ने Sign-in request अस्वीकार की। नीचे दिख रहे विवरण से OAuth/Firebase configuration की जाँच करें।'};
-                const safeText=value=>typeof value==='string'?value.replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,300):'';
+                const safeText=value=>typeof value==='string'?value.replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\s]*/ig,'[redacted]').slice(0,300):'';
                 const customData=error&&error.customData&&typeof error.customData==='object'?error.customData:{};
                 const tokenResponse=customData._tokenResponse;
                 const serverError=tokenResponse&&tokenResponse.error&&typeof tokenResponse.error==='object'?tokenResponse.error:null;
