@@ -94,6 +94,17 @@ test('Firebase value listener records server baseline before applying remote dat
   assert.match(html,/cloudBaseline\[cloudKey\]=Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)\?cloudData\[cloudKey\]:null/);
 });
 
+test('pending Firebase sync waits for the first cloud snapshot before flushing', () => {
+  const authStart=html.indexOf("firebase.auth().onAuthStateChanged((user) => {");
+  const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {",authStart);
+  const baselineSave=html.indexOf("localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));",listenerStart);
+  const firstFlush=html.indexOf("await flushPendingCloudSync();",baselineSave);
+  assert.ok(authStart>=0&&listenerStart>authStart);
+  assert.ok(baselineSave>listenerStart&&firstFlush>baselineSave);
+  assert.doesNotMatch(html.slice(authStart,listenerStart),/flushPendingCloudSync\(\)/);
+  assert.match(html,/!Object\.prototype\.hasOwnProperty\.call\(cloudBaseline,cloudKey\) && !Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)/);
+});
+
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
