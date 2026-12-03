@@ -2556,18 +2556,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{await loginWithGoogle();}
             catch(error){
                 const hints={'auth/unauthorized-domain':'Firebase Console → Authentication → Settings → Authorized domains में इस वेबसाइट का domain जोड़ें।','auth/operation-not-allowed':'Firebase Console → Authentication → Sign-in method में Google Enable करें।','auth/invalid-api-key':'Firebase project की Web API key जाँचें।','auth/network-request-failed':'Internet connection जाँचकर फिर प्रयास करें।','auth/internal-error':'Firebase ने Sign-in request अस्वीकार की। नीचे दिख रहे विवरण से OAuth/Firebase configuration की जाँच करें।'};
-                const safeText=value=>typeof value==='string'?value.slice(0,500):'';
-                const tokenResponse=error&&error.customData&&error.customData._tokenResponse;
-                const serverDetail=tokenResponse&&(tokenResponse.error&&(
-                    safeText(tokenResponse.error.message)||safeText(tokenResponse.error_description)
-                ));
+                const safeText=value=>typeof value==='string'?value.replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\\s]*/ig,'[redacted]').slice(0,300):'';
+                const customData=error&&error.customData&&typeof error.customData==='object'?error.customData:{};
+                const tokenResponse=customData._tokenResponse;
+                const serverError=tokenResponse&&tokenResponse.error&&typeof tokenResponse.error==='object'?tokenResponse.error:null;
+                const serverCode=serverError&&safeText(serverError.code||serverError.error||'');
+                const serverMessage=serverError&&safeText(serverError.message||serverError.error_description||'');
                 const detail=[
                     error&&error.code?'Code: '+safeText(error.code):'',
+                    error&&error.name?'Name: '+safeText(error.name):'',
                     error&&error.message?'Message: '+safeText(error.message):'',
-                    serverDetail?'Server: '+serverDetail:'',
-                    error&&error.customData&&error.customData._serverResponse?'Server response: '+safeText(String(error.customData._serverResponse)):''
+                    serverCode?'Server code: '+serverCode:'',
+                    serverMessage?'Server message: '+serverMessage:'',
+                    Object.keys(customData).length?'Diagnostic fields: '+Object.keys(customData).filter(key=>!/(token|secret|credential|key)/i.test(key)).join(', '):''
                 ].filter(Boolean).join(' | ');
-                console.error('Google admin login diagnostic:',{code:error&&error.code,message:error&&error.message,serverDetail,customDataKeys:error&&error.customData?Object.keys(error.customData):[]},error);
+                console.error('Google admin login diagnostic:',{
+                    name:safeText(error&&error.name),code:safeText(error&&error.code),
+                    message:safeText(error&&error.message),serverCode,serverMessage,
+                    customDataKeys:Object.keys(customData).map(key=>safeText(key))
+                });
                 showActionMessage('लॉगिन विफल: '+(hints[error&&error.code]||'Firebase Sign-in में त्रुटि हुई।')+(detail?' विवरण — '+detail:''),'error');
             }finally{
                 if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> Google / Gmail से लॉगिन करें';}
