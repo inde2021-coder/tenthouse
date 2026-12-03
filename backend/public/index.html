@@ -1900,6 +1900,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                     const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,cloudBaseline);
                                     if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
+                                    else if(reconciliation==='merged'||reconciliation==='already-committed'){
+                                        const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
+                                        if(resolvedValue===null)localStorage.removeItem(localKey);
+                                        else if(localKey==='softwareSettings'){
+                                            const existingLocal=safeGetStorage('softwareSettings',{});
+                                            const resolvedSettings={...sanitizeCloudSettings(resolvedValue)};
+                                            for(const secretKey of Object.keys(existingLocal||{})){
+                                                if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
+                                            }
+                                            localStorage.setItem(localKey,JSON.stringify(resolvedSettings));
+                                        }else localStorage.setItem(localKey,JSON.stringify(normalizeCloudCollection(resolvedValue)));
+                                    }
                                     continue;
                                 }
                                 cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
