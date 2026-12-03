@@ -3157,3 +3157,19 @@ test('pending sync with no known baseline remains queued and cannot overwrite ex
   assert.deepEqual({...queue},{bookings:[{id:'offline-1'}]});
   assert.deepEqual({...baseline},{});
 });
+
+
+test('local Admin custom-token UID matches the protected Firebase Rules grant', () => {
+  const rules = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'database.rules.json'), 'utf8'));
+  const loginStart = backend.indexOf("app.post('/api/admin/login'");
+  const loginEnd = backend.indexOf("app.get('/api/admin/session'", loginStart);
+  assert.ok(loginStart >= 0 && loginEnd > loginStart, 'local Admin login route must exist');
+  const login = backend.slice(loginStart, loginEnd);
+  assert.match(login, /const uid = 'tenthouse-local-admin'/);
+  assert.match(login, /adminDb\.ref\('erp_admins\/' \+ uid\)\.set\(true\)/);
+  assert.match(login, /adminAuth\.createCustomToken\(uid, \{ role: 'admin', authMethod: 'local-password' \}\)/);
+  assert.equal(rules.rules.tent_erp_data['.read'], "auth != null && root.child('erp_admins').child(auth.uid).val() === true");
+  assert.equal(rules.rules.tent_erp_data['.write'], "auth != null && root.child('erp_admins').child(auth.uid).val() === true");
+  assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
+  assert.doesNotMatch(JSON.stringify(rules), /\.read"\s*:\s*true|\.write"\s*:\s*true/);
+});
