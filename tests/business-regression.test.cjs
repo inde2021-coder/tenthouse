@@ -667,6 +667,9 @@ test('tax invoice uses IGST for inter-state supply and quotation does not add GS
 test('public customer stock catalog is loaded from backend rather than relying on admin localStorage', () => {
   assert.ok(html.includes("fetch(api+'/api/customer/stock'"));
   assert.ok(html.includes('publicCustomerStockCatalog'));
+  assert.match(html,/const portalStock=Array\.isArray\(publicCustomerStockCatalog\)\?publicCustomerStockCatalog:\[\]/);
+  assert.match(html,/cached\.filter\(item=>item&&Number\(item\.qty\)>0&&\(Number\(item\.singleRent\)>0\|\|Number\(item\.setRent\)>0\)\)/);
+  assert.doesNotMatch(html,/safeGetStorage\('realStockDatabase',\[\]\)\)\.find\(x=>String\(x\.name\)===String\(sel\.value\)\)/);
   assert.ok(html.includes('let publicCustomerStockCatalog = null;'));
   assert.ok(html.includes("localStorage.setItem('publicCustomerStockCache'"));
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
