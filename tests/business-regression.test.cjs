@@ -1325,7 +1325,9 @@ test('secret admin gate is reachable from shop-name action and hidden keyboard/m
 test('Google login reports Firebase and backend errors without exposing credentials', () => {
   const login = sourceBetween('async function handleGoogleAdminLogin(event)', 'function returnToCustomerPortal()');
   assert.ok(login.includes('loginWithGoogle()'));
-  assert.ok(login.includes("showActionMessage('लॉगिन विफल: '+"));
+  assert.ok(login.includes("showActionMessage('Google लॉगिन विफल। पूरा तकनीकी विवरण नीचे है।"));
+  assert.ok(login.includes('const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2)'));
+  assert.ok(login.includes('stack:error&&error.stack'));
   assert.ok(login.includes('error.code'));
 });
 
