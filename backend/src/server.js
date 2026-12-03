@@ -377,6 +377,34 @@ app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
 
 // Admin API access requires a Firebase custom-auth ID token and erp_admins/{uid} grant.
 app.get('/api/admin/session', adminLoginLimiter, authAdmin, (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, scope: 'admin' }));
+app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, async (_req, res) => {
+  try {
+    const [erp, portalBookings] = await Promise.all([
+      storeGet('tent_erp_data'),
+      storeGet('erpData/customerBookings')
+    ]);
+    const count = value => Array.isArray(value)
+      ? value.length
+      : value && typeof value === 'object' ? Object.keys(value).length : 0;
+    const type = value => Array.isArray(value) ? 'array'
+      : value && typeof value === 'object' ? 'object'
+      : value === null || value === undefined ? 'missing' : typeof value;
+    const datasets = {};
+    for (const key of ['bookings','stock','thirdParty','thirdPartyPayments','purchase','income','settings','missingItems','quotations','taxInvoices','paymentLedger']) {
+      const value = erp && typeof erp === 'object' ? erp[key] : null;
+      datasets[key] = { exists: value !== null && value !== undefined, type: type(value), count: count(value) };
+    }
+    return res.set('Cache-Control', 'no-store').json({
+      ok: true,
+      firebaseRootExists: !!(erp && typeof erp === 'object'),
+      datasets,
+      customerPortalBookings: { exists: portalBookings !== null && portalBookings !== undefined, type: type(portalBookings), count: count(portalBookings) }
+    });
+  } catch (error) {
+    console.error('Admin data summary failed:', error.message);
+    return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase data summary could not be read.' });
+  }
+});
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
