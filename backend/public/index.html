@@ -1076,7 +1076,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="गुप्त व्यवस्थापक प्रवेश" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -2468,7 +2468,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function applyCustomerHeroSettings() {
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
             const settings = safeGetStorage('softwareSettings', {});
-            const image = typeof settings.customerHeroImage === 'string' && /^data:image\\/(png|jpeg|webp);base64,/i.test(settings.customerHeroImage)
+            const image = typeof settings.customerHeroImage === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(settings.customerHeroImage)
                 ? settings.customerHeroImage : '';
             if (hero) {
                 hero.classList.toggle('has-custom-image', !!image);
@@ -5796,11 +5796,5 @@ html,body,#customerFirstPortal,#adminPanel,
   #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
   @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
 </style>
-
-<style id="rk-final-stability-overrides">
-
-
-
-
 
 </body></html>
