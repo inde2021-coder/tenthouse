@@ -2094,7 +2094,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function firebaseAdminHeaders(extra={}){
             return {...extra,Authorization:'Bearer '+await getFirebaseAdminIdToken()};
         }
-        async function syncCustomerBookingsFromBackend(){
+        async function syncCustomerBookingsFromBackend(options={}){
+            if(window.__rkCustomerBookingSyncInFlight)return {ok:false,skipped:true};
+            window.__rkCustomerBookingSyncInFlight=true;
+            const silent=options.silent===true;
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             try{
                 if(!api)throw new Error('Backend API URL सेट नहीं है; Settings में Backend URL जाँचें।');
@@ -2140,14 +2143,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const serialized=JSON.stringify(local);
                     localStorage.setItem('softwareBookings',serialized);
                     if(localStorage.getItem('softwareBookings')!==serialized)throw new Error('स्थानीय booking सूची सेव होने की पुष्टि नहीं हुई।');
+                    loadAllFirebaseData();
                 }
-                loadAllFirebaseData();
-                showActionMessage('ग्राहक बुकिंग sync पूरा: '+data.bookings.length+' Backend रिकॉर्ड जाँचे, '+added+' नए और '+updated+' अपडेट। Backend रिकॉर्ड delete नहीं किए गए।','success');
+                if(!silent||added||updated)showActionMessage('ग्राहक बुकिंग sync पूरा: '+data.bookings.length+' Backend रिकॉर्ड जाँचे, '+added+' नए और '+updated+' अपडेट। Backend रिकॉर्ड delete नहीं किए गए।','success');
                 return {ok:true,total:data.bookings.length,added,updated};
             }catch(error){
-                showActionMessage('ग्राहक बुकिंग sync नहीं हुआ: '+error.message,'error');
+                if(silent)console.warn('Customer booking auto-sync failed:',error);
+                else showActionMessage('ग्राहक बुकिंग sync नहीं हुआ: '+error.message,'error');
                 return {ok:false,error:error.message};
-            }
+            }finally{window.__rkCustomerBookingSyncInFlight=false;}
+        }
+        function startCustomerBookingAutoSync(){
+            if(window.__rkCustomerBookingSyncTimer)return;
+            window.__rkCustomerBookingSyncTimer=setInterval(()=>{
+                if(document.hidden||!navigator.onLine||!window.firebase||!firebase.apps.length||!firebase.auth().currentUser)return;
+                syncCustomerBookingsFromBackend({silent:true});
+            },20000);
+            document.addEventListener('visibilitychange',()=>{
+                if(!document.hidden&&navigator.onLine&&window.firebase&&firebase.apps.length&&firebase.auth().currentUser)
+                    syncCustomerBookingsFromBackend({silent:true});
+            });
         }
         async function loadWhatsAppInbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppInboxBody');
@@ -2285,6 +2300,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             loadAllFirebaseData();
             await flushPendingCustomerWorkflowSync();
             const bookingSync=await syncCustomerBookingsFromBackend();
+            startCustomerBookingAutoSync();
             let dataSummary=null;
             try{
                 const summaryToken=await signedInUser.getIdToken();
