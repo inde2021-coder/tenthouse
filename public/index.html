@@ -1879,11 +1879,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     cloudListenerAttached = true;
                     dbRef.on('value', async (snapshot) => {
                         const cloudData = snapshot.val() || {};
+                        const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
+                        const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
                         applyingCloudSnapshot = true;
                         try {
                             for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                                const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
                                 if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) continue;
+                                cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                 if (Object.prototype.hasOwnProperty.call(cloudData, cloudKey) && cloudData[cloudKey] !== null) {
                                     if (localKey === 'softwareSettings') {
                                         const existingLocal = safeGetStorage('softwareSettings', {});
@@ -1894,12 +1896,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                         }
                                         localStorage.setItem(localKey, JSON.stringify(localSettings));
                                         if (JSON.stringify(cloudSafeSettings) !== JSON.stringify(cloudData[cloudKey])) {
-                                            dbRef.child(cloudKey).set(cloudSafeSettings).catch(error => console.warn('Firebase secret cleanup failed', error));
+                                            commitCloudSyncUpdates({[cloudKey]:cloudSafeSettings}).then(result=>{
+                                                if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
+                                            }).catch(error=>console.warn('Firebase secret cleanup failed', error));
                                         }
                                     } else localStorage.setItem(localKey, JSON.stringify(cloudData[cloudKey]));
                                 }
                             }
                         } finally { applyingCloudSnapshot = false; }
+                        localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
                         // First-time setup: upload local data only for cloud fields that do not exist yet.
                         const missing = {};
                         for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
@@ -1909,8 +1914,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             }
                         }
                         if (Object.keys(missing).length) {
-                            try { await dbRef.update(missing); }
-                            catch (e) { console.error('Firebase initial sync failed', e); showActionMessage('क्लाउड सिंक नहीं हुआ: Firebase Realtime Database Rules/permission जाँचें।','error'); }
+                            try {
+                                const result=await commitCloudSyncUpdates(missing);
+                                if(!result.committed)showActionMessage('पहली बार sync में cloud data बदल चुका है; स्थानीय डेटा overwrite नहीं किया गया।','warning');
+                            } catch (e) { console.error('Firebase initial sync failed', e); showActionMessage('क्लाउड सिंक नहीं हुआ: Firebase Realtime Database Rules/permission जाँचें।','error'); }
                         }
                         if (Object.prototype.hasOwnProperty.call(cloudData, 'stock') && Array.isArray(cloudData.stock)) seedRentalStockOnlyWhenCloudIsEmpty(cloudData.stock);
                         if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
@@ -2242,10 +2249,42 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             else if(signedIn){el.dataset.state='online';el.textContent='ऑनलाइन · क्लाउड सिंक';}
             else{el.dataset.state='offline';el.textContent='';el.hidden=true;}
         }
+        // Serialize writes in this tab so overlapping forms cannot commit from the same stale baseline.
+        let cloudSyncWriteQueue=Promise.resolve();
+        function stableCloudJson(value) {
+            if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
+            if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
+            return JSON.stringify(value===undefined?null:value);
+        }
+        async function commitCloudSyncUpdates(updates) {
+            const operation=cloudSyncWriteQueue.then(async()=>{
+                const baseline=safeGetStorage('rkCloudSyncBaseline',{});
+                const keys=Object.keys(updates||{});
+                if(!keys.length)return {committed:true,conflictKeys:[]};
+                const missingBaseline=keys.filter(key=>!Object.prototype.hasOwnProperty.call(baseline,key));
+                if(missingBaseline.length)return {committed:false,conflictKeys:missingBaseline,reason:'baseline-missing'};
+                if(!dbRef)dbRef=firebase.database().ref('tent_erp_data');
+                const result=await dbRef.transaction(current=>{
+                    const next=current&&typeof current==='object'?{...current}:{};
+                    for(const key of keys){
+                        const remote=Object.prototype.hasOwnProperty.call(next,key)?next[key]:null;
+                        if(stableCloudJson(remote)!==stableCloudJson(baseline[key]))return;
+                    }
+                    for(const key of keys)next[key]=updates[key];
+                    return next;
+                },undefined,false);
+                if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
+                for(const key of keys)baseline[key]=updates[key]===null?null:updates[key];
+                localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
+                return {committed:true,conflictKeys:[]};
+            });
+            cloudSyncWriteQueue=operation.catch(()=>{});
+            return operation;
+        }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
             // A multi-dataset inventory operation suppresses per-key writes and
-            // commits its complete payload through one Realtime Database update().
+            // commits its complete payload through one atomic RTDB transaction.
             if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
@@ -2253,15 +2292,19 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try { const q=safeGetStorage('rkPendingCloudSync',{});q[cloudKey]=safeValue;localStorage.setItem('rkPendingCloudSync',JSON.stringify(q)); } catch (_) {}
             updateRkSyncStatus();
             if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) return Promise.resolve(false);
-            if (!dbRef) dbRef=firebase.database().ref('tent_erp_data');
-            return dbRef.child(cloudKey).set(safeValue).then(()=>{
+            return commitCloudSyncUpdates({[cloudKey]:safeValue}).then(result=>{
+                if(!result.committed){
+                    updateRkSyncStatus();
+                    showActionMessage('दूसरे डिवाइस पर इस डेटा में नया बदलाव है। पुराना डेटा overwrite नहीं किया गया; conflict review जरूरी है।','warning');
+                    return false;
+                }
                 const q=safeGetStorage('rkPendingCloudSync',{});
                 if(JSON.stringify(q[cloudKey])===JSON.stringify(safeValue))delete q[cloudKey];
                 localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));updateRkSyncStatus();return true;
             }).catch(error=>{
                 console.error('Firebase write failed:',key,error);
                 updateRkSyncStatus();
-                showActionMessage('डिवाइस में डेटा सेव है; इंटरनेट/अनुमति मिलते ही क्लाउड सिंक दोबारा होगा।','error');return false;
+                showActionMessage('डिवाइस में डेटा सेव है; Firebase sync पुष्टि नहीं हुई।','error');return false;
             });
         }
         async function flushPendingCloudSync() {
@@ -2270,7 +2313,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const q=safeGetStorage('rkPendingCloudSync',{});
             for(const [cloudKey,value] of Object.entries(q)){
                 try{
-                    await dbRef.child(cloudKey).set(sanitizeCloudValue(cloudKey,value));
+                    const result=await commitCloudSyncUpdates({[cloudKey]:sanitizeCloudValue(cloudKey,value)});
+                    if(!result.committed){
+                        console.warn('Pending sync stopped due to remote conflict',cloudKey,result.reason);
+                        updateRkSyncStatus();
+                        showActionMessage('पुराना Offline डेटा क्लाउड पर overwrite नहीं किया गया। '+cloudKey+' में conflict है; पहले मिलान करें।','warning');
+                        return false;
+                    }
                     const latest=safeGetStorage('rkPendingCloudSync',{});
                     if(JSON.stringify(latest[cloudKey])===JSON.stringify(value)){delete latest[cloudKey];localStorage.setItem('rkPendingCloudSync',JSON.stringify(latest));}
                 }catch(e){console.warn('Pending sync remains queued',cloudKey,e);updateRkSyncStatus();return false;}
@@ -2377,7 +2426,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 localStorage.setItem('rkPendingCloudSync', JSON.stringify(pending));
                 updateRkSyncStatus();
 
-                await dbRef.update(updates);
+                const commitResult=await commitCloudSyncUpdates(updates);
+                if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
 
                 const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
                 for (const [cloudKey, value] of cloudValues) {
