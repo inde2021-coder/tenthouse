@@ -2560,6 +2560,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
+            const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
             const seenKeys = new Set();
             try {
@@ -2625,14 +2626,19 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 localStorage.setItem('rkPendingCloudSync', JSON.stringify(pending));
                 updateRkSyncStatus();
 
-                const commitResult=await commitCloudSyncUpdates(updates);
+                const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
 
                 const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
+                let localWasMerged=false;
                 for (const [cloudKey, value] of cloudValues) {
-                    if (JSON.stringify(confirmedQueue[cloudKey]) === JSON.stringify(value)) delete confirmedQueue[cloudKey];
+                    const committedValue=Object.prototype.hasOwnProperty.call(commitResult.values||{},cloudKey)?commitResult.values[cloudKey]:value;
+                    localWasMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localWasMerged;
+                    if (Object.prototype.hasOwnProperty.call(confirmedQueue,cloudKey) &&
+                        (stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(value)||stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(committedValue))) delete confirmedQueue[cloudKey];
                 }
                 localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
+                if(localWasMerged)loadAllFirebaseData();
                 updateRkSyncStatus();
                 return true;
             } catch (error) {
