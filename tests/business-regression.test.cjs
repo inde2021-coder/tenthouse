@@ -3046,6 +3046,14 @@ test('same-tab Firebase writes use the baseline captured when each local edit oc
   assert.match(html,/normalizeCloudSyncMergeValue\(key,baseline\[key\]\)/);
 });
 
+test('failed inventory batch rollback cannot replay the rejected payload later', () => {
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
+  assert.ok(batch.indexOf('if(cloudBatchCommitted)') < batch.indexOf('for (const [key, previous] of snapshots)'));
+  assert.match(batch,/const oldValue = previous === null \? null : JSON\.parse\(previous\)/);
+  assert.match(batch,/syncToCloud\(key, oldValue\)/);
+  assert.doesNotMatch(batch,/syncToCloud\(key, value\)/);
+});
+
 test('offline inventory transitions remain one atomic queued batch until Firebase confirms the whole batch', () => {
   assert.match(html,/function queuePendingCloudBatch\(entries, expectedBaseline\)/);
   assert.match(html,/rkPendingCloudBatches/);
