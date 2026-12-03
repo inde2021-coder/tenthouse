@@ -2319,7 +2319,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(id===null){anonymous.push(row);continue;}
                 const previous=rows.get(id);
                 if(!previous){rows.set(id,{...row});continue;}
-                const newer=stamp(row)>=stamp(previous)?row:previous;
+                const newer=stamp(row)>stamp(previous)?row:previous;
                 const older=newer===row?previous:row;
                 rows.set(id,{...older,...newer});
             }
