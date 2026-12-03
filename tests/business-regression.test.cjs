@@ -2950,7 +2950,7 @@ test('owner rental inventory syncs all 26 requested items without overwriting ex
   const seed=html.slice(seedStart,seedEnd);
   assert.match(seed,/const rows = normalizeCloudCollection\(current\)/);
   assert.doesNotMatch(seed,/Array\.isArray\(current\) \? current\.slice\(\) : \[\]/);
-  assert.match(seed,/markerRef= dbRef\.child\('_meta\/initialRentalStockSeedVersion'\)/);
+  assert.match(seed,/markerRef=dbRef\.child\('_meta\/initialRentalStockSeedVersion'\)/);
   assert.match(seed,/Number\(markerSnapshot\.val\(\)\)>=1\)return false/);
   assert.match(seed,/markerRef\.transaction/);
   assert.match(html,/await seedRentalStockOnlyWhenCloudIsEmpty\(\)/);
