@@ -2830,6 +2830,19 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   assert.match(workflow, /node-version: 22/);
 });
 
+test('deployment documentation matches the production Local Admin and Firebase security architecture', () => {
+  const readme=fs.readFileSync(require('node:path').join(__dirname,'..','README_HI.md'),'utf8');
+  const envExample=fs.readFileSync(require('node:path').join(__dirname,'..','backend','.env.example'),'utf8');
+  assert.match(readme,/Local Admin Password/);
+  assert.match(readme,/database\.rules\.json/);
+  assert.match(readme,/Firebase custom-auth ID token/);
+  assert.doesNotMatch(readme,/Admin का Google Login अभी Firebase client auth/);
+  assert.doesNotMatch(readme,/OTP records और WhatsApp inbox अभी process memory में हैं/);
+  assert.match(envExample,/^ADMIN_LOCAL_PASSWORD=/m);
+  assert.match(envExample,/Optional shared-token fallback is development-only/);
+  assert.match(backend,/if \(!isProd && localToken && configuredLocalToken\)/);
+});
+
 test('project boundaries are enforced for Tent House', () => {
   assert.doesNotMatch(html, /Shraddha|shraddha|श्रद्धा|ai-assistant|rk-ai-shell|aiCommandInput|aiAssistantResponse/i);
   assert.ok(!html.includes('/api/ai/'));
