@@ -679,6 +679,21 @@ test('public customer stock catalog is loaded from backend rather than relying o
   assert.ok(!route.includes('costPrice'));
 });
 
+test('customer stock catalog hides unrated items and booking API rejects zero-rent rentals', () => {
+  const start=backend.indexOf("app.get('/api/customer/stock'");
+  const end=backend.indexOf("app.get('/api/customer/bookings'",start);
+  const catalog=backend.slice(start,end);
+  assert.match(catalog,/safeRate\(row\.singleRent\)>0\|\|safeRate\(row\.setRent\)>0/);
+  assert.match(catalog,/singleRent:safeRate\(row\.singleRent\)/);
+  assert.match(catalog,/setRent:safeRate\(row\.setRent\)/);
+  const bookingStart=backend.indexOf("app.post('/api/customer/bookings'");
+  const bookingEnd=backend.indexOf("app.get('/api/customer/bookings'",bookingStart);
+  const bookingRoute=backend.slice(bookingStart,bookingEnd);
+  assert.match(bookingRoute,/Number\.isFinite\(singleRent\)&&singleRent>0/);
+  assert.match(bookingRoute,/Number\.isFinite\(setRent\)&&setRent>0/);
+  assert.match(bookingRoute,/rentPrice<=0/);
+});
+
 test('customer booking rent and quantity are validated against server stock, not client values', () => {
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("storeGet('tent_erp_data/stock')"));
