@@ -683,6 +683,15 @@ test('admin edits for customer portal bookings are sent to backend', () => {
 });
 
 
+
+
+test('customer-facing booking number prefers bookingNo and falls back to legacy id', () => {
+  const code = sourceBetween('function getBookingDisplayNumber(booking)', 'function getBookingPaidAmount(b)');
+  const getNumber = vm.runInNewContext(code + '\ngetBookingDisplayNumber;', { String });
+  assert.equal(getNumber({ bookingNo: 'BK-204', id: 12 }), 'BK-204');
+  assert.equal(getNumber({ id: 12 }), '12');
+});
+
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
   assert.ok(code.includes("b.source === 'customer-portal'"));
@@ -2261,6 +2270,7 @@ test('cash installments persist safely and update the booking due exactly once',
     safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
     safeSetStorageBatchAndConfirmCloud: async entries => { for (const [key,value] of entries) store[key] = value; return true; },
     getBookingPaidAmount: b => Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
     calculateBookingTotalRent: b => 1000,
     syncCustomerBookingWorkflow: async () => true,
@@ -2314,6 +2324,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
     safeGetStorage: key => key === 'softwareBookings' ? bookings : [],
     document: { getElementById: id => ({ paymentLedgerTableBody: ledgerBody, totalCashSum: cashTotal, totalOnlineSum: onlineTotal, totalOnlinePendingSum: pendingTotal }[id] || null) },
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     Math, Number, String, Array
   };
   vm.runInNewContext(paymentCode + '\nloadPaymentLedgerTable();', paymentContext);
@@ -2327,6 +2338,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
     safeGetStorage: key => key === 'softwareBookings' ? bookings : [],
     document: { getElementById: id => id === 'ledgerBookingTableBody' ? masterBody : null },
     calculateBookingTotalRent: b => b.total, getBookingPaidAmount: b => b.paid,
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
     Math, Number, String, Array
   };
@@ -2375,6 +2387,7 @@ test('calendar excludes cancelled bookings, ends early returns on the actual dat
     document: { getElementById: id => id === 'calendarMonthTitle' ? title : id === 'calendarDaysContainer' ? grid : null },
     safeGetStorage: () => bookings,
     escapeHtml: value => String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     Date, String, Array
   };
   vm.runInNewContext(code + '\nloadCalendarGrid();', context);
