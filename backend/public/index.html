@@ -2702,6 +2702,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // commit Booking, Admin Stock, Vendor Stock and Missing Items.
             const updates = {};
             const cloudValues = new Map();
+            let cloudBatchCommitted=false;
             try {
                 for (const [key, value] of entries) {
                     const cloudKey = CLOUD_KEY_MAP[key];
@@ -2728,6 +2729,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
+                cloudBatchCommitted=true;
 
                 const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
                 const confirmedBase=safeGetStorage('rkPendingCloudBase',{});
@@ -2746,9 +2748,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 updateRkSyncStatus();
                 return true;
             } catch (error) {
-                // Firebase update() is atomic: a rejected write does not apply only
-                // part of this batch. Restore the local snapshot and queue the prior
-                // values so a delayed sync cannot resurrect a rejected dispatch.
+                if(cloudBatchCommitted){
+                    console.error('Firebase inventory batch committed; local queue cleanup will retry:',error);
+                    updateRkSyncStatus();
+                    showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
+                    return true;
+                }
+                // A rejected transaction did not apply the batch. Restore local snapshots;
+                // never send rollback snapshots after a confirmed Firebase commit.
                 for (const [key, previous] of snapshots) {
                     try {
                         if (previous === null) localStorage.removeItem(key);
