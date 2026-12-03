@@ -2943,3 +2943,10 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
   assert.match(backend, /extractBearerToken } from '\.\/whatsapp\.js'/,
     'the shared parser must accept only a Bearer scheme and whitespace separator');
 });
+
+
+test('offline collection reconciliation also merges legacy object-shaped Firebase snapshots', () => {
+  assert.match(html,/if \(localKey !== 'softwareSettings' && pendingValue && typeof pendingValue==='object' && remoteValue && typeof remoteValue==='object'\)/);
+  assert.match(html,/mergeCloudCollectionsPreservingRecords\(pendingValue,remoteValue\)/);
+  assert.match(html,/normalizeCloudCollection\(value\)/);
+});
