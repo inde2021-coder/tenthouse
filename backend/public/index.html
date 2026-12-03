@@ -2315,6 +2315,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Serialize writes in this tab so overlapping forms cannot commit from the same stale baseline.
         let cloudSyncWriteQueue=Promise.resolve();
+        function stableCloudJson(value) {
+            if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
+            if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
+            return JSON.stringify(value===undefined?null:value);
+        }
         // Reconcile a queued snapshot only when it is provably safe.
         // A remote value equal to the pending value means the write already committed.
         // A remote value equal to the old baseline means the pending write can be retried.
@@ -2329,11 +2334,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey))return 'baseline-missing';
             if(stableCloudJson(remoteValue)===stableCloudJson(cloudBaseline[cloudKey]))return 'safe-to-retry';
             return 'conflict';
-        }
-        function stableCloudJson(value) {
-            if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
-            if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
-            return JSON.stringify(value===undefined?null:value);
         }
         async function commitCloudSyncUpdates(updates) {
             const operation=cloudSyncWriteQueue.then(async()=>{
