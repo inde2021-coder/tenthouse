@@ -4980,11 +4980,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   }
   const returnSection=byId('returnManualCountingSection');
   if(returnSection&&!byId('rkReturnWhatsApp')){
-   const row=returnSection.querySelector('button[onclick*="completeManualReturnProcess"]')?.parentElement||returnSection;
+   const row=document.createElement('div');row.className='rk-page-action-toolbar no-print';row.innerHTML='<span class="rk-toolbar-title">Return Actions</span>';
+   const complete=returnSection.querySelector('button[onclick*="completeManualReturnProcess"]');
+   const print=returnSection.querySelector('button[onclick*="printReturnSlip"]');
+   if(complete)row.appendChild(complete);if(print)row.appendChild(print);
    const btn=document.createElement('button');btn.type='button';btn.id='rkReturnWhatsApp';btn.className='glass-btn-whatsapp';btn.textContent='WhatsApp पर Return Slip भेजें';
-   btn.onclick=()=>{const id=window.activeReturnBookingId??(byId('returnBarcodeInput')?.value||'').trim();if(!id){showActionMessage('पहले Return Booking लोड करें','error');return;}sendWhatsAppMessage(id,'return');};
-   row.appendChild(btn);
-   row.classList.add('rk-page-action-toolbar');
+   btn.onclick=()=>{const id=(byId('returnBarcodeInput')?.value||'').trim();if(!id){showActionMessage('पहले Return Booking लोड करें','error');return;}sendWhatsAppMessage(id,'return');};
+   row.appendChild(btn);returnSection.insertBefore(row,returnSection.querySelector('hr'));
   }
   const preview=byId('billingInvoicePreview');
   if(preview&&!byId('billingActionToolbar')){
