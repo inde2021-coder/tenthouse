@@ -40,6 +40,7 @@ test('web ERP pages use the new Firebase project and browser Google login flow',
   assert.ok(authProxy.includes('"destination": "https://rktentonline.firebaseapp.com/__/auth/:path*"'));
   assert.ok(authProxy.includes("rktentonline.firebaseapp.com/__/auth/:path*"));
   assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'\s*\}/);
+  assert.ok(backend.includes("'https://apis.google.com'"), 'Firebase Google Auth popup/redirect API loader must be allowed by script-src CSP');
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
 });
 
