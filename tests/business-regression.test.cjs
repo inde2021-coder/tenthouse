@@ -3023,6 +3023,15 @@ test('three-way sync merges distinct record additions and disjoint fields but re
   assert.equal(legacyMerged.value.find(row=>row.name==='Chair').qty,9);
   assert.equal(legacyMerged.value.find(row=>row.name==='Table').qty,3);
 
+  const staleFormMerge=context.mergeCloudValuesThreeWay(
+    [{id:'server-booking',status:'pending'}],
+    [{id:'local-booking',status:'pending'}],
+    [{id:'server-booking',status:'pending'}]
+  );
+  assert.equal(staleFormMerge.ok,true);
+  assert.deepEqual(Array.from(staleFormMerge.value,row=>row.id).sort(),['local-booking','server-booking'],
+    'a stale form snapshot must not delete a row added by another tab/device');
+
   const competing=context.mergeCloudValuesThreeWay(
     [{id:'chair',qty:10}],
     [{id:'chair',qty:7}],
