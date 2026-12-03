@@ -23,6 +23,26 @@
 .rk-online-total { background:#dcfce7!important; border-color:#15803d!important; }
 .rk-online-total h3 { color:#14532d!important; }
 button:disabled { cursor:not-allowed!important; opacity:.55!important; }
+
+/* Customer panel: keep the Hindi shop name as the only visible title, on one line. */
+#customerFirstPortal #portalShopTitle{
+  display:block!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  font-size:clamp(16px,4.2vw,27px)!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+}
+#customerFirstPortal #portalShopTitle #displayShopName{
+  display:inline!important;
+  white-space:nowrap!important;
+}
+#customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
+#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -608,10 +628,10 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .customer-scroll-wrap form button[type=submit]{border-radius:14px!important;min-height:52px!important;font-weight:900!important;box-shadow:0 10px 24px rgba(24,88,150,.2)!important}
 @media(max-width:720px){#customerFirstPortal .rk-customer-hero{grid-template-columns:1fr;min-height:0;padding:25px 22px 48px;border-radius:23px}#customerFirstPortal .rk-hero-copy h2{font-size:clamp(34px,9vw,47px)}#customerFirstPortal .rk-hero-description{max-width:100%;margin:13px 0 18px}#customerFirstPortal .rk-hero-trust{margin-top:17px;gap:12px}#customerFirstPortal .rk-hero-art{min-height:245px;margin-top:8px}#customerFirstPortal .rk-hero-image{transform:none;width:min(100%,430px)}#customerFirstPortal .rk-hero-orbit{width:250px}#customerFirstPortal .rk-hero-float.f1{right:0;top:16px}#customerFirstPortal .rk-hero-float.f2{left:0;bottom:13px}#customerFirstPortal .rk-hero-bottomline{left:22px;right:22px;bottom:12px;font-size:7px;letter-spacing:.8px}}
 @media(max-width:390px){#customerFirstPortal .rk-hero-art{min-height:215px}#customerFirstPortal .rk-hero-image{width:100%}#customerFirstPortal .rk-hero-float{padding:8px 9px;font-size:9px}#customerFirstPortal .rk-hero-bottomline span:last-child{display:none}}
-#customerFirstPortal .rk-customer-hero.has-custom-image::after{content:"";position:absolute;z-index:0;top:0;right:0;bottom:0;width:54%;background-image:linear-gradient(90deg,#111a35 0%,rgba(17,26,53,.2) 35%,rgba(17,26,53,.1) 100%),var(--rk-hero-bg);background-size:cover;background-position:center;border-radius:0 30px 30px 0}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:54%}
-@media(max-width:720px){#customerFirstPortal .rk-customer-hero.has-custom-image::after{top:auto;left:0;right:0;bottom:0;width:100%;height:44%;border-radius:0 0 23px 23px;background-image:linear-gradient(180deg,#111a35 0%,rgba(17,26,53,.18) 55%),var(--rk-hero-bg)}#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%;padding-bottom:125px}}
+#customerFirstPortal .rk-customer-hero.has-custom-image::after{content:none!important;display:none!important}
+#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
+#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
+@media(max-width:720px){#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important;padding-bottom:12px!important}}
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-cta{transition:none}}
 </style>
     <link rel="stylesheet" href="./rk-reference-theme.css?v=16">
@@ -850,7 +870,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 <style id="rk-devotional-logo-and-hero-alignment">
 #customerFirstPortal .rk-customer-brand{align-items:center!important}
-#customerFirstPortal .rk-customer-brand-mark{overflow:hidden!important;padding:0!important;border-radius:50%!important;background:radial-gradient(circle,#fff8d5,#d69a25 62%,#60320b)!important;border:2px solid #ffe58a!important;box-shadow:0 0 0 3px #5e3c15,0 0 22px #e8b63b88!important;cursor:pointer!important}
+#customerFirstPortal .rk-customer-brand-mark{position:relative!important;display:block!important;overflow:hidden!important;padding:0!important;border-radius:50%!important;background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;touch-action:manipulation!important}
 
 #customerFirstPortal .rk-customer-brand-mark i{display:none!important}
 #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
@@ -954,19 +974,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 
 <style id="rk-clean-customer-login-2026">
-#welcomeOverlay{padding:14px!important}
-#welcomeOverlay .rk-admin-gate-card{box-sizing:border-box;padding:22px!important;border:1px solid rgba(137,177,239,.32)!important;border-radius:22px!important;background:linear-gradient(145deg,#101d32,#07101f)!important;box-shadow:0 24px 70px #000b,inset 0 1px #ffffff18!important}
-#welcomeOverlay .rk-admin-gate-mark{width:48px;height:48px;margin:0 auto 12px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#f5d98b,#b47a25);color:#172033;font-size:19px}
-#welcomeOverlay #rkAdminGateTitle{margin:0 0 18px!important;color:#f7f9ff!important;font-size:22px!important}
-#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{width:100%;min-height:50px;border:1px solid rgba(137,177,239,.42);border-radius:12px;background:linear-gradient(135deg,#315b9c,#19365f);color:#fff;font-weight:800}
-#welcomeOverlay .rk-gate-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#8397b4;font-size:11px}
-#welcomeOverlay .rk-gate-divider:before,#welcomeOverlay .rk-gate-divider:after{content:"";height:1px;flex:1;background:rgba(160,185,220,.2)}
-#welcomeOverlay .rk-admin-local-option{padding:14px!important;border:1px solid rgba(130,175,255,.25)!important;border-radius:14px!important;background:rgba(12,27,48,.72)!important}
-#welcomeOverlay .rk-gate-local-title{margin-bottom:10px;text-align:center;color:#eaf2ff;font-size:13px;font-weight:900;letter-spacing:.12em}
-#welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box;width:100%;min-height:48px;margin:0 0 10px!important;text-align:center;letter-spacing:5px;font-size:18px}
-#welcomeOverlay #rkLocalLoginBtn{min-height:48px!important}
+#welcomeOverlay{padding:18px!important;background:rgba(3,8,19,.78)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+#welcomeOverlay .rk-admin-gate-card{box-sizing:border-box;width:min(92vw,430px)!important;max-height:calc(100dvh - 32px);overflow:auto;padding:30px 28px 24px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:24px!important;background:linear-gradient(155deg,#17243a 0%,#0b1425 58%,#09111e 100%)!important;box-shadow:0 28px 90px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
+#welcomeOverlay .rk-admin-gate-mark{width:58px;height:58px;margin:0 auto 14px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important;font-size:22px!important;box-shadow:0 10px 28px rgba(214,163,78,.2)!important}
+#welcomeOverlay .rk-gate-eyebrow{margin:0 0 7px!important;color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
+#welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important;letter-spacing:-.03em!important}
+#welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
+#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;padding:12px 16px!important;border:1px solid rgba(148,184,224,.24)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:14px!important;font-weight:800!important;box-shadow:0 8px 20px rgba(0,0,0,.18)!important;transition:transform .16s ease,filter .16s ease!important}
+#welcomeOverlay .rk-gate-google:hover,#welcomeOverlay .rk-gate-local:hover{filter:brightness(1.1)!important;transform:translateY(-1px)!important}
+#welcomeOverlay .rk-gate-google i{font-size:17px!important}
+#welcomeOverlay .rk-gate-divider{display:flex;align-items:center;gap:12px;margin:19px 0;color:#8294ad;font-size:10px;font-weight:800;letter-spacing:.12em}
+#welcomeOverlay .rk-gate-divider:before,#welcomeOverlay .rk-gate-divider:after{content:"";height:1px;flex:1;background:rgba(160,185,220,.18)}
+#welcomeOverlay .rk-admin-local-option{padding:17px!important;border:1px solid rgba(130,175,255,.16)!important;border-radius:16px!important;background:rgba(5,13,25,.48)!important;text-align:left!important}
+#welcomeOverlay .rk-gate-local-title{margin:0 0 12px!important;text-align:left!important;color:#dce8f7!important;font-size:11px!important;font-weight:900!important;letter-spacing:.12em!important}
+#welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box;width:100%!important;min-height:50px!important;margin:0 0 11px!important;padding:12px 15px!important;text-align:center!important;letter-spacing:5px!important;font-size:18px!important;border:1px solid rgba(155,183,218,.25)!important;border-radius:12px!important;background:#f4f7fc!important;color:#15243a!important;box-shadow:inset 0 1px 3px rgba(15,30,55,.08)!important}
+#welcomeOverlay #rkLocalPasswordInput:focus{outline:0!important;border-color:#d9b66c!important;box-shadow:0 0 0 3px rgba(217,182,108,.18)!important}
+#welcomeOverlay #rkLocalLoginBtn{min-height:48px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;border-color:rgba(255,225,163,.35)!important}
 #welcomeOverlay .rk-gate-hint{display:none!important}
-#welcomeOverlay .rk-admin-cancel{margin-top:13px;min-height:38px;padding:8px 16px}
+#welcomeOverlay .rk-admin-cancel{width:auto!important;min-height:38px!important;margin:16px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.2)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important;font-size:12px!important}
+@media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:24px 18px 19px!important;border-radius:20px!important}#welcomeOverlay #rkAdminGateTitle{font-size:22px!important}}
 #customerFirstPortal .rk-reference-nav .rk-nav-contact{display:none!important}
 #customerFirstPortal .rk-reference-benefits,#customerFirstPortal .rk-reference-process,#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:none!important}
 #customerFirstPortal .rk-hero-kicker,#customerFirstPortal .rk-hero-trust,#customerFirstPortal .rk-hero-bottomline{display:none!important}
@@ -1028,21 +1054,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
     <!-- Secret admin gate: revealed only by Alt+Shift+K or a deliberate long-press on the developer mark. -->
     <div id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="rkAdminGateTitle" style="display:none;position:fixed;inset:0;background:rgba(2,7,15,.88);backdrop-filter:blur(22px);justify-content:center;align-items:center;z-index:2147483000;padding:18px">
-      <div class="welcome-card rk-admin-gate-card" style="width:min(92vw,390px);text-align:center">
-        <div class="rk-admin-gate-mark"><i class="fa-solid fa-lock"></i></div>
-        <h2 id="rkAdminGateTitle">Admin Login</h2>
-        <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-google"><i class="fa-brands fa-google"></i> Google से जारी रखें</button>
-        <div class="rk-gate-divider"><span>या</span></div>
+      <div class="welcome-card rk-admin-gate-card" style="width:min(92vw,430px);text-align:center">
+        <div class="rk-admin-gate-mark"><i class="fa-solid fa-shield-halved"></i></div>
+        <p class="rk-gate-eyebrow">RADHE KRISHN TENT HOUSE</p>
+        <h2 id="rkAdminGateTitle">व्यवस्थापक लॉगिन</h2>
+        <p class="rk-gate-subtitle">सुरक्षित एडमिन पैनल में प्रवेश करने के लिए लॉगिन करें।</p>
+        <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-google"><i class="fa-brands fa-google"></i> Google / Gmail से लॉगिन करें</button>
+        <div class="rk-gate-divider"><span>या पासवर्ड</span></div>
         <div class="rk-admin-local-option">
-          <div class="rk-gate-local-title">ADMIN</div>
+          <div class="rk-gate-local-title">डिवाइस पासवर्ड</div>
           <div id="rkLocalPrefixWrap" style="display:none;align-items:center;gap:8px;margin-bottom:9px">
             <span id="rkLocalPrefix" style="padding:10px 12px;border-radius:10px;background:#1c2c43;color:#d8e8ff;font-weight:900;letter-spacing:2px"></span>
           </div>
-          <input id="rkLocalPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" pattern="[0-9]{4,10}" placeholder="10 अंकों का पासवर्ड" aria-label="ADMIN पासवर्ड" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
-          <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Local Login</button>
+          <input id="rkLocalPasswordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" pattern="[0-9]{4,10}" placeholder="पासवर्ड दर्ज करें" aria-label="डिवाइस पासवर्ड" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
+          <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">पासवर्ड से प्रवेश करें</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite"></p>
         </div>
-        <button type="button" onclick="closeWelcomeOverlay()" class="action-btn rk-admin-cancel">बंद करें</button>
+        <button type="button" onclick="closeWelcomeOverlay()" class="action-btn rk-admin-cancel">वापस जाएँ</button>
       </div>
     </div>
 
@@ -1068,7 +1096,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -1641,7 +1669,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div><small id="rkDesignStatus" role="status" aria-live="polite" aria-atomic="true">चुनी गई थीम की स्थिति यहाँ दिखाई जाएगी।</small></div></details>
                         <details class="settings-section"><summary><i class="fa-solid fa-file-image"></i> लोगो और प्रिंट स्टैम्प</summary><div class="settings-section-body rk-settings-files">
                           <div><label for="settingDispatchStampFile">Dispatch Stamp / Logo</label><img id="rkDispatchStampPreview" alt="Dispatch stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingDispatchStampFile" accept="image/*" onchange="handleImageUpload(event, 'dispatchStamp')"></div><div><label for="settingReturnStampFile">Return Stamp</label><img id="rkReturnStampPreview" alt="Received stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingReturnStampFile" accept="image/*" onchange="handleImageUpload(event, 'returnStamp')"></div><div><label for="settingPaidStampFile">Paid Bill Stamp</label><img id="rkPaidStampPreview" alt="Paid stamp preview" style="width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #9ca3af;border-radius:8px"><input type="file" id="settingPaidStampFile" accept="image/*" onchange="handleImageUpload(event, 'paidStamp')"></div>
-                          <div class="rk-settings-full"><label for="settingCustomerHeroFile">Customer Website Hero Image</label><input type="file" id="settingCustomerHeroFile" accept="image/png,image/jpeg,image/webp" onchange="handleImageUpload(event, 'customerHeroImage')"><small>टेंट / डेकोरेशन की फोटो चुनें।</small><button type="button" class="action-btn" onclick="removeCustomerHeroImage()">Default Hero वापस लगाएं</button></div>
+                          <div class="rk-settings-full"><label for="settingCustomerHeroFile">Customer Website Hero Image</label><input type="file" id="settingCustomerHeroFile" accept="image/png,image/jpeg,image/webp" onchange="handleImageUpload(event, 'customerHeroImage')"><small>टेंट / डेकोरेशन की फोटो चुनें। JPG, PNG या WEBP; फोटो चुनने के बाद Preview तुरंत अपडेट होगा।</small><img id="rkCustomerHeroPreview" alt="Customer Hero image preview" style="display:none;width:100%;max-width:360px;max-height:150px;object-fit:cover;border:1px solid #64748b;border-radius:12px;margin:10px 0"><button type="button" class="action-btn" onclick="removeCustomerHeroImage()">Default Hero वापस लगाएं</button></div>
                         </div></details>
                         <details class="settings-section"><summary><i class="fa-solid fa-database"></i> डेटा बैकअप और सुरक्षा</summary><div class="settings-section-body"><div class="settings-actions"><button type="button" class="glass-btn-green" onclick="exportFullBackup()">पूरा डेटा बैकअप</button><label class="glass-btn-blue file-button">बैकअप रिस्टोर <input type="file" accept=".json,application/json" onchange="restoreFullBackup(event)" style="display:none"></label><button type="button" class="glass-btn-cyan" onclick="resetAllSoftwareData()">लोकल डेटा रीसेट</button></div><small>Backup में API Token, Gateway Key और अन्य secrets शामिल नहीं होंगे। रीसेट से पहले बैकअप लें।</small></div></details>
                         <div class="rk-settings-footer"><span>बदलाव सेव करने के बाद क्लाउड सिंक उपलब्ध होने पर अपडेट होगा।</span><button type="submit" class="glass-btn-blue"><i class="fa-solid fa-floppy-disk"></i> सभी सेटिंग सेव करें</button></div>
@@ -2186,14 +2214,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Offline-first persistence: local data is authoritative on this device until a queued
         // dataset is acknowledged by Firebase. Never overwrite a pending local dataset with an older snapshot.
         function updateRkSyncStatus() {
-            const el=document.getElementById('rkSyncStatus'); if(!el)return;
+            const el=document.getElementById('rkSyncStatus'); if(!el)return; el.hidden=false;
             const pending=Object.keys(safeGetStorage('rkPendingCloudSync',{})).length;
             const online=navigator.onLine===true;
             const signedIn=!!(window.firebase&&firebase.apps.length&&firebase.auth().currentUser);
             if(!online){el.dataset.state='offline';el.textContent='ऑफलाइन · डिवाइस में सेव';}
             else if(pending){el.dataset.state='pending';el.textContent='सिंक बाकी · '+pending+' डेटा सेट';}
             else if(signedIn){el.dataset.state='online';el.textContent='ऑनलाइन · क्लाउड सिंक';}
-            else{el.dataset.state='offline';el.textContent='ऑनलाइन · लोकल मोड (Gmail सिंक हेतु लॉगिन)';}
+            else{el.dataset.state='offline';el.textContent='';el.hidden=true;}
         }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
@@ -2459,13 +2487,32 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function applyCustomerHeroSettings() {
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
-            if (!hero) return;
             const settings = safeGetStorage('softwareSettings', {});
             const image = typeof settings.customerHeroImage === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(settings.customerHeroImage)
                 ? settings.customerHeroImage : '';
-            hero.classList.toggle('has-custom-image', !!image);
-            if (image) hero.style.setProperty('--rk-hero-bg', 'url("' + image + '")');
-            else hero.style.removeProperty('--rk-hero-bg');
+            if (hero) {
+                hero.classList.toggle('has-custom-image', !!image);
+                let background = document.getElementById('rkCustomerHeroBackground');
+                if (image) {
+                    if (!background) {
+                        background = document.createElement('img');
+                        background.id = 'rkCustomerHeroBackground';
+                        background.alt = '';
+                        background.setAttribute('aria-hidden', 'true');
+                        background.decoding = 'async';
+                        hero.insertBefore(background, hero.firstChild);
+                    }
+                    if (background.src !== image) background.src = image;
+                    background.hidden = false;
+                } else if (background) {
+                    background.remove();
+                }
+            }
+            const preview = document.getElementById('rkCustomerHeroPreview');
+            if (preview) {
+                if (image) { preview.src = image; preview.style.display = 'block'; }
+                else { preview.removeAttribute('src'); preview.style.display = 'none'; }
+            }
         }
         async function removeCustomerHeroImage() {
             const settings = safeGetStorage('softwareSettings', {});
@@ -2474,14 +2521,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             applyCustomerHeroSettings();
             const input = document.getElementById('settingCustomerHeroFile');
             if (input) input.value = '';
-            showActionMessage('Default Hero वापस लगा दिया गया।', 'success');
+            const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
+            showActionMessage(cloudPending ? 'Default Hero इस डिवाइस पर वापस लगा; Firebase sync बाकी है।' : 'Default Hero वापस लगा और Firebase में sync हुआ।', cloudPending ? 'warning' : 'success');
         }
 
-        // Image upload: preserve stamps and compress customer hero photos for cloud sync.
+        // Compress hero photos before local/cloud persistence to avoid storage quota failures.
         async function handleImageUpload(event, fieldName) {
-            const file = event && event.target && event.target.files && event.target.files[0];
+            const input = event && event.target;
+            const file = input && input.files && input.files[0];
             if (!file) return;
-            if (!/^image\//i.test(file.type || '')) { showActionMessage('कृपया PNG, JPG या WEBP इमेज चुनें।','error'); return; }
+            if (!/^image\/(png|jpeg|webp)$/i.test(file.type || '')) { showActionMessage('कृपया PNG, JPG या WEBP इमेज चुनें।','error'); return; }
+            if (file.size > 15 * 1024 * 1024) { showActionMessage('इमेज 15 MB से छोटी चुनें।','error'); return; }
             const reader = new FileReader();
             reader.onerror = () => showActionMessage('इमेज पढ़ी नहीं जा सकी। दूसरी इमेज चुनें।','error');
             reader.onload = () => {
@@ -2489,7 +2539,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 img.onerror = () => showActionMessage('इमेज खुल नहीं सकी। PNG या JPG इस्तेमाल करें।','error');
                 img.onload = async () => {
                     try {
-                        const maxSide = fieldName === 'customerHeroImage' ? 1600 : 900, scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+                        const isHero = fieldName === 'customerHeroImage';
+                        const maxSide = isHero ? 1440 : 900;
+                        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
                         canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
@@ -2497,17 +2549,34 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
                         ctx.clearRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const dataUrl = fieldName === 'customerHeroImage' ? canvas.toDataURL('image/jpeg', 0.78) : canvas.toDataURL('image/png');
+                        let dataUrl;
+                        if (isHero) {
+                            let quality = 0.76;
+                            dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            while (dataUrl.length > 1200000 && quality > 0.5) {
+                                quality = Math.max(0.5, quality - 0.08);
+                                dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            }
+                            if (dataUrl.length > 1200000) throw new Error('फोटो का आकार कम नहीं हो पाया। दूसरी छोटी फोटो चुनें।');
+                        } else {
+                            dataUrl = canvas.toDataURL('image/png');
+                        }
                         const settings = safeGetStorage('softwareSettings', {});
                         settings[fieldName] = dataUrl;
-                        if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज Firebase में सुरक्षित नहीं हुई; पुरानी सेटिंग बरकरार रखी गई');
-                        if (fieldName === 'customerHeroImage') {
+                        if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज सेव नहीं हुई; पुरानी सेटिंग बरकरार रखी गई।');
+                        if (isHero) {
                             applyCustomerHeroSettings();
-                            showActionMessage('Customer Hero इमेज Firebase में सुरक्षित हुई।','success');
+                            const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
+                            showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस में सेव हुई; Firebase sync बाकी है। अधिकृत Gmail लॉगिन और इंटरनेट पर sync होगा।' : 'Hero फोटो Firebase में सेव और sync हो गई।', cloudPending ? 'warning' : 'success');
                         } else {
                             showActionMessage('स्टाम्प इमेज सेव हो गई। प्रिंट से पहले Preview जाँचें।','success');
                         }
-                    } catch (err) { showActionMessage(err.message || 'स्टाम्प सेव नहीं हुई। छोटी इमेज चुनें।','error'); }
+                    } catch (err) {
+                        console.error('Image upload failed:', fieldName, err);
+                        showActionMessage(err.message || 'इमेज सेव नहीं हुई। छोटी इमेज चुनें।','error');
+                    } finally {
+                        if (input) input.value = '';
+                    }
                 };
                 img.src = reader.result;
             };
@@ -4952,7 +5021,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand-mark'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
@@ -4965,12 +5034,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     cancelHold();fired=false;holdTimer=setTimeout(show,1200);
   },true);
   ['pointerup','pointercancel','mouseup','touchend','touchcancel'].forEach(type=>document.addEventListener(type,cancelHold,true));
-  document.addEventListener('click',e=>{
-    if(!isBrand(e.target))return;
-    clickCount++;clearTimeout(clickWindow);
-    if(clickCount>=3){clickCount=0;show();return;}
-    clickWindow=setTimeout(()=>{clickCount=0;},2400);
-  },true);
   window.addEventListener('blur',cancelHold);
 })();
 </script>
@@ -5729,5 +5792,33 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
+
+<style id="rk-final-admin-and-hero-overrides">
+  /* Keep the logo hit target visually transparent even after legacy theme rules. */
+  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
+  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
+  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
+  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
+  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
+  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
+  /* Final polish for the existing Google and device-password login controls. */
+  #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+  #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
+  #welcomeOverlay .rk-admin-gate-mark{width:56px!important;height:56px!important;margin:0 auto 14px!important;border-radius:17px!important;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important}
+  #welcomeOverlay .rk-gate-eyebrow{color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
+  #welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important}
+  #welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
+  #welcomeOverlay .rk-gate-google{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;border:1px solid rgba(148,184,224,.28)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:13px!important;font-weight:850!important}
+  #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid rgba(130,175,255,.18)!important;border-radius:15px!important;background:rgba(5,13,25,.55)!important}
+  #welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:49px!important;margin:0 0 10px!important;padding:12px 14px!important;border:1px solid rgba(155,183,218,.3)!important;border-radius:11px!important;background:#f4f7fc!important;color:#15243a!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important}
+  #welcomeOverlay #rkLocalLoginBtn{width:100%!important;min-height:48px!important;border:1px solid rgba(255,225,163,.35)!important;border-radius:11px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;font-weight:900!important}
+  #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
+  @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
+</style>
 
 </body></html>
