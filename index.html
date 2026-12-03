@@ -2206,14 +2206,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Offline-first persistence: local data is authoritative on this device until a queued
         // dataset is acknowledged by Firebase. Never overwrite a pending local dataset with an older snapshot.
         function updateRkSyncStatus() {
-            const el=document.getElementById('rkSyncStatus'); if(!el)return;
+            const el=document.getElementById('rkSyncStatus'); if(!el)return; el.hidden=false;
             const pending=Object.keys(safeGetStorage('rkPendingCloudSync',{})).length;
             const online=navigator.onLine===true;
             const signedIn=!!(window.firebase&&firebase.apps.length&&firebase.auth().currentUser);
             if(!online){el.dataset.state='offline';el.textContent='ऑफलाइन · डिवाइस में सेव';}
             else if(pending){el.dataset.state='pending';el.textContent='सिंक बाकी · '+pending+' डेटा सेट';}
             else if(signedIn){el.dataset.state='online';el.textContent='ऑनलाइन · क्लाउड सिंक';}
-            else{el.dataset.state='offline';el.textContent='ऑनलाइन · लोकल मोड (Gmail सिंक हेतु लॉगिन)';}
+            else{el.dataset.state='offline';el.textContent='';el.hidden=true;}
         }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
