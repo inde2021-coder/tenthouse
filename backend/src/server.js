@@ -394,10 +394,18 @@ app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, a
       const value = erp && typeof erp === 'object' ? erp[key] : null;
       datasets[key] = { exists: value !== null && value !== undefined, type: type(value), count: count(value) };
     }
+    const stockValue=erp&&typeof erp==='object'?erp.stock:null;
+    const stockRows=Array.isArray(stockValue)?stockValue:Object.values(stockValue||{});
+    const stockWithQuantity=stockRows.filter(row=>row&&typeof row==='object'&&Number(row.qty)>0);
+    const ratedStock=stockWithQuantity.filter(row=>{
+      const single=Number(row.singleRent),bulk=Number(row.setRent);
+      return (Number.isFinite(single)&&single>0)||(Number.isFinite(bulk)&&bulk>0);
+    });
     return res.set('Cache-Control', 'no-store').json({
       ok: true,
       firebaseRootExists: !!(erp && typeof erp === 'object'),
       datasets,
+      stockCatalog:{total:stockRows.length,withQuantity:stockWithQuantity.length,customerVisible:ratedStock.length,needsRentalRate:stockWithQuantity.length-ratedStock.length},
       customerPortalBookings: { exists: portalBookings !== null && portalBookings !== undefined, type: type(portalBookings), count: count(portalBookings) }
     });
   } catch (error) {
