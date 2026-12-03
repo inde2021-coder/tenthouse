@@ -1885,7 +1885,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 // Only attach the shared business-data listener after a signed-in user exists.
                 firebase.auth().onAuthStateChanged((user) => {
                     if (!user) return;
-                    flushPendingCloudSync();updateRkSyncStatus();
+                    updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
                     dbRef.on('value', async (snapshot) => {
@@ -1915,6 +1915,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 }
                             }
                         } finally { applyingCloudSnapshot = false; }
+                        for (const cloudKey of Object.keys(pendingCloud)) {
+                            // Null is safe only when Firebase has no dataset at all.
+                            if (!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey) && !Object.prototype.hasOwnProperty.call(cloudData,cloudKey)) cloudBaseline[cloudKey]=null;
+                        }
                         localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
                         // First-time setup: upload local data only for cloud fields that do not exist yet.
                         const missing = {};
@@ -1931,6 +1935,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             } catch (e) { console.error('Firebase initial sync failed', e); showActionMessage('क्लाउड सिंक नहीं हुआ: Firebase Realtime Database Rules/permission जाँचें।','error'); }
                         }
                         seedRentalStockOnlyWhenCloudIsEmpty(Array.isArray(cloudData.stock) ? cloudData.stock : []);
+                        if (!window.__rkCloudInitialSnapshotReady) {
+                            window.__rkCloudInitialSnapshotReady = true;
+                            await flushPendingCloudSync();
+                        }
                         if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
                         if (!window.__rkCloudSyncReady) {
                             window.__rkCloudSyncReady = true;
