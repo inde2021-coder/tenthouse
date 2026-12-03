@@ -64,7 +64,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
   const sync=sourceBetween('function sanitizeCloudSettings(settings)', "        window.addEventListener('online'");
   assert.match(sync,/sanitizeCloudValue\(cloudKey, value\)/);
   assert.match(html,/sanitizeCloudValue\(cloudKey, JSON.parse\(raw\)\)/);
-  assert.match(sync,/JSON\.stringify\(latest\[cloudKey\]\)===JSON\.stringify\(value\)/);
+  assert.match(sync,/stableCloudJson\\(latest\\[cloudKey\\]\\)===stableCloudJson\\(value\\)/);
   assert.match(sync,/delete latest\[cloudKey\]/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
@@ -117,8 +117,8 @@ test('pending Firebase sync waits for the first cloud snapshot before flushing',
 
 test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.ok(transaction.includes('entries.forEach(([key, value]) => { syncToCloud(key, value); });'));
-  assert.ok(transaction.includes('syncToCloud(key, value)'));
+  assert.ok(transaction.includes('queuePendingCloudBatch(entries,expectedBaseline)'));
+  assert.ok(transaction.includes('इंटरनेट आने पर पूरा Inventory batch एक साथ sync होगा।'));
 });
 
 test('Firebase rules allow an authenticated admin to read only their own UID grant', () => {
@@ -865,8 +865,8 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
 test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates\)/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates\)/);
+  assert.match(html, /await commitCloudSyncUpdates\\(updates,expectedBaseline\\)/);
+  assert.match(html, /await commitCloudSyncUpdates\\(updates,expectedBaseline\\)/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
@@ -2990,7 +2990,7 @@ test('three-way sync merges distinct record additions and disjoint fields but re
   const remote=[{id:'chair',qty:10,note:'base',location:'warehouse'},{id:'table',qty:4},{id:'server-new',qty:3}];
   const merged=context.mergeCloudValuesThreeWay(base,local,remote);
   assert.equal(merged.ok,true);
-  assert.deepEqual(merged.value.map(row=>row.id).sort(),['chair','offline-new','server-new','table']);
+  assert.deepEqual(Array.from(merged.value,row=>row.id).sort(),['chair','offline-new','server-new','table']);
   const chair=merged.value.find(row=>row.id==='chair');
   assert.equal(chair.note,'local note');
   assert.equal(chair.location,'warehouse');
