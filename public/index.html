@@ -258,7 +258,7 @@ button:focus-visible, input[type="button"]:focus-visible, input[type="submit"]:f
 .calendar-day-cell.has-booking{background:#eff6ff;border-color:#93c5fd;box-shadow:inset 3px 0 #2563eb}
 .calendar-day-number{font-weight:800;color:#1e293b;font-size:13px;margin-bottom:4px}
 .calendar-booking-tag{display:block;max-width:100%;margin:3px 0;padding:3px 4px;border-radius:5px;background:#2563eb;color:#fff;font-size:10px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
-#actionToast{position:fixed!important;z-index:2147483647!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;width:max-content!important;max-width:min(90vw,520px)!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:13px 18px!important;border-radius:14px!important;box-shadow:0 12px 36px #0f172a55!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;line-height:1.45!important;opacity:0;pointer-events:none;transform:translate(-50%,calc(-50% + 8px));transition:opacity .18s,transform .18s}
+#actionToast{position:fixed!important;z-index:2147483647!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;width:min(94vw,760px)!important;max-width:94vw!important;min-width:0!important;max-height:78vh!important;box-sizing:border-box!important;margin:0!important;padding:16px!important;border-radius:14px!important;box-shadow:0 12px 36px #0f172a55!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow-y:auto!important;text-align:left!important;line-height:1.5!important;opacity:0;pointer-events:none;transform:translate(-50%,calc(-50% + 8px));transition:opacity .18s,transform .18s}
  #actionToast.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
  #actionToast.error{background:#991b1b!important;color:#fff!important;border:2px solid #fecaca!important;font-weight:800}
  #actionToast.success{background:#065f46!important;color:#fff!important;border:2px solid #a7f3d0!important;font-weight:800}
@@ -2887,26 +2887,31 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{await loginWithGoogle();}
             catch(error){
                 const hints={'auth/unauthorized-domain':'Firebase Console → Authentication → Settings → Authorized domains में इस वेबसाइट का domain जोड़ें।','auth/operation-not-allowed':'Firebase Console → Authentication → Sign-in method में Google Enable करें।','auth/invalid-api-key':'Firebase project की Web API key जाँचें।','auth/network-request-failed':'Internet connection जाँचकर फिर प्रयास करें।','auth/internal-error':'Firebase ने Sign-in request अस्वीकार की। नीचे दिख रहे विवरण से OAuth/Firebase configuration की जाँच करें।'};
-                const safeText=value=>typeof value==='string'?value.replace(/(?:access_token|refresh_token|id_token|client_secret|api_key|apikey)=?[^&\s]*/ig,'[redacted]').slice(0,300):'';
-                const customData=error&&error.customData&&typeof error.customData==='object'?error.customData:{};
-                const tokenResponse=customData._tokenResponse;
-                const serverError=tokenResponse&&tokenResponse.error&&typeof tokenResponse.error==='object'?tokenResponse.error:null;
-                const serverCode=serverError&&safeText(serverError.code||serverError.error||'');
-                const serverMessage=serverError&&safeText(serverError.message||serverError.error_description||'');
-                const detail=[
-                    error&&error.code?'Code: '+safeText(error.code):'',
-                    error&&error.name?'Name: '+safeText(error.name):'',
-                    error&&error.message?'Message: '+safeText(error.message):'',
-                    serverCode?'Server code: '+serverCode:'',
-                    serverMessage?'Server message: '+serverMessage:'',
-                    Object.keys(customData).length?'Diagnostic fields: '+Object.keys(customData).filter(key=>!/(token|secret|credential|key)/i.test(key)).join(', '):''
-                ].filter(Boolean).join(' | ');
-                console.error('Google admin login diagnostic:',{
-                    name:safeText(error&&error.name),code:safeText(error&&error.code),
-                    message:safeText(error&&error.message),serverCode,serverMessage,
-                    customDataKeys:Object.keys(customData).map(key=>safeText(key))
-                });
-                showActionMessage('लॉगिन विफल: '+(hints[error&&error.code]||'Firebase Sign-in में त्रुटि हुई।')+(detail?' विवरण — '+detail:''),'error');
+                const redactDiagnostic=(value,key='',depth=0)=>{
+                    if(/access.?token|refresh.?token|id.?token|client.?secret|password|private.?key|api.?key|credential|authorization/i.test(key))return '[redacted]';
+                    if(typeof value==='string')return value.replace(/(access_token|refresh_token|id_token|client_secret|api_key|apikey|authorization)=?[^&\\s]*/ig,'$1=[redacted]').replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,'[redacted private key]');
+                    if(value===null||typeof value==='number'||typeof value==='boolean')return value;
+                    if(depth>8)return '[maximum diagnostic depth reached]';
+                    if(Array.isArray(value))return value.map(item=>redactDiagnostic(item,'',depth+1));
+                    if(value&&typeof value==='object'){
+                        const result={};
+                        for(const [childKey,childValue] of Object.entries(value))result[childKey]=redactDiagnostic(childValue,childKey,depth+1);
+                        return result;
+                    }
+                    return String(value);
+                };
+                const diagnostic={
+                    name:error&&error.name||'Error',
+                    code:error&&error.code||'',
+                    message:error&&error.message||String(error||'Unknown login error'),
+                    stack:error&&error.stack||'',
+                    customData:error&&error.customData||{},
+                    serverResponse:error&&(error.serverResponse||error.response)||null,
+                    cause:error&&error.cause||null
+                };
+                const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2);
+                console.error('Google admin login full diagnostic:',fullDiagnostic);
+                showActionMessage('Google लॉगिन विफल। पूरा तकनीकी विवरण नीचे है।\\n\\n'+fullDiagnostic,'error');
             }finally{
                 if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> Google / Gmail से लॉगिन करें';}
             }
