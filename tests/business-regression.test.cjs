@@ -679,6 +679,11 @@ test('public customer stock catalog is loaded from backend rather than relying o
   assert.ok(!route.includes('costPrice'));
 });
 
+test('customer booking item selector explains when no positively rated stock is available', () => {
+  assert.match(html,/id==='portalStockSelect'&&!stock\.length/);
+  assert.match(html,/अभी किराया दर वाला सामान उपलब्ध नहीं है/);
+});
+
 test('customer stock catalog hides unrated items and booking API rejects zero-rent rentals', () => {
   const start=backend.indexOf("app.get('/api/customer/stock'");
   const end=backend.indexOf("app.get('/api/customer/bookings'",start);
