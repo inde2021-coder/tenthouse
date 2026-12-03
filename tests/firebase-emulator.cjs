@@ -235,6 +235,21 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.ok(mergedBookings['offline-admin-a']);
   assert.ok(mergedBookings['offline-admin-b']);
 
+  // Two forms in the same browser tab can submit snapshots captured from one
+  // old local collection; the serialized write queue plus merge must keep both.
+  const sameTabBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const sameTabFirst = await compareAndMerge(adminA, sameTabBaseline, {
+    bookings: { ...sameTabBaseline.bookings, 'same-tab-first': { status: 'pending' } }
+  });
+  const sameTabSecond = await compareAndMerge(adminA, sameTabBaseline, {
+    bookings: { ...sameTabBaseline.bookings, 'same-tab-second': { status: 'pending' } }
+  });
+  assert.equal(sameTabFirst.committed, true);
+  assert.equal(sameTabSecond.committed, true);
+  const sameTabBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
+  assert.ok(sameTabBookings['same-tab-first']);
+  assert.ok(sameTabBookings['same-tab-second']);
+
   // Competing changes to the same physical stock quantity are not merged.
   const stockBase = (await get(ref(adminA, 'tent_erp_data'))).val();
   const stockWinner = await compareAndMerge(adminA, stockBase, {
