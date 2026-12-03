@@ -1948,6 +1948,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         seedRentalStockOnlyWhenCloudIsEmpty(Array.isArray(cloudData.stock) ? cloudData.stock : []);
                         if (!window.__rkCloudInitialSnapshotReady) {
                             window.__rkCloudInitialSnapshotReady = true;
+                        }
+                        // Retry queued offline changes after every server snapshot, not only
+                        // the first login snapshot. This lets a device recover automatically
+                        // when another device changes the same dataset while it was offline.
+                        if (Object.keys(safeGetStorage('rkPendingCloudSync',{})).length) {
                             await flushPendingCloudSync();
                         }
                         if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
