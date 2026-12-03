@@ -23,6 +23,26 @@
 .rk-online-total { background:#dcfce7!important; border-color:#15803d!important; }
 .rk-online-total h3 { color:#14532d!important; }
 button:disabled { cursor:not-allowed!important; opacity:.55!important; }
+
+/* Customer panel: keep the Hindi shop name as the only visible title, on one line. */
+#customerFirstPortal #portalShopTitle{
+  display:block!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  font-size:clamp(16px,4.2vw,27px)!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+}
+#customerFirstPortal #portalShopTitle #displayShopName{
+  display:inline!important;
+  white-space:nowrap!important;
+}
+#customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
+#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
