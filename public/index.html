@@ -3888,6 +3888,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const sel=document.getElementById(id);if(!sel)return;
                 const selected=sel.value;
                 sel.innerHTML='<option value="" disabled selected>सामान चुनें</option>';
+                if(id==='portalStockSelect'&&!stock.length){sel.innerHTML='<option value="" disabled selected>अभी किराया दर वाला सामान उपलब्ध नहीं है</option>';return;}
                 stock.forEach(item=>{const rate=Number(item.setRent)>0?Number(item.setRent):Number(item.singleRent)||0;const english=String(item.nameEn||item.name||'').trim(),hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (स्टॉक: ${Number(item.qty)||0} · किराया ₹${rate})</option>`;});
                 if([...sel.options].some(option=>option.value===selected))sel.value=selected;
             });
