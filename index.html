@@ -2046,6 +2046,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!api||!navigator.onLine)return;
             try{
                 const response=await fetch(api+'/api/customer/bookings',{headers:{Authorization:'Bearer '+await getFirebaseAdminIdToken()}});
+                httpStatus=response.status;
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Customer bookings sync failed');
                 const local=safeGetStorage('softwareBookings',[]),byId=new Map(local.map(item=>[String(item.id),item]));
                 let added=0,updated=0,removed=0;
@@ -2765,7 +2766,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(input){input.maxLength=128;input.placeholder='Admin Password दर्ज करें';}
             if(hint)hint.textContent='Admin Password सर्वर पर सत्यापित होगा; सफल Login पर Firebase Sync चालू होगा।';
         }
-        function showAdminLoginDeveloperDetails(error, phase='admin-login') {
+        function showAdminLoginDeveloperDetails(error, phase='admin-login', httpStatus=null) {
             const panel=document.getElementById('rkLoginDeveloperDetails');
             const output=document.getElementById('rkLoginDeveloperDetailsText');
             if(!panel||!output)return;
@@ -2781,8 +2782,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 firebaseUserSignedIn:!!(window.firebase&&firebase.apps?.length&&firebase.auth().currentUser),
                 online:navigator.onLine===true,
                 errorName:String(error?.name||'Error'),
-                errorCode:error?.code||null,
-                httpStatus:error?.httpStatus||null,
+                errorCode:error?.code||(httpStatus?'HTTP_'+httpStatus:null),
+                httpStatus:httpStatus||error?.httpStatus||null,
                 message:String(error?.message||error||'Unknown error').slice(0,1200),
                 stack:String(error?.stack||'').slice(0,3000)
             };
@@ -2794,7 +2795,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(event){event.preventDefault();event.stopPropagation();}
             const input=document.getElementById('rkLocalPasswordInput'),button=document.getElementById('rkLocalLoginBtn');
             const password=String(input?.value||'');
-            let phase='client-initialization';
+            let phase='client-initialization',httpStatus=null;
             try{
                 if(password.length<12)throw new Error('Admin Password कम से कम 12 अक्षरों का होना चाहिए।');
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
@@ -2802,6 +2803,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
                 if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
                 if(button){button.disabled=true;button.textContent='सत्यापन हो रहा है…';}
+                phase='backend-password-verification';
                 const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/login',{
                     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
                     body:JSON.stringify({password}),cache:'no-store',credentials:'same-origin'
@@ -2822,7 +2824,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 try{localStorage.removeItem('rkLocalAdminCredential');}catch(_){}
                 if(input)input.value='';
                 return true;
-            }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
+            }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
             finally{if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
         function returnToCustomerPortal() {
