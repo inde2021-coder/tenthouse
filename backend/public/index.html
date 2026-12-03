@@ -1851,7 +1851,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (globalThis.__rkStockSeedInProgress || !dbRef) return;
             globalThis.__rkStockSeedInProgress = true;
             dbRef.child('stock').transaction(current => {
-                const rows = Array.isArray(current) ? current.slice() : [];
+                const rows = normalizeCloudCollection(current);
                 const byName = new Map();
                 rows.forEach((row,index) => {
                     const key=String(row?.name||row?.item||'').trim().toLowerCase();
