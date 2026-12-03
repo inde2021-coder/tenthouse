@@ -2326,8 +2326,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(dataSummary){
                 const oldBookings=dataSummary.datasets?.bookings?.count||0;
                 const portalBookings=dataSummary.customerPortalBookings?.count||0;
+                const stockSummary=dataSummary.stockCatalog||{};
+                const stockText='Stock: '+(stockSummary.total||0)+'; ग्राहक सूची में: '+(stockSummary.customerVisible||0)+'; किराया दर बाकी: '+(stockSummary.needsRentalRate||0);
                 const syncText=bookingSync?.ok?'Customer bookings sync सफल':'Customer bookings sync में समस्या';
-                showActionMessage('Admin Login सफल। Firebase में पुरानी ERP बुकिंग: '+oldBookings+'; Customer Portal बुकिंग: '+portalBookings+'। '+syncText+'.','success');
+                showActionMessage('Admin Login सफल। पुरानी ERP बुकिंग: '+oldBookings+'; Customer Portal बुकिंग: '+portalBookings+'। '+stockText+'। '+syncText+'.','success');
             }else{
                 showActionMessage('Admin Login सफल, लेकिन Firebase पुराने डेटा की गिनती नहीं पढ़ सका। कोई डेटा overwrite नहीं किया गया।','warning');
             }
