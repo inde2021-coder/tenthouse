@@ -3318,6 +3318,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               message+=' सामान वापस करने तक यही Booking ID सुरक्षित रखें। अतिरिक्त सामान इसी बुकिंग पर लिया जा सकता है।';
             }
             if(type==='bill'){const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b);message+=` कुल देय ₹${total.toFixed(2)}, जमा ₹${paid.toFixed(2)}, बाकी ₹${Math.max(0,total-paid).toFixed(2)}।`;}
+            if(type==='return'){const rows=(b.items||[]).map(item=>(item.name||'सामान')+' × वापस '+Math.max(0,Number(item.returnedQty)||0)).join(', ');message+=` सामान की वापसी दर्ज की गई। वापसी विवरण: ${rows||'विवरण उपलब्ध नहीं'}। वापसी तारीख: ${b.actualReturnDate||new Date().toLocaleDateString('en-GB')}।`;}
             if(['payment','payment-verified','payment-rejected'].includes(type)){
               const ledger=safeGetStorage('rkPaymentLedger',[]),latest=ledger.filter(p=>String(p.bookingId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
               if(latest){
@@ -4942,7 +4943,66 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-dispatch-return-billing-toolbar-v1">
+.rk-page-action-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:12px 0;border:1px solid #dbe5f1;border-radius:14px;background:linear-gradient(135deg,#f8fbff,#fff);box-shadow:0 5px 16px rgba(15,23,42,.06)}
+.rk-page-action-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
+.rk-page-action-toolbar button{min-height:42px}
+#dispatchTableBody tr.rk-row-selected{outline:2px solid #3b82f6;outline-offset:-2px;background:#eff6ff}
+#dispatchTableBody tr{cursor:pointer}
+#dispatchTableBody td:last-child{display:none!important}
+@media(max-width:600px){.rk-page-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rk-page-action-toolbar .rk-toolbar-title{grid-column:1/-1}.rk-page-action-toolbar button{width:100%;margin:0}}
+</style>
+<script id="rk-dispatch-return-billing-toolbar-v1">
+(function(){
+ if(window.__rkActionToolbarV1)return;window.__rkActionToolbarV1=true;
+ let selectedDispatchId=null;
+ const byId=id=>document.getElementById(id);
+ function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
+ function install(){
+  const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
+  if(dispatchWrap&&!byId('dispatchActionToolbar')){
+   const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
+    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
+   dispatchWrap.parentNode.insertBefore(bar,dispatchWrap);
+   bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
+   bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
+   bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
+  }
+  if(dispatchTable&&!dispatchTable.dataset.rkSelectBound){
+   dispatchTable.dataset.rkSelectBound='1';
+   dispatchTable.addEventListener('click',e=>{
+    if(e.target.closest('button,a,input'))return;
+    const row=e.target.closest('tr');if(!row||!row.cells.length)return;
+    const id=(row.cells[0].textContent||'').replace(/[^0-9]/g,'');if(!id)return;
+    selectedDispatchId=id;dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
+    const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+id+' के Actions';
+   });
+  }
+  const returnSection=byId('returnManualCountingSection');
+  if(returnSection&&!byId('rkReturnWhatsApp')){
+   const row=document.createElement('div');row.className='rk-page-action-toolbar no-print';row.innerHTML='<span class="rk-toolbar-title">Return Actions</span>';
+   const complete=returnSection.querySelector('button[onclick*="completeManualReturnProcess"]');
+   const print=returnSection.querySelector('button[onclick*="printReturnSlip"]');
+   if(complete)row.appendChild(complete);if(print)row.appendChild(print);
+   const btn=document.createElement('button');btn.type='button';btn.id='rkReturnWhatsApp';btn.className='glass-btn-whatsapp';btn.textContent='WhatsApp पर Return Slip भेजें';
+   btn.onclick=()=>{const id=(byId('returnBarcodeInput')?.value||'').trim();if(!id){showActionMessage('पहले Return Booking लोड करें','error');return;}sendWhatsAppMessage(id,'return');};
+   row.appendChild(btn);returnSection.insertBefore(row,returnSection.querySelector('hr'));
+  }
+  const preview=byId('billingInvoicePreview');
+  if(preview&&!byId('billingActionToolbar')){
+   const bar=toolbar('billingActionToolbar','बिल Actions',
+    '<button type="button" class="glass-btn-green" id="rkBillPrint">▣ बिल प्रिंट / PDF</button><button type="button" class="glass-btn-whatsapp" id="rkBillWhatsApp">WhatsApp पर बिल भेजें</button>');
+   preview.parentNode.insertBefore(bar,preview.nextSibling);
+   bar.querySelector('#rkBillPrint').onclick=()=>printInvoice();
+   bar.querySelector('#rkBillWhatsApp').onclick=()=>{const id=(byId('billSearchInput')?.value||'').trim();if(!id||!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||String(x.mob)===id);if(!b){showActionMessage('बिल की Booking नहीं मिली','error');return;}sendWhatsAppMessage(b.id,'bill');};
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
