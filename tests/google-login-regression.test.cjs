@@ -15,7 +15,7 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.ok(pages.every((page) => page === pages[0]), 'the three shipped HTML copies must remain byte-identical');
   const page = pages[0];
   assert.match(page, /firebase-app-compat\.js/);
-  assert.ok(page.includes('authDomain: "tenthouse2026.vercel.app"'));
+  assert.ok(page.includes('authDomain: "radhe-krishna-online-booking.firebaseapp.com"'));
   assert.match(page, /firebase-auth-compat\.js/);
   assert.match(page, /firebase\.auth\(\)\.signInWithPopup\(provider\)/);
   assert.match(page, /firebase\.auth\(\)\.signInWithRedirect\(provider\)/);
