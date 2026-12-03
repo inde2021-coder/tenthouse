@@ -1899,7 +1899,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                     const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
                                     const pendingValue=pendingCloud[cloudKey];
                                     cloudBaseline[cloudKey]=remoteValue;
-                                    if (Array.isArray(pendingValue) && Array.isArray(remoteValue)) {
+                                    if (localKey !== 'softwareSettings' && pendingValue && typeof pendingValue==='object' && remoteValue && typeof remoteValue==='object') {
                                         const merged=mergeCloudCollectionsPreservingRecords(pendingValue,remoteValue);
                                         pendingCloud[cloudKey]=merged;
                                         localStorage.setItem(localKey,JSON.stringify(merged));
