@@ -581,6 +581,13 @@ test('login error toast stays above the blurred welcome overlay', () => {
   assert.ok(html.includes('#welcomeOverlay{z-index:2147483000!important'));
 });
 
+test('return slip preview offers print and close actions without changing return data', () => {
+  assert.ok(html.includes('function closePrintableSlipPreview()'));
+  assert.ok(html.includes('onclick="closePrintableSlipPreview()"'));
+  assert.ok(html.includes('onclick="printWithStampImages()" class="glass-btn-green"'));
+  assert.match(html, /function closePrintableSlipPreview\(\)[\s\S]*?area\.innerHTML='';[\s\S]*?area\.style\.display='none';[\s\S]*?delete area\.dataset\.printRestore;/);
+});
+
 test('ERP menu contains 18 modules including Business Card and documents', () => {
   const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"/g)].length;
   assert.equal(menuCount, 18);
