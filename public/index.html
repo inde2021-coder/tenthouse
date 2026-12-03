@@ -2033,7 +2033,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         async function getFirebaseAdminIdToken(){
             const user=window.firebase?.auth?.().currentUser;
-            if(!user)throw new Error('पहले अधिकृत Gmail खाते से लॉगिन करें।');
+            if(!user)throw new Error('पहले Local Admin Login पूरा करें; Firebase Admin session उपलब्ध नहीं है।');
             return await user.getIdToken();
         }
         async function firebaseAdminHeaders(extra={}){
@@ -2041,21 +2041,53 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function syncCustomerBookingsFromBackend(){
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-            if(!api||!navigator.onLine)return;
+            if(!api)throw new Error('Backend API URL सेट नहीं है; Settings में Backend URL जाँचें।');
+            if(!navigator.onLine)throw new Error('इंटरनेट उपलब्ध नहीं है; ग्राहक बुकिंग अभी sync नहीं हो सकती।');
             try{
-                const response=await fetch(api+'/api/customer/bookings',{headers:{Authorization:'Bearer '+await getFirebaseAdminIdToken()}});
-                httpStatus=response.status;
-                const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Customer bookings sync failed');
-                const local=safeGetStorage('softwareBookings',[]),byId=new Map(local.map(item=>[String(item.id),item]));
-                let added=0,updated=0,removed=0;
-                (Array.isArray(data.bookings)?data.bookings:[]).forEach(remote=>{
-                    const key=String(remote.id),existing=byId.get(key);
-                    if(remote.status==='Cancelled'){if(existing){const index=local.findIndex(x=>String(x.id)===key);if(index>=0){local.splice(index,1);removed++;}}return;}
-                    if(!existing){local.push(remote);byId.set(key,remote);added++;}
-                    else if(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
+                const token=await getFirebaseAdminIdToken();
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/customer/bookings',{
+                    method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},
+                    cache:'no-store',credentials:'same-origin'
                 });
-                if(added||updated||removed){safeSetStorage('softwareBookings',local);loadAllFirebaseData();showActionMessage(`${added} नई ग्राहक बुकिंग, ${updated} अपडेट और ${removed} रद्द रिकॉर्ड सिंक हुए`,'success');}
-            }catch(error){showActionMessage('ग्राहक बुकिंग सिंक नहीं हुआ: '+error.message,'error');}
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error('HTTP '+response.status+': '+(data.error||'Backend ने ग्राहक बुकिंग सूची नहीं दी।'));
+                if(!data||!Array.isArray(data.bookings))throw new Error('Backend response में bookings सूची सही format में नहीं है।');
+                const local=safeGetStorage('softwareBookings',[]);
+                if(!Array.isArray(local))throw new Error('डिवाइस की booking सूची सही format में नहीं है; कोई रिकॉर्ड नहीं बदला।');
+                const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[String(item.id),item]));
+                let added=0,updated=0;
+                for(const remote of data.bookings){
+                    if(!remote||remote.id===undefined||remote.id===null)continue;
+                    const key=String(remote.id),existing=byId.get(key);
+                    if(!existing){
+                        const imported={...remote,source:remote.source||'customer-portal'};
+                        local.push(imported);byId.set(key,imported);added++;
+                    }else if(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){
+                        const operational={
+                            dispatchEntries:existing.dispatchEntries,
+                            returnEntries:existing.returnEntries,
+                            partPayments:existing.partPayments,
+                            totalPaid:existing.totalPaid,
+                            paidAmt:existing.paidAmt,
+                            dueAmount:existing.dueAmount
+                        };
+                        Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});
+                        for(const [field,value] of Object.entries(operational))if(value!==undefined)existing[field]=value;
+                        updated++;
+                    }
+                }
+                if(added||updated){
+                    const serialized=JSON.stringify(local);
+                    localStorage.setItem('softwareBookings',serialized);
+                    if(localStorage.getItem('softwareBookings')!==serialized)throw new Error('स्थानीय booking सूची सेव होने की पुष्टि नहीं हुई।');
+                }
+                loadAllFirebaseData();
+                showActionMessage('ग्राहक बुकिंग sync पूरा: '+data.bookings.length+' Backend रिकॉर्ड जाँचे, '+added+' नए और '+updated+' अपडेट। Backend रिकॉर्ड delete नहीं किए गए।','success');
+                return {ok:true,total:data.bookings.length,added,updated};
+            }catch(error){
+                showActionMessage('ग्राहक बुकिंग sync नहीं हुआ: '+error.message,'error');
+                throw error;
+            }
         }
         async function loadWhatsAppInbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppInboxBody');
