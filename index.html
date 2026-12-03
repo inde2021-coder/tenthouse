@@ -2227,8 +2227,29 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
             const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
             const panel=document.getElementById('adminPanel');if(panel)panel.style.display='block';
-            loadAllFirebaseData();await flushPendingCustomerWorkflowSync();await syncCustomerBookingsFromBackend();
-            showActionMessage('Admin Login सफल। Firebase Cloud Sync चालू है।','success');return true;
+            loadAllFirebaseData();
+            await flushPendingCustomerWorkflowSync();
+            const bookingSync=await syncCustomerBookingsFromBackend();
+            let dataSummary=null;
+            try{
+                const summaryToken=await signedInUser.getIdToken();
+                const summaryResponse=await fetch(api.replace(/\\/+$/,'')+'/api/admin/diagnostics/data-summary',{
+                    method:'GET',headers:{Authorization:'Bearer '+summaryToken,Accept:'application/json'},
+                    cache:'no-store',credentials:'same-origin'
+                });
+                const summaryData=await summaryResponse.json().catch(()=>({}));
+                if(summaryResponse.ok&&summaryData.ok)dataSummary=summaryData;
+                else throw new Error(summaryData.error||'Firebase data summary HTTP '+summaryResponse.status);
+            }catch(summaryError){console.error('Firebase data summary failed:',summaryError);}
+            if(dataSummary){
+                const oldBookings=dataSummary.datasets?.bookings?.count||0;
+                const portalBookings=dataSummary.customerPortalBookings?.count||0;
+                const syncText=bookingSync?.ok?'Customer bookings sync सफल':'Customer bookings sync में समस्या';
+                showActionMessage('Admin Login सफल। Firebase में पुरानी ERP बुकिंग: '+oldBookings+'; Customer Portal बुकिंग: '+portalBookings+'। '+syncText+'.','success');
+            }else{
+                showActionMessage('Admin Login सफल, लेकिन Firebase पुराने डेटा की गिनती नहीं पढ़ सका। कोई डेटा overwrite नहीं किया गया।','warning');
+            }
+            return true;
         }
         // Never send credentials or secret material to the shared Firebase settings node.
         // Older Firebase backups may store record collections as ID-keyed objects.
