@@ -2157,7 +2157,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return await completeGoogleAdminLogin(credential.user||firebase.auth().currentUser);
             }catch(error){
                 console.error('Google popup login failed:',error);
-                const isAndroidWebView=/(;\\s*wv\\)|\\bwv\\b)/i.test(navigator.userAgent||'');
+                const isAndroidWebView=/(;\s*wv\)|\bwv\b)/i.test(navigator.userAgent||'');
                 if(isAndroidWebView){
                     const fallback=new Error('इस Android ऐप में Native Google Sign-In उपलब्ध नहीं है। ऐप को अपडेट करें या वेबसाइट Chrome में खोलें।');
                     fallback.code=error&&error.code||'auth/web-storage-unsupported';
