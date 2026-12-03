@@ -27,9 +27,22 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Button;
+import android.webkit.JavascriptInterface;
+import org.json.JSONObject;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://tenthouse2026.vercel.app/";
+    private static final String GOOGLE_WEB_CLIENT_ID = "1010400653483-vsf64e7holsegdbdgtiqg6otlj1a617c.apps.googleusercontent.com";
+    private CredentialManager credentialManager;
     private WebView webView;
     private WebView authPopup;
     private FrameLayout root;
@@ -59,6 +72,9 @@ public class MainActivity extends Activity {
 
         buildErrorPanel();
         setContentView(root);
+
+        credentialManager = CredentialManager.create(this);
+        webView.addJavascriptInterface(new NativeAuthBridge(), "TenthouseNativeAuth");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -207,6 +223,75 @@ public class MainActivity extends Activity {
         } else {
             loadApp();
         }
+    }
+
+    private final class NativeAuthBridge {
+        @JavascriptInterface
+        public void signIn() {
+            runOnUiThread(() -> startNativeGoogleSignIn());
+        }
+    }
+
+    private void startNativeGoogleSignIn() {
+        try {
+            GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build();
+            credentialManager.getCredentialAsync(
+                this, request, null, getMainExecutor(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        Credential credential = response.getCredential();
+                        if (credential instanceof CustomCredential
+                                && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                            try {
+                                GoogleIdTokenCredential googleCredential =
+                                    GoogleIdTokenCredential.createFrom(credential.getData());
+                                deliverNativeGoogleToken(googleCredential.getIdToken());
+                            } catch (Exception error) {
+                                deliverNativeGoogleError("Google ID token पढ़ा नहीं जा सका। कृपया दोबारा प्रयास करें।");
+                            }
+                        } else {
+                            deliverNativeGoogleError("Google ने मान्य ID token नहीं दिया।");
+                        }
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException error) {
+                        android.util.Log.w("TenthouseAuth", "Credential Manager sign-in failed", error);
+                        deliverNativeGoogleError("Google अकाउंट चयन विफल: " + error.getMessage());
+                    }
+                }
+            );
+        } catch (Exception error) {
+            android.util.Log.e("TenthouseAuth", "Unable to start native Google sign-in", error);
+            deliverNativeGoogleError("Google Login शुरू नहीं हो पाया: " + error.getMessage());
+        }
+    }
+
+    private void deliverNativeGoogleToken(String idToken) {
+        if (idToken == null || idToken.isEmpty()) {
+            deliverNativeGoogleError("Google से खाली ID token मिला।");
+            return;
+        }
+        String script = "window.__rkNativeGoogleAuthSuccess && window.__rkNativeGoogleAuthSuccess("
+            + JSONObject.quote(idToken) + ");";
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
+    }
+
+    private void deliverNativeGoogleError(String message) {
+        String script = "window.__rkNativeGoogleAuthFailure && window.__rkNativeGoogleAuthFailure("
+            + JSONObject.quote(message == null ? "Google Login विफल" : message) + ");";
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
     }
 
     private void buildErrorPanel() {
