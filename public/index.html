@@ -2372,10 +2372,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // A stock quantity or booking field changed differently on both devices is a conflict.
         function mergeCloudValuesThreeWay(base, local, remote) {
             const same=(a,b)=>stableCloudJson(a)===stableCloudJson(b);
-            if(same(local,base))return {ok:true,value:remote};
-            if(same(remote,base))return {ok:true,value:local};
-            if(same(local,remote))return {ok:true,value:local};
-            if(Array.isArray(base)&&Array.isArray(local)&&Array.isArray(remote)){
+            const arrays=Array.isArray(base)&&Array.isArray(local)&&Array.isArray(remote);
+            const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+            const objects=plain(base)&&plain(local)&&plain(remote);
+            if(!arrays&&!objects){
+                if(same(local,base))return {ok:true,value:remote};
+                if(same(remote,base))return {ok:true,value:local};
+                if(same(local,remote))return {ok:true,value:local};
+            }
+            if(arrays){
                 const toMap=rows=>{
                     const map=new Map();
                     for(const row of rows){
@@ -2397,43 +2402,32 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 for(const id of ids){
                     const bh=b.has(id),lh=l.has(id),rh=r.has(id);
                     const bv=b.get(id),lv=l.get(id),rv=r.get(id);
-                    const eq=(ah,av,ch,cv)=>ah===ch&&(!ah||same(av,cv));
-                    if(eq(lh,lv,bh,bv)){if(rh)merged.set(id,rv);continue;}
-                    if(eq(rh,rv,bh,bv)){if(lh)merged.set(id,lv);continue;}
-                    if(eq(lh,lv,rh,rv)){if(lh)merged.set(id,lv);continue;}
-                    if(!bh&&lh&&rh){
-                        const both=mergeCloudValuesThreeWay({},lv,rv);
-                        if(!both.ok)return {ok:false};
-                        merged.set(id,both.value);continue;
-                    }
-                    if(bh&&lh&&rh){
-                        const both=mergeCloudValuesThreeWay(bv,lv,rv);
-                        if(!both.ok)return {ok:false};
-                        merged.set(id,both.value);continue;
-                    }
-                    return {ok:false};
+                    if(!lh&&!rh)continue;
+                    // Missing rows in one snapshot are not treated as deletes: a stale
+                    // form may have read the collection before another device added a row.
+                    if(!lh&&rh){merged.set(id,rv);continue;}
+                    if(lh&&!rh){merged.set(id,lv);continue;}
+                    const both=bh?mergeCloudValuesThreeWay(bv,lv,rv):mergeCloudValuesThreeWay({},lv,rv);
+                    if(!both.ok)return {ok:false};
+                    merged.set(id,both.value);
                 }
                 return {ok:true,value:ids.filter(id=>merged.has(id)).map(id=>merged.get(id))};
             }
-            const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
-            if(plain(base)&&plain(local)&&plain(remote)){
+            if(objects){
                 const merged={};
                 const keys=new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)]);
                 for(const key of keys){
                     const bh=Object.prototype.hasOwnProperty.call(base,key),lh=Object.prototype.hasOwnProperty.call(local,key),rh=Object.prototype.hasOwnProperty.call(remote,key);
                     const bv=base[key],lv=local[key],rv=remote[key];
-                    const eq=(ah,av,ch,cv)=>ah===ch&&(!ah||same(av,cv));
-                    if(eq(lh,lv,bh,bv)){if(rh)merged[key]=rv;continue;}
-                    if(eq(rh,rv,bh,bv)){if(lh)merged[key]=lv;continue;}
-                    if(eq(lh,lv,rh,rv)){if(lh)merged[key]=lv;continue;}
-                    if(key==='updatedAt'&&lh&&rh&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv>rv?lv:rv;continue;}
-                    if(key==='createdAt'&&lh&&rh&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv<rv?lv:rv;continue;}
-                    if(bh&&lh&&rh){
-                        const nested=mergeCloudValuesThreeWay(bv,lv,rv);
-                        if(!nested.ok)return {ok:false};
-                        merged[key]=nested.value;continue;
-                    }
-                    return {ok:false};
+                    if(!lh&&!rh)continue;
+                    // Preserve a field present on either side; deletion needs an explicit tombstone.
+                    if(!lh&&rh){merged[key]=rv;continue;}
+                    if(lh&&!rh){merged[key]=lv;continue;}
+                    if(key==='updatedAt'&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv>rv?lv:rv;continue;}
+                    if(key==='createdAt'&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv<rv?lv:rv;continue;}
+                    const nested=bh?mergeCloudValuesThreeWay(bv,lv,rv):mergeCloudValuesThreeWay({},lv,rv);
+                    if(!nested.ok)return {ok:false};
+                    merged[key]=nested.value;
                 }
                 return {ok:true,value:merged};
             }
