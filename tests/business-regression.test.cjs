@@ -2981,6 +2981,18 @@ test('offline pending sync never rebases a stale device over a changed Firebase 
   assert.deepEqual({...committedBaseline},{stock:changedRemote});
 });
 
+test('customer portal bookings refresh automatically on both authenticated admin devices without toast spam', () => {
+  const sync=sourceBetween('async function syncCustomerBookingsFromBackend(options={})','async function loadWhatsAppInbox()');
+  assert.match(sync,/window\.__rkCustomerBookingSyncInFlight/);
+  assert.match(sync,/if\(!silent\|\|added\|\|updated\)showActionMessage/);
+  assert.match(sync,/if\(added\|\|updated\|\|!Array\.isArray\(storedLocal\)\)/);
+  assert.match(html,/function startCustomerBookingAutoSync\(\)/);
+  assert.match(html,/setInterval\(\(\)=>\{/);
+  assert.match(html,/\},20000\)/);
+  assert.match(html,/syncCustomerBookingsFromBackend\(\{silent:true\}\)/);
+  assert.match(html,/startCustomerBookingAutoSync\(\);/);
+});
+
 test('three-way sync merges distinct record additions and disjoint fields but rejects competing stock quantities', () => {
   const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON,Map,Set};
