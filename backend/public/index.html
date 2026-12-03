@@ -3883,7 +3883,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function loadStockDropdowns() {
             const localStock=safeGetStorage('realStockDatabase',[]);
-            const portalStock=Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:localStock;
+            const portalStock=Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[];
             [['portalStockSelect',portalStock],['adminAddStockSelect',localStock]].forEach(([id,stock])=>{
                 const sel=document.getElementById(id);if(!sel)return;
                 const selected=sel.value;
@@ -3899,11 +3899,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/customer/stock',{headers:{Accept:'application/json'},cache:'no-store'});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'Customer stock catalog load failed');
-                publicCustomerStockCatalog=Array.isArray(data.items)?data.items:[];
+                publicCustomerStockCatalog=Array.isArray(data.items)?data.items.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0)):[];
                 try{localStorage.setItem('publicCustomerStockCache',JSON.stringify(publicCustomerStockCatalog));}catch(_){}
                 loadStockDropdowns();
             }catch(error){
-                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached;loadStockDropdowns();return;}}catch(_){}
+                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0));loadStockDropdowns();return;}}catch(_){}
                 if(!safeGetStorage('realStockDatabase',[]).length)showActionMessage('ग्राहक सामान सूची सर्वर से नहीं मिली: '+error.message,'error');
             }
         }
@@ -3920,7 +3920,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const sel=document.getElementById('portalStockSelect');if(!sel||!sel.value)return;
             const qtyRaw=document.getElementById('portalItemQty')?.value,qty=Number(qtyRaw);
             if(!qtyRaw||!Number.isInteger(qty)||qty<1){showActionMessage('सामान की मात्रा 1 या उससे अधिक पूर्ण संख्या में भरें','error');return;}
-            const stock=(Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:safeGetStorage('realStockDatabase',[])).find(x=>String(x.name)===String(sel.value));
+            const stock=(Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[]).find(x=>String(x.name)===String(sel.value));
             if(!stock){showActionMessage('चुना गया सामान स्टॉक में नहीं मिला; सूची रीफ्रेश करें','error');return;}
             // Same item added in multiple cart actions must use the combined quantity tier.
             const existing=customerCart.find(i=>String(i.name)===String(sel.value)&&i.source==='admin');
