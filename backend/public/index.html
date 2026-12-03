@@ -2643,11 +2643,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const authenticated = !!(browserOnline && typeof navigator !== 'undefined' &&
                 window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
             if (!authenticated) {
-                entries.forEach(([key, value]) => { syncToCloud(key, value); });
-                updateRkSyncStatus();
+                if(!queuePendingCloudBatch(entries,expectedBaseline)){
+                    for(const [key,previous] of snapshots){
+                        try{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}catch(error){console.error('Offline batch rollback failed:',key,error);}
+                    }
+                    updateRkSyncStatus();
+                    return false;
+                }
                 showActionMessage(browserOnline
-                    ? 'बदलाव इस डिवाइस में सुरक्षित हैं; दूसरे डिवाइस पर भेजने के लिए Admin Login के बाद Firebase Cloud Sync चालू होगा।'
-                    : 'बदलाव इस डिवाइस में सुरक्षित हैं; इंटरनेट आने पर Cloud Sync होगा।', 'warning');
+                    ? 'पूरा बदलाव इस डिवाइस में सुरक्षित है; Admin Login के बाद यही Inventory batch एक साथ Firebase पर sync होगा।'
+                    : 'पूरा बदलाव ऑफलाइन सुरक्षित है; इंटरनेट आने पर पूरा Inventory batch एक साथ sync होगा।', 'warning');
                 return true;
             }
 
