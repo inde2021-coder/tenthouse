@@ -2375,8 +2375,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const toMap=rows=>{
                     const map=new Map();
                     for(const row of rows){
-                        if(!row||typeof row!=='object'||Array.isArray(row)||row.id===undefined||row.id===null||row.id==='')return null;
-                        const id=String(row.id);
+                        if(!row||typeof row!=='object'||Array.isArray(row))return null;
+                        let id=row.id===undefined||row.id===null||row.id===''?'':String(row.id);
+                        if(!id&&row.barcode)id='barcode:'+String(row.barcode);
+                        if(!id&&row.partyName&&(row.item||row.name))id='vendor:'+String(row.partyName).trim().toLowerCase()+'|'+String(row.item||row.name).trim().toLowerCase();
+                        if(!id&&row.name&&Object.prototype.hasOwnProperty.call(row,'qty'))id='stock:'+String(row.name).trim().toLowerCase();
+                        if(!id)return null;
                         if(map.has(id))return null;
                         map.set(id,row);
                     }
