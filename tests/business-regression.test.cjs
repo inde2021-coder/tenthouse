@@ -76,7 +76,7 @@ test('Firebase sync, pending queue, and initial sync sanitize software settings'
 test('Firebase dataset sync uses compare-and-swap against the last cloud baseline', () => {
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   assert.match(sync,/dbRef\.transaction\(current=>/);
-  assert.match(sync,/mergeCloudValuesThreeWay\(baseline\[key\],updates\[key\],remote\)/);
+  assert.match(sync,/mergeCloudValuesThreeWay\([\s\S]*?normalizeCloudSyncMergeValue\(key,baseline\[key\]\)[\s\S]*?normalizeCloudSyncMergeValue\(key,updates\[key\]\)[\s\S]*?normalizeCloudSyncMergeValue\(key,remote\)/);
   assert.match(sync,/reason:'remote-changed'/);
   assert.match(sync,/rkCloudSyncBaseline/);
   assert.match(sync,/cloudSyncWriteQueue\.then/);
@@ -3043,7 +3043,7 @@ test('three-way sync merges distinct record additions and disjoint fields but re
 test('same-tab Firebase writes use the baseline captured when each local edit occurred', () => {
   assert.match(html,/const expectedBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\);[\s\S]*?commitCloudSyncUpdates\(\{\[cloudKey\]:safeValue\},expectedBaseline\)/);
   assert.match(html,/function mergeCloudValuesThreeWay\(base, local, remote\)/);
-  assert.match(html,/const merged=mergeCloudValuesThreeWay\(baseline\[key\],updates\[key\],remote\)/);
+  assert.match(html,/normalizeCloudSyncMergeValue\(key,baseline\[key\]\)/);
 });
 
 test('offline inventory transitions remain one atomic queued batch until Firebase confirms the whole batch', () => {
