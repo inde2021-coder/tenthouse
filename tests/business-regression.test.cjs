@@ -2955,8 +2955,39 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
 });
 
 
-test('offline collection reconciliation also merges legacy object-shaped Firebase snapshots', () => {
-  assert.match(html,/if \(localKey !== 'softwareSettings' && pendingValue && typeof pendingValue==='object' && remoteValue && typeof remoteValue==='object'\)/);
-  assert.match(html,/mergeCloudCollectionsPreservingRecords\(pendingValue,remoteValue\)/);
-  assert.match(html,/normalizeCloudCollection\(value\)/);
+test('offline pending sync never rebases a stale device over a changed Firebase snapshot', () => {
+  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const context={Object,Array,JSON};
+  vm.runInNewContext(protocol,context);
+  const stable=value=>JSON.stringify(value);
+  const base={stock:[{id:'chair',qty:10,updatedAt:'2026-12-01T00:00:00.000Z'}]};
+  const pending={stock:[{id:'chair',qty:7,updatedAt:'2026-12-02T00:00:00.000Z'}]};
+  const unchangedRemote={stock:base.stock};
+  const baseline={stock:base.stock};
+  const queue={stock:pending.stock};
+  assert.equal(context.reconcilePendingCloudSnapshot('stock',unchangedRemote.stock,queue,baseline),'safe-to-retry');
+  assert.deepEqual({...baseline},{stock:base.stock});
+  assert.deepEqual({...queue},{stock:pending.stock});
+
+  const changedRemote=[{id:'chair',qty:8,updatedAt:'2026-12-03T00:00:00.000Z'}];
+  const beforeBaseline=JSON.stringify(baseline);
+  assert.equal(context.reconcilePendingCloudSnapshot('stock',changedRemote,queue,baseline),'conflict');
+  assert.equal(JSON.stringify(baseline),beforeBaseline,'a conflict must not advance the old baseline');
+  assert.deepEqual({...queue},{stock:pending.stock},'the offline payload must remain queued');
+
+  const alreadyCommittedQueue={stock:changedRemote};
+  const committedBaseline={stock:base.stock};
+  assert.equal(context.reconcilePendingCloudSnapshot('stock',changedRemote,alreadyCommittedQueue,committedBaseline),'already-committed');
+  assert.equal(Object.hasOwn(alreadyCommittedQueue,'stock'),false);
+  assert.deepEqual({...committedBaseline},{stock:changedRemote});
+});
+
+test('pending sync with no known baseline remains queued and cannot overwrite existing cloud data', () => {
+  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const context={Object,Array,JSON};
+  vm.runInNewContext(protocol,context);
+  const queue={bookings:[{id:'offline-1'}]},baseline={};
+  assert.equal(context.reconcilePendingCloudSnapshot('bookings',[{id:'server-1'}],queue,baseline),'baseline-missing');
+  assert.deepEqual({...queue},{bookings:[{id:'offline-1'}]});
+  assert.deepEqual({...baseline},{});
 });
