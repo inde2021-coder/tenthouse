@@ -2950,9 +2950,36 @@ test('owner rental inventory syncs all 26 requested items without overwriting ex
   const seed=html.slice(seedStart,seedEnd);
   assert.match(seed,/const rows = normalizeCloudCollection\(current\)/);
   assert.doesNotMatch(seed,/Array\.isArray\(current\) \? current\.slice\(\) : \[\]/);
-  assert.match(html,/seedRentalStockOnlyWhenCloudIsEmpty\(Array\.isArray\(cloudData\.stock\) \? cloudData\.stock : \[\]\)/);
+  assert.match(seed,/markerRef= dbRef\.child\('_meta\/initialRentalStockSeedVersion'\)/);
+  assert.match(seed,/Number\(markerSnapshot\.val\(\)\)>=1\)return false/);
+  assert.match(seed,/markerRef\.transaction/);
+  assert.match(html,/await seedRentalStockOnlyWhenCloudIsEmpty\(\)/);
 });
 
+
+test('initial rental stock merge preserves legacy Firebase rows, existing quantities, and intentional later deletions', () => {
+  const context={Object,Array,JSON,Map,Set,String};
+  vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
+  vm.runInNewContext(sourceBetween('function mergeInitialRentalStockRows(current, initialRows)','async function seedRentalStockOnlyWhenCloudIsEmpty()'),context);
+  const first=context.mergeInitialRentalStockRows({legacyStock:{name:'Legacy Steel',qty:4}},[
+    {name:'Pani Drum',qty:8},{name:'Glass',qty:200}
+  ]);
+  const plainFirst=JSON.parse(JSON.stringify(first));
+  assert.equal(plainFirst.find(row=>row.name==='Legacy Steel').qty,4);
+  assert.equal(plainFirst.find(row=>row.name==='Legacy Steel').id,'legacyStock');
+  assert.equal(plainFirst.find(row=>row.name==='Pani Drum').qty,8);
+  plainFirst.find(row=>row.name==='Pani Drum').qty=6;
+  const second=context.mergeInitialRentalStockRows(plainFirst,[
+    {name:'Pani Drum',qty:8},{name:'Glass',qty:200},{name:'New Item',qty:1}
+  ]);
+  const plainSecond=JSON.parse(JSON.stringify(second));
+  assert.equal(plainSecond.filter(row=>row.name==='Pani Drum').length,1);
+  assert.equal(plainSecond.find(row=>row.name==='Pani Drum').qty,6);
+  assert.equal(plainSecond.find(row=>row.name==='New Item').qty,1);
+  const afterIntentionalDelete=plainSecond.filter(row=>row.name!=='Glass');
+  const third=context.mergeInitialRentalStockRows(afterIntentionalDelete,[]);
+  assert.equal(third.some(row=>row.name==='Glass'),false);
+});
 
 test('customer advance verification sends the matching WhatsApp payment alert after cloud confirmation', () => {
   const start = html.indexOf('async function verifyCustomerAdvance(');
