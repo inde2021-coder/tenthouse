@@ -2557,6 +2557,34 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function flushPendingCloudSync() {
             if(!firebaseConfig.databaseURL||!navigator.onLine||!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){updateRkSyncStatus();return false;}
             if(!dbRef)dbRef=firebase.database().ref('tent_erp_data');
+            const batches=safeGetStorage('rkPendingCloudBatches',[]);
+            for(const batch of batches){
+                try{
+                    const result=await commitCloudSyncUpdates(batch.updates||{},batch.baseline||{});
+                    if(!result.committed){
+                        showActionMessage('Offline Inventory batch ('+Object.keys(batch.updates||{}).join(', ')+') में दूसरे डिवाइस का बदलाव मिला। पूरा batch सुरक्षित रखा है; कोई आधा update नहीं किया।','warning');
+                        updateRkSyncStatus();return false;
+                    }
+                    const pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
+                    let localMerged=false;
+                    for(const [cloudKey,value] of Object.entries(batch.updates||{})){
+                        const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:value;
+                        localMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localMerged;
+                        if(Object.prototype.hasOwnProperty.call(pending,cloudKey)&&
+                           (stableCloudJson(pending[cloudKey])===stableCloudJson(value)||stableCloudJson(pending[cloudKey])===stableCloudJson(committedValue))){
+                            delete pending[cloudKey];delete pendingBase[cloudKey];
+                        }
+                    }
+                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
+                    localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
+                    const latestBatches=safeGetStorage('rkPendingCloudBatches',[]).filter(item=>item.id!==batch.id);
+                    localStorage.setItem('rkPendingCloudBatches',JSON.stringify(latestBatches));
+                    if(localMerged)loadAllFirebaseData();
+                }catch(error){
+                    console.warn('Pending inventory batch remains queued:',error);
+                    updateRkSyncStatus();return false;
+                }
+            }
             const q=safeGetStorage('rkPendingCloudSync',{});
             for(const [cloudKey,value] of Object.entries(q)){
                 try{
