@@ -670,6 +670,7 @@ test('public customer stock catalog is loaded from backend rather than relying o
   assert.match(html,/const portalStock=Array\.isArray\(publicCustomerStockCatalog\)\?publicCustomerStockCatalog:\[\]/);
   assert.match(html,/cached\.filter\(item=>item&&Number\(item\.qty\)>0&&\(Number\(item\.singleRent\)>0\|\|Number\(item\.setRent\)>0\)\)/);
   assert.doesNotMatch(html,/safeGetStorage\('realStockDatabase',\[\]\)\)\.find\(x=>String\(x\.name\)===String\(sel\.value\)\)/);
+  assert.match(html,/if\(!Array\.isArray\(publicCustomerStockCatalog\)\|\|!publicCustomerStockCatalog\.length\)showActionMessage\('ग्राहक सामान सूची सर्वर से नहीं मिली:/);
   assert.ok(html.includes('let publicCustomerStockCatalog = null;'));
   assert.ok(html.includes("localStorage.setItem('publicCustomerStockCache'"));
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
