@@ -3007,6 +3007,20 @@ test('three-way sync merges distinct record additions and disjoint fields but re
   assert.equal(chair.note,'local note');
   assert.equal(chair.location,'warehouse');
 
+  const legacyBase=context.normalizeCloudSyncMergeValue('stock',{
+    chair:{name:'Chair',qty:10},table:{name:'Table',qty:4}
+  });
+  const legacyLocal=context.normalizeCloudSyncMergeValue('stock',[
+    {id:'chair',name:'Chair',qty:10},{id:'table',name:'Table',qty:3}
+  ]);
+  const legacyRemote=context.normalizeCloudSyncMergeValue('stock',{
+    chair:{name:'Chair',qty:9},table:{name:'Table',qty:4}
+  });
+  const legacyMerged=context.mergeCloudValuesThreeWay(legacyBase,legacyLocal,legacyRemote);
+  assert.equal(legacyMerged.ok,true,'legacy object-shaped stock rows must normalize before merge');
+  assert.equal(legacyMerged.value.find(row=>row.name==='Chair').qty,9);
+  assert.equal(legacyMerged.value.find(row=>row.name==='Table').qty,3);
+
   const competing=context.mergeCloudValuesThreeWay(
     [{id:'chair',qty:10}],
     [{id:'chair',qty:7}],
