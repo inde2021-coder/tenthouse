@@ -29,7 +29,7 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
 });
 
-test('Android WebView supports the child window required by Firebase popup auth', () => {
+test('Android app uses native Credential Manager Google sign-in instead of embedded OAuth', () => {
   const activity = fs.readFileSync(
     path.join(root, 'android/app/src/main/java/com/radhekrishn/tenthouse/MainActivity.java'),
     'utf8'
@@ -40,4 +40,11 @@ test('Android WebView supports the child window required by Firebase popup auth'
   assert.match(activity, /WebView\.WebViewTransport/);
   assert.match(activity, /void onCloseWindow\(/);
   assert.match(activity, /setAcceptThirdPartyCookies\(popup, true\)/);
+  assert.match(activity, /CredentialManager\.create\(this\)/);
+  assert.match(activity, /GetGoogleIdOption/);
+  assert.match(activity, /GoogleIdTokenCredential\.createFrom/);
+  assert.match(activity, /addJavascriptInterface\(new NativeAuthBridge\(\), "TenthouseNativeAuth"\)/);
+  const gradle = fs.readFileSync(path.join(root, 'android/app/build.gradle'), 'utf8');
+  assert.match(gradle, /androidx\.credentials:credentials/);
+  assert.match(gradle, /com\.google\.android\.libraries\.identity\.googleid:googleid/);
 });
