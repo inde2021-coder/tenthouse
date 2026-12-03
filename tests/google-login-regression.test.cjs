@@ -26,9 +26,10 @@ test('web ERP pages use the new Firebase project and browser Google login flow',
   assert.match(page, /async function completeGoogleAdminLogin\(signedInUser\)/);
   assert.match(page, /\/api\/admin\/session/);
   assert.match(page, /customDataKeys:Object\.keys\(customData\)/);
-  assert.match(page, /const fullDiagnostic=JSON\\.stringify\\(redactDiagnostic\\(diagnostic\\),null,2\\)/);
-  assert.match(page, /stack:error&&error\\.stack/);
-  assert.doesNotMatch(page, /safeText\\(error&&error\\.message\\)\\)\\.slice\\(0,300\\)/);
+  assert.ok(page.includes('const fullDiagnostic=JSON.stringify(redactDiagnostic(diagnostic),null,2)'));
+  assert.ok(page.includes('stack:error&&error.stack'));
+  const loginHandler = page.slice(page.indexOf('async function handleGoogleAdminLogin'), page.indexOf('function returnToCustomerPortal'));
+  assert.ok(!loginHandler.includes('.slice(0,300)'), 'Google login diagnostic details must not be truncated');
   assert.match(page, /max-height:78vh!important/);
   assert.match(page, /overflow-y:auto!important/);
   assert.match(page, /white-space:pre-wrap!important/);
