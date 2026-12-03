@@ -15,7 +15,7 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   assert.ok(pages.every((page) => page === pages[0]), 'the three shipped HTML copies must remain byte-identical');
   const page = pages[0];
   assert.match(page, /firebase-app-compat\.js/);
-  assert.ok(page.includes('authDomain: "radhe-krishna-online-booking.firebaseapp.com"'));
+  assert.ok(page.includes('authDomain: "tenthouse2026.vercel.app"'), 'Firebase Auth must use the same-origin Vercel auth proxy');
   assert.match(page, /firebase-auth-compat\.js/);
   assert.match(page, /firebase\.auth\(\)\.signInWithPopup\(provider\)/);
   assert.match(page, /firebase\.auth\(\)\.signInWithRedirect\(provider\)/);
@@ -28,6 +28,8 @@ test('all shipped ERP pages keep the same Firebase Google login implementation',
   const backend = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
   const authProxy = fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8');
   assert.ok(authProxy.includes('"source": "/__/auth/:path*"'));
+  assert.ok(page.includes('authDomain: "tenthouse2026.vercel.app"'));
+  assert.ok(authProxy.includes('"destination": "https://radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"'));
   assert.ok(authProxy.includes("radhe-krishna-online-booking.firebaseapp.com/__/auth/:path*"));
   assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'\s*\}/);
   assert.doesNotMatch(page, /safeText\(String\(error\.customData\._serverResponse\)\)/);
