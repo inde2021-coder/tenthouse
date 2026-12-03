@@ -1911,7 +1911,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                                 if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
                                             }).catch(error=>console.warn('Firebase secret cleanup failed', error));
                                         }
-                                    } else localStorage.setItem(localKey, JSON.stringify(cloudData[cloudKey]));
+                                    } else localStorage.setItem(localKey, JSON.stringify(normalizeCloudCollection(cloudData[cloudKey])));
                                 }
                             }
                         } finally { applyingCloudSnapshot = false; }
@@ -2053,8 +2053,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error('HTTP '+response.status+': '+(data.error||'Backend ने ग्राहक बुकिंग सूची नहीं दी।'));
                 if(!data||!Array.isArray(data.bookings))throw new Error('Backend response में bookings सूची सही format में नहीं है।');
-                const local=safeGetStorage('softwareBookings',[]);
-                if(!Array.isArray(local))throw new Error('डिवाइस की booking सूची सही format में नहीं है; कोई रिकॉर्ड नहीं बदला।');
+                const storedLocal=safeGetStorage('softwareBookings',[]);
+                const local=normalizeCloudCollection(storedLocal);
                 const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[String(item.id),item]));
                 let added=0,updated=0;
                 for(const remote of data.bookings){
@@ -2081,7 +2081,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         updated++;
                     }
                 }
-                if(added||updated){
+                if(added||updated||!Array.isArray(storedLocal)){
                     const serialized=JSON.stringify(local);
                     localStorage.setItem('softwareBookings',serialized);
                     if(localStorage.getItem('softwareBookings')!==serialized)throw new Error('स्थानीय booking सूची सेव होने की पुष्टि नहीं हुई।');
@@ -2231,6 +2231,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             showActionMessage('Admin Login सफल। Firebase Cloud Sync चालू है।','success');return true;
         }
         // Never send credentials or secret material to the shared Firebase settings node.
+        // Older Firebase backups may store record collections as ID-keyed objects.
+        // Normalize them for the array-based ERP tables without discarding record IDs.
+        function normalizeCloudCollection(value) {
+            if (Array.isArray(value)) return value;
+            if (!value || typeof value !== 'object') return [];
+            return Object.entries(value).map(([key, record]) => {
+                if (record && typeof record === 'object' && !Array.isArray(record)) {
+                    return record.id === undefined || record.id === null ? { ...record, id: key } : record;
+                }
+                return record;
+            });
+        }
         function sanitizeCloudSettings(settings) {
             const safe = settings && typeof settings === 'object' && !Array.isArray(settings) ? { ...settings } : {};
             for (const key of Object.keys(safe)) {
@@ -2239,7 +2251,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return safe;
         }
         function sanitizeCloudValue(cloudKey, value) {
-            return cloudKey === 'settings' ? sanitizeCloudSettings(value) : value;
+            return cloudKey === 'settings' ? sanitizeCloudSettings(value) : normalizeCloudCollection(value);
         }
         // Offline-first persistence: local data is authoritative on this device until a queued
         // dataset is acknowledged by Firebase. Never overwrite a pending local dataset with an older snapshot.
