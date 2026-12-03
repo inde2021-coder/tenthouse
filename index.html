@@ -850,7 +850,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 <style id="rk-devotional-logo-and-hero-alignment">
 #customerFirstPortal .rk-customer-brand{align-items:center!important}
-#customerFirstPortal .rk-customer-brand-mark{overflow:hidden!important;padding:0!important;border-radius:50%!important;background:radial-gradient(circle,#fff8d5,#d69a25 62%,#60320b)!important;border:2px solid #ffe58a!important;box-shadow:0 0 0 3px #5e3c15,0 0 22px #e8b63b88!important;cursor:pointer!important}
+#customerFirstPortal .rk-customer-brand-mark{position:relative!important;display:block!important;overflow:hidden!important;padding:0!important;border-radius:50%!important;background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;touch-action:manipulation!important}
 
 #customerFirstPortal .rk-customer-brand-mark i{display:none!important}
 #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
@@ -1068,7 +1068,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <div id="customerFirstPortal" class="no-print" data-customer-view="home" style="display: flex;">
         <div class="customer-scroll-wrap">
 <header class="rk-customer-brand">
-                <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक Gmail लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
+                <button type="button" class="rk-customer-brand-mark" aria-label="गुप्त व्यवस्थापक प्रवेश" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
                     <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
@@ -4952,7 +4952,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand,.rk-customer-brand-mark'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand-mark'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
@@ -4965,12 +4965,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     cancelHold();fired=false;holdTimer=setTimeout(show,1200);
   },true);
   ['pointerup','pointercancel','mouseup','touchend','touchcancel'].forEach(type=>document.addEventListener(type,cancelHold,true));
-  document.addEventListener('click',e=>{
-    if(!isBrand(e.target))return;
-    clickCount++;clearTimeout(clickWindow);
-    if(clickCount>=3){clickCount=0;show();return;}
-    clickWindow=setTimeout(()=>{clickCount=0;},2400);
-  },true);
   window.addEventListener('blur',cancelHold);
 })();
 </script>
