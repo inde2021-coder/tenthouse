@@ -2482,6 +2482,30 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }else localStorage.setItem(localKey,JSON.stringify(normalizeCloudCollection(committedValue)));
             return true;
         }
+        // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
+        function queuePendingCloudBatch(entries, expectedBaseline) {
+            const updates={},pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
+            for(const [localKey,value] of entries){
+                const cloudKey=CLOUD_KEY_MAP[localKey];
+                if(!cloudKey||cloudKey.includes('/')||Object.prototype.hasOwnProperty.call(updates,cloudKey))return false;
+                const safeValue=sanitizeCloudValue(cloudKey,value);
+                updates[cloudKey]=safeValue;pending[cloudKey]=safeValue;
+                if(!Object.prototype.hasOwnProperty.call(pendingBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline,cloudKey))pendingBase[cloudKey]=expectedBaseline[cloudKey];
+            }
+            try{
+                const batches=safeGetStorage('rkPendingCloudBatches',[]);
+                batches.push({id:crypto.randomUUID(),updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
+                localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
+                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(batches));
+                updateRkSyncStatus();
+                return true;
+            }catch(error){
+                console.error('Offline inventory batch queue failed:',error);
+                showActionMessage('ऑफलाइन Inventory batch की Cloud queue सेव नहीं हुई; बदलाव दूसरे डिवाइस पर नहीं भेजे गए।','error');
+                return false;
+            }
+        }
         // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
         function syncToCloud(key, value) {
             if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
