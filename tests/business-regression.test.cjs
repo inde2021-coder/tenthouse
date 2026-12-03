@@ -770,8 +770,10 @@ test('customer navigation displays only the selected Home, Booking, or Tracker v
   assert.ok(html.includes("return setCustomerPanelView('home')"));
   assert.ok(html.includes("return setCustomerPanelView('booking')"));
   assert.ok(html.includes("return setCustomerPanelView('track')"));
-  assert.ok(!html.includes("return setCustomerPanelView('developer')"), 'customer navigation exposes only Home, Booking and Tracker');
-  assert.ok(html.includes("!['home','booking','track'].includes(view)"), 'unsupported customer views are rejected');
+  assert.ok(html.includes("return setCustomerPanelView('developer')"), 'customer navigation includes a dedicated Developer details view');
+  assert.ok(html.includes("!['home','booking','track','developer'].includes(view)"), 'only supported customer views are accepted');
+  assert.ok(html.includes('id="rkDeveloperDetails"'), 'developer credit and support details remain in the customer portal');
+  assert.ok(html.includes('#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:block!important}'), 'developer credit, byline and copyright are restored after legacy hide rules');
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-customer-form'));
