@@ -2375,7 +2375,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const arrays=Array.isArray(base)&&Array.isArray(local)&&Array.isArray(remote);
             const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
             const objects=plain(base)&&plain(local)&&plain(remote);
-            if(!arrays&&!objects){
+            if(arrays||objects){
+                if(same(local,base))return {ok:true,value:remote};
+                if(same(local,remote))return {ok:true,value:local};
+            }else{
                 if(same(local,base))return {ok:true,value:remote};
                 if(same(remote,base))return {ok:true,value:local};
                 if(same(local,remote))return {ok:true,value:local};
