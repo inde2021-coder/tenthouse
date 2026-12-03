@@ -2959,7 +2959,6 @@ test('offline pending sync never rebases a stale device over a changed Firebase 
   const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON};
   vm.runInNewContext(protocol,context);
-  const stable=value=>JSON.stringify(value);
   const base={stock:[{id:'chair',qty:10,updatedAt:'2026-12-01T00:00:00.000Z'}]};
   const pending={stock:[{id:'chair',qty:7,updatedAt:'2026-12-02T00:00:00.000Z'}]};
   const unchangedRemote={stock:base.stock};
