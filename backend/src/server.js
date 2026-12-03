@@ -25,6 +25,10 @@ app.set('trust proxy', 1);
 // Firebase and CDN assets listed below. Keep a strict source allowlist and retain
 // the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
 app.use(helmet({
+  // Firebase Google sign-in communicates with its OAuth popup through window.opener.
+  // Helmet's default COOP policy (same-origin) severs that relationship after the
+  // popup navigates to Google and can break signInWithPopup() in Chrome.
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
