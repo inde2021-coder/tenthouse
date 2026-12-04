@@ -691,8 +691,9 @@ test('public customer stock catalog is loaded from backend without exposing rent
   const stockCatalog = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'stock-catalog.js'), 'utf8');
   assert.ok(stockCatalog.includes('nameHi'));
   assert.ok(stockCatalog.includes('गिलास'));
-  assert.ok(route.includes('qty'));
+  assert.ok(stockCatalog.includes('qty'));
   assert.doesNotMatch(route,/singleRent|setRent|rentPrice|costPrice/);
+  assert.doesNotMatch(stockCatalog,/singleRent|setRent|rentPrice|costPrice|vendorCost/);
 });
 
 test('customer booking item selector explains when no stock is available', () => {
