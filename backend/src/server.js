@@ -88,6 +88,10 @@ try {
           private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
         }
       : null);
+  const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
+  if (serviceAccount?.project_id && configuredFirebaseProjectId && serviceAccount.project_id !== configuredFirebaseProjectId) {
+    throw new Error('Firebase service-account project_id does not match FIREBASE_PROJECT_ID.');
+  }
   if (serviceAccount && databaseURL) {
     adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL });
     adminCredential = adminApp.options.credential;
