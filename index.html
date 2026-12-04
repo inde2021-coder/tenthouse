@@ -5759,7 +5759,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  const tick=()=>{const d=new Date();if($('rkClockTime'))$('rkClockTime').textContent=d.toLocaleTimeString('en-IN',{hour12:true});if($('rkClockDate'))$('rkClockDate').textContent=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};tick();setInterval(tick,1000);
  function setDateBounds(){const now=new Date();now.setHours(0,0,0,0);const min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);const d=$('portalEventDate'),r=$('portalReturnDate');if(d){d.min=min;if(d.value&&d.value<min)d.value=min}if(r){r.min=d&&d.value&&d.value>=min?d.value:min;if(d)d.addEventListener('change',()=>{r.min=d.value||min;if(r.value&&r.value<r.min)r.value=r.min})}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDateBounds);else setDateBounds();
- ['approveBooking','rejectBooking','editBooking','deleteBooking','openDueInstallment','saveInstallment','loadCustomerList','loadBookingsListTable','switchTab','showActionMessage'].forEach(name=>{try{if(typeof window[name]!=='function'&&typeof eval(name)==='function')window[name]=eval(name)}catch(_){}});
+ // Classic-script function declarations above are already global; avoid eval under the production CSP.
 })();
 </script>
 
