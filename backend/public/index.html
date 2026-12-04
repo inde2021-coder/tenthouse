@@ -2458,6 +2458,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return record;
             });
         }
+        // Use the same identity rule in list reconciliation and offline three-way sync.
+        // Portal and WhatsApp bookings live in separate collections and may share a numeric ID
+        // with an admin booking; source must therefore be part of their merge identity.
+        function cloudRowIdentityKey(row) {
+            const id = row?.id === undefined || row?.id === null ? '' : String(row.id);
+            if (!id) return '';
+            const source = String(row?.source || '');
+            return ['customer-portal','whatsapp'].includes(source) ? source + ':' + id : id;
+        }
         // Keep customer-portal bookings alongside the admin ERP collection.
         // The portal collection is stored separately in Firebase and must never
         // be erased when the tent_erp_data snapshot refreshes softwareBookings.
@@ -2465,8 +2474,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const admins = normalizeCloudCollection(adminRows);
             const current = normalizeCloudCollection(currentRows);
             const keyOf = row => {
-                const source = ['customer-portal','whatsapp'].includes(String(row?.source||'')) ? String(row.source) : 'admin';
-                return source + ':' + String(row?.id ?? '');
+                const key = cloudRowIdentityKey(row);
+                return key.startsWith('customer-portal:') || key.startsWith('whatsapp:') ? key : 'admin:' + key;
             };
             const seen = new Set(admins.filter(row => row && row.id !== undefined && row.id !== null).map(keyOf));
             for (const row of current) {
@@ -2530,7 +2539,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const map=new Map();
                     for(const row of rows){
                         if(!row||typeof row!=='object'||Array.isArray(row))return null;
-                        let id=row.id===undefined||row.id===null||row.id===''?'':String(row.id);
+                        let id=cloudRowIdentityKey(row);
                         if(!id&&row.barcode)id='barcode:'+String(row.barcode);
                         if(!id&&row.partyName&&(row.item||row.name))id='vendor:'+String(row.partyName).trim().toLowerCase()+'|'+String(row.item||row.name).trim().toLowerCase();
                         if(!id&&row.name&&Object.prototype.hasOwnProperty.call(row,'qty'))id='stock:'+String(row.name).trim().toLowerCase();
