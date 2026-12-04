@@ -1266,6 +1266,8 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     const storageKey=await resolveCustomerBookingStorageKey(req.params.id);
     if(!storageKey)return res.status(404).json({error:'Customer booking not found.'});
     const path='erpData/customerBookings/'+storageKey;
+    const currentRecord=await storeGet(path);
+    const paymentRecordId=String(currentRecord?.id||req.params.id);
     let before=null,notFound=false,noAdvance=false;
     const booking=await storeTransitionRecord(path,
       current=>{
@@ -1282,7 +1284,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
+    const paymentPath='erpData/payments/advance-'+paymentRecordId,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
     await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:storageKey,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
     if (booking.source === 'whatsapp') {
