@@ -588,9 +588,9 @@ test('Admin booking WhatsApp alert uses the supplied booking_pending template an
   const end = backend.indexOf('async function queueWhatsAppMessage', start);
   assert.ok(start >= 0 && end > start, 'admin WhatsApp alert queue function must exist');
   const code = backend.slice(start, end);
-  assert.match(code, /WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME \\|\\| process\\.env\\.WHATSAPP_BOOKING_TEMPLATE_NAME \\|\\| 'booking_pending'/);
-  assert.match(code, /templateParams:\\[String\\(booking\\.name \\|\\| 'Customer'\\), String\\(booking\\.bookingNo \\|\\| booking\\.id\\), String\\(booking\\.date \\|\\| '-'\\)\\]/);
-  assert.match(code, /language:'en'/);
+  assert.ok(code.includes("process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending'"));
+  assert.ok(code.includes("templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')]"));
+  assert.ok(code.includes("language:'en'"));
   assert.doesNotMatch(code, /template-not-configured/);
 });
 
