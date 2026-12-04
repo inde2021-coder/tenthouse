@@ -3417,6 +3417,15 @@ test('booking row actions live below the table and act on the selected or unique
   assert.match(html,/visibleBookingRows\.length===1/);
 });
 
+test('Dispatch actions are below the table and use the selected source-qualified booking', () => {
+  const toolbar=sourceBetween('function selectDispatchRow(row)', 'function toolbar(id,title,buttons)');
+  assert.match(toolbar,/chooseBookingBySource/);
+  assert.match(toolbar,/getBookingSourceKey/);
+  assert.match(html,/dispatchWrap\.parentNode\.insertBefore\(bar,dispatchWrap\.nextSibling\)/);
+  assert.match(html,/window\.__rkSelectDispatchRow=selectDispatchRow/);
+  assert.match(html,/visibleDispatchRows\.length===1/);
+});
+
 test('hero multi-image upload has one active handler and stock edit keeps Hindi auto-translation', () => {
   assert.equal((html.match(/async function handleImageUpload\(/g)||[]).length,1);
   const upload=sourceBetween('async function handleImageUpload(event, fieldName)', 'function rkDefaultStampSvg');
