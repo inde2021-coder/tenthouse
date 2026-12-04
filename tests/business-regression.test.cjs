@@ -3480,7 +3480,7 @@ test('legacy Missing recovery binds a shared-ID record to its matching booking s
   const prompts=['1'];
   const context={Math,Number,String,Array,Date,JSON,console,prompt:()=>prompts.shift(),safeGetStorage:key=>store[key],safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},syncCustomerBookingWorkflow:async()=>true,loadAllFirebaseData:()=>{},loadReturnBookingForCounting:()=>{},showActionMessage:()=>{}};
   const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup');
-  vm.runInNewContext(storageBatchSource()+'\\n'+code+'\\nresult=resolveMissingItem("legacy-missing-0","",0);',context);
+  vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("legacy-missing-0","",0);',context);
   await context.result;
   assert.equal(store.softwareBookings[0].items[0].returnedQty,0);
   assert.equal(store.softwareBookings[1].items[0].returnedQty,1);
