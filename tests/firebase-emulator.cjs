@@ -236,13 +236,17 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   const sharedBookingRows = normalizeCloudSyncMergeValue('bookings', sharedBaseline.bookings);
+  // Device B remains offline while device A commits. On reconnect, wait until
+  // its Firebase listener has received A's new server snapshot, then replay B's
+  // stale local payload against the original baseline.
+  goOffline(adminB);
   const bookingA = await compareAndMerge(adminA, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'offline-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
-  // Replay the second device's stale offline array snapshot after the first device
-  // has committed. This mirrors the exact localStorage collection shape used by
-  // production and must preserve both independently-added booking rows.
+  const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
+  goOnline(adminB);
+  await waitForSnapshot(adminB, afterBookingA);
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
   });
