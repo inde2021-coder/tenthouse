@@ -1623,7 +1623,7 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed = z.object({ bookingId:z.string().regex(/^\\d{10,16}$/), bookingSource:z.enum(['admin','customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
+  const parsed = z.object({ bookingId:z.string().regex(/^\d{10,16}$/), bookingSource:z.enum(['admin','customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
   if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
   try {
     const requestedSource=parsed.data.bookingSource||'customer-portal';
