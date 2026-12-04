@@ -1823,7 +1823,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             record.qty=remaining-qty;record.resolved=record.qty===0;record.penalty=Math.round(Math.max(0,Number(record.unitCharge)||0)*record.qty*100)/100;record.resolvedAt=record.resolved?new Date().toISOString():null;
             booking.returnEntries=Array.isArray(booking.returnEntries)?booking.returnEntries:[];booking.returnEntries.push({date:new Date().toLocaleDateString('en-CA'),mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:new Date().toISOString()});
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',vendors],['missingItemsDatabase',rows]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
-            if(booking.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(booking.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(booking,false);
                 if(!remoteSaved){
                     safeSetStorageBatch([['softwareBookings',previous.bookings],['realStockDatabase',previous.stock],['thirdPartyDatabase',previous.vendors],['missingItemsDatabase',previous.missing]]);
@@ -5330,7 +5330,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(fullyReturned){b.status='Returned';b.fullyReturnedAt=new Date().toISOString();b.returnProcessedAt=b.fullyReturnedAt;}
             else{b.status='Partially Returned';delete b.fullyReturnedAt;delete b.returnProcessedAt;}
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
               if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);loadAllFirebaseData();return;}
             }
