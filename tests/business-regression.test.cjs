@@ -3176,3 +3176,22 @@ test('local Admin custom-token UID matches the protected Firebase Rules grant', 
   assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
   assert.doesNotMatch(JSON.stringify(rules), /\.read"\s*:\s*true|\.write"\s*:\s*true/);
 });
+
+test('admin booking refresh preserves customer portal bookings and keeps source-scoped IDs distinct', () => {
+  const context={Object,Array,Set,String};
+  vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
+  const admin=[{id:'1001',name:'Admin Customer'}];
+  const current=[
+    {id:'1001',name:'Portal Customer',source:'customer-portal'},
+    {id:'1002',name:'WhatsApp Customer',source:'whatsapp'}
+  ];
+  const merged=context.mergeCustomerPortalBookings(admin,current);
+  assert.equal(merged.length,3);
+  assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Admin Customer'));
+  assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Portal Customer'&&row.source==='customer-portal'));
+  assert.ok(merged.some(row=>row.id==='1002'&&row.source==='whatsapp'));
+  const refresh=html.slice(html.indexOf("dbRef.on('value'"),html.indexOf("function renderFixedHostingQr"));
+  assert.match(refresh,/mergeCustomerPortalBookings\(normalized,safeGetStorage\('softwareBookings',\[\]\)\)/);
+  assert.match(html,/mergeCustomerPortalBookings\(normalizedValue,safeGetStorage\('softwareBookings',\[\]\)\)/);
+  assert.match(html,/const bookingKey=item=>\(\['customer-portal','whatsapp'\]/);
+});
