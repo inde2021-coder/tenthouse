@@ -3188,7 +3188,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const existing = getCustomerHeroImages(settings);
                     const uploaded = [];
                     for (const file of files) uploaded.push(await readAndCompress(file));
-                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index).slice(0, 6);
+                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index);
+                    if (combined.length > 6) throw new Error('Hero में कुल अधिकतम 6 फोटो रखी जा सकती हैं। पहले कुछ पुरानी फोटो हटाएँ।');
                     settings.customerHeroImages = combined;
                     delete settings.customerHeroImage;
                     if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('फोटो सेव नहीं हुईं; पुरानी सेटिंग बरकरार रखी गई।');
