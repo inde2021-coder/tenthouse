@@ -3465,3 +3465,25 @@ test('Developer Details preserves Firebase error diagnostics including auth/inte
   assert.match(diagnostics,/isTrusted:/);
   assert.match(diagnostics,/errorCustomData/);
 });
+
+
+test('legacy Missing recovery binds a shared-ID record to its matching booking source before changing stock', async () => {
+  const id='900000000100';
+  const store={
+    missingItemsDatabase:[{id:'legacy-missing-0',bookingId:id,itemIndex:0,customer:'Portal customer',item:'Chair',source:'admin',qty:1,unitCharge:5,resolved:false}],
+    softwareBookings:[
+      {id,source:'admin',name:'Admin customer',items:[{name:'Table',qty:1,returnedQty:0,missingQty:1,source:'admin'}],returnEntries:[]},
+      {id,source:'customer-portal',name:'Portal customer',items:[{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'}],returnEntries:[]}
+    ],
+    realStockDatabase:[{name:'Chair',qty:2}],thirdPartyDatabase:[]
+  };
+  const prompts=['1'];
+  const context={Math,Number,String,Array,Date,JSON,console,prompt:()=>prompts.shift(),safeGetStorage:key=>store[key],safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},syncCustomerBookingWorkflow:async()=>true,loadAllFirebaseData:()=>{},loadReturnBookingForCounting:()=>{},showActionMessage:()=>{}};
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup');
+  vm.runInNewContext(storageBatchSource()+'\\n'+code+'\\nresult=resolveMissingItem("legacy-missing-0","",0);',context);
+  await context.result;
+  assert.equal(store.softwareBookings[0].items[0].returnedQty,0);
+  assert.equal(store.softwareBookings[1].items[0].returnedQty,1);
+  assert.equal(store.missingItemsDatabase[0].bookingSource,'customer-portal');
+  assert.equal(store.realStockDatabase[0].qty,3);
+});
