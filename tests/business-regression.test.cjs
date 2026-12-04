@@ -1889,22 +1889,11 @@ test('missing recovery stores booking source and avoids cross-source ID collisio
   assert.ok(code.includes('findMissingBooking(bookings,m)===b'));
   assert.ok(html.includes('id="returnBookingSource"'));
   assert.ok(html.includes("candidates=candidates.filter(row=>bookingSourceKey(row)===selectedSource)"));
-  assert.ok(html.includes("bookingSource:"));
+  assert.ok(code.includes('bookingSource,itemIndex'));
 });
 
 test('legacy missing recovery chooses the only matching booking source and refuses ambiguous duplicates', () => {
   const helper = sourceBetween('function bookingSourceKey(', 'let activeReturnBookingId');
-  const context = { String, Number, Array };
-  const bookings = [
-    { id: 55, source: 'admin', items: [{ name: 'Chair', source: 'admin' }] },
-    { id: 55, source: 'customer-portal', items: [{ name: 'Table', source: 'admin' }] }
-  ];
-  const adminRecord = { bookingId: 55, itemIndex: 0, item: 'Chair', source: 'admin' };
-  const portalRecord = { bookingId: 55, itemIndex: 0, item: 'Table', source: 'admin' };
-  const ambiguousRecord = { bookingId: 55, itemIndex: 0, item: 'Chair', source: 'admin' };
-  vm.runInNewContext(helper + ';result=[findMissingBooking(bookings,adminRecord),findMissingBooking(bookings,portalRecord),findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
-    ...context, bookings, adminRecord, portalRecord, ambiguousRecord
-  });
   const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
     ...context, bookings, adminRecord, portalRecord, ambiguousRecord
   });
