@@ -3293,6 +3293,10 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
   assert.match(root, /Never cache API or dynamic application data/);
   assert.match(root, /request\.mode === 'navigate'/);
   assert.match(root, /Promise\.allSettled/);
+  assert.match(root, /rk-tent-erp-shell-v6/);
+  const htmlFiles=['index.html','public/index.html','backend/public/index.html'].map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
+  assert.equal(htmlFiles[0],htmlFiles[1]);
+  assert.equal(htmlFiles[1],htmlFiles[2]);
 });
 
 
@@ -3441,6 +3445,15 @@ test('Missing Recovery and Final Return use source-qualified booking identity an
   assert.match(ret,/sameIdBookings\.length>1&&legacyExisting\.length/);
   assert.ok(ret.indexOf('projectedMissing')<ret.indexOf('inputs.forEach'));
   assert.match(html,/function getBookingMissingRows\(booking\)/);
+});
+
+test('Google popup failures can fall back to Firebase redirect and restore the LOCAL session', () => {
+  const login=sourceBetween('async function handleGoogleAdminLogin(event)', 'async function handleLocalAdminLogin');
+  assert.match(login,/auth\.signInWithPopup\(provider\)/);
+  assert.match(login,/auth\.signInWithRedirect\(provider\)/);
+  assert.match(login,/auth\/internal-error/);
+  assert.match(html,/setPersistence\(auth\.Auth\.Persistence\.LOCAL\)/);
+  assert.match(html,/onAuthStateChanged\(async \(user\)/);
 });
 
 test('Developer Details preserves Firebase error diagnostics including auth/internal-error and isTrusted', () => {
