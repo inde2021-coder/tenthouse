@@ -1460,9 +1460,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <div class="table-responsive">
                             <table>
                                 <thead><tr><th>आईडी</th><th>कस्टमर/पार्टी</th><th>सामान</th><th>स्रोत</th><th>मिसिंग मात्रा</th><th>मिसिंग शुल्क</th><th>स्थिति / एक्शन</th></tr></thead>
-                                <tbody id="missingTableBody"><tr><td colspan="6" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
+                                <tbody id="missingTableBody"><tr><td colspan="7" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
                             </table>
                         </div>
+                        <div id="missingRecoveryActionToolbar" class="rk-page-action-toolbar no-print" aria-live="polite"><span class="rk-toolbar-title" id="missingRecoverySelectionLabel">वापसी दर्ज करने के लिए ऊपर एक Missing रिकॉर्ड चुनें।</span><button type="button" id="rkMissingRecover" class="glass-btn-green" disabled>वापस प्राप्त करें</button></div>
                     </div>
 
                     <!-- Stock with OCR Option -->
@@ -1801,7 +1802,41 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function escapeJs(v){return String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
-        function renderMissingItems(){const rows=safeGetStorage('missingItemsDatabase',[]),bookings=safeGetStorage('softwareBookings',[]),a=document.getElementById('showAdminMissing'),t=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');if(!body)return;const list=rows.map((record,index)=>({...record,_missingIndex:index})).filter(x=>x.source==='third-party'?!t||t.checked:!a||a.checked);body.innerHTML=list.length?list.map(x=>{const qty=Math.max(0,Number(x.qty)||0),unit=Math.max(0,Number(x.unitCharge)||0),charge=Math.max(0,Number(x.penalty)||(qty*unit)),legacyBookingCount=bookings.filter(b=>String(b.id)===String(x.bookingId)).length,bookingSource=String(x.bookingSource||''),ambiguous=!bookingSource&&legacyBookingCount>1;return `<tr><td>#${escapeHtml(x.bookingId)}</td><td>${escapeHtml(x.source==='third-party'?x.partyName:x.customer)}<small style="display:block">Booking Source: ${bookingSource?escapeHtml(bookingSource):'मिलान आवश्यक'}</small></td><td>${escapeHtml(x.item)}</td><td>${x.source==='third-party'?'थर्ड-पार्टी':'एडमिन'}</td><td>${qty}</td><td>₹${charge.toFixed(2)} ${unit>0?'(स्वतः लागू)':'(Stock Entry में दर सेट नहीं)'}</td><td>${x.resolved?'वापस मिल गया':ambiguous?'स्रोत चुनना आवश्यक':'बाकी'}${!x.resolved?` <button type="button" class="action-btn" onclick="resolveMissingItem('${escapeJs(x.id)}','${escapeJs(bookingSource)}',${x._missingIndex})">${ambiguous?'Source मिलाएँ / वापस प्राप्त करें':'वापस प्राप्त करें'}</button>`:''}</td></tr>`;}).join(''):'<tr><td colspan="7" style="text-align:center">कोई मिसिंग आइटम नहीं</td></tr>';}
+        let selectedMissingRecoveryIndex=null;
+        function clearMissingRecoverySelection(){
+            selectedMissingRecoveryIndex=null;
+            const body=document.getElementById('missingTableBody');if(body)body.querySelectorAll('tr[data-missing-index]').forEach(row=>row.classList.remove('rk-row-selected'));
+            const label=document.getElementById('missingRecoverySelectionLabel'),button=document.getElementById('rkMissingRecover');
+            if(label)label.textContent='वापसी दर्ज करने के लिए ऊपर एक Missing रिकॉर्ड चुनें।';
+            if(button)button.disabled=true;
+        }
+        function selectMissingRecoveryRow(row){
+            const index=Number(row?.dataset?.missingIndex),records=safeGetStorage('missingItemsDatabase',[]),record=records[index];
+            if(!Number.isInteger(index)||index<0||!record||record.resolved){clearMissingRecoverySelection();return;}
+            selectedMissingRecoveryIndex=index;
+            const body=document.getElementById('missingTableBody');if(body)body.querySelectorAll('tr[data-missing-index]').forEach(item=>item.classList.toggle('rk-row-selected',Number(item.dataset.missingIndex)===index));
+            const label=document.getElementById('missingRecoverySelectionLabel'),button=document.getElementById('rkMissingRecover');
+            if(label)label.textContent='चुना हुआ Missing रिकॉर्ड: #'+String(record.bookingId)+' · '+String(record.item||'सामान')+' · Booking Source: '+String(record.bookingSource||'मिलान आवश्यक');
+            if(button)button.disabled=false;
+        }
+        async function runSelectedMissingRecovery(){
+            const index=selectedMissingRecoveryIndex,record=safeGetStorage('missingItemsDatabase',[])[index];
+            if(index===null||!record||record.resolved){showActionMessage('पहले Missing सूची से एक सक्रिय रिकॉर्ड चुनें।','error');return;}
+            await resolveMissingItem(record.id,String(record.bookingSource||''),index);
+            clearMissingRecoverySelection();
+        }
+        function renderMissingItems(){
+            const rows=safeGetStorage('missingItemsDatabase',[]),bookings=safeGetStorage('softwareBookings',[]),a=document.getElementById('showAdminMissing'),t=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');
+            if(!body)return;
+            const list=rows.map((record,index)=>({...record,_missingIndex:index})).filter(x=>x.source==='third-party'?!t||t.checked:!a||a.checked);
+            body.innerHTML=list.length?list.map(x=>{
+                const qty=Math.max(0,Number(x.qty)||0),unit=Math.max(0,Number(x.unitCharge)||0),charge=Math.max(0,Number(x.penalty)||(qty*unit)),legacyBookingCount=bookings.filter(b=>String(b.id)===String(x.bookingId)).length,bookingSource=String(x.bookingSource||''),ambiguous=!bookingSource&&legacyBookingCount>1;
+                return `<tr tabindex="0" role="row" data-missing-index="${x._missingIndex}" onclick="selectMissingRecoveryRow(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectMissingRecoveryRow(this)}"><td>#${escapeHtml(x.bookingId)}</td><td>${escapeHtml(x.source==='third-party'?x.partyName:x.customer)}<small style="display:block">Booking Source: ${bookingSource?escapeHtml(bookingSource):'मिलान आवश्यक'}</small></td><td>${escapeHtml(x.item)}</td><td>${x.source==='third-party'?'थर्ड-पार्टी':'एडमिन'}</td><td>${qty}</td><td>₹${charge.toFixed(2)} ${unit>0?'(स्वतः लागू)':'(Stock Entry में दर सेट नहीं)'}</td><td>${x.resolved?'वापस मिल गया':ambiguous?'स्रोत चुनना आवश्यक':'बाकी'}</td></tr>`;
+            }).join(''):'<tr><td colspan="7" style="text-align:center">कोई मिसिंग आइटम नहीं</td></tr>';
+            if(selectedMissingRecoveryIndex!==null&&!rows[selectedMissingRecoveryIndex])clearMissingRecoverySelection();
+            if(selectedMissingRecoveryIndex!==null){const selected=body.querySelector('tr[data-missing-index="'+selectedMissingRecoveryIndex+'"]');if(selected)selected.classList.add('rk-row-selected');else clearMissingRecoverySelection();}
+            const button=document.getElementById('rkMissingRecover');if(button)button.onclick=runSelectedMissingRecovery;
+        }
         async function resolveMissingItem(missingId,bookingSourceArg,recordIndex){
             const rows=safeGetStorage('missingItemsDatabase',[]),matches=rows.map((record,index)=>({record,index})).filter(({record,index})=>String(record.id)===String(missingId)&&(recordIndex===null||recordIndex===undefined||Number(recordIndex)===index)&&(bookingSourceArg?String(record.bookingSource||'')===String(bookingSourceArg):!record.bookingSource));
             if(matches.length!==1){showActionMessage(matches.length?'इस Missing ID के एक से अधिक रिकॉर्ड हैं। सूची की सही पंक्ति चुनकर दोबारा प्रयास करें।':'Missing रिकॉर्ड की स्रोत सहित एकमात्र पहचान नहीं हुई; स्टॉक नहीं बदला','error');return;}
@@ -6774,7 +6809,7 @@ html,body,#customerFirstPortal,#adminPanel,
 .rk-page-action-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:12px 0;border:1px solid #dbe5f1;border-radius:14px;background:linear-gradient(135deg,#f8fbff,#fff);box-shadow:0 5px 16px rgba(15,23,42,.06)}
 .rk-page-action-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
 .rk-page-action-toolbar button{min-height:42px}
-#dispatchTableBody tr.rk-row-selected{outline:2px solid #3b82f6;outline-offset:-2px;background:#eff6ff}
+#dispatchTableBody tr.rk-row-selected{outline:2px solid #3b82f6;outline-offset:-2px;background:#eff6ff}#missingTableBody tr{cursor:pointer}#missingTableBody tr.rk-row-selected{outline:2px solid #16a34a;outline-offset:-2px;background:#ecfdf5}
 #dispatchTableBody tr{cursor:pointer}
 #dispatchTableBody td:last-child{display:none!important}#dispatch thead th:last-child{display:none!important}
 @media(max-width:600px){.rk-page-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rk-page-action-toolbar .rk-toolbar-title{grid-column:1/-1}.rk-page-action-toolbar button{width:100%;margin:0}}
