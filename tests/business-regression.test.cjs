@@ -3243,3 +3243,15 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
   assert.match(root, /request\.mode === 'navigate'/);
   assert.match(root, /Promise\.allSettled/);
 });
+
+
+test('new customer bookings queue pending WhatsApp template only after durable booking save', () => {
+  const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
+  assert.notEqual(routeStart, -1, 'customer booking endpoint must exist');
+  const saveIndex = backend.indexOf("const saved=await storeCreateIfAbsent('erpData/customerBookings/'", routeStart);
+  const pendingAlertIndex = backend.indexOf("await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [", routeStart);
+  const adminAlertIndex = backend.indexOf("await queueAdminBookingWhatsAppAlert(booking)", routeStart);
+  assert.ok(saveIndex > routeStart, 'booking must be durably stored');
+  assert.ok(pendingAlertIndex > saveIndex, 'customer pending WhatsApp template must be queued after the booking is stored');
+  assert.ok(adminAlertIndex > saveIndex, 'admin booking alert must be queued after the booking is stored');
+});
