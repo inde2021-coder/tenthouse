@@ -290,7 +290,7 @@ const requireDurableStore = (_req, res, next) => {
 // Test-only fixture route. It is absent from production and enabled only by the isolated API test harness.
 if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
   app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
-    const parsed=z.object({id:z.string().regex(/^\\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal')}).strict().safeParse(req.body);
+    const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal')}).strict().safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
     const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
     try{
