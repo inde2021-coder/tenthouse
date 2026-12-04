@@ -3334,7 +3334,7 @@ test('duplicate rows with the same source and booking ID fail closed during offl
 });
 
 test('stale customer portal and WhatsApp rows are not reintroduced into the active admin booking list', () => {
-  const context={Object,Array,Set,String,safeGetStorage:()=>[]};
+  const context={Object,Array,Set,String,safeGetStorage:key=>key==='rkStaleCustomerBookingKeys'?['customer-portal:900000000003']:[]};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   const active=context.mergeCustomerPortalBookings(
     [{id:'900000000003',source:'admin',name:'Admin row'},{id:'900000000003',source:'customer-portal',name:'Stale portal row in Firebase snapshot'}],
@@ -3346,6 +3346,11 @@ test('stale customer portal and WhatsApp rows are not reintroduced into the acti
   assert.equal(active.length,2);
   assert.ok(!active.some(row=>row.name==='Stale portal row'));
   assert.ok(active.some(row=>row.name==='Current WhatsApp row'));
+  const persistedOnly=context.mergeCustomerPortalBookings([{id:'900000000003',source:'customer-portal',name:'Stale row without local copy'}],[]);
+  assert.equal(persistedOnly.length,0);
+  const sync=sourceBetween('async function syncCustomerBookingsFromBackend(options={})','function getBookingSourceKey');
+  assert.match(sync,/rkStaleCustomerBookingKeys/);
+  assert.match(sync,/staleKeys\.delete\(key\)/);
 });
 
 test('customer workflow, status and payment APIs validate booking source before changing remote records', () => {
