@@ -3793,6 +3793,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             document.getElementById('stockEntrySubmit').textContent='सेव करें';
             document.getElementById('stockEntryCancel').style.display='none';
         }
+        async function editStockItem(index){
+            const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];
+            if(!item)return;
+            const name=prompt('सामान का नाम (English)',item.name||item.nameEn||'');
+            if(name===null)return;
+            const qty=prompt('स्टॉक मात्रा',item.qty??0);
+            if(qty===null)return;
+            const single=prompt('Single rent ₹',item.singleRent??0);
+            if(single===null)return;
+            const set=prompt('Set/Bulk rent ₹',item.setRent??0);
+            if(set===null)return;
+            const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);
+            if(missing===null)return;
+            const nameHi=prompt('सामान का नाम (हिंदी)',item.nameHi||'');
+            if(nameHi===null)return;
+            const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');
+            if(hsn===null)return;
+            const nums=[qty,single,set,missing].map(Number);
+            if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(value=>!Number.isFinite(value)||value<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){
+                showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');
+                return;
+            }
+            rows[index]={...item,name:name.trim(),nameEn:name.trim(),nameHi:nameHi.trim(),hsn:hsn.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3]};
+            if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;
+            await loadAllFirebaseData();
+            showActionMessage('स्टॉक के दोनों भाषा नाम, HSN और दरें Firebase में अपडेट हुईं','success');
+        }
         function hasOpenStockReturnReference(source,itemName,partyName=''){
             const bookings=safeGetStorage('softwareBookings',[]),missing=safeGetStorage('missingItemsDatabase',[]);
             const sourceKey=source==='third-party'?'third-party':'admin';
