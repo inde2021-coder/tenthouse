@@ -4716,7 +4716,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function loadMasterLedgerData() {
             const bookings=safeGetStorage('softwareBookings',[]), body=document.getElementById('ledgerBookingTableBody'); if(!body)return;
             const bookingRows=bookings.map(b=>{const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';return `<tr><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total}</td><td>₹${Number(b.advanceAmount)||0}</td><td>₹${paid}</td><td>₹${Math.max(0,total-paid)}</td><td>${escapeHtml(b.status||'Pending')}</td><td>बुकिंग</td></tr>`;});
-            const ledger=safeGetStorage('rkPaymentLedger',[]), paymentRows=[];ledger.forEach(p=>{const b=bookings.find(x=>String(x.id)===String(p.bookingId)),name=escapeHtml(b?.name||p.customer||'-'),mobile=phoneCallLink(b?.mob||p.mobile||''),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);if(cash>0)paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Cash भुगतान</td><td>—</td><td>₹${cash.toFixed(2)}</td><td>₹${cash.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.createdAt||'').slice(0,10)||'Recorded'}</td><td>Cash</td></tr>`);if(online>0){const display=getMasterLedgerOnlinePaymentDisplay(p);paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Online / UPI ₹${display.amount.toFixed(2)}</td><td>—</td><td>—</td><td>₹${display.received.toFixed(2)}</td><td>—</td><td>${escapeHtml(display.status)} · ${escapeHtml(p.utr||'-')}</td><td>Online</td></tr>`);}});
+            const ledger=safeGetStorage('rkPaymentLedger',[]), paymentRows=[];ledger.forEach(p=>{const sameId=bookings.filter(x=>String(x.id)===String(p.bookingId)),source=p.bookingSource?String(p.bookingSource):sameId.length===1?getBookingSourceKey(sameId[0]):'',b=source?sameId.find(x=>getBookingSourceKey(x)===source):null,name=escapeHtml(b?.name||p.customer||'-'),mobile=phoneCallLink(b?.mob||p.mobile||''),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);if(cash>0)paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Cash भुगतान</td><td>—</td><td>₹${cash.toFixed(2)}</td><td>₹${cash.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.createdAt||'').slice(0,10)||'Recorded'}</td><td>Cash</td></tr>`);if(online>0){const display=getMasterLedgerOnlinePaymentDisplay(p);paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Online / UPI ₹${display.amount.toFixed(2)}</td><td>—</td><td>—</td><td>₹${display.received.toFixed(2)}</td><td>—</td><td>${escapeHtml(display.status)} · ${escapeHtml(p.utr||'-')}</td><td>Online</td></tr>`);}});
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach(p=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
                 const isCash=String(p.method||'').toLowerCase()==='cash';
@@ -4735,12 +4735,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const advance=Math.max(0,Number(b.advanceAmount)||0);
                 if(advance>0){
                     const mode=String(b.payMode||'Cash'),cash=mode.toLowerCase()==='cash';
-                    const verified=cash||(b.source==='customer-portal'?b.advancePaymentVerified===true:b.advancePaymentVerified===true);
+                    const verified=cash||(['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:b.advancePaymentVerified===true);
                     rows.push(['Advance',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'','',advance,verified?advance:0,'',mode,verified?'Verified':(b.advancePaymentStatus||'Pending verification'),b.utrNumber||'',b.createdAt||'',b.status||'']);
                 }
             });
             ledger.forEach(p=>{
-                const b=bookings.find(x=>String(x.id)===String(p.bookingId))||{};
+                const sameId=bookings.filter(x=>String(x.id)===String(p.bookingId)),source=p.bookingSource?String(p.bookingSource):sameId.length===1?getBookingSourceKey(sameId[0]):'',b=(source?sameId.find(x=>getBookingSourceKey(x)===source):null)||{};
                 const common=[p.bookingId,b.name||p.customer||'',b.mob||p.mobile||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'',''];
                 const cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
                 if(cash>0)rows.push(['Payment',...common,cash,cash,'','Cash','Received','',p.createdAt||'',b.status||'']);
@@ -4907,14 +4907,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         async function applyInvoiceAdjustments(quiet=false){
             const q=(document.getElementById('billSearchInput')?.value||'').trim();
-            const bookings=safeGetStorage('softwareBookings',[]);const b=bookings.find(x=>String(x.id)===q||String(x.mob||'')===q);
+            const bookings=safeGetStorage('softwareBookings',[]),matches=bookings.filter(x=>!x._backendRecordMissing&&(String(x.id)===q||String(x.mob||'')===q)&&(!window.__rkActiveBillingBookingSource||getBookingSourceKey(x)===window.__rkActiveBillingBookingSource)),b=matches.length===1?matches[0]:null;
             if(!b){showActionMessage('पहले सही बुकिंग खोजें','error');return}
             const discount=Number(document.getElementById('billDiscountInput')?.value)||0;
             const other=Number(document.getElementById('billOtherChargesInput')?.value)||0;
             if(discount<0||other<0){showActionMessage('डिस्काउंट और अन्य चार्ज नकारात्मक नहीं हो सकते','error');return}
             const base=calculateBookingBaseRent(b);if(discount>base+other){showActionMessage('डिस्काउंट मूल किराये से अधिक नहीं हो सकता','error');return}
             b.discountAmount=discount;b.otherCharges=other;
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)&&getBookingSourceKey(x)===getBookingSourceKey(b)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
             if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
@@ -6667,9 +6667,9 @@ html,body,#customerFirstPortal,#adminPanel,
    const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
     '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
    dispatchWrap.parentNode.insertBefore(bar,dispatchWrap);
-   bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
-   bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
-   bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
+   bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId,window.__rkSelectedDispatchSource||'admin');
+   bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId,window.__rkSelectedDispatchSource||'admin');
+   bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch',window.__rkSelectedDispatchSource||'admin');
   }
   if(dispatchTable&&!dispatchTable.dataset.rkSelectBound){
    dispatchTable.dataset.rkSelectBound='1';
@@ -6677,8 +6677,8 @@ html,body,#customerFirstPortal,#adminPanel,
     if(e.target.closest('button,a,input'))return;
     const row=e.target.closest('tr');if(!row||!row.cells.length)return;
     const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
-    const selectedBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.bookingNo||x.id)===displayId||String(x.id)===displayId);if(!selectedBooking)return;
-    selectedDispatchId=String(selectedBooking.id);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
+    const dispatchMatches=safeGetStorage('softwareBookings',[]).filter(x=>!x._backendRecordMissing&&(String(x.bookingNo||x.id)===displayId||String(x.id)===displayId)),selectedBooking=dispatchMatches.length===1?dispatchMatches[0]:null;if(!selectedBooking)return;
+    selectedDispatchId=String(selectedBooking.id);window.__rkSelectedDispatchSource=getBookingSourceKey(selectedBooking);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
     const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
    });
   }
@@ -6689,7 +6689,7 @@ html,body,#customerFirstPortal,#adminPanel,
    const print=returnSection.querySelector('button[onclick*="printReturnSlip"]');
    if(complete)row.appendChild(complete);if(print)row.appendChild(print);
    const btn=document.createElement('button');btn.type='button';btn.id='rkReturnWhatsApp';btn.className='glass-btn-whatsapp';btn.textContent='WhatsApp पर Return Slip भेजें';
-   btn.onclick=()=>{const id=(byId('returnBarcodeInput')?.value||'').trim();if(!id){showActionMessage('पहले Return Booking लोड करें','error');return;}sendWhatsAppMessage(id,'return');};
+   btn.onclick=()=>{const id=(byId('returnBarcodeInput')?.value||'').trim();if(!id){showActionMessage('पहले Return Booking लोड करें','error');return;}sendWhatsAppMessage(id,'return',window.__rkActiveReturnBookingSource||null);};
    row.appendChild(btn);returnSection.insertBefore(row,returnSection.querySelector('hr'));
   }
   const preview=byId('billingInvoicePreview');
@@ -6698,7 +6698,7 @@ html,body,#customerFirstPortal,#adminPanel,
     '<button type="button" class="glass-btn-green" id="rkBillPrint">▣ बिल प्रिंट / PDF</button><button type="button" class="glass-btn-whatsapp" id="rkBillWhatsApp">WhatsApp पर बिल भेजें</button>');
    preview.parentNode.insertBefore(bar,preview.nextSibling);
    bar.querySelector('#rkBillPrint').onclick=()=>printInvoice();
-   bar.querySelector('#rkBillWhatsApp').onclick=()=>{const id=(byId('billSearchInput')?.value||'').trim();if(!id||!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id);if(!b){showActionMessage('बिल की Booking नहीं मिली','error');return;}sendWhatsAppMessage(b.id,'bill');};
+   bar.querySelector('#rkBillWhatsApp').onclick=()=>{const id=(byId('billSearchInput')?.value||'').trim();if(!id||!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id);if(!b){showActionMessage('बिल की Booking नहीं मिली','error');return;}sendWhatsAppMessage(b.id,'bill',getBookingSourceKey(b));};
   }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
