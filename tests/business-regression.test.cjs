@@ -1076,6 +1076,11 @@ test('overlapping active bookings reserve stock while dispatched and returned bo
   assert.equal(context.result.has('tent'),false);
 });
 
+test('customer stock API uses the safe Hindi catalog projection without exposing rent', () => {
+  assert.match(backend, /import \{ toPublicCustomerStockItem \} from '\.\/stock-catalog\.js'/);
+  assert.match(backend, /rows\.map\(toPublicCustomerStockItem\)\.filter\(Boolean\)/);
+});
+
 test('customer booking intake always remains pending despite overlapping dates or stock shortage', () => {
   const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
   const routeEnd = backend.indexOf("\napp.", routeStart + 10);
