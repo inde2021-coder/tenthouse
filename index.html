@@ -4236,7 +4236,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // User edits in the Hindi field are respected; English typing fills it automatically.
         function transliterateStockNameToHindi(value){
             const raw=String(value||'').trim();
-            const known=typeof RK_STOCK_HINDI_NAMES==='object'?(RK_STOCK_HINDI_NAMES[raw]||RK_STOCK_HINDI_NAMES[raw.toLowerCase()]):'';
+            const known=typeof RK_STOCK_HINDI_NAMES==='object'
+                ?(RK_STOCK_HINDI_NAMES[raw]||Object.entries(RK_STOCK_HINDI_NAMES).find(([name])=>name.toLowerCase()===raw.toLowerCase())?.[1]||'')
+                :'';
             if(known)return known;
             const words=raw.toLowerCase().split(/\s+/).filter(Boolean);
             const map={a:'अ',b:'ब',c:'क',d:'ड',e:'ए',f:'फ',g:'ग',h:'ह',i:'इ',j:'ज',k:'क',l:'ल',m:'म',n:'न',o:'ओ',p:'प',q:'क',r:'र',s:'स',t:'ट',u:'उ',v:'व',w:'व',x:'क्स',y:'य',z:'ज'};
