@@ -1252,7 +1252,7 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
   }catch(error){res.status(503).json({error:error.message});}
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
@@ -1275,7 +1275,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     }
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
     if (booking.source === 'whatsapp') {
       try {
         await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
@@ -1404,7 +1404,7 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
 }
 
 app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const itemSchema=z.object({
     name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),
     rentPrice:z.number().finite().min(0).max(1000000),missingCharge:z.number().finite().min(0).max(1000000).optional().default(0),
@@ -1545,7 +1545,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 });
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
@@ -1589,7 +1589,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     }
     let auditWarning=false;
     try{
-      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(booking)});
     }catch(auditError){
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
