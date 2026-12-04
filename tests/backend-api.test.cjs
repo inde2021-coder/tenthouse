@@ -495,6 +495,21 @@ test('customer booking mutation endpoints reject a mismatched booking source', a
   assert.equal(invalidPayment.status,400);
 });
 
+test('legacy customer booking keys resolve by Booking ID and Source instead of returning a false 404', async () => {
+  const id='1234567890126',headers={'x-admin-token':adminToken};
+  const seeded=await request('/__test/seed-customer-booking',{method:'POST',headers,body:JSON.stringify({id,source:'whatsapp',recordKey:'legacy-'+id})});
+  assert.equal(seeded.status,201);
+  const listed=await request('/api/customer/bookings',{headers});
+  assert.equal(listed.status,200);
+  const records=(await listed.json()).bookings;
+  assert.ok(records.some(row=>String(row.id)===id&&row.source==='whatsapp'));
+  const confirmed=await request('/api/customer/bookings/'+id+'/status',{method:'PATCH',headers,body:JSON.stringify({source:'whatsapp',status:'Confirmed'})});
+  assert.equal(confirmed.status,200);
+  const booking=(await confirmed.json()).booking;
+  assert.equal(String(booking.id),id);
+  assert.equal(booking.status,'Confirmed');
+});
+
 test('admin booking edits reject impossible calendar dates before attempting storage lookup', async () => {
   const edited = await request('/api/customer/bookings/123456789012', {
     method: 'PUT',
