@@ -559,7 +559,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  // The owner supplied the approved booking_pending (English) template.
+  // The owner supplied the booking_pending (English) template name.
   // Keep an environment override for deployments that use a dedicated admin template.
   const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
   const message = [
