@@ -24,20 +24,15 @@
    `https://radhe-krishna-online-booking-default-rtdb.firebaseio.com`
 4. Save करें। Secret को GitHub या ChatGPT में paste न करें।
 
-## 2A. Backend Admin Token और OTP सुरक्षा
+## 2A. Preview और Production Admin Login / OTP सुरक्षा
 
-Preview में ये variables भी बनाना जरूरी है:
+- `ADMIN_LOCAL_PASSWORD` — Admin Login का password। Vercel में Preview और Production environment के लिए अलग से **Sensitive** variable के रूप में रखें। कम-से-कम 12 अक्षर का मजबूत, unique password रखें; इसे वेबसाइट, Firebase या GitHub में न लिखें।
+- `OTP_HMAC_SECRET` — OTP digest के लिए अलग random secret; कम-से-कम 32 अक्षर रखें। इसे Admin password या WhatsApp secret के साथ reuse न करें।
+- `ADMIN_API_TOKEN` — केवल local development/test में वैकल्पिक compatibility token है। Vercel Preview/Production में `NODE_ENV=production` होने पर backend इसे ignore करता है। इसे वेबसाइट Settings या browser local storage में दर्ज न करें।
 
-- `ADMIN_API_TOKEN` — कम-से-कम 32 अक्षरों का random secret। इसे Vercel में encrypted रखें।
-- `OTP_HMAC_SECRET` — `ADMIN_API_TOKEN` से अलग कम-से-कम 32 अक्षरों का random secret।
+Admin Login flow: password HTTPS से backend को जाता है; backend Firebase Admin SDK से Firebase custom token बनाता है; browser Firebase custom-token sign-in करता है। Backend हर protected request पर Firebase ID token, custom sign-in provider, admin role और `erp_admins/{uid}` grant verify करता है।
 
-Admin token को वेबसाइट में Settings → Backend / AI / OTP → “AI Access Token (ADMIN_API_TOKEN)” में भी दर्ज करें और Backend सेटिंग सेव करें। यह token उस मोबाइल के local storage में रहेगा; साझा मोबाइल पर सेव न करें।
-
-`PUBLIC_ORIGIN` branch preview के लिए सेट किया गया है:
-`https://tenthouse-audit-preview-git-audit-deep-audit-fixes-6872d4-inde3.vercel.app`
-इसी स्थिर Preview लिंक से वेबसाइट खोलें, ताकि CORS origin मेल खाए।
-
-वैकल्पिक तरीका: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, और `FIREBASE_PRIVATE_KEY` तीनों variables अलग-अलग दे सकते हैं। एक साथ JSON और split credentials देना आवश्यक नहीं है।
+`PUBLIC_ORIGIN` में उसी Vercel environment का वास्तविक origin डालें जिसे जाँचना है। पुराने deployment/branch का hard-coded preview URL इस्तेमाल न करें। Production के लिए `https://tenthouse2026.vercel.app` रखें; Preview के लिए वर्तमान Preview deployment का origin रखें।
 
 ## 3. WhatsApp Cloud API के लिए बाकी secrets
 
