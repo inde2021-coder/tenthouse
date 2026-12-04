@@ -182,6 +182,7 @@ test('service worker never caches private API responses or falls back to cached 
   const rootSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'sw.js'), 'utf8');
   const backendSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'public', 'sw.js'), 'utf8');
   assert.equal(rootSw, backendSw, 'all deployed service worker copies must match');
+  assert.doesNotThrow(() => new vm.Script(rootSw), 'service worker must parse as JavaScript');
   assert.match(rootSw, /rk-tent-erp-shell-v5/);
   const apiGuard = rootSw.indexOf("if (url.pathname.startsWith('/api/') || url.pathname.includes('/.')) return;");
   const navigationFallback = rootSw.indexOf("if (request.mode === 'navigate' || request.destination === 'document')", apiGuard);
