@@ -1460,7 +1460,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
     {
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
