@@ -3858,7 +3858,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
                 async function rollbackCustomerBookingRows(previousRows){
-            const restored=await safeSetStorageBatchAndConfirmCloud([['softwareBookings',previousRows]]);
+            const currentRows=safeGetStorage('softwareBookings',[]),stale=new Map(currentRows.filter(row=>row&&row._backendRecordMissing&&row.id!=null).map(row=>[getBookingSourceKey(row)+':'+String(row.id),row._backendRecordMissingAt||new Date().toISOString()]));
+            const restoredRows=normalizeCloudCollection(previousRows).map(row=>{const key=row&&row.id!=null?getBookingSourceKey(row)+':'+String(row.id):'';return stale.has(key)?{...row,_backendRecordMissing:true,_backendRecordMissingAt:stale.get(key)}:row;});
+            const restored=await safeSetStorageBatchAndConfirmCloud([['softwareBookings',restoredRows]]);
             await loadAllFirebaseData();
             if(!restored)showActionMessage('Backend अपडेट विफल हुआ और Firebase में पुरानी बुकिंग स्थिति वापस करने की पुष्टि नहीं मिली। Refresh करके रिकॉर्ड जाँचें।','error');
             return restored;
