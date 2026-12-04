@@ -3910,23 +3910,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
                         <td>
-                            <button type="button" onclick="completeDispatch(${b.id})" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
-                            <button type="button" onclick="printDispatchSlip(${b.id})" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
-                            <button type="button" onclick="sendWhatsAppMessage(${b.id}, 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                            <button type="button" onclick="completeDispatch(${JSON.stringify(String(b.id))},${JSON.stringify(getBookingSourceKey(b))})" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
+                            <button type="button" onclick="printDispatchSlip(${JSON.stringify(String(b.id))},${JSON.stringify(getBookingSourceKey(b))})" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
+                            <button type="button" onclick="sendWhatsAppMessage(${JSON.stringify(String(b.id))}, 'dispatch',${JSON.stringify(getBookingSourceKey(b))})" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
                         </td>
                     </tr>
                 `).join('');
             }
         }
 
-        async function completeDispatch(id) {
+        async function completeDispatch(id,source='admin') {
             const persistInventoryBatch = typeof safeSetStorageBatchAndConfirmCloud === 'function' ? safeSetStorageBatchAndConfirmCloud : safeSetStorageBatch;
             if(globalThis.__rkDispatchInProgress){showActionMessage('यह प्रक्रिया पहले से चल रही है; कृपया प्रतीक्षा करें','warning');return;}
             globalThis.__rkDispatchInProgress=true;
             try {
             const bookings = safeGetStorage('softwareBookings', []);
-            const b = bookings.find(x => String(x.id) === String(id));
-            if (!b) { showActionMessage('बुकिंग नहीं मिली', 'error'); return; }
+            const b = findBookingByIdentity(bookings,id,source);
+            if (!b||b._backendRecordMissing) { showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; Dispatch नहीं हुआ', 'error'); return; }
             if (!['Confirmed','Dispatched','Partially Returned'].includes(b.status) || b.fullyReturnedAt) { showActionMessage('पहले बुकिंग Confirm करें और उसका Return पूरा न हुआ हो', 'error'); return; }
             const items = Array.isArray(b.items) ? b.items.map(item=>({...item})) : [];
             // Local fallback keeps dispatch logic testable and preserves legacy rate behavior when no UI selector exists.
@@ -4021,7 +4021,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.dispatchEntries=history.concat(chosen.map(x=>({itemIndex:x.index,itemName:x.it.name,qty:x.qty,date:dispatchDate,unitRent:Math.max(0,Number(x.it.rentPrice??500)),vendorRentRate:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorRentRate)||0):0,vendorMissingCost:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorMissingCost)||0):0,source:x.it.source==='third-party'?'third-party':'admin',partyName:x.it.partyName||'',createdAt:new Date().toISOString()})));
             b.status='Dispatched';b.lastDispatchDate=dispatchDate;b.dispatchStockProcessed=true;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);loadAllFirebaseData();return;}
             }
@@ -4031,8 +4031,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally { globalThis.__rkDispatchInProgress=false; }
         }
 
-        function printDispatchSlip(id) {
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id));
+        function printDispatchSlip(id,source='admin') {
+            const b=findBookingByIdentity(safeGetStorage('softwareBookings',[]),id,source);
             const settings=safeGetStorage('softwareSettings',{});
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             // Never label planned booking quantities as actual dispatched quantities.
@@ -5237,7 +5237,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
             row.qty=currentStockQty+qty;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]);loadAllFirebaseData();return;}
             }
