@@ -916,10 +916,27 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
   assert.ok(html.includes('display:table-header-group'));
 });
 
+test('customer booking changes commit locally first and roll back if backend sync fails', () => {
+  const approve=sourceBetween("async function approveBooking(id,source='admin')","        async function rejectBooking");
+  const reject=sourceBetween("async function rejectBooking(id,source='admin')","        async function deleteBooking");
+  const remove=sourceBetween("async function deleteBooking(id,source='admin')","        async function editBooking");
+  const edit=sourceBetween("async function editBooking(id,source='admin')","        async function verifyCustomerAdvance");
+  const advance=sourceBetween("async function verifyCustomerAdvance(id,verified,source='admin')","        function editStockItem");
+  for(const block of [approve,reject,remove,edit,advance]){
+    assert.ok(block.includes('await safeSetStorageBatchAndConfirmCloud'));
+    assert.ok(block.includes('rollbackCustomerBookingRows')||block.includes('previousRows'));
+  }
+  assert.ok(approve.indexOf('safeSetStorageBatchAndConfirmCloud')<approve.indexOf('updateRemoteCustomerBookingStatus'));
+  assert.ok(reject.indexOf('safeSetStorageBatchAndConfirmCloud')<reject.indexOf('updateRemoteCustomerBookingStatus'));
+  assert.ok(remove.indexOf('safeSetStorageBatchAndConfirmCloud')<remove.indexOf('updateRemoteCustomerBookingStatus'));
+  assert.ok(edit.indexOf('safeSetStorageBatchAndConfirmCloud')<edit.indexOf("fetch(api+'/api/customer/bookings/"));
+  assert.ok(advance.indexOf('safeSetStorageBatchAndConfirmCloud')<advance.indexOf("fetch(api+'/api/customer/bookings/"));
+});
+
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Confirmed')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Confirmed',b.source)"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected',b.source)"));
 });
 
 test('all inline frontend JavaScript blocks parse without syntax errors', () => {
@@ -972,7 +989,7 @@ test('customer booking portal submits to the persistent public backend endpoint'
   assert.match(code, /\/api\/customer\/bookings/);
   assert.match(code, /getBackendApiUrl\(otpSettings\)/);
   assert.match(html, /async function syncCustomerBookingsFromBackend/);
-  assert.match(html, /updateRemoteCustomerBookingStatus\(id,'Confirmed'\)/);
+  assert.match(html, /updateRemoteCustomerBookingStatus\(id,'Confirmed',b\.source\)/);
 });
 
 test('OCR uses a real OCR engine and does not fill fake stock values', () => {
