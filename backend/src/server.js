@@ -168,7 +168,8 @@ async function resolveCustomerBookingRecordPath(id, source) {
   const sourceMatches=record=>!source||String(record?.source||'customer-portal')===String(source);
   if(direct&&sourceMatches(direct))return {path:directPath};
   const collection=await storeGet(base);
-  const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+  let entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+  if(!collection&&!adminDb&&!isProd){const prefix=base+'/';entries=[...memoryStore.entries()].filter(([key])=>key.startsWith(prefix)).map(([key,record])=>[key.slice(prefix.length),record]);}
   const matches=entries.filter(([key,record])=>record&&typeof record==='object'&&String(record.id??key)===recordId&&sourceMatches(record));
   if(matches.length===1)return {path:base+'/'+matches[0][0]};
   if(matches.length>1)return {path:null,ambiguous:true};
