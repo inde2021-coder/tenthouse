@@ -3388,6 +3388,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!firebase.apps.length)initFirebaseConnection();
                 await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
                 if(button){button.disabled=true;button.textContent='Google से सत्यापन हो रहा है…';}
+                adminLoginInProgress=true;
                 if(window.TenthouseNativeAuth && typeof window.TenthouseNativeAuth.signIn==='function'){
                     phase='android-google-account-selection';
                     window.TenthouseNativeAuth.signIn();
@@ -3406,6 +3407,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage(error.message||'Google Admin Login विफल।','error');
                 return false;
             }finally{
+                adminLoginInProgress=false;
                 if(button){button.disabled=false;button.textContent='Google से Admin Login';}
             }
         }
@@ -3420,11 +3422,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showAdminLoginDeveloperDetails(error,'android-firebase-credential-exchange',null);
                 showActionMessage(error.message||'Google Login सत्यापन विफल।','error');
             }finally{
+                adminLoginInProgress=false;
                 const button=document.getElementById('rkGoogleLoginBtn');
                 if(button){button.disabled=false;button.textContent='Google से Admin Login';}
             }
         };
         window.__rkNativeGoogleAuthFailure=function(message){
+            adminLoginInProgress=false;
             const error=new Error(String(message||'Google अकाउंट चयन विफल।'));
             showAdminLoginDeveloperDetails(error,'android-google-account-selection',null);
             showActionMessage(error.message,'error');
