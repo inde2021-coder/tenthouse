@@ -1279,6 +1279,23 @@ test('premium customer booking page uses a responsive two-column desktop layout 
   assert.ok(css.includes('.rk-customer-brand{'));
 });
 
+test('Admin booking row actions are removed and selected-booking actions are placed below the table', () => {
+  const start = html.indexOf('function loadBookingsListTable()');
+  const end = html.indexOf('async function approveBooking', start);
+  const renderer = html.slice(start, end);
+  assert.doesNotMatch(renderer, /onclick=|verifyAction|decisionActions|table-actions/);
+  assert.match(renderer, /data-booking-id=/);
+  assert.match(html, /<th>बुकिंग स्टेटस<\/th><\/tr><\/thead>/);
+  const toolbarStart = html.indexOf('rk-booking-action-toolbar-script');
+  const toolbarEnd = html.indexOf('<\/script>', toolbarStart);
+  const toolbar = html.slice(toolbarStart, toolbarEnd);
+  assert.match(toolbar, /wrapper\.parentNode\.insertBefore\(bar,wrapper\.nextSibling\)/);
+  for (const id of ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingAdvanceVerify','rkBookingAdvanceReject']) {
+    assert.ok(toolbar.includes(id), 'missing selected booking action: ' + id);
+  }
+  assert.match(toolbar, /selectedBookingId=String\(booking\.id\)/);
+});
+
 test('dispatch row actions stay outside the table and the selected-row toolbar is placed below it', () => {
   const start = html.indexOf('if(dispatchWrap&&!byId(\'dispatchActionToolbar\'))');
   const end = html.indexOf('if(dispatchTable&&!dispatchTable.dataset.rkSelectBound)', start);
