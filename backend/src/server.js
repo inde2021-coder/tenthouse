@@ -378,6 +378,7 @@ app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
 });
 
 // Admin API access requires a Firebase custom-auth ID token and erp_admins/{uid} grant.
+// The grant read is performed through bounded REST by authAdmin above.
 app.get('/api/admin/session', adminLoginLimiter, authAdmin, (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, scope: 'admin' }));
 // Read the shared ERP snapshot through the Admin credential. This is a
 // read-only fallback for devices whose Firebase client listener is denied by
