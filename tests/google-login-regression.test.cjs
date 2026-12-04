@@ -16,6 +16,12 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /\/api\/admin\/login/);
   assert.match(page, /async function completeAdminLogin\(signedInUser\)/);
   assert.match(page, /async function handleLocalAdminLogin\(event\)/);
+  assert.match(page, /async function logoutAdmin\(\)/);
+  assert.match(page, /onclick="logoutAdmin\(\)"/);
+  const portalReturn = page.slice(page.indexOf('function returnToCustomerPortal()'), page.indexOf('async function logoutAdmin()', page.indexOf('function returnToCustomerPortal()')));
+  assert.doesNotMatch(portalReturn, /firebase\.auth\(\)\.signOut/);
+  assert.match(page, /await completeAdminLogin\(currentUser\)/);
+  assert.match(page, /dbRef\.off\('value'\)/);
   assert.match(page, /httpStatus=response\.status/);
   assert.match(page, /function showAdminLoginDeveloperDetails\(error/);
   assert.doesNotMatch(page, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|rkGoogleLoginBtn|handleGoogleAdminLogin/);
