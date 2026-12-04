@@ -71,7 +71,7 @@ test('five reference theme choices are persistent and restore without changing b
     assert.equal((html.match(/class="rk-design-choice" data-rk-theme="ref[1-5]" aria-pressed="false"/g) || []).length, 5);
     assert.match(html, /id="rkDesignStatus" role="status" aria-live="polite" aria-atomic="true"/);
     assert.match(html, /id="rkDesignStatus"/);
-    assert.match(html, /class="rk-customer-form" onsubmit="saveCustomerBooking\(event\)"/);
+    assert.match(html, /<form\b[^>]*class="rk-customer-form"[^>]*onsubmit="saveCustomerBooking\(event\)"/);
     assert.match(html, /id="portalCartTableBody"/);
     assert.match(html, /id="portalAdvanceAmount"/);
     assert.match(html, /id="rkTrackBookingId"/);
