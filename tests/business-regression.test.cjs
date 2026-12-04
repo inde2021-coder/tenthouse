@@ -933,6 +933,25 @@ test('customer booking changes commit locally first and roll back if backend syn
   assert.ok(advance.indexOf('safeSetStorageBatchAndConfirmCloud')<advance.indexOf("fetch(api+'/api/customer/bookings/"));
 });
 
+test('customer booking status timestamps stay consistent across confirm, reject, cancel and edit', () => {
+  const approve=sourceBetween("async function approveBooking(id,source='admin')","        async function rejectBooking");
+  const reject=sourceBetween("async function rejectBooking(id,source='admin')","        async function deleteBooking");
+  const remove=sourceBetween("async function deleteBooking(id,source='admin')","        async function editBooking");
+  const edit=sourceBetween("async function editBooking(id,source='admin')","        async function verifyCustomerAdvance");
+  const statusStart=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const status=backend.slice(statusStart,backend.indexOf("app.post('/api/whatsapp/send'",statusStart));
+  const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'");
+  const backendEdit=backend.slice(editStart,backend.indexOf("app.put('/api/customer/bookings/:id/workflow'",editStart));
+  assert.match(approve,/delete b\.rejectedAt;delete b\.cancelledAt/);
+  assert.match(reject,/delete b\.confirmedAt;delete b\.cancelledAt/);
+  assert.match(remove,/delete b\.confirmedAt;delete b\.rejectedAt/);
+  assert.match(edit,/delete b\.confirmedAt;delete b\.rejectedAt;delete b\.cancelledAt/);
+  assert.match(status,/const \{confirmedAt,rejectedAt,cancelledAt,\.\.\.preserved\}=current/);
+  assert.match(status,/rejectedAt:updatedAt/);
+  assert.match(status,/cancelledAt:updatedAt/);
+  assert.match(backendEdit,/const \{confirmedAt,rejectedAt,cancelledAt,\.\.\.preserved\}=current/);
+});
+
 test('customer status sync retries transient failures against an idempotent backend endpoint', () => {
   const client=sourceBetween("async function updateRemoteCustomerBookingStatus(id,status,source='customer-portal')",'        function savePendingCustomerWorkflow');
   assert.match(client,/attempt<2/);
