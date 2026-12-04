@@ -1243,6 +1243,20 @@ test('booking confirmation resolves a unique bookingNo to its actual Firebase re
   assert.ok(html.includes('data.booking.bookingNo)!==String(id)'));
 });
 
+test('Missing Recovery row actions address duplicate legacy IDs by row index and lock duplicate submits', () => {
+  assert.ok(html.includes("resolveMissingItem('${escapeJs(x.id)}',${rows.indexOf(x)})"));
+  assert.ok(html.includes('globalThis.__rkMissingResolveInProgress'));
+  assert.ok(html.includes('finally{globalThis.__rkMissingResolveInProgress=false;}'));
+  assert.ok(html.includes('record.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
+  assert.ok(html.includes("prompt('इस पुराने Missing रिकॉर्ड की Booking Source चुनें: admin, customer-portal या whatsapp'"));
+});
+
+test('pending customer workflow queue keys include booking source to prevent cross-source collisions', () => {
+  assert.ok(html.includes("normalizeBookingSource(booking.source)+':'+String(booking.id)"));
+  assert.ok(html.includes("if(remove){delete queue[id]"));
+  assert.ok(html.includes("['customer-portal','whatsapp'].includes(String(booking.source||''))"));
+});
+
 test('Missing Recovery scopes records by bookingSource and avoids legacy ID collisions', () => {
   assert.ok(html.includes('function findBookingForMissingRecord(record,bookings)'));
   assert.ok(html.includes('function missingRecordBelongsToBooking(record,booking,bookings)'));
@@ -1831,7 +1845,7 @@ test('missing item recovery restores stock and reduces missing liability exactly
   };
   const messages=[];
   const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '2',safeGetStorage:key=>store[key],safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:(m)=>messages.push(m)};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.thirdPartyDatabase[0].qty,3);
@@ -1870,7 +1884,7 @@ test('missing recovery uses the exact item index and records the real recovery d
 test('legacy missing recovery refuses ambiguous duplicate item identities', async () => {
   const store={missingItemsDatabase:[{id:'old',bookingId:90,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:90,items:[{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'},{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("old");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1878,7 +1892,7 @@ test('legacy missing recovery refuses ambiguous duplicate item identities', asyn
 test('missing recovery rejects a stale item index that points to a different item', async () => {
   const store={missingItemsDatabase:[{id:'stale',bookingId:91,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:91,items:[{name:'Table',qty:1,returnedQty:0,missingQty:0,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("stale");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1886,7 +1900,7 @@ test('missing recovery rejects a stale item index that points to a different ite
 test('customer portal missing recovery rolls local stock and ledgers back when cloud sync fails', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:88,source:'customer-portal',items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:4}],thirdPartyDatabase:[]};
   let reloads=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],localStorage:mockStorageForBatch(store),safeSetStorage:(key,value)=>{localStorage.setItem(key,JSON.stringify(value));return true;},safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},syncCustomerBookingWorkflow:async()=>false,loadAllFirebaseData:()=>{reloads++},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.realStockDatabase[0].qty,4);
@@ -1898,7 +1912,7 @@ test('customer portal missing recovery rolls local stock and ledgers back when c
 test('missing item recovery refuses to write if the source stock row is missing', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:88,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.missingItemsDatabase[0].resolved,undefined);
@@ -2250,7 +2264,7 @@ test('legacy missing recovery refuses fractional or malformed source stock witho
     const store={missingItemsDatabase:[{id:'legacy-'+String(invalid),bookingId:501,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:501,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}],returnEntries:[]}],realStockDatabase:[{name:'Chair',qty:invalid}],thirdPartyDatabase:[]};
     let writes=0;
     const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-    const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+    const code=sourceBetween('async function resolveMissingItem(missingId,rowIndex)', 'function exportFullBackup()');
     vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("legacy-'+String(invalid)+'");',context);
     await context.result;
     assert.equal(writes,0,'legacy missing recovery must reject '+String(invalid));
