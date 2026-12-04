@@ -5188,7 +5188,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const candidates=(Array.isArray(bookings)?bookings:[]).filter(row=>String(row?.id)===String(record?.bookingId));
             const wantedSource=String(record?.bookingSource||'').trim().toLowerCase();
             const scoped=wantedSource?candidates.filter(row=>bookingSourceKey(row)===wantedSource):candidates;
-            const hasIndex=record?.itemIndex!==undefined&&record?.itemIndex!==null&&record?.itemIndex!==''&&Number.isInteger(Number(record.itemIndex));
+            const hasIndexField=record?.itemIndex!==undefined&&record?.itemIndex!==null&&record?.itemIndex!=='';if(hasIndexField&&!Number.isInteger(Number(record.itemIndex)))return null;const hasIndex=hasIndexField;
             const matches=scoped.filter(booking=>{
                 const items=Array.isArray(booking?.items)?booking.items:[];
                 const candidatesForItem=hasIndex?[items[Number(record.itemIndex)]]:items;
