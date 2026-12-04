@@ -2374,8 +2374,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         error.httpStatus=response.status;
                         throw error;
                     }
-                    if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status))
-                        throw new Error('Backend से booking status की पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
+                    if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status)||String(data.booking.source||'customer-portal')!==String(source))
+                        throw new Error('Backend से उसी Source + ID की booking status पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
                     return true;
                 }catch(error){
                     lastError=error;
@@ -2422,6 +2422,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{
                 const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
                 const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||'Booking workflow sync failed');error.httpStatus=response.status;throw error;}
+                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(booking.id)||String(data.booking.source||'customer-portal')!==String(booking.source))throw new Error('Backend ने उसी Source + ID की Booking पुष्टि नहीं की; Workflow Sync रोका गया।');
                 savePendingCustomerWorkflow(booking,true);
                 return true;
             }catch(error){
