@@ -11,7 +11,11 @@ test('customer stock API projection supplies Hindi names for existing Tenthouse 
     ['Dawla','डावला'],['Chammach','चम्मच'],['Kadai','कड़ाही'],['RO Kent','आरओ केंट'],
     ['Thali Blue','नीली थाली'],['Thali White','सफेद थाली'],['Pani Tray','पानी की ट्रे'],
     ['Tray Tin','टिन की ट्रे'],['Tray Plastic','प्लास्टिक की ट्रे'],['Danda Ganji','डंडा गंजी'],
-    ['Katori','कटोरी'],['Roti Tawa','रोटी तवा'],['Carret','क्रेट'],['1/2 Drum','आधा ड्रम']
+    ['Katori','कटोरी'],['Roti Tawa','रोटी तवा'],['Carret','क्रेट'],['1/2 Drum','आधा ड्रम'],
+    ['Chair','कुर्सी'],['Plastic Chair','प्लास्टिक कुर्सी'],['Steel Plate','स्टील की थाली'],
+    ['Plastic Plate','प्लास्टिक की प्लेट'],['Steel Glass','स्टील गिलास'],['Steel Jug','स्टील जग'],
+    ['Steel Bucket','स्टील बाल्टी'],['Serving Vessel','परोसने का बर्तन'],
+    ['Large Cooking Pot','बड़ी गंजी'],['Grinder Machine','ग्राइंडर मशीन'],['Steel Spoon','स्टील चम्मच']
   ];
   for (const [name, expectedHindi] of names) {
     const item = toPublicCustomerStockItem({ name, qty: 2, singleRent: 99, setRent: 199, missingCharge: 300, vendorCost: 50 });
