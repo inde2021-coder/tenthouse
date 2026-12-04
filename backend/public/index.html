@@ -4697,7 +4697,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const total=Math.max(0,Number(calculateBookingTotalRent(b))||0),paid=Math.max(0,Number(getBookingPaidAmount(b))||0),due=Math.max(0,total-paid);
                 const statusClass=paid<=0?'customer-unpaid':(due>0.009?'customer-due':'customer-paid');
                 const items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';
-                return `<tr class="${statusClass}" data-payment-status="${statusClass}"><td>${index+1}</td><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${due.toFixed(2)}</td><td>${escapeHtml(b.status||'Pending')}</td><td><button type="button" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn">भुगतान</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                return `<tr class="${statusClass}" data-payment-status="${statusClass}"><td>${index+1}</td><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${due.toFixed(2)}</td><td>${escapeHtml(b.status||'Pending')}</td><td><button type="button" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')},${JSON.stringify(getBookingSourceKey(b))})" class="action-btn">भुगतान</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
             }).join('');
             applyCustomerTableSearch();
         }
@@ -4809,19 +4809,19 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const totalRent = calculateBookingTotalRent(b);
                 const paid = getBookingPaidAmount(b);
                 return { booking: b, totalRent, paid, due: Math.max(0, totalRent - paid) };
-            }).filter(row => row.due > 0.009 && !['Rejected','Cancelled'].includes(String(row.booking.status||'')));
+            }).filter(row => row.due > 0.009 && !row.booking._backendRecordMissing && !['Rejected','Cancelled'].includes(String(row.booking.status||'')));
             tbody.innerHTML = dueBookings.length === 0 ? '<tr><td colspan="6" style="text-align:center;">कोई बकाया नहीं</td></tr>' : dueBookings.map(({booking:b,totalRent,paid,due}) => `<tr>
                 <td><b>${escapeHtml(b.name||'-')}</b></td>
                 <td>${phoneCallLink(b.mob)}</td>
                 <td>₹${totalRent.toFixed(2)}</td>
                 <td>₹${paid.toFixed(2)}</td>
                 <td style="color:#e53e3e;">₹${due.toFixed(2)}</td>
-                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
+                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}_${escapeHtml(getBookingSourceKey(b))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')},${JSON.stringify(getBookingSourceKey(b))})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')},${JSON.stringify(getBookingSourceKey(b))})">Due Installment पेमेंट</button></div></td>
             </tr>`).join('');
         }
 
-        function openDueInstallment(id){
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id));
+        function openDueInstallment(id,source='admin'){
+            const b=findBookingByIdentity(safeGetStorage('softwareBookings',[]),id,source);
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             const due=Math.max(0,calculateBookingTotalRent(b)-getBookingPaidAmount(b));
             switchTab('bill', document.querySelector('.menu-item[onclick*="bill"]'));
@@ -4837,14 +4837,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             showActionMessage('Due Installment पेमेंट खुल गया। नया भुगतान दर्ज करके सेव करें। बाकी: ₹'+due.toFixed(2),'success');
         }
 
-        async function saveInstallment(id) {
-            const amountInput = document.getElementById(`inst_amt_${String(id)}`);
+        async function saveInstallment(id,source='admin') {
+            const amountInput = document.getElementById(`inst_amt_${String(id)}_${String(source)}`);
             if (!amountInput) { showActionMessage('इस बुकिंग की जमा राशि वाला बॉक्स नहीं मिला। पेज रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             let amt = Number(amountInput.value);
             if (!Number.isFinite(amt) || amt <= 0) { showActionMessage('जमा करने के लिए रुपये की सही राशि भरें।', 'error'); amountInput.focus(); return; }
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => String(x.id) === String(id));
-            if (!b) { showActionMessage('बुकिंग नहीं मिली। सूची रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
+            let b = findBookingByIdentity(bookings,id,source);
+            if (!b||b._backendRecordMissing) { showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली। कोई भुगतान नहीं बदला।', 'error'); return; }
             {
                 if(!b.partPayments) b.partPayments = [];
                 amt = Math.round(amt * 100) / 100;
