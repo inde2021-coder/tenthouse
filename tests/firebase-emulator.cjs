@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { ref, get, set, runTransaction, onValue, goOffline, goOnline } = require('firebase/database');
+const { ref, get, set, runTransaction, onValue } = require('firebase/database');
 
 const projectId = 'demo-rk-tenthouse';
 const rules = fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8');
@@ -28,30 +28,6 @@ function subscribeSnapshot(database, pathName = 'tent_erp_data') {
     unsubscribe = onValue(ref(database, pathName), snapshot => resolve(snapshot.val()), reject);
   });
   return initial.then(value => ({ value, unsubscribe }));
-}
-
-function waitForConnected(database) {
-  return new Promise((resolve, reject) => {
-    let unsubscribe = () => {};
-    let connected = false;
-    const timeout = setTimeout(() => {
-      unsubscribe();
-      reject(new Error('Timed out waiting for Firebase client to reconnect'));
-    }, 10000);
-    const stop = onValue(ref(database, '.info/connected'), snapshot => {
-      if (snapshot.val() === true) {
-        connected = true;
-        clearTimeout(timeout);
-        unsubscribe();
-      }
-    }, error => {
-      clearTimeout(timeout);
-      unsubscribe();
-      reject(error);
-    });
-    unsubscribe = stop;
-    if (connected) unsubscribe();
-  });
 }
 
 function waitForSnapshot(database, expected) {
