@@ -6142,7 +6142,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
        box.autocomplete='off';box.spellcheck=false;
        /* Keep the search controls outside the horizontally scrollable table container. */
        wrap.parentNode.insertBefore(shell,wrap);shell.appendChild(toolbar);toolbar.append(caption,count);shell.appendChild(box);shell.appendChild(wrap);
-       const filterRows=()=>{const q=box.value.trim().toLocaleLowerCase('hi');const rows=[...table.querySelectorAll('tbody tr')];let visible=0;const visibleBookingRows=[];rows.forEach(tr=>{const match=!q||tr.textContent.toLocaleLowerCase('hi').includes(q);tr.style.display=match?'':'none';if(match){visible++;if(tr.dataset.bookingId)visibleBookingRows.push(tr);}});count.textContent=q?visible+' / '+rows.length+' दिख रहे':'कुल '+rows.length;if(table.querySelector('#bookingTableBody')&&q){if(visibleBookingRows.length===1&&typeof selectBookingRow==='function')selectBookingRow(visibleBookingRows[0]);else if(typeof clearSelectedBookingAction==='function')clearSelectedBookingAction();}};
+       const filterRows=()=>{const q=box.value.trim().toLocaleLowerCase('hi');const rows=[...table.querySelectorAll('tbody tr')];let visible=0;const visibleBookingRows=[],visibleDispatchRows=[];rows.forEach(tr=>{const match=!q||tr.textContent.toLocaleLowerCase('hi').includes(q);tr.style.display=match?'':'none';if(match){visible++;if(tr.dataset.bookingId)visibleBookingRows.push(tr);if(tr.closest('#dispatchTableBody'))visibleDispatchRows.push(tr);}});count.textContent=q?visible+' / '+rows.length+' दिख रहे':'कुल '+rows.length;if(q&&table.querySelector('#bookingTableBody')){if(visibleBookingRows.length===1&&typeof selectBookingRow==='function')selectBookingRow(visibleBookingRows[0]);else if(typeof clearSelectedBookingAction==='function')clearSelectedBookingAction();}if(q&&table.querySelector('#dispatchTableBody')){if(visibleDispatchRows.length===1&&typeof window.__rkSelectDispatchRow==='function')window.__rkSelectDispatchRow(visibleDispatchRows[0]);else if(typeof window.__rkClearDispatchSelection==='function')window.__rkClearDispatchSelection();}};
        filterRows();box.addEventListener('input',filterRows);
      });
    }
@@ -6782,6 +6782,8 @@ html,body,#customerFirstPortal,#adminPanel,
   const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
  }
  window.__rkSelectDispatchRow=selectDispatchRow;
+ function clearDispatchSelection(){selectedDispatchId=null;window.__rkSelectedDispatchSource=null;const table=byId('dispatchTableBody');if(table)table.querySelectorAll('tr').forEach(row=>row.classList.remove('rk-row-selected'));const bar=byId('dispatchActionToolbar');if(bar){const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent='चुनी हुई Booking के Actions';}}
+ window.__rkClearDispatchSelection=clearDispatchSelection;
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
  function install(){
   const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
