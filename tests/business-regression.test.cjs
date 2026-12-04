@@ -1284,7 +1284,12 @@ test('dispatch row actions stay outside the table and the selected-row toolbar i
   const end = html.indexOf('if(dispatchTable&&!dispatchTable.dataset.rkSelectBound)', start);
   const setup = html.slice(start, end);
   assert.match(setup, /insertBefore\(bar,dispatchWrap\.nextSibling\)/);
-  assert.match(html, /#dispatchTableBody td:last-child\{display:none!important\}/);
+  const tableStart = html.indexOf('function loadDispatchTable()');
+  const tableEnd = html.indexOf('async function completeDispatch', tableStart);
+  const tableRenderer = html.slice(tableStart, tableEnd);
+  assert.doesNotMatch(tableRenderer, /onclick="(?:completeDispatch|printDispatchSlip|sendWhatsAppMessage)/);
+  assert.match(html, /<th>स्टेटस<\/th><\/tr><\/thead>/);
+  assert.match(html, /<tbody id="dispatchTableBody"><tr><td colspan="5"/);
   assert.match(html, /selectedDispatchId=String\(selectedBooking\.id\)/);
   assert.match(html, /rkDispatchComplete/);
   assert.match(html, /rkDispatchPrint/);
