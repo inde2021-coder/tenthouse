@@ -1129,6 +1129,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
           <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
           <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
+          <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-local" style="margin-top:10px;background:#fff;color:#182230;border:1px solid #d7dce3">Google से Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
         </div>
         <details id="rkLoginDeveloperDetails" class="rk-login-developer-details" hidden>
@@ -2410,7 +2411,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!response.ok){
                 const detail=await response.json().catch(()=>({}));
                 if(response.status===401)throw new Error('Admin session सत्यापित नहीं हुआ।');
-                if(response.status===403)throw new Error('यह Firebase session Admin के लिए अधिकृत नहीं है।');
+                if(response.status===403)throw new Error(detail.error||'यह Firebase session Admin के लिए अधिकृत नहीं है।');
                 if(response.status===429)throw new Error('बहुत अधिक लॉगिन प्रयास हुए हैं।');
                 if(response.status===503)throw new Error(detail.error||'Firebase Admin सेवा तैयार नहीं है।');
                 throw new Error(detail.error||'Backend ने Admin अनुमति सत्यापित नहीं की।');
@@ -3378,6 +3379,63 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
             finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
+        async function handleGoogleAdminLogin(event){
+            if(event){event.preventDefault();event.stopPropagation();}
+            let phase='google-client-initialization',httpStatus=null,nativePending=false;
+            const button=document.getElementById('rkGoogleLoginBtn');
+            try{
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                if(button){button.disabled=true;button.textContent='Google से सत्यापन हो रहा है…';}
+                adminLoginInProgress=true;
+                if(window.TenthouseNativeAuth && typeof window.TenthouseNativeAuth.signIn==='function'){
+                    phase='android-google-account-selection';
+                    nativePending=true;
+                    window.TenthouseNativeAuth.signIn();
+                    return true;
+                }
+                phase='web-google-popup';
+                const provider=new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({prompt:'select_account'});
+                const credential=await firebase.auth().signInWithPopup(provider);
+                phase='admin-session-verification';
+                await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                return true;
+            }catch(error){
+                console.error('Google Admin Login failed:',error);
+                showAdminLoginDeveloperDetails(error,phase,httpStatus);
+                showActionMessage(error.message||'Google Admin Login विफल।','error');
+                return false;
+            }finally{
+                if(!nativePending)adminLoginInProgress=false;
+                if(!nativePending && button){button.disabled=false;button.textContent='Google से Admin Login';}
+            }
+        }
+        window.__rkNativeGoogleAuthSuccess=async function(idToken){
+            try{
+                const provider=firebase.auth.GoogleAuthProvider.credential(idToken);
+                const credential=await firebase.auth().signInWithCredential(provider);
+                await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                showActionMessage('Google Admin Login सफल।','success');
+            }catch(error){
+                console.error('Native Google token exchange failed:',error);
+                showAdminLoginDeveloperDetails(error,'android-firebase-credential-exchange',null);
+                showActionMessage(error.message||'Google Login सत्यापन विफल।','error');
+            }finally{
+                adminLoginInProgress=false;
+                const button=document.getElementById('rkGoogleLoginBtn');
+                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
+            }
+        };
+        window.__rkNativeGoogleAuthFailure=function(message){
+            adminLoginInProgress=false;
+            const error=new Error(String(message||'Google अकाउंट चयन विफल।'));
+            showAdminLoginDeveloperDetails(error,'android-google-account-selection',null);
+            showActionMessage(error.message,'error');
+            const button=document.getElementById('rkGoogleLoginBtn');
+            if(button){button.disabled=false;button.textContent='Google से Admin Login';}
+        };
         function returnToCustomerPortal() {
             closeAppMenu();
             document.getElementById('adminPanel').style.display='none';
