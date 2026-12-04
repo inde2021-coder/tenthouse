@@ -1404,7 +1404,7 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
 }
 
 app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const itemSchema=z.object({
     name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),
     rentPrice:z.number().finite().min(0).max(1000000),missingCharge:z.number().finite().min(0).max(1000000).optional().default(0),
@@ -1513,7 +1513,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
 });
 
 app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurableStore, async (req,res) => {
-  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking number.'});
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking number.'});
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
@@ -1545,7 +1545,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 });
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
