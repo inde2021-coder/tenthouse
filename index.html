@@ -3198,7 +3198,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const existing = getCustomerHeroImages(settings);
                     const uploaded = [];
                     for (const file of files) uploaded.push(await readAndCompress(file));
-                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index).slice(0, 6);
+                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index);
+                    if (combined.length > 6) throw new Error('मौजूदा फोटो सहित अधिकतम 6 Hero फोटो रखी जा सकती हैं। पहले कुछ पुरानी फोटो हटाएँ।');
                     settings.customerHeroImages = combined;
                     delete settings.customerHeroImage;
                     if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('फोटो सेव नहीं हुईं; पुरानी सेटिंग बरकरार रखी गई।');
@@ -3218,64 +3219,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally {
                 if (input) input.value = '';
             }
-        }
-
-        // Compress hero photos before local/cloud persistence to avoid storage quota failures.
-        async function handleImageUpload(event, fieldName) {
-            const input = event && event.target;
-            const file = input && input.files && input.files[0];
-            if (!file) return;
-            if (!/^image\/(png|jpeg|webp)$/i.test(file.type || '')) { showActionMessage('कृपया PNG, JPG या WEBP इमेज चुनें।','error'); return; }
-            if (file.size > 15 * 1024 * 1024) { showActionMessage('इमेज 15 MB से छोटी चुनें।','error'); return; }
-            const reader = new FileReader();
-            reader.onerror = () => showActionMessage('इमेज पढ़ी नहीं जा सकी। दूसरी इमेज चुनें।','error');
-            reader.onload = () => {
-                const img = new Image();
-                img.onerror = () => showActionMessage('इमेज खुल नहीं सकी। PNG या JPG इस्तेमाल करें।','error');
-                img.onload = async () => {
-                    try {
-                        const isHero = fieldName === 'customerHeroImage';
-                        const maxSide = isHero ? 1440 : 900;
-                        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
-                        canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        let dataUrl;
-                        if (isHero) {
-                            let quality = 0.76;
-                            dataUrl = canvas.toDataURL('image/jpeg', quality);
-                            while (dataUrl.length > 1200000 && quality > 0.5) {
-                                quality = Math.max(0.5, quality - 0.08);
-                                dataUrl = canvas.toDataURL('image/jpeg', quality);
-                            }
-                            if (dataUrl.length > 1200000) throw new Error('फोटो का आकार कम नहीं हो पाया। दूसरी छोटी फोटो चुनें।');
-                        } else {
-                            dataUrl = canvas.toDataURL('image/png');
-                        }
-                        const settings = safeGetStorage('softwareSettings', {});
-                        settings[fieldName] = dataUrl;
-                        if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज सेव नहीं हुई; पुरानी सेटिंग बरकरार रखी गई।');
-                        if (isHero) {
-                            applyCustomerHeroSettings();
-                            const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
-                            showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस में सेव हुई; Firebase sync बाकी है। अधिकृत Gmail लॉगिन और इंटरनेट पर sync होगा।' : 'Hero फोटो Firebase में सेव और sync हो गई।', cloudPending ? 'warning' : 'success');
-                        } else {
-                            showActionMessage('स्टाम्प इमेज सेव हो गई। प्रिंट से पहले Preview जाँचें।','success');
-                        }
-                    } catch (err) {
-                        console.error('Image upload failed:', fieldName, err);
-                        showActionMessage(err.message || 'इमेज सेव नहीं हुई। छोटी इमेज चुनें।','error');
-                    } finally {
-                        if (input) input.value = '';
-                    }
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
         }
 
         function rkDefaultStampSvg(kind,dateText){
