@@ -3297,18 +3297,31 @@ test('stale customer portal and WhatsApp rows are not reintroduced into the acti
 });
 
 test('customer workflow, status and payment APIs validate booking source before changing remote records', () => {
+  const advanceStart=backend.indexOf("app.patch('/api/customer/bookings/:id/advance'");
+  const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'");
   const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   const statusStart=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const paymentStart=backend.indexOf("app.post('/api/payments/record-utr'");
   const paymentVerifyStart=backend.indexOf("app.post('/api/payments/:id/verify'");
+  const advance=backend.slice(advanceStart,editStart);
+  const edit=backend.slice(editStart,workflowStart);
   const workflow=backend.slice(workflowStart,backend.indexOf("app.get('/api/customer/bookings/:id/status'",workflowStart));
   const status=backend.slice(statusStart,backend.indexOf("app.post('/api/whatsapp/send'",statusStart));
   const payment=backend.slice(paymentStart,backend.indexOf("app.get('/api/payments/pending'",paymentStart));
   const paymentVerify=backend.slice(paymentVerifyStart,backend.indexOf("app.use((err",paymentVerifyStart));
+  assert.match(advance,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+  assert.match(advance,/sourceMismatch/);
+  assert.match(advance,/status\(409\)/);
+  assert.match(edit,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+  assert.match(edit,/sourceMismatch/);
+  assert.match(edit,/status\(409\)/);
   assert.match(workflow,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+  assert.match(workflow,/sourceMismatch/);
+  assert.match(workflow,/status\(409\)/);
   assert.match(workflow,/current\.source\|\|'customer-portal'/);
   assert.match(status,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
   assert.match(status,/Booking Source does not match this record/);
+  assert.match(payment,/bookingId:z\.string\(\)\.regex\(\/\^\\\\d\{10,16\}\$\/\)/);
   assert.match(payment,/bookingSource:z\.enum\(\['admin','customer-portal','whatsapp'\]\)/);
   assert.match(payment,/Booking not found for the selected source/);
   assert.match(paymentVerify,/Linked booking is missing or its source changed/);
