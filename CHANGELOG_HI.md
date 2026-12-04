@@ -1,5 +1,7 @@
 # संशोधन रिपोर्ट — 21 अक्टूबर 2026
 
+> **नोट:** यह ऐतिहासिक changelog है। पुराने entries उस तारीख की implementation बताते हैं और वर्तमान स्थिति का निर्देश नहीं हैं। 4 दिसंबर 2026 की current Admin authentication Local Admin Password + Firebase custom token है; AI chat endpoint वर्तमान `main` में मौजूद नहीं है। Current setup के लिए `README_HI.md` और `backend/SETUP_CREDENTIALS_HI.md` देखें।
+
 ## इस संशोधित पैकेज में किए गए बदलाव
 - सभी मुख्य वेब प्रतियों (`index.html`, `public/index.html`, Android WebView asset) को एक जैसा अपडेट किया गया।
 - बटनों के लिए responsive आकार/spacing नियम, इनपुट/ड्रॉपडाउन की max-width, checkbox sizing और छोटे स्क्रीन के लिए single-column forms जोड़े गए।
