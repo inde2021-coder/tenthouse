@@ -508,6 +508,9 @@ test('legacy customer booking keys resolve by Booking ID and Source instead of r
   const booking=(await confirmed.json()).booking;
   assert.equal(String(booking.id),id);
   assert.equal(booking.status,'Confirmed');
+  const publicStatus=await request('/api/customer/bookings/'+id+'/status?mobile=9876543210');
+  assert.equal(publicStatus.status,200);
+  assert.equal((await publicStatus.json()).booking.status,'Confirmed');
 });
 
 test('admin booking edits reject impossible calendar dates before attempting storage lookup', async () => {
