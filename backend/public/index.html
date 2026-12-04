@@ -3783,8 +3783,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',b.source))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
         }
-        async function deleteBooking(id){
-            const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
+        async function deleteBooking(id,source='admin'){
+            const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             if(b.status==='Dispatched'||b.status==='Partially Returned'||(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.some(entry=>Number(entry.qty)>0))){
                 showActionMessage('इस बुकिंग का Dispatch हो चुका है। स्टॉक और Return हिसाब सुरक्षित रखने के लिए पहले Return/Missing प्रक्रिया पूरी करें; अभी रद्द नहीं किया गया।','error');return;
             }
@@ -3792,13 +3792,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',b.source)){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
             b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
         }
-        async function editBooking(id){
-            const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
+        async function editBooking(id,source='admin'){
+            const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             const name=prompt('ग्राहक का नाम',b.name||'');if(name===null)return;
             const mob=prompt('मोबाइल नंबर',b.mob||'');if(mob===null)return;
             const address=prompt('पूरा पता',b.address||'');if(address===null)return;
@@ -3806,21 +3806,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const ret=prompt('Return date (YYYY-MM-DD)',b.returnDate||'');if(ret===null)return;
             if(!name.trim()||!/^\+?[1-9]\d{9,14}$/.test(mob.trim())||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(ret)||ret<date){showActionMessage('नाम, मोबाइल और तारीखें सही भरें','error');return;}
             const patch={name:name.trim(),mob:mob.trim(),address:address.trim(),date,returnDate:ret};
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
+                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({...patch,source:b.source})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
                 catch(error){showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message,'error');return;}
             }else Object.assign(b,patch);
             b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
         }
-        async function verifyCustomerAdvance(id,verified){
-            const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b||!(Number(b.advanceAmount)>0))return;
+        async function verifyCustomerAdvance(id,verified,source='admin'){
+            const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing||!(Number(b.advanceAmount)>0)){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; भुगतान सत्यापन नहीं हुआ।','error');return;}
             if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस UTR भुगतान को अस्वीकार करना है?'))return;
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
+                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:b.source})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
                 catch(error){showActionMessage('UTR सत्यापन विफल: '+error.message,'error');return;}
             }else{b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';}
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');
@@ -4960,7 +4960,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 ;
         }
 
-        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim();return safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||x.mob===id);}
+        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim(),rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>String(x.id)===id||String(x.mob||'')===id);if(matches.length!==1){if(matches.length>1)showActionMessage('इस Booking ID/मोबाइल से कई स्रोतों की बुकिंग मिलीं। भुगतान से पहले सही बुकिंग चुनें।','error');return null;}return matches[0];}
         function moneyToPaise(value){const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*100):NaN;} function paiseToRupees(value){return value/100;} function updatePaymentTotals(){const read=id=>{const el=document.getElementById(id);return el&&String(el.value).trim()!==''?Number(el.value):0;};const totalP=moneyToPaise(read('paymentTotalAmount')),oldP=moneyToPaise(read('paymentAlreadyPaid')),cashP=moneyToPaise(read('paymentCashAmount')),onlineP=moneyToPaise(read('paymentOnlineAmount'));const valid=[totalP,oldP,cashP,onlineP].every(Number.isSafeInteger);const paidP=oldP+cashP+onlineP,dueP=Math.max(0,totalP-paidP);const fmt=p=>Number.isSafeInteger(p)?paiseToRupees(p).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';if(document.getElementById('paymentPaidSummary'))document.getElementById('paymentPaidSummary').textContent='₹'+fmt(paidP);if(document.getElementById('paymentDueSummary'))document.getElementById('paymentDueSummary').textContent='₹'+fmt(dueP);return {total:paiseToRupees(totalP),old:paiseToRupees(oldP),cash:paiseToRupees(cashP),online:paiseToRupees(onlineP),paid:paiseToRupees(paidP),due:paiseToRupees(dueP),totalP,oldP,cashP,onlineP,paidP,dueP,valid};}
         ['paymentTotalAmount','paymentAlreadyPaid','paymentCashAmount','paymentOnlineAmount'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)updatePaymentTotals()}));
         function generatePaymentQr(){const b=currentPaymentBooking(),settings=safeGetStorage('softwareSettings',{}),v=updatePaymentTotals(),amount=v.online;if(!b){showActionMessage('पहले सही Booking ID डालें','error');return}if(amount<=0){showActionMessage('Online amount शून्य से अधिक होना चाहिए','error');return}if(!settings.upiId){showActionMessage('Settings में UPI ID भरें','error');return}if(!window.QRious){showActionMessage('QR लाइब्रेरी लोड नहीं हुई','error');return}const uri='upi://pay?pa='+encodeURIComponent(settings.upiId)+'&pn='+encodeURIComponent(settings.businessName||'Radha Krishna Tent House')+'&am='+amount.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Booking '+b.id);new QRious({element:document.getElementById('paymentQrCanvas'),value:uri,size:240,level:'H'});document.getElementById('paymentQrCaption').textContent='बुकिंग #'+b.id+' · ₹'+amount.toFixed(2);document.getElementById('paymentQrArea').style.display='block';}
@@ -4984,12 +4984,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 
                 if(!api){showActionMessage('Online भुगतान सत्यापन के लिए Backend API URL सेट करें','error');return;}
                 try{
-                    const response=await fetch(api+'/api/payments/record-utr',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({bookingId:String(b.id),amount:v.online,utr,method:'upi',phone:(b.mob||'').startsWith('+')?b.mob:'+91'+String(b.mob||'').replace(/\D/g,'')})});
+                    const response=await fetch(api+'/api/payments/record-utr',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({bookingId:String(b.id),bookingSource,amount:v.online,utr,method:'upi',phone:(b.mob||'').startsWith('+')?b.mob:'+91'+String(b.mob||'').replace(/\D/g,'')})});
                     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend payment record failed');backendPaymentId=data.payment?.id||null;
                     if(!backendPaymentId)throw new Error('Backend payment ID नहीं मिला');
                 }catch(error){showActionMessage('Online पेमेंट सुरक्षित रूप से दर्ज नहीं हुआ: '+error.message,'error');return;}
             }
-            const verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
+            const bookingSource=getBookingSourceKey(b),verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,bookingSource,total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
             ledger.push(rec);
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
             const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)?b:x);
@@ -5016,7 +5016,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/payments/'+encodeURIComponent(String(p.backendPaymentId))+'/verify',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,note:verified?'Admin ने UTR सत्यापित किया':'Admin ने UTR अस्वीकार किया'})});
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');
                 p.onlineStatus=verified?'verified':'rejected';p.verifiedAt=new Date().toISOString();
-                const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(p.bookingId));
+                const rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>String(x.id)===String(p.bookingId)&&getBookingSourceKey(x)===String(p.bookingSource||'admin')),b=matches.length===1?matches[0]:null;
+                if(matches.length>1)throw new Error('Payment Ledger की Booking Source पहचान अस्पष्ट है; बुकिंग राशि नहीं बदली गई।');
                 if(b){
                     if(verified)b.totalPaid=Math.max(getBookingPaidAmount(b),Math.round(((Number(p.previousPaid)||0)+(Number(p.cash)||0)+(Number(p.online)||0))*100)/100);
                     b.dueAmount=Math.max(0,Number(p.total||0)-getBookingPaidAmount(b));
@@ -5024,7 +5025,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const paymentWrites=[['rkPaymentLedger',ledger]];
                 if(b)paymentWrites.push(['softwareBookings',rows]);
                 if(!await safeSetStorageBatchAndConfirmCloud(paymentWrites))return;
-                if(b&&b.source==='customer-portal'){
+                if(b&&['customer-portal','whatsapp'].includes(String(b.source||''))){
                     const remoteSaved=await syncCustomerBookingWorkflow(b,true);
                     if(!remoteSaved){showActionMessage('पेमेंट सत्यापन दर्ज है; Customer Portal बकाया अपडेट सिंक कतार में रखा गया है।','error');return;}
                 }
