@@ -30,6 +30,7 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(backend, /provider === 'custom' && decoded\.role === 'admin'/);
   assert.match(backend, /provider === 'google\.com' && decoded\.email_verified === true/);
   assert.match(backend, /firebaseRestGet\('erp_admins\/' \+ decoded\.uid/);
+  assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'/, 'Google signInWithPopup requires the opener relationship to remain available');
   assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8'));
   assert.deepEqual(vercel, { rewrites: [] });
