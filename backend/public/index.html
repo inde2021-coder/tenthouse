@@ -2260,10 +2260,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const bookingKey=item=>(['customer-portal','whatsapp'].includes(String(item?.source||''))?String(item.source):'admin')+':'+String(item?.id??'');
                 const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[bookingKey(item),item]));
                 let added=0,updated=0,staleMarked=0;
+                const staleKeys=new Set(safeGetStorage('rkStaleCustomerBookingKeys',[])||[]);
                 const remoteKeys=new Set(data.bookings.filter(remote=>remote&&remote.id!==undefined&&remote.id!==null).map(remote=>(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id)));
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
                     const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key),wasBackendMissing=!!existing?._backendRecordMissing;
+                    staleKeys.delete(key);
                     if(wasBackendMissing){delete existing._backendRecordMissing;delete existing._backendRecordMissingAt;updated++;}
                     if(remote.status==='Cancelled'){
                         if(existing&&(wasBackendMissing||(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)))){Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});updated++;}
@@ -2289,8 +2291,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 for(const localBooking of local){
                     if(!localBooking||!['customer-portal','whatsapp'].includes(String(localBooking.source||''))||localBooking.id==null)continue;
                     const key=String(localBooking.source)+':'+String(localBooking.id);
-                    if(!remoteKeys.has(key)&&!localBooking._backendRecordMissing){localBooking._backendRecordMissing=true;localBooking._backendRecordMissingAt=new Date().toISOString();staleMarked++;}
+                    if(!remoteKeys.has(key)){staleKeys.add(key);if(!localBooking._backendRecordMissing){localBooking._backendRecordMissing=true;localBooking._backendRecordMissingAt=new Date().toISOString();staleMarked++;}}
                 }
+                localStorage.setItem('rkStaleCustomerBookingKeys',JSON.stringify([...staleKeys]));
                 if(added||updated||staleMarked||!Array.isArray(storedLocal)){
                     const serialized=JSON.stringify(local);
                     localStorage.setItem('softwareBookings',serialized);
@@ -2519,7 +2522,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const keyOf = row => cloudRowIdentityKey(row);
             // A stale portal/WhatsApp row can also still exist in the Firebase admin snapshot.
             // Filter that cloud copy using the local backend-missing marker before merging.
-            const staleKeys = new Set(current.filter(row=>row&&row._backendRecordMissing&&['customer-portal','whatsapp'].includes(String(row.source||''))).map(keyOf));
+            const staleKeys = new Set([...(safeGetStorage('rkStaleCustomerBookingKeys',[])||[]),...current.filter(row=>row&&row._backendRecordMissing&&['customer-portal','whatsapp'].includes(String(row.source||''))).map(keyOf)]);
             const activeAdmins = admins.filter(row=>!row||(!row._backendRecordMissing&&(row.id===undefined||row.id===null||!staleKeys.has(keyOf(row)))));
             const seen = new Set(activeAdmins.filter(row=>row&&row.id!==undefined&&row.id!==null).map(keyOf));
             for (const row of current) {
@@ -3858,8 +3861,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
                 function preserveBackendMissingBookingMarkers(previousRows){
-            const currentRows=safeGetStorage('softwareBookings',[]),stale=new Map(currentRows.filter(row=>row&&row._backendRecordMissing&&row.id!=null).map(row=>[getBookingSourceKey(row)+':'+String(row.id),row._backendRecordMissingAt||new Date().toISOString()]));
-            return normalizeCloudCollection(previousRows).map(row=>{const key=row&&row.id!=null?getBookingSourceKey(row)+':'+String(row.id):'';return stale.has(key)?{...row,_backendRecordMissing:true,_backendRecordMissingAt:stale.get(key)}:row;});
+            const currentRows=safeGetStorage('softwareBookings',[]),stale=new Map(currentRows.filter(row=>row&&row._backendRecordMissing&&row.id!=null).map(row=>[getBookingSourceKey(row)+':'+String(row.id),row._backendRecordMissingAt||new Date().toISOString()])),persisted=new Set(safeGetStorage('rkStaleCustomerBookingKeys',[])||[]);
+            return normalizeCloudCollection(previousRows).map(row=>{const key=row&&row.id!=null?getBookingSourceKey(row)+':'+String(row.id):'';return stale.has(key)||persisted.has(key)?{...row,_backendRecordMissing:true,_backendRecordMissingAt:stale.get(key)||new Date().toISOString()}:row;});
         }
         async function rollbackCustomerBookingRows(previousRows){
             const restoredRows=preserveBackendMissingBookingMarkers(previousRows);
