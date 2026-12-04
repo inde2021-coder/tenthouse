@@ -1635,7 +1635,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       }
       return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
     }
-    const record={id,...parsed.data,bookingSource:String(linkedBooking.source||'customer-portal'),status:'pending-verification',createdAt:new Date().toISOString()};
+    const record={id,...parsed.data,bookingSource:requestedSource,status:'pending-verification',createdAt:new Date().toISOString()};
     try { await storeSet('erpData/payments/'+id,record); }
     catch(error) { await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{}); throw error; }
     await appendAuditEvent({ actor: req.actor,action:'payment_utr_submitted',entityType:'payment',entityId:id,before:null,after:{status:record.status,amount:record.amount,method:record.method},note:'UTR submitted; not treated as verified settlement'});
