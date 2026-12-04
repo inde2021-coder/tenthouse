@@ -1840,7 +1840,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             record.qty=remaining-qty;record.resolved=record.qty===0;record.penalty=Math.round(Math.max(0,Number(record.unitCharge)||0)*record.qty*100)/100;record.resolvedAt=record.resolved?new Date().toISOString():null;
             booking.returnEntries=Array.isArray(booking.returnEntries)?booking.returnEntries:[];booking.returnEntries.push({date:new Date().toLocaleDateString('en-CA'),mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:new Date().toISOString()});
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',vendors],['missingItemsDatabase',rows]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
-            if(booking.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(booking.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(booking,false);
                 if(!remoteSaved){
                     if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',previous.bookings],['realStockDatabase',previous.stock],['thirdPartyDatabase',previous.vendors],['missingItemsDatabase',previous.missing]]))showActionMessage('Critical: Missing Recovery विफल होने के बाद पुराना Firebase डेटा पूरी तरह restore नहीं हुआ। आगे स्टॉक न बदलें।','error');
@@ -2380,7 +2380,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){console.error('Pending customer workflow queue failed:',error);}
         }
         async function syncCustomerBookingWorkflow(booking,queueOnFailure=true){
-            if(!booking||booking.source!=='customer-portal')return true;
+            if(!booking||!['customer-portal','whatsapp'].includes(String(booking.source||'')))return true;
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api){
                 if(queueOnFailure)savePendingCustomerWorkflow(booking);
@@ -3823,7 +3823,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const ret=prompt('Return date (YYYY-MM-DD)',b.returnDate||'');if(ret===null)return;
             if(!name.trim()||!/^\+?[1-9]\d{9,14}$/.test(mob.trim())||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(ret)||ret<date){showActionMessage('नाम, मोबाइल और तारीखें सही भरें','error');return;}
             const patch={name:name.trim(),mob:mob.trim(),address:address.trim(),date,returnDate:ret};
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
                 try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
@@ -3834,7 +3834,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function verifyCustomerAdvance(id,verified){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b||!(Number(b.advanceAmount)>0))return;
             if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस UTR भुगतान को अस्वीकार करना है?'))return;
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
                 try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
@@ -4038,7 +4038,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.dispatchEntries=history.concat(chosen.map(x=>({itemIndex:x.index,itemName:x.it.name,qty:x.qty,date:dispatchDate,unitRent:Math.max(0,Number(x.it.rentPrice??500)),vendorRentRate:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorRentRate)||0):0,vendorMissingCost:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorMissingCost)||0):0,source:x.it.source==='third-party'?'third-party':'admin',partyName:x.it.partyName||'',createdAt:new Date().toISOString()})));
             b.status='Dispatched';b.lastDispatchDate=dispatchDate;b.dispatchStockProcessed=true;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]))showActionMessage('Critical: Dispatch विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
@@ -4750,7 +4750,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const advance=Math.max(0,Number(b.advanceAmount)||0);
                 if(advance>0){
                     const mode=String(b.payMode||'Cash'),cash=mode.toLowerCase()==='cash';
-                    const verified=cash||(b.source==='customer-portal'?b.advancePaymentVerified===true:b.advancePaymentVerified===true);
+                    const verified=cash||(['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:b.advancePaymentVerified===true);
                     rows.push(['Advance',b.id,b.name||'',b.mob||'',b.address||'',b.eventType||'',b.date||'',b.returnDate||'','',advance,verified?advance:0,'',mode,verified?'Verified':(b.advancePaymentStatus||'Pending verification'),b.utrNumber||'',b.createdAt||'',b.status||'']);
                 }
             });
@@ -4872,7 +4872,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.lastInstallmentPayment = { amount: amt, date: new Date().toISOString(), source: 'installments-page' };
                 b.dueAmount = Math.max(0, Math.round((total - b.totalPaid) * 100) / 100);
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('किस्त सेव नहीं हुई; Firebase पुष्टि नहीं मिली। बकाया रिकॉर्ड नहीं बदला।','error');return;}
-                if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+                if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
                 amountInput.value = '';
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
                 if (typeof loadAllFirebaseData === 'function') loadAllFirebaseData();
@@ -4900,7 +4900,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             bookings.forEach(b=>{
                 const amount=Math.max(0,Number(b.advanceAmount)||0);if(!amount)return;
                 const mode=String(b.payMode||'Cash').toLowerCase(),verified=b.advancePaymentVerified===true;
-                const advanceVerified=b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
+                const advanceVerified=['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
                 if(advanceVerified){if(mode==='cash')cashSum+=amount;else onlineSum+=amount;}else if(mode!=='cash')pendingOnlineSum+=amount;
                 const status=advanceVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
                 const action=!advanceVerified&&b.source==='customer-portal'?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
@@ -4929,7 +4929,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const base=calculateBookingBaseRent(b);if(discount>base+other){showActionMessage('डिस्काउंट मूल किराये से अधिक नहीं हो सकता','error');return}
             b.discountAmount=discount;b.otherCharges=other;
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
         // Bill adjustment fields recalculate and refresh the invoice automatically on change/blur.
@@ -5011,7 +5011,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
             const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)?b:x);
             if(!await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]]))return;
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             if(typeof searchBillingCustomer==='function'){const q=document.getElementById('billSearchInput');if(q)q.value=String(b.id);searchBillingCustomer();}
             const ca=document.getElementById('paymentCashAmount');if(ca)ca.value='';
             const on=document.getElementById('paymentOnlineAmount');if(on)on.value='';
@@ -5041,7 +5041,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const paymentWrites=[['rkPaymentLedger',ledger]];
                 if(b)paymentWrites.push(['softwareBookings',rows]);
                 if(!await safeSetStorageBatchAndConfirmCloud(paymentWrites))return;
-                if(b&&b.source==='customer-portal'){
+                if(b&&['customer-portal','whatsapp'].includes(String(b.source||''))){
                     const remoteSaved=await syncCustomerBookingWorkflow(b,true);
                     if(!remoteSaved){showActionMessage('पेमेंट सत्यापन दर्ज है; Customer Portal बकाया अपडेट सिंक कतार में रखा गया है।','error');return;}
                 }
@@ -5061,8 +5061,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function printReturnSlip(){
-            const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
+            const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim(),sourceFilter=activeReturnBookingId!==null?activeReturnBookingSource:(document.getElementById('returnBookingSource')?.value||'all'),candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||String(x.mob)===String(id))&&(sourceFilter==='all'||normalizeBookingSource(x.source)===sourceFilter));
+            if(candidates.length>1){showActionMessage('Return Slip के लिए Booking Source चुनें।','warning');return;}
+            const b=candidates[0];
             if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
@@ -5246,7 +5247,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
             row.qty=currentStockQty+qty;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]))showActionMessage('Critical: Missing Recovery विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
@@ -5308,7 +5309,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               if(mode==='FINAL'){
                 item.missingQty=Math.max(0,sent-item.returnedQty);
                 if(item.missingQty>0){
-                  const existing=missing.find(m=>String(m.bookingId)===String(b.id)&&(!m.bookingSource||normalizeBookingSource(m.bookingSource)===normalizeBookingSource(b.source))&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx);
+                  const existing=missing.find(m=>String(m.bookingId)===String(b.id)&&(missingRecordBelongsToBooking(m,b,bookings))&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx);
                   const unitCharge=Math.max(0,Number(existing?.unitCharge)||getEffectiveMissingCharge(item));const record={id:existing?.id||createMissingRecordId(b,idx,item),bookingId:b.id,bookingSource:normalizeBookingSource(b.source),itemIndex:idx,customer:b.name,item:item.name,source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:item.missingQty,unitCharge,penalty:Math.round(unitCharge*item.missingQty*100)/100,chargeAppliedAt:existing?.chargeAppliedAt||new Date().toISOString(),resolved:false,recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[],createdAt:existing?.createdAt||new Date().toISOString()};
                   if(existing)Object.assign(existing,record);else missing.push(record);
                 }
@@ -5323,7 +5324,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(fullyReturned){b.status='Returned';b.fullyReturnedAt=new Date().toISOString();b.returnProcessedAt=b.fullyReturnedAt;}
             else{b.status='Partially Returned';delete b.fullyReturnedAt;delete b.returnProcessedAt;}
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
-            if(b.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
               if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]))showActionMessage('Critical: Return विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
