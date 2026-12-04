@@ -2417,7 +2417,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
   const returnSection = { style: { display: 'block' } };
   const returnPrompts = ['2026-11-03', 'FINAL'];
   const returnContext = {
-    activeReturnBookingId: 42, Math, Number, String, Array, Date, JSON, console,
+    activeReturnBookingId: 42, activeReturnBookingSource: 'customer-portal', Math, Number, String, Array, Date, JSON, console,
     prompt: () => returnPrompts.shift(),
     document: { querySelectorAll: () => [returnInput], getElementById: id => id === 'returnManualCountingSection' ? returnSection : null },
     safeGetStorage: key => store[key],
