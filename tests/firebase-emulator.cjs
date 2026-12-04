@@ -249,7 +249,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
   assert.ok(Array.isArray(mergedBookings), 'production collection normalizer stores booking rows as an array');
   assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'));
+  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'), 'stale device B booking missing; transaction=' + JSON.stringify(bookingB) + '; remote=' + JSON.stringify(mergedBookings));
 
   // Two forms in the same browser tab can submit snapshots captured from one
   // old local collection; the serialized write queue plus merge must keep both.
