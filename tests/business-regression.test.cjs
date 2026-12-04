@@ -3312,6 +3312,15 @@ test('customer workflow, status and payment APIs validate booking source before 
   assert.match(payment,/bookingSource:z\.enum\(\['admin','customer-portal','whatsapp'\]\)/);
   assert.match(payment,/Booking not found for the selected source/);
   assert.match(paymentVerify,/Linked booking is missing or its source changed/);
+  assert.match(workflow,/let auditWarning=false/);
+  assert.match(workflow,/Customer booking workflow committed but audit append failed/);
+  assert.match(workflow,/res\.json\(\{ok:true,booking:updated,auditWarning\}\)/);
+});
+
+test('failed Return, Missing Recovery and Dispatch backend sync restore the complete Firebase batch atomically', () => {
+  assert.match(html,/await safeSetStorageBatchAndConfirmCloud\(\[\['softwareBookings',previousState\.bookings\],\['realStockDatabase',previousState\.adminStock\],\['thirdPartyDatabase',previousState\.vendorStock\],\['missingItemsDatabase',previousState\.missing\]\]\)/);
+  assert.match(html,/await safeSetStorageBatchAndConfirmCloud\(\[\['softwareBookings',previousState\.bookings\],\['missingItemsDatabase',previousState\.missing\],\[stockKey,previousState\.stock\]\]\)/);
+  assert.match(html,/await safeSetStorageBatchAndConfirmCloud\(\[\['softwareBookings',previous\.bookings\],\['realStockDatabase',previous\.stock\],\['thirdPartyDatabase',previous\.vendors\],\['missingItemsDatabase',previous\.missing\]\]\)/);
 });
 
 test('source-qualified offline workflow queue keeps same-ID portal and WhatsApp changes separate', () => {
