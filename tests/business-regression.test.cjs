@@ -1254,6 +1254,8 @@ test('Missing Recovery row actions address duplicate legacy IDs by row index and
   assert.ok(html.includes('globalThis.__rkMissingResolveInProgress'));
   assert.ok(html.includes('finally{globalThis.__rkMissingResolveInProgress=false;}'));
   assert.ok(html.includes('record.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
+  assert.ok(html.includes('m.bookingSource=normalizeBookingSource(b.source)'));
+  assert.ok(html.includes('b.lastReturnDate=recoveryDate'));
   assert.ok(html.includes("prompt('इस पुराने Missing रिकॉर्ड की Booking Source चुनें: admin, customer-portal या whatsapp'"));
 });
 
