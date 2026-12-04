@@ -1323,7 +1323,9 @@ test('dispatch row actions stay outside the table and the selected-row toolbar i
   assert.doesNotMatch(tableRenderer, /onclick="(?:completeDispatch|printDispatchSlip|sendWhatsAppMessage)/);
   assert.match(html, /<th>स्टेटस<\/th><\/tr><\/thead>/);
   assert.match(html, /<tbody id="dispatchTableBody"><tr><td colspan="5"/);
-  assert.match(html, /selectedDispatchId=String\(selectedBooking\.id\)/);
+  assert.match(html, /selectedDispatchId=id/);
+  assert.match(html, /visibleRows\.length===1\)selectDispatchRow\(visibleRows\[0\]\)/);
+  assert.match(html, /button\.disabled=!booking/);
   assert.match(html, /rkDispatchComplete/);
   assert.match(html, /rkDispatchPrint/);
 });
