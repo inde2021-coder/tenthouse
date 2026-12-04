@@ -235,15 +235,16 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // The exact production merge helper must preserve independent edits made by
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const sharedBookingRows = normalizeCloudSyncMergeValue('bookings', sharedBaseline.bookings);
   const bookingA = await compareAndMerge(adminA, sharedBaseline, {
-    bookings: { ...sharedBaseline.bookings, 'offline-admin-a': { status: 'pending', source: 'device-a' } }
+    bookings: [...sharedBookingRows, { id: 'offline-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
-  // Replay the second device's stale offline snapshot after the first device
-  // has committed. This is the deterministic reconnect ordering the production
-  // RTDB transaction must merge without losing either independently-added row.
+  // Replay the second device's stale offline array snapshot after the first device
+  // has committed. This mirrors the exact localStorage collection shape used by
+  // production and must preserve both independently-added booking rows.
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
-    bookings: { ...sharedBaseline.bookings, 'offline-admin-b': { status: 'pending', source: 'device-b' } }
+    bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
   });
   assert.equal(bookingB.committed, true);
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
@@ -251,14 +252,15 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
   assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'), 'stale device B booking missing; transaction=' + JSON.stringify(bookingB) + '; remote=' + JSON.stringify(mergedBookings));
 
-  // Two forms in the same browser tab can submit snapshots captured from one
-  // old local collection; the serialized write queue plus merge must keep both.
+  // Two forms in the same browser tab can submit array snapshots captured from
+  // one old local collection; the serialized write queue plus merge must keep both.
   const sameTabBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
+  const sameTabRows = normalizeCloudSyncMergeValue('bookings', sameTabBaseline.bookings);
   const sameTabFirst = await compareAndMerge(adminA, sameTabBaseline, {
-    bookings: { ...sameTabBaseline.bookings, 'same-tab-first': { status: 'pending' } }
+    bookings: [...sameTabRows, { id: 'same-tab-first', status: 'pending' }]
   });
   const sameTabSecond = await compareAndMerge(adminA, sameTabBaseline, {
-    bookings: { ...sameTabBaseline.bookings, 'same-tab-second': { status: 'pending' } }
+    bookings: [...sameTabRows, { id: 'same-tab-second', status: 'pending' }]
   });
   assert.equal(sameTabFirst.committed, true);
   assert.equal(sameTabSecond.committed, true);
