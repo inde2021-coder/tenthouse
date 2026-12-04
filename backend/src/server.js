@@ -308,11 +308,16 @@ const authAdmin = async (req, res, next) => {
     if (!match) return res.status(401).json({ error: 'Admin login required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
-    if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
-      return res.status(401).json({ error: 'A valid local Admin session is required.' });
+    const provider = String(decoded.firebase?.sign_in_provider || '');
+    const isLocalAdmin = provider === 'custom' && decoded.role === 'admin';
+    const isGoogleAdmin = provider === 'google.com' && decoded.email_verified === true;
+    if (!isLocalAdmin && !isGoogleAdmin) {
+      return res.status(401).json({ error: 'A verified Google or local Admin session is required.' });
     }
+    // Google sign-in is authentication only. A separate server-side UID grant
+    // is mandatory before any account can access ERP data or Admin APIs.
     const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
-    if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
+    if (grant !== true) return res.status(403).json({ error: 'यह Google अकाउंट ERP Admin के रूप में अधिकृत नहीं है। Firebase RTDB में erp_admins/{uid} पर true grant आवश्यक है।' });
     req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
     return next();
   } catch (error) {
