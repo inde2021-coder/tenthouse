@@ -4065,7 +4065,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(globalThis.__rkWhatsAppSendLocks.has(lockKey)){showActionMessage('इस प्रकार का WhatsApp संदेश पहले से भेजा जा रहा है; दोबारा क्लिक न करें।','warning');return;}
             globalThis.__rkWhatsAppSendLocks.add(lockKey);
             try {
-            const bookingRows=safeGetStorage('softwareBookings',[]),bookingMatches=bookingRows.filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||getBookingSourceKey(x)===String(source))),b=bookingMatches.length===1?bookingMatches[0]:null;
+            const bookingRows=safeGetStorage('softwareBookings',[]),bookingMatches=bookingRows.filter(x=>!x._backendRecordMissing&&(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||getBookingSourceKey(x)===String(source))),b=bookingMatches.length===1?bookingMatches[0]:null;
             const settings=safeGetStorage('softwareSettings',{});
             if(!b){showActionMessage(bookingMatches.length?'इस ID की कई स्रोतों वाली बुकिंग मिलीं; WhatsApp संदेश नहीं भेजा गया।':'बुकिंग नहीं मिली','error');return;}
             let message=`नमस्ते ${b.name}, आपकी बुकिंग #${getBookingDisplayNumber(b)} (${b.eventType}) के लिए अपडेट है। राधा कृष्णा टेंट हाउस।`;
