@@ -1804,7 +1804,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!record||record.resolved){showActionMessage('यह Missing रिकॉर्ड पहले ही बंद हो चुका है','error');return;}
             const remaining=Number(record.qty),qty=Number(prompt('वास्तव में वापस मिला सामान (अधिकतम '+Math.max(0,remaining||0)+')',String(record.qty||0)));
             if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<=0||qty>remaining){showActionMessage('वापस मिली सही पूर्ण संख्या दर्ज करें','error');return;}
-            const bookings=safeGetStorage('softwareBookings',[]),bookingSource=String(record.bookingSource||'admin'),booking=findBookingByIdentity(bookings,record.bookingId,bookingSource);
+            const bookings=safeGetStorage('softwareBookings',[]),legacyMatches=bookings.filter(x=>String(x.id)===String(record.bookingId)),bookingSource=record.bookingSource?String(record.bookingSource):legacyMatches.length===1?getBookingSourceKey(legacyMatches[0]):'',booking=bookingSource?findBookingByIdentity(bookings,record.bookingId,bookingSource):null;
             if(!booking){showActionMessage('स्रोत सहित संबंधित बुकिंग की एकमात्र पहचान नहीं हुई; स्टॉक नहीं बदला','error');return;}
             const hasItemIndex=record.itemIndex!==undefined&&record.itemIndex!==null&&record.itemIndex!==''&&Number.isInteger(Number(record.itemIndex));
             const matches=(booking.items||[]).map((candidate,index)=>({candidate,index})).filter(({candidate})=>String(candidate.name)===String(record.item)&&String(candidate.source==='third-party'?'third-party':'admin')===String(record.source||'admin')&&String(candidate.partyName||'')===String(record.partyName||''));
@@ -5196,7 +5196,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(globalThis.__rkMissingRecoveryInProgress)return;
             globalThis.__rkMissingRecoveryInProgress=true;
             try {
-            const missing=safeGetStorage('missingItemsDatabase',[]),bookingSource=String(activeReturnBookingSource||'admin'),recordMatches=missing.filter(x=>String(x.id)===String(recordId)&&String(x.bookingId)===String(bId)&&(x.bookingSource?String(x.bookingSource)===bookingSource:true));
+            const missing=safeGetStorage('missingItemsDatabase',[]),bookingSource=String(activeReturnBookingSource||'admin'),allBookings=safeGetStorage('softwareBookings',[]),legacyBookingMatches=allBookings.filter(x=>String(x.id)===String(bId));
+            const recordMatches=missing.filter(x=>String(x.id)===String(recordId)&&String(x.bookingId)===String(bId)&&(x.bookingSource?String(x.bookingSource)===bookingSource:legacyBookingMatches.length===1));
             if(recordMatches.length!==1){showActionMessage(recordMatches.length?'पुराने Missing ID की पहचान एक से अधिक रिकॉर्ड से हो रही है। स्टॉक नहीं बदला गया।':'मिसिंग रिकॉर्ड नहीं मिला','error');return;}
             const m=recordMatches[0];
             const input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty);
@@ -5281,7 +5282,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               if(mode==='FINAL'){
                 item.missingQty=Math.max(0,sent-item.returnedQty);
                 if(item.missingQty>0){
-                  const bookingSource=getBookingSourceKey(b),existingMatches=missing.filter(m=>String(m.bookingId)===String(b.id)&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx&&(m.bookingSource?String(m.bookingSource)===bookingSource:true));
+                  const bookingSource=getBookingSourceKey(b),sameIdBookings=bookings.filter(row=>String(row.id)===String(b.id)),legacyExisting=missing.filter(m=>String(m.bookingId)===String(b.id)&&!m.bookingSource);
+                  if(sameIdBookings.length>1&&legacyExisting.length){showActionMessage('पुराने Missing रिकॉर्ड में Booking Source सुरक्षित नहीं है और समान ID कई स्रोतों में है। Return रोक दिया गया; पहले रिकॉर्ड का मिलान आवश्यक है।','error');return;}
+                  const existingMatches=missing.filter(m=>String(m.bookingId)===String(b.id)&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx&&(m.bookingSource?String(m.bookingSource)===bookingSource:sameIdBookings.length===1));
                   if(existingMatches.length>1){showActionMessage('इस बुकिंग के पुराने Missing रिकॉर्ड में पहचान की टक्कर मिली; कोई स्टॉक/Return बदलाव सेव नहीं किया गया।','error');return;}
                   const existing=existingMatches[0],unitCharge=Math.max(0,Number(existing?.unitCharge)||getEffectiveMissingCharge(item));const stableMissingId=`missing:${encodeURIComponent(bookingSource)}:${encodeURIComponent(String(b.id))}:${idx}`;const record={id:existing?.id||stableMissingId,bookingId:b.id,bookingSource,itemIndex:idx,customer:b.name,item:item.name,source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:item.missingQty,unitCharge,penalty:Math.round(unitCharge*item.missingQty*100)/100,chargeAppliedAt:existing?.chargeAppliedAt||new Date().toISOString(),resolved:false,recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[],createdAt:existing?.createdAt||new Date().toISOString()};
                   if(existing)Object.assign(existing,record);else missing.push(record);
