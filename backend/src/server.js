@@ -1293,7 +1293,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
+      current=>({...current,id:current.id??req.params.id,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
         advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
     );
     if(!booking){
@@ -1353,7 +1353,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
+      current=>{const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -1501,7 +1501,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         before=auditBookingSummary(current);
         return true;
       },
-      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>({...current,id:current.id??req.params.id,...parsed.data,updatedAt:new Date().toISOString()})
     );
     if(!updated){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -1632,7 +1632,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
+      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
