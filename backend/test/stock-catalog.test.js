@@ -23,6 +23,13 @@ test('customer stock API projection supplies Hindi names for existing Tenthouse 
   }
 });
 
+test('customer stock projection maps common inventory names regardless of English letter case', () => {
+  assert.deepEqual(
+    toPublicCustomerStockItem({ name: 'chair', qty: 2 }),
+    { name: 'chair', nameEn: 'chair', nameHi: 'कुर्सी', qty: 2 }
+  );
+});
+
 test('customer stock projection preserves Admin-corrected Hindi names and supports name-only catalog records', () => {
   assert.deepEqual(
     toPublicCustomerStockItem({ item: 'Glass', nameEn: 'Glass', nameHi: 'काँच का गिलास', qty: '4' }),
