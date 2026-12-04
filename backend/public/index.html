@@ -4855,7 +4855,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.lastInstallmentPayment = { amount: amt, date: new Date().toISOString(), source: 'installments-page' };
                 b.dueAmount = Math.max(0, Math.round((total - b.totalPaid) * 100) / 100);
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('किस्त सेव नहीं हुई; Firebase पुष्टि नहीं मिली। बकाया रिकॉर्ड नहीं बदला।','error');return;}
-                if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+                if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
                 amountInput.value = '';
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
                 if (typeof loadAllFirebaseData === 'function') loadAllFirebaseData();
@@ -4912,7 +4912,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const base=calculateBookingBaseRent(b);if(discount>base+other){showActionMessage('डिस्काउंट मूल किराये से अधिक नहीं हो सकता','error');return}
             b.discountAmount=discount;b.otherCharges=other;
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
         // Bill adjustment fields recalculate and refresh the invoice automatically on change/blur.
@@ -4977,9 +4977,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(Math.abs(v.old-recorded)>0.01){showActionMessage('पहले जमा राशि रिकॉर्ड से मेल नहीं खाती। बिल दोबारा खोजें।','error');return;}
             if(v.cash+v.online>Math.max(0,v.total-v.old)+0.0001){showActionMessage('इस बार का पेमेंट बाकी राशि से अधिक नहीं हो सकता','error');return;}
             if(v.online>0&&!utr){showActionMessage('Online भुगतान के लिए UTR भरें','error');return;}
-            const key='rkPaymentLedger',ledger=safeGetStorage(key,[]);
+            const key='rkPaymentLedger',ledger=safeGetStorage(key,[]),bookingSource=getBookingSourceKey(b);
             if(v.online>0&&ledger.some(x=>String(x.utr||'').trim().toLowerCase()===utr.toLowerCase())){showActionMessage('यह UTR पहले दर्ज है। दोहरा भुगतान रिकॉर्ड रोक दिया गया।','error');return;}
-            if(v.online>0&&ledger.some(x=>String(x.bookingId)===String(b.id)&&x.onlineStatus==='pending-verification')){showActionMessage('इस बुकिंग का पिछला Online भुगतान अभी सत्यापन में है। पहले उसका सत्यापन करें।','error');return;}
+            if(v.online>0&&ledger.some(x=>String(x.bookingId)===String(b.id)&&String(x.bookingSource||'admin')===bookingSource&&x.onlineStatus==='pending-verification')){showActionMessage('इस बुकिंग का पिछला Online भुगतान अभी सत्यापन में है। पहले उसका सत्यापन करें।','error');return;}
             let backendPaymentId=null;
             if(v.online>0){
                 const api=getBackendApiUrl(settings);
@@ -4991,12 +4991,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     if(!backendPaymentId)throw new Error('Backend payment ID नहीं मिला');
                 }catch(error){showActionMessage('Online पेमेंट सुरक्षित रूप से दर्ज नहीं हुआ: '+error.message,'error');return;}
             }
-            const bookingSource=getBookingSourceKey(b),verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,bookingSource,total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
+            const verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,bookingSource,total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
             ledger.push(rec);
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
-            const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)?b:x);
+            const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)&&getBookingSourceKey(x)===bookingSource?b:x);
             if(!await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]]))return;
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             if(typeof searchBillingCustomer==='function'){const q=document.getElementById('billSearchInput');if(q)q.value=String(b.id);searchBillingCustomer();}
             const ca=document.getElementById('paymentCashAmount');if(ca)ca.value='';
             const on=document.getElementById('paymentOnlineAmount');if(on)on.value='';
@@ -5018,7 +5018,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/payments/'+encodeURIComponent(String(p.backendPaymentId))+'/verify',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,note:verified?'Admin ने UTR सत्यापित किया':'Admin ने UTR अस्वीकार किया'})});
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');
                 p.onlineStatus=verified?'verified':'rejected';p.verifiedAt=new Date().toISOString();
-                const rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>String(x.id)===String(p.bookingId)&&getBookingSourceKey(x)===String(p.bookingSource||'admin')),b=matches.length===1?matches[0]:null;
+                const rows=safeGetStorage('softwareBookings',[]),legacyMatches=rows.filter(x=>String(x.id)===String(p.bookingId)),paymentSource=p.bookingSource?String(p.bookingSource):legacyMatches.length===1?getBookingSourceKey(legacyMatches[0]):'',matches=paymentSource?legacyMatches.filter(x=>getBookingSourceKey(x)===paymentSource):[],b=matches.length===1?matches[0]:null;
                 if(matches.length>1)throw new Error('Payment Ledger की Booking Source पहचान अस्पष्ट है; बुकिंग राशि नहीं बदली गई।');
                 if(b){
                     if(verified)b.totalPaid=Math.max(getBookingPaidAmount(b),Math.round(((Number(p.previousPaid)||0)+(Number(p.cash)||0)+(Number(p.online)||0))*100)/100);
