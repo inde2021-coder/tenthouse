@@ -1464,19 +1464,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Stock with OCR Option -->
                     <div id="stock" class="page-section">
-                        <form onsubmit="saveStockItemReal(event)" class="glass-card-green">
-                            <h3 style="color:var(--emerald-neon); margin-bottom:8px; font-size:15px;"><i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें</h3>
+                        <form id="stockEntryForm" onsubmit="saveStockItemReal(event)" class="glass-card-green">
+                            <input type="hidden" id="stockEditIndex" value="">
+                            <h3 id="stockEntryHeading" style="color:var(--emerald-neon); margin-bottom:8px; font-size:15px;"><i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें</h3>
                             <div style="margin-bottom:10px"><label class="glass-btn-cyan" style="cursor:pointer;display:inline-flex;width:auto;padding:8px 16px"><i class="fa-solid fa-camera"></i> OCR से टेक्स्ट स्कैन करें <input type="file" id="ocrImageInput" accept="image/*" onchange="runOcrScan(event)" style="display:none"></label><textarea id="stockOcrTextPreview" rows="3" readonly placeholder="OCR से पढ़ा गया टेक्स्ट यहाँ दिखेगा; सेव करने से पहले नाम और मात्रा जाँचें" style="width:100%;margin-top:8px"></textarea></div>
                             <div class="form-grid">
-                                <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair"></div>
-                                <div><label>सामान का नाम (हिंदी)</label><input type="text" id="stockItemNameHi" placeholder="कुर्सी"></div>
+                                <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair" oninput="autoFillStockHindiName()"></div>
+                                <div><label>सामान का नाम (हिंदी) — अपने-आप अनुवाद</label><input type="text" id="stockItemNameHi" required placeholder="कुर्सी" oninput="this.dataset.manual='true'"></div>
                                 <div><label>HSN Code (4–8 अंक)</label><input type="text" id="stockItemHsn" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="9401"></div>
                                 <div><label>मात्रा</label><input type="number" id="stockItemQty" required min="1" placeholder="10"></div>
                                 <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
                                 <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="700"></div>
                                 <div><label>मिसिंग चार्ज</label><input type="number" id="stockItemMissing" required min="0" placeholder="100"></div>
                                 <div><label>सामान की गुणवत्ता</label><select id="stockItemQuality"><option value="अच्छा">अच्छा</option><option value="सामान्य">सामान्य</option><option value="मरम्मत योग्य">मरम्मत योग्य</option><option value="खराब">खराब</option></select></div>
-                                <button type="submit" class="glass-btn-green" style="grid-column: 1/-1;">सेव करें</button>
+                                <button id="stockEntrySubmit" type="submit" class="glass-btn-green" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer">सेव करें</button><button id="stockEntryCancel" type="button" class="glass-btn-blue" onclick="cancelStockEdit()" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer;display:none">रद्द करें</button>
                             </div>
                         </form>
                         <div class="table-responsive">
@@ -1722,6 +1723,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                           </ol>
                           <small style="display:block;margin-top:10px">नोट: यह सेटअप मार्गदर्शन है; Merchant Account और backend integration सक्रिय होने से पहले यह अपने-आप payment verification नहीं करता।</small>
                         </div></section>
+                        <section class="rk-settings-card rk-settings-notifications"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-bell"></i> नई बुकिंग अलर्ट</h4><p>नई वेबसाइट बुकिंग आने पर Admin के WhatsApp पर सूचना भेजने के लिए नंबर सेट करें</p></div><label class="rk-settings-switch"><input type="checkbox" id="bookingWhatsAppAlertEnabled"><span>सक्रिय</span></label></div><div class="form-grid"><div><label for="bookingWhatsAppAlertNumber">Admin WhatsApp नंबर (देश कोड सहित)</label><input type="tel" id="bookingWhatsAppAlertNumber" inputmode="tel" autocomplete="tel" placeholder="+91XXXXXXXXXX" maxlength="18"></div></div><div class="rk-settings-note"><i class="fa-brands fa-whatsapp"></i><span>उदाहरण: +91 के साथ 10 अंकों का मोबाइल नंबर। यह नंबर Firebase में बाकी ERP सेटिंग के साथ सेव होगा। WhatsApp अलर्ट भेजने के लिए Meta WhatsApp Cloud API और स्वीकृत Template भी कॉन्फ़िगर होना चाहिए।</span></div></section>
                         <section class="rk-settings-card rk-settings-sms"><div class="rk-settings-card-head"><div><h4><i class="fa-solid fa-comment-sms"></i> SMS Gateway / Customer OTP</h4><p>ग्राहक को OTP भेजने का तरीका चुनें</p></div><label class="rk-settings-switch"><input type="checkbox" id="smsGatewayEnabledSetting"><span>सक्रिय</span></label></div><div class="form-grid">
                           <div><label for="settingSmsProvider">SMS Provider</label><select id="settingSmsProvider"><option value="none">अभी नहीं</option><option value="msg91">MSG91</option><option value="twilio">Twilio</option></select></div>
                           <div><label for="otpChannelSetting">Customer OTP Channel</label><select id="otpChannelSetting"><option value="off">OTP बंद</option><option value="sms">SMS Gateway</option><option value="whatsapp">WhatsApp OTP</option><option value="both">SMS + WhatsApp</option><option value="demo">Demo (केवल testing)</option></select></div>
@@ -1773,6 +1775,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         };
 
         let firebaseApp, dbRef = null;
+        let adminLoginInProgress = false;
+        let adminSessionRestoreInProgress = false;
         let currentCalendarDate = new Date();
         let cloudListenerAttached = false;
         let applyingCloudSnapshot = false;
@@ -1969,9 +1973,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if (!firebase.apps.length) firebaseApp = firebase.initializeApp(firebaseConfig);
                 else firebaseApp = firebase.app();
                 dbRef = firebase.database().ref('tent_erp_data');
+                // Keep Admin signed in across refreshes/reopens until explicit logout.
+                firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>console.warn('Firebase LOCAL persistence could not be set:',error));
                 // Only attach the shared business-data listener after a signed-in user exists.
-                firebase.auth().onAuthStateChanged((user) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
                     if (!user) return;
+                    if(!adminLoginInProgress && !adminSessionRestoreInProgress && document.getElementById('adminPanel')?.style.display!=='block'){
+                        adminSessionRestoreInProgress=true;
+                        try{await completeAdminLogin(user);}catch(error){console.error('Saved Admin session restore failed:',error);}
+                        finally{adminSessionRestoreInProgress=false;}
+                    }
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
@@ -2148,6 +2159,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const s=safeGetStorage('softwareSettings',{});
             const fields={settingBusinessName:'businessName',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingTermsConditions:'termsConditions'};
             Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=s[key]==null?'':String(s[key]);});
+            const alertNumber=document.getElementById('bookingWhatsAppAlertNumber');if(alertNumber)alertNumber.value=String(s.bookingWhatsAppAlertNumber||'');
+            const alertEnabled=document.getElementById('bookingWhatsAppAlertEnabled');if(alertEnabled)alertEnabled.checked=s.bookingWhatsAppAlertEnabled===true;
             const extra={otpChannelSetting:s.otpChannel||'off'};
             Object.entries(extra).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
             const payment=document.getElementById('paymentGatewayEnabledSetting');if(payment)payment.checked=s.paymentGatewayEnabled===true;
@@ -2166,6 +2179,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const s=safeGetStorage('softwareSettings',{});
             const fields={settingBusinessName:'businessName',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingTermsConditions:'termsConditions',otpChannelSetting:'otpChannel'};
             for(const [id,key] of Object.entries(fields)){const el=document.getElementById(id);if(el)s[key]=String(el.value||'').trim();}
+            const alertNumber=document.getElementById('bookingWhatsAppAlertNumber');if(alertNumber){const raw=String(alertNumber.value||'').trim();const digits=raw.replace(/\D/g,'');if(raw&&(!/^\+?[0-9\s()-]+$/.test(raw)||digits.length<10||digits.length>15)){showActionMessage('Admin WhatsApp नंबर देश कोड सहित सही दर्ज करें।','error');alertNumber.focus();return false;}s.bookingWhatsAppAlertNumber=raw?('+'+digits):'';}
+            const alertEnabled=document.getElementById('bookingWhatsAppAlertEnabled');if(alertEnabled)s.bookingWhatsAppAlertEnabled=alertEnabled.checked;
             const payment=document.getElementById('paymentGatewayEnabledSetting');if(payment)s.paymentGatewayEnabled=payment.checked;
             const sms=document.getElementById('smsGatewayEnabledSetting');if(sms)s.smsGatewayEnabled=sms.checked;
             if(!s.businessName||!s.contactNo){showActionMessage('दुकान का नाम और संपर्क नंबर भरें।','error');return false;}
@@ -3315,6 +3330,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 if(!data.customToken)throw new Error('Server ने Firebase Login Token नहीं दिया।');
                 phase='firebase-custom-token-sign-in';
+                adminLoginInProgress=true;
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
                 const credential=await firebase.auth().signInWithCustomToken(data.customToken);
                 phase='admin-session-verification';
                 await completeAdminLogin(credential.user||firebase.auth().currentUser);
@@ -3323,7 +3340,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(input)input.value='';
                 return true;
             }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
-            finally{if(button){button.disabled=false;button.textContent='Admin Login';}}
+            finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
         function returnToCustomerPortal() {
             closeAppMenu();
@@ -3610,7 +3627,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 guestCount:Number(document.getElementById('portalGuestCount').value)||100,
                 date:dispatchDate,returnDate,advanceAmount:advance,
                 payMode,utrNumber,advancePaymentStatus:advance>0?(payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',advancePaymentVerified:false,
-                items:customerCart.map(item=>({name:String(item.name||'').trim(),qty:Number(item.qty),rentPrice:Number(item.rentPrice??500),source:item.source==='third-party'?'third-party':'admin',partyName:String(item.partyName||'')}))
+                items:customerCart.map(item=>({name:String(item.name||'').trim(),qty:Number(item.qty),source:item.source==='third-party'?'third-party':'admin',partyName:String(item.partyName||'')}))
             };
             if(!payload.name||payload.name.length<2||!payload.mob||!payload.address){showActionMessage('ग्राहक का नाम, मोबाइल और पता सही भरें','error');return;}
             if(!navigator.onLine){showActionMessage('बुकिंग सर्वर तक पहुँचाने के लिए इंटरनेट आवश्यक है। विवरण सुरक्षित रखें और ऑनलाइन होने पर फिर सबमिट करें।','error');return;}
@@ -3750,7 +3767,32 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');
         }
 
-        async function editStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;const name=prompt('सामान का नाम (English)',item.name||item.nameEn||'');if(name===null)return;const nameHi=prompt('सामान का नाम (हिंदी)',item.nameHi||'');if(nameHi===null)return;const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');if(hsn===null)return;const qty=prompt('स्टॉक मात्रा',item.qty??0);if(qty===null)return;const single=prompt('Single rent ₹',item.singleRent??0);if(single===null)return;const set=prompt('Set/Bulk rent ₹',item.setRent??0);if(set===null)return;const missing=prompt('मिसिंग चार्ज प्रति पीस ₹',item.missingCharge??item.missingUnitPrice??0);if(missing===null)return;const quality=prompt('गुणवत्ता: अच्छा / सामान्य / मरम्मत योग्य / खराब',item.quality||'अच्छा');if(quality===null)return;const nums=[qty,single,set,missing].map(Number);if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(v=>!Number.isFinite(v)||v<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');return}rows[index]={...item,name:name.trim(),nameEn:name.trim(),nameHi:nameHi.trim(),hsn:hsn.trim(),qty:nums[0],singleRent:nums[1],setRent:nums[2],missingCharge:nums[3],missingUnitPrice:nums[3],quality:quality.trim()||'अच्छा',qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक के दोनों भाषा नाम, HSN और दरें Firebase में अपडेट हुईं','success');}
+        function editStockItem(index){
+            const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
+            const form=document.getElementById('stockEntryForm');if(!form)return;
+            document.getElementById('stockEditIndex').value=String(index);
+            document.getElementById('stockItemName').value=item.name||item.nameEn||'';
+            document.getElementById('stockItemNameHi').value=item.nameHi||'';
+            document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
+            document.getElementById('stockItemHsn').value=item.hsn||'';
+            document.getElementById('stockItemQty').value=item.qty??0;
+            document.getElementById('stockItemSetRent').value=item.setRent??0;
+            document.getElementById('stockItemSingleRent').value=item.singleRent??0;
+            document.getElementById('stockItemMissing').value=item.missingCharge??item.missingUnitPrice??0;
+            document.getElementById('stockItemQuality').value=item.quality||'अच्छा';
+            document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-pen-to-square"></i> स्टॉक सामान अपडेट करें';
+            document.getElementById('stockEntrySubmit').textContent='अपडेट सेव करें';
+            document.getElementById('stockEntryCancel').style.display='block';
+            form.scrollIntoView({behavior:'smooth',block:'start'});
+            document.getElementById('stockItemName').focus({preventScroll:true});
+        }
+        function cancelStockEdit(){
+            const form=document.getElementById('stockEntryForm');if(!form)return;
+            form.reset();document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
+            document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें';
+            document.getElementById('stockEntrySubmit').textContent='सेव करें';
+            document.getElementById('stockEntryCancel').style.display='none';
+        }
         function hasOpenStockReturnReference(source,itemName,partyName=''){
             const bookings=safeGetStorage('softwareBookings',[]),missing=safeGetStorage('missingItemsDatabase',[]);
             const sourceKey=source==='third-party'?'third-party':'admin';
@@ -3979,8 +4021,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const sel=document.getElementById(id);if(!sel)return;
                 const selected=sel.value;
                 sel.innerHTML='<option value="" disabled selected>सामान चुनें</option>';
-                if(id==='portalStockSelect'&&!stock.length){sel.innerHTML='<option value="" disabled selected>अभी किराया दर वाला सामान उपलब्ध नहीं है</option>';return;}
-                stock.forEach(item=>{const rate=Number(item.setRent)>0?Number(item.setRent):Number(item.singleRent)||0;const english=String(item.nameEn||item.name||'').trim(),hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (स्टॉक: ${Number(item.qty)||0} · किराया ₹${rate})</option>`;});
+                if(id==='portalStockSelect'&&!stock.length){sel.innerHTML='<option value="" disabled selected>अभी कोई सामान उपलब्ध नहीं है</option>';return;}
+                stock.forEach(item=>{const english=String(item.nameEn||item.name||'').trim(),hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;const stockQty=Math.max(0,Number(item.qty)||0);sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (उपलब्ध: ${stockQty})</option>`;});
                 if([...sel.options].some(option=>option.value===selected))sel.value=selected;
             });
         }
@@ -3990,11 +4032,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/customer/stock',{headers:{Accept:'application/json'},cache:'no-store'});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'Customer stock catalog load failed');
-                publicCustomerStockCatalog=Array.isArray(data.items)?data.items.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0)):[];
+                publicCustomerStockCatalog=Array.isArray(data.items)?data.items.filter(item=>item&&Number(item.qty)>0):[];
                 try{localStorage.setItem('publicCustomerStockCache',JSON.stringify(publicCustomerStockCatalog));}catch(_){}
                 loadStockDropdowns();
             }catch(error){
-                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0));loadStockDropdowns();return;}}catch(_){}
+                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0);loadStockDropdowns();return;}}catch(_){}
                 if(!Array.isArray(publicCustomerStockCatalog)||!publicCustomerStockCatalog.length)showActionMessage('ग्राहक सामान सूची सर्वर से नहीं मिली: '+error.message,'error');
             }
         }
@@ -4115,10 +4157,43 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             else showActionMessage("कोई बुकिंग नहीं मिली", "error");
         }
 
+        // Offline-capable English-to-Hindi phonetic transliteration for stock names.
+        // User edits in the Hindi field are respected; English typing fills it automatically.
+        function transliterateStockNameToHindi(value){
+            const raw=String(value||'').trim();
+            const known=typeof RK_STOCK_HINDI_NAMES==='object'?(RK_STOCK_HINDI_NAMES[raw]||RK_STOCK_HINDI_NAMES[raw.toLowerCase()]):'';
+            if(known)return known;
+            const words=raw.toLowerCase().split(/\s+/).filter(Boolean);
+            const map={a:'अ',b:'ब',c:'क',d:'ड',e:'ए',f:'फ',g:'ग',h:'ह',i:'इ',j:'ज',k:'क',l:'ल',m:'म',n:'न',o:'ओ',p:'प',q:'क',r:'र',s:'स',t:'ट',u:'उ',v:'व',w:'व',x:'क्स',y:'य',z:'ज'};
+            const digraphs=[['chh','छ'],['sh','श'],['kh','ख'],['gh','घ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['ch','च'],['jh','झ'],['ng','ंग'],['ny','ञ'],['aa','ा'],['ee','ी'],['oo','ू'],['ai','ै'],['au','ौ'],['oo','ू'],['ri','ृ']];
+            const vowels={a:'ा',e:'े',i:'ि',o:'ो',u:'ु',y:'ि'};
+            return words.map(word=>{
+                let out='',i=0;
+                while(i<word.length){
+                    if(!/[a-z]/.test(word[i])){out+=word[i++];continue;}
+                    let found=false;
+                    for(const [key,val] of digraphs){if(word.startsWith(key,i)){out+=val;i+=key.length;found=true;break;}}
+                    if(found)continue;
+                    const ch=word[i],next=word[i+1];
+                    if(vowels[ch]){out+=vowels[ch];i++;continue;}
+                    const consonant=map[ch]||ch;
+                    out+=consonant;
+                    if(next&&vowels[next]){out+=vowels[next];i+=2;}else{i++;if(i<word.length&&/[a-z]/.test(word[i]))out+='्';}
+                }
+                return out;
+            }).join(' ');
+        }
+        function autoFillStockHindiName(){
+            const en=document.getElementById('stockItemName'),hi=document.getElementById('stockItemNameHi');
+            if(!en||!hi||hi.dataset.manual==='true')return;
+            hi.value=transliterateStockNameToHindi(en.value);
+        }
         async function saveStockItemReal(event) {
             event.preventDefault();
             const name=document.getElementById('stockItemName').value.trim();
-            const nameHi=(document.getElementById('stockItemNameHi')?.value||'').trim();
+            const hindiInput=document.getElementById('stockItemNameHi');
+            if(hindiInput&&hindiInput.dataset.manual!=='true')autoFillStockHindiName();
+            const nameHi=(hindiInput?.value||'').trim();
             const hsn=(document.getElementById('stockItemHsn')?.value||'').trim();
             const qty=Number(document.getElementById('stockItemQty').value);
             const setRent=Number(document.getElementById('stockItemSetRent').value);
@@ -4128,6 +4203,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
+            const editIndex=document.getElementById('stockEditIndex')?.value??'';
+            if(editIndex!==''){
+                const index=Number(editIndex),item=stock[index];
+                if(!Number.isInteger(index)||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
+                const duplicate=stock.findIndex((row,i)=>i!==index&&String(row.name||'').trim().toLowerCase()===name.toLowerCase());
+                if(duplicate!==-1){showActionMessage('इस English नाम का सामान पहले से मौजूद है; नाम बदलने के बजाय उसी रिकॉर्ड को अपडेट करें','error');return;}
+                stock[index]={...item,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
+                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;
+                cancelStockEdit();loadAllFirebaseData();showActionMessage('स्टॉक की सभी जानकारी एक साथ Firebase में अपडेट हुई','success');return;
+            }
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
             if(existing){
                 const existingQty=Number(existing.qty),combinedQty=existingQty+qty;
@@ -4241,10 +4326,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             finally{event.target.value='';}
         }
 
+        const RK_STOCK_HINDI_NAMES = {
+            'Ganji + Jhakni':'गंजी + झकनी','Glass':'गिलास','Chawal Tap':'चावल टप','Kawcha':'कड़छा',
+            'Steel Balti':'स्टील बाल्टी','Kalai Balti':'कलई बाल्टी','Chawal Chhanna':'चावल छन्ना',
+            'Chulha':'चूल्हा','Pani Drum':'पानी ड्रम','Table':'मेज','Glainder Machine':'ग्राइंडर मशीन',
+            'Dhama + Dhakkan':'धामा + ढक्कन','Dawla':'डावला','Chammach':'चम्मच','Kadai':'कड़ाही',
+            'RO Kent':'आरओ केंट','Thali Blue':'नीली थाली','Thali White':'सफेद थाली','Pani Tray':'पानी की ट्रे',
+            'Tray Tin':'टिन की ट्रे','Tray Plastic':'प्लास्टिक की ट्रे','Danda Ganji':'डंडा गंजी',
+            'Katori':'कटोरी','Roti Tawa':'रोटी तवा','Carret':'क्रेट','1/2 Drum':'आधा ड्रम'
+        };
+        function getStockHindiName(item) {
+            const existing=String(item?.nameHi||'').trim();
+            if(existing)return existing;
+            const english=String(item?.nameEn||item?.name||'').trim();
+            return RK_STOCK_HINDI_NAMES[english] || RK_STOCK_HINDI_NAMES[String(item?.name||'').trim()] || '';
+        }
         async function loadRealStockList() {
             const rawStock=safeGetStorage('realStockDatabase', []);
             const originalSnapshot=JSON.stringify(rawStock);
             let stock = mergeDuplicateStockRows(rawStock);
+            stock.forEach(item=>{const hindi=getStockHindiName(item);if(hindi&&!String(item.nameHi||'').trim())item.nameHi=hindi;});
             const usedBarcodes=new Set(stock.map(item=>String(item.barcode||'').trim()).filter(Boolean));
             stock.forEach(item=>{if(!String(item.barcode||'').trim()||stock.filter(other=>other!==item&&String(other.barcode||'').trim()===String(item.barcode||'').trim()).length){let code='';do{code='ITM-'+Math.floor(100000+Math.random()*900000)}while(usedBarcodes.has(code));item.barcode=code;usedBarcodes.add(code);}});
             if(JSON.stringify(stock)!==originalSnapshot&&!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची अपडेट नहीं की गई।','error');return;}
