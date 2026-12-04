@@ -5224,41 +5224,48 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=missing.filter(record=>!record.resolved&&(Number(record.qty)||0)>0&&findMissingBooking(bookings,record)===b);
             body.innerHTML=rows.length?rows.map((record,index)=>`<tr><td>${escapeHtml(record.item)}<small style="display:block">${record.source==='third-party'?'वेंडर: '+escapeHtml(record.partyName||'-'):'एडमिन स्टॉक'} · बुकिंग स्रोत: ${escapeHtml(bookingSourceKey(b))}</small></td><td>${Number(record.qty)||0}</td><td><input type="number" min="1" max="${Number(record.qty)||0}" step="1" id="recoverMissingQty_${index}" value="${Number(record.qty)||0}" style="width:85px"></td><td><button type="button" class="action-btn" onclick="recoverMissingItem('${escapeJs(record.id)}',${index},'${escapeJs(bookingSourceKey(b))}')">वापसी दर्ज करें</button></td></tr>`).join(''):'<tr><td colspan="4">इस स्रोत की बुकिंग में वापस मिलने वाला खुला मिसिंग सामान नहीं है</td></tr>';
         }
-        async function recoverMissingItem(recordId,rowIndex){
-            const persistInventoryBatch = typeof safeSetStorageBatchAndConfirmCloud === 'function' ? safeSetStorageBatchAndConfirmCloud : safeSetStorageBatch;
+        async function recoverMissingItem(recordId,rowIndex,bookingSourceHint=''){
+            const persistInventoryBatch=typeof safeSetStorageBatchAndConfirmCloud==='function'?safeSetStorageBatchAndConfirmCloud:safeSetStorageBatch;
             const bId=activeReturnBookingId;if(bId==null)return;
             if(globalThis.__rkMissingRecoveryInProgress)return;
             globalThis.__rkMissingRecoveryInProgress=true;
-            try {
-            const missing=safeGetStorage('missingItemsDatabase',[]),m=missing.find(x=>String(x.id)===String(recordId)&&String(x.bookingId)===String(bId));
-            if(!m){showActionMessage('मिसिंग रिकॉर्ड नहीं मिला','error');return;}
-            const input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty);
-            if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<1||qty>remaining){showActionMessage('वापस मिली मात्रा 1 से मिसिंग बाकी मात्रा तक भरें','error');return;}
-            const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(bId));
-            if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
-            const hasItemIndex=m.itemIndex!==undefined&&m.itemIndex!==null&&m.itemIndex!==''&&Number.isInteger(Number(m.itemIndex));
-            const matches=(b.items||[]).map((item,index)=>({item,index})).filter(({item})=>String(item.name)===String(m.item)&&String(item.source==='third-party'?'third-party':'admin')===String(m.source||'admin')&&String(item.partyName||'')===String(m.partyName||''));
-            if(!hasItemIndex&&matches.length!==1){showActionMessage(matches.length?'एक जैसे कई सामान मिले; Missing रिकॉर्ड की सही पहचान नहीं हुई। स्टॉक नहीं बदला गया।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला गया','error');return;}
-            const itemIndex=hasItemIndex?Number(m.itemIndex):matches[0].index,it=b.items?.[itemIndex];
-            if(!it||String(it.name)!==String(m.item)||String(it.source==='third-party'?'third-party':'admin')!==String(m.source||'admin')||String(it.partyName||'')!==String(m.partyName||'')){showActionMessage('Missing रिकॉर्ड का सामान बुकिंग से मेल नहीं खाता; स्टॉक नहीं बदला गया','error');return;}
-            const stockKey=m.source==='third-party'?'thirdPartyDatabase':'realStockDatabase',stock=safeGetStorage(stockKey,[]);
-            const row=stock.find(x=>String(x.name||x.item)===String(m.item)&&(m.source!=='third-party'||String(x.partyName||'')===String(m.partyName||'')));
-            if(!row){showActionMessage('संबंधित स्टॉक रिकॉर्ड नहीं मिला; Missing Recovery सेव नहीं हुई','error');return;}const currentStockQty=Number(row.qty);if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(currentStockQty+qty)){showActionMessage('स्टॉक मात्रा पूर्ण और सही संख्या में नहीं है; Missing Recovery सेव नहीं हुई','error');return;}
-            const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),stock:JSON.parse(JSON.stringify(stock))};
-            const recoveryDate=new Date().toLocaleDateString('en-CA'),recoveredAt=new Date().toISOString();
-            it.missingQty=Math.max(0,(Number(it.missingQty)||0)-qty);it.returnedQty=(Number(it.returnedQty)||0)+qty;it.lastReturnDate=recoveryDate;
-            m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];
-            m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
-            b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
-            row.qty=currentStockQty+qty;
-            if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){return;}
-            if(b.source==='customer-portal'){
-                const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-                if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]);loadAllFirebaseData();return;}
-            }
-            loadAllFirebaseData();const q=document.getElementById('returnBarcodeInput');if(q)q.value=String(bId);
-            loadReturnBookingForCounting();showActionMessage('मिसिंग सामान की वापसी दर्ज हुई और स्टॉक अपडेट हुआ','success');
-            } finally { globalThis.__rkMissingRecoveryInProgress=false; }
+            try{
+                const bookings=safeGetStorage('softwareBookings',[]),activeSource=String(typeof activeReturnBookingSource==='undefined'?'admin':activeReturnBookingSource||'admin');
+                const b=bookings.find(row=>String(row.id)===String(bId)&&bookingSourceKey(row)===activeSource);
+                if(!b){showActionMessage('चुनी हुई Booking Source का रिकॉर्ड नहीं मिला','error');return;}
+                const missing=safeGetStorage('missingItemsDatabase',[]);
+                const records=missing.filter(record=>String(record.id)===String(recordId)&&String(record.bookingId)===String(bId)&&(!bookingSourceHint||!record.bookingSource||String(record.bookingSource)===String(bookingSourceHint))&&findMissingBooking(bookings,record)===b);
+                if(records.length!==1){showActionMessage('Missing रिकॉर्ड का Booking Source स्पष्ट नहीं है; स्टॉक नहीं बदला गया','error');return;}
+                const m=records[0],input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty);
+                if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<1||qty>remaining){showActionMessage('वापस मिली मात्रा 1 से मिसिंग बाकी मात्रा तक भरें','error');return;}
+                const hasItemIndex=m.itemIndex!==undefined&&m.itemIndex!==null&&m.itemIndex!==''&&Number.isInteger(Number(m.itemIndex));
+                const matches=(b.items||[]).map((item,index)=>({item,index})).filter(({item})=>String(item.name)===String(m.item)&&String(item.source==='third-party'?'third-party':'admin')===String(m.source||'admin')&&String(item.partyName||'')===String(m.partyName||''));
+                if(!hasItemIndex&&matches.length!==1){showActionMessage(matches.length?'एक जैसे कई सामान मिले; Missing रिकॉर्ड की सही पहचान नहीं हुई। स्टॉक नहीं बदला गया।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला गया','error');return;}
+                const itemIndex=hasItemIndex?Number(m.itemIndex):matches[0].index,it=b.items?.[itemIndex];
+                if(!it||String(it.name)!==String(m.item)||String(it.source==='third-party'?'third-party':'admin')!==String(m.source||'admin')||String(it.partyName||'')!==String(m.partyName||'')){showActionMessage('Missing रिकॉर्ड का सामान बुकिंग से मेल नहीं खाता; स्टॉक नहीं बदला गया','error');return;}
+                const stockKey=m.source==='third-party'?'thirdPartyDatabase':'realStockDatabase',stock=safeGetStorage(stockKey,[]);
+                const row=stock.find(x=>String(x.name||x.item)===String(m.item)&&(m.source!=='third-party'||String(x.partyName||'')===String(m.partyName||'')));
+                if(!row){showActionMessage('संबंधित स्टॉक रिकॉर्ड नहीं मिला; Missing Recovery सेव नहीं हुई','error');return;}
+                const currentStockQty=Number(row.qty);
+                if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(currentStockQty+qty)){showActionMessage('स्टॉक मात्रा पूर्ण और सही संख्या में नहीं है; Missing Recovery सेव नहीं हुई','error');return;}
+                const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),stock:JSON.parse(JSON.stringify(stock))};
+                const recoveryDate=new Date().toLocaleDateString('en-CA'),recoveredAt=new Date().toISOString(),bookingSource=bookingSourceKey(b);
+                it.missingQty=Math.max(0,(Number(it.missingQty)||0)-qty);it.returnedQty=(Number(it.returnedQty)||0)+qty;it.lastReturnDate=recoveryDate;
+                m.bookingSource=bookingSource;m.itemIndex=itemIndex;m.id=bookingSource+'-'+m.bookingId+'-'+itemIndex;
+                m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;
+                m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
+                b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
+                row.qty=currentStockQty+qty;
+                if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
+                if(b.source==='customer-portal'){
+                    const remoteSaved=await syncCustomerBookingWorkflow(b,false);
+                    if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]);loadAllFirebaseData();return;}
+                }
+                loadAllFirebaseData();
+                const q=document.getElementById('returnBarcodeInput');if(q)q.value=String(bId);
+                const sourceInput=document.getElementById('returnBookingSource');if(sourceInput)sourceInput.value=bookingSource;
+                loadReturnBookingForCounting();showActionMessage('मिसिंग सामान की वापसी दर्ज हुई और स्टॉक अपडेट हुआ','success');
+            }finally{globalThis.__rkMissingRecoveryInProgress=false;}
         }
         async function completeManualReturnProcess(){
             const persistInventoryBatch = typeof safeSetStorageBatchAndConfirmCloud === 'function' ? safeSetStorageBatchAndConfirmCloud : safeSetStorageBatch;
