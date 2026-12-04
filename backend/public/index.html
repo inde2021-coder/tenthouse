@@ -2233,11 +2233,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!data||!Array.isArray(data.bookings))throw new Error('Backend response में bookings सूची सही format में नहीं है।');
                 const storedLocal=safeGetStorage('softwareBookings',[]);
                 const local=normalizeCloudCollection(storedLocal);
-                const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[String(item.id),item]));
+                const bookingKey=item=>(['customer-portal','whatsapp'].includes(String(item?.source||''))?String(item.source):'admin')+':'+String(item?.id??'');
+                const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[bookingKey(item),item]));
                 let added=0,updated=0;
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
-                    const key=String(remote.id),existing=byId.get(key);
+                    const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key);
                     if(remote.status==='Cancelled'){
                         if(existing&&remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
                         continue;
