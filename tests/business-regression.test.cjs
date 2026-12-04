@@ -1375,6 +1375,19 @@ test('premium customer and ERP visual system is scoped and mobile responsive', (
 });
 
 
+test('dispatch row actions are moved below the table and operate on the selected booking', () => {
+  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
+  const code = html.slice(start, end);
+  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
+  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
+  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
+  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
+  assert.match(html, /#dispatchTableBody td:last-child\\{display:none!important\\}/);
+});
+
 test('customer hero is responsive, admin-editable, and safely persisted with existing settings', () => {
   assert.ok(html.includes('id="settingCustomerHeroFile"'));
   assert.ok(html.includes("handleImageUpload(event, 'customerHeroImage')"));
