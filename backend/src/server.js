@@ -524,7 +524,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = String(settings.bookingWhatsAppAlertNumber || '').replace(/\\D/g, '');
   if (!/^\\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-admin-number' };
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || '').trim();
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || '').trim();
   if (!templateName) {
     console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
     return { skipped:true, reason:'template-not-configured' };
@@ -542,7 +542,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.bookingNo || booking.id), String(booking.name || '-'), String(booking.mob || '-'), String(booking.date || '-'), String(booking.returnDate || '-')] }
+    { templateName, templateParams:[String(booking.bookingNo || booking.id), message, String(booking.date || '-')] }
   );
 }
 
