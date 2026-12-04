@@ -276,10 +276,12 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
     bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
   });
   assert.equal(bookingB.committed, true);
+  const expectedMergedBookings = bookingB.values.bookings;
+  await waitForSnapshot(adminA, { ...afterBookingA, bookings: expectedMergedBookings });
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
   assert.ok(Array.isArray(mergedBookings), 'production collection normalizer stores booking rows as an array');
   assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'), 'stale device B booking missing; transaction=' + JSON.stringify(bookingB) + '; remote=' + JSON.stringify(mergedBookings));
+  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'));
 
   // Two forms in the same browser tab can submit array snapshots captured from
   // one old local collection; the serialized write queue plus merge must keep both.
