@@ -1251,8 +1251,10 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
 });
 app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,res) => {
   try{
-    const bookings=(await storeList('erpData/customerBookings')).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-    res.json({bookings});
+    const bookings=(await storeListEntries('erpData/customerBookings'))
+      .map(({key,record})=>({...record,id:key}))
+      .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    res.set('Cache-Control','no-store').json({bookings});
   }catch(error){res.status(503).json({error:error.message});}
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
@@ -1260,7 +1262,9 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
   const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const storageKey=await resolveCustomerBookingStorageKey(req.params.id);
+    if(!storageKey)return res.status(404).json({error:'Customer booking not found.'});
+    const path='erpData/customerBookings/'+storageKey;
     let before=null,notFound=false,noAdvance=false;
     const booking=await storeTransitionRecord(path,
       current=>{
@@ -1269,7 +1273,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
+      current=>({...current,id:storageKey,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
         advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
     );
     if(!booking){
@@ -1307,7 +1311,9 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const storageKey=await resolveCustomerBookingStorageKey(req.params.id);
+    if(!storageKey)return res.status(404).json({error:'Customer booking not found.'});
+    const path='erpData/customerBookings/'+storageKey;
     let before=null,notFound=false,dateError=false;
     const next=await storeTransitionRecord(path,
       current=>{
@@ -1317,7 +1323,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
+      current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,id:storageKey,status:'Pending',updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -1442,7 +1448,9 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const storageKey=await resolveCustomerBookingStorageKey(req.params.id);
+    if(!storageKey)return res.status(404).json({error:'Customer booking not found.'});
+    const path='erpData/customerBookings/'+storageKey;
     let before=null,validationError=null,notFound=false;
     const updated=await storeTransitionRecord(path,
       current=>{
@@ -1453,7 +1461,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         before=auditBookingSummary(current);
         return true;
       },
-      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>({...current,...parsed.data,id:storageKey,updatedAt:new Date().toISOString()})
     );
     if(!updated){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
