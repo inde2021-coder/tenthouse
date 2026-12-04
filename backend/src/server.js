@@ -1600,7 +1600,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
+      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
