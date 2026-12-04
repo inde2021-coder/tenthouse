@@ -6,6 +6,31 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
 const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
 
+test('customer booking mutations resolve the authoritative Firebase child key for legacy records', async () => {
+  const helperStart = backend.indexOf('// Keep Firebase child keys for customer booking identity');
+  const helperEnd = backend.indexOf('async function acquireOtpSendLock', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'key-preserving booking helpers must exist');
+  const context = {
+    Object, String, Map, memoryStore: new Map(), adminDb: {}, isProd: true,
+    storeGet: async path => path === 'erpData/customerBookings'
+      ? { firebaseChildKey: { id: 'legacyValueId', bookingNo: 1000, status: 'Pending Approval' } }
+      : null
+  };
+  vm.runInNewContext(backend.slice(helperStart, helperEnd) + `
+    result = (async () => ({
+      entries: await storeListEntries('erpData/customerBookings'),
+      resolved: await resolveCustomerBookingStorageKey('legacyValueId')
+    }))();
+  `, context);
+  const result = await context.result;
+  assert.equal(result.entries[0].key, 'firebaseChildKey');
+  assert.equal(result.resolved, 'firebaseChildKey', 'legacy value.id must resolve to its actual Firebase child key');
+  assert.match(backend, /\.map\(\(\{key,record\}\)=>\(\{\.\.\.record,id:key\}\)\)/,
+    'Admin booking list must send the Firebase child key as the actionable ID');
+  assert.ok((backend.match(/resolveCustomerBookingStorageKey\(req\.params\.id\)/g) || []).length >= 4,
+    'Confirm, Advance, Edit and Workflow endpoints must resolve the same canonical key');
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
