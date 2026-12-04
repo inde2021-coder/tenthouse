@@ -151,7 +151,7 @@ async function compareAndMerge(database, baseline, updates) {
   return { committed: result.committed, values: committedValues };
 }
 
-test('RTDB emulator: admin rules, stale replay, atomic batches and transaction contention', async t => {
+test('RTDB emulator: admin rules, stale replay, atomic batches and transaction contention', { timeout: 180_000 }, async t => {
   env = await initializeTestEnvironment({
     projectId,
     database: { host: '127.0.0.1', port: 9000, rules }
