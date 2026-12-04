@@ -713,10 +713,25 @@ test('customer stock catalog hides unavailable items and booking API calculates 
   assert.match(bookingRoute,/return \{\.\.\.item,rentPrice,missingCharge:0/);
 });
 
+test('same-date customer and WhatsApp bookings remain pending for Admin vendor sourcing decision', () => {
+  const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
+  const portalStart=backend.indexOf("app.post('/api/customer/bookings'");
+  const portalEnd=backend.indexOf("app.get('/api/customer/bookings'",portalStart);
+  const portal=backend.slice(portalStart,portalEnd);
+  const whatsappStart=backend.indexOf('async function createWhatsAppPendingBooking');
+  const whatsappEnd=backend.indexOf('\n}',whatsappStart);
+  const whatsapp=backend.slice(whatsappStart,whatsappEnd);
+  assert.match(portal,/status:'Pending Approval'/);
+  assert.match(whatsapp,/status: 'Pending Approval'/);
+  assert.match(portal,/Admin may fulfill a shortage from vendors/);
+  assert.doesNotMatch(portal,/qty\s*\+\s*alreadyReserved\s*>\s*physicalAvailable/);
+  assert.doesNotMatch(whatsapp,/qty\s*\+\s*alreadyReserved\s*>\s*available/);
+});
+
 test('customer booking rent and quantity are validated against server stock, not client values', () => {
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("storeGet('tent_erp_data/stock')"));
-  assert.ok(backend.includes('qty+alreadyReserved>physicalAvailable'));
+  assert.doesNotMatch(backend,/qty\s*\+\s*alreadyReserved\s*>\s*physicalAvailable/);
   assert.ok(backend.includes("return {...item,rentPrice,missingCharge:0,source:'admin',partyName:''}"));
   assert.ok(backend.includes("if(!adminDb)return res.status(503)"));
 });
