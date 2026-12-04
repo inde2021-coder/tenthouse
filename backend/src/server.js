@@ -504,12 +504,36 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
   if(!response.ok)throw new Error(data?.error?.message||`WhatsApp provider returned ${response.status}`);
   return data;
 }
+const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
+  pending: { name:'booking_pending', language:'en' },
+  confirmation: { name:'booking_confirmation_', language:'en' },
+  due: { name:'due_payment_reminder', language:'hi' },
+  rejected: { name:'booking_reject_', language:'en' },
+  bill: { name:'bill_inovice', language:'hi' },
+  returned: { name:'item_return', language:'hi' },
+  dispatched: { name:'item_dispached', language:'hi' }
+});
+async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
+  if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
+  const to=String(booking.mob || booking.whatsappFrom || '').replace(/\\D/g,'');
+  if (!/^\\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-customer-mobile' };
+  const selected=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
+  if (!selected) return { skipped:true, reason:'unknown-template' };
+  return queueWhatsAppMessage(
+    'customer-template:'+String(booking.id)+':'+String(eventKey),
+    to,
+    'Tent House booking update',
+    null,
+    { templateName:selected.name, templateParams:parameters.map(value=>String(value ?? '-')), language:selected.language }
+  );
+}
 async function queueBookingWhatsAppAlert(booking, eventKey, message) {
-  if (!booking || booking.source !== 'whatsapp' || !booking.whatsappFrom) return { skipped:true };
+  if (!booking || (booking.source !== 'whatsapp' && !booking.whatsappFrom) || !booking.whatsappFrom) return { skipped:true };
   const templateName=String(process.env.WHATSAPP_BOOKING_TEMPLATE_NAME||'').trim();
   if (templateName) {
     return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message, null, {
-      templateName, templateParams:[booking.bookingNo||booking.id,message,booking.date||'']
+      templateName, templateParams:[booking.bookingNo||booking.id,message,booking.date||''],
+      language:String(process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE||'hi')
     });
   }
   return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message);
@@ -578,7 +602,7 @@ async function deliverWhatsAppOutboxItem(id) {
   if (!item || !claimed) return { skipped:true };
   try {
     const provider = item.template?.templateName
-      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
+      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
       : Array.isArray(item.buttons) && item.buttons.length
         ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
         : await sendWhatsAppText(item.to, item.body);
@@ -1188,6 +1212,13 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       console.error('Customer booking saved but audit event append failed:', auditError.message);
     }
     try {
+      await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
+        booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-'
+      ]);
+    } catch (notifyError) {
+      console.error('WhatsApp pending booking template failed:', notifyError.message);
+    }
+    try {
       await queueAdminBookingWhatsAppAlert(booking);
     } catch (notifyError) {
       // Notification failures must never undo or hide a booking that is already saved.
@@ -1451,29 +1482,51 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
-    if (updated.source === 'whatsapp') {
+    {
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
-      const alerts = [];
-      if (before?.status !== afterSummary.status && ['Confirmed','Rejected','Cancelled'].includes(String(afterSummary.status))) {
-        const statusMessage = afterSummary.status === 'Confirmed'
-          ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा APPROVED कर दी गई है।'
-          : afterSummary.status === 'Rejected'
-            ? 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' Admin द्वारा REJECT की गई है।'
-            : 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' CANCEL कर दी गई है।';
-        alerts.push(['status-' + String(afterSummary.status).toLowerCase() + '-' + eventSuffix, statusMessage]);
+      const bookingLabel = updated.bookingNo || updated.id;
+      if (afterSummary.dispatchedQty > Number(before?.dispatchedQty || 0)) {
+        const dispatchedItems = (Array.isArray(updated.dispatchEntries) ? updated.dispatchEntries : [])
+          .map(entry => String(entry.itemName || 'सामान') + ' × ' + String(entry.qty || 0)).join(', ') || 'डिस्पैच सामान';
+        try {
+          await queueCustomerWhatsAppTemplate(updated, 'dispatch-' + eventSuffix, 'dispatched', [
+            updated.name || 'Customer', bookingLabel, dispatchedItems
+          ]);
+        } catch (notifyError) { console.error('WhatsApp dispatch template failed:', notifyError.message); }
       }
-      if (afterSummary.dispatchedQty > Number(before?.dispatchedQty || 0))
-        alerts.push(['dispatch-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का सामान Dispatch कर दिया गया है।']);
-      if (afterSummary.returnedQty > Number(before?.returnedQty || 0))
-        alerts.push(['return-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का Return दर्ज कर लिया गया है।']);
-      if (afterSummary.missingQty > Number(before?.missingQty || 0))
-        alerts.push(['missing-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' में कुछ सामान Missing दर्ज हुआ है। कृपया Admin से विवरण लें।']);
-      if (Number(updated.dueAmount || 0) > 0 && Number(updated.dueAmount || 0) !== Number(before?.dueAmount || 0))
-        alerts.push(['due-' + eventSuffix, 'आपकी बुकिंग #' + (updated.bookingNo || updated.id) + ' का बकाया भुगतान ₹' + Number(updated.dueAmount || 0) + ' है।']);
-      for (const [key, message] of alerts) {
-        try { await queueBookingWhatsAppAlert(updated, key, message); }
-        catch (notifyError) { console.error('WhatsApp workflow alert queue failed:', notifyError.message); }
+      if (afterSummary.returnedQty > Number(before?.returnedQty || 0) || afterSummary.missingQty > Number(before?.missingQty || 0)) {
+        const receivedItems = (Array.isArray(updated.returnEntries) ? updated.returnEntries : [])
+          .flatMap(entry => (entry.items || []).map(row => {
+            const item = (updated.items || [])[Number(row.itemIndex)];
+            return item ? String(item.name || 'सामान') + ' × ' + String(row.qty || 0) : '';
+          })).filter(Boolean).join(', ') || 'रिटर्न दर्ज सामान';
+        const missingItems = (Array.isArray(updated.items) ? updated.items : [])
+          .filter(item => Number(item.missingQty || 0) > 0)
+          .map(item => String(item.name || 'सामान') + ' × ' + String(item.missingQty)).join(', ') || 'कोई नहीं';
+        try {
+          await queueCustomerWhatsAppTemplate(updated, 'return-' + eventSuffix, 'returned', [
+            updated.name || 'Customer', bookingLabel, receivedItems, missingItems
+          ]);
+        } catch (notifyError) { console.error('WhatsApp return template failed:', notifyError.message); }
+      }
+      const dueNow = Number(updated.dueAmount || 0);
+      const dueBefore = Number(before?.dueAmount || 0);
+      if (dueNow > 0 && dueNow !== dueBefore) {
+        try {
+          await queueCustomerWhatsAppTemplate(updated, 'due-' + eventSuffix, 'due', [
+            updated.name || 'Customer', bookingLabel, dueNow.toFixed(2)
+          ]);
+        } catch (notifyError) { console.error('WhatsApp due reminder template failed:', notifyError.message); }
+        const total = (Array.isArray(updated.items) ? updated.items : []).reduce((sum, item) =>
+          sum + Math.max(0, Number(item.qty) || 0) * Math.max(0, Number(item.rentPrice) || 0), 0)
+          + Math.max(0, Number(updated.otherCharges) || 0) - Math.max(0, Number(updated.discountAmount) || 0);
+        const paid = Math.max(0, Number(updated.totalPaid ?? updated.paidAmt) || 0);
+        try {
+          await queueCustomerWhatsAppTemplate(updated, 'bill-' + eventSuffix, 'bill', [
+            updated.name || 'Customer', bookingLabel, Math.max(0, total).toFixed(2), paid.toFixed(2), dueNow.toFixed(2)
+          ]);
+        } catch (notifyError) { console.error('WhatsApp bill template failed:', notifyError.message); }
       }
     }
     res.json({ok:true,booking:updated});
@@ -1514,7 +1567,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled'])}).safeParse(req.body);
+  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
@@ -1558,14 +1611,19 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
     }
-    if (booking.source === 'whatsapp') {
-      const alertText = parsed.data.status === 'Confirmed'
-        ? 'बधाई! आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा APPROVED कर दी गई है। कार्यक्रम तारीख: ' + booking.date + '.'
-        : parsed.data.status === 'Rejected'
-          ? 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' Admin द्वारा REJECT की गई है। अधिक जानकारी के लिए संपर्क करें।'
-          : 'आपकी Tent House बुकिंग #' + (booking.bookingNo || booking.id) + ' CANCEL कर दी गई है।';
-      try { await queueBookingWhatsAppAlert(booking, 'status-' + parsed.data.status.toLowerCase(), alertText); }
-      catch (notifyError) { console.error('WhatsApp booking status alert queue failed:', notifyError.message); }
+    if (parsed.data.status === 'Confirmed') {
+      try {
+        await queueCustomerWhatsAppTemplate(booking, 'booking-confirmed', 'confirmation', [
+          booking.bookingNo || booking.id, booking.date || '-'
+        ]);
+      } catch (notifyError) { console.error('WhatsApp confirmation template failed:', notifyError.message); }
+    } else if (parsed.data.status === 'Rejected') {
+      try {
+        await queueCustomerWhatsAppTemplate(booking, 'booking-rejected', 'rejected', [
+          booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-',
+          parsed.data.reason || 'उपलब्धता या प्रबंधन संबंधी कारण'
+        ]);
+      } catch (notifyError) { console.error('WhatsApp rejection template failed:', notifyError.message); }
     }
     res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
