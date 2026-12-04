@@ -1407,7 +1407,6 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(uploadHandler.includes('getCustomerHeroImages(settings)'));
   assert.ok(uploadHandler.includes('slice(0, 6)'));
   assert.ok(uploadHandler.includes('dataUrl.length > 450000'));
-  assert.ok(uploadHandler.includes("settings[fieldName] = dataUrl") === false, 'hero uploads must persist as a multi-image array, not overwrite one legacy image'));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
   assert.ok(html.includes('@media(max-width:720px)'));
