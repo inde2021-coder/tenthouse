@@ -142,7 +142,7 @@ test('local Admin login exchanges a server password for a Firebase custom token 
   assert.match(backend, /adminAuth\.createCustomToken\(uid/);
   assert.match(backend, /provider === 'custom' && decoded\.role === 'admin'/);
   assert.match(backend, /provider === 'google\.com' && decoded\.email_verified === true/);
-  assert.match(backend, /erp_admins\/\x27 \+ decoded\.uid/);
+  assert.match(backend, /firebaseRestGet\('erp_admins\\/' \+ decoded\.uid/);
   assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
 });
 
