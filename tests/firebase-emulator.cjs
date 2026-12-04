@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { ref, get, set, runTransaction, onValue } = require('firebase/database');
+const { ref, get, set, runTransaction, onValue, goOffline, goOnline } = require('firebase/database');
 
 const projectId = 'demo-rk-tenthouse';
 const rules = fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8');
@@ -293,6 +293,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const stockLoser = await compareAndMerge(adminB, stockBase, {
     stock: { ...stockBase.stock, chairs: 42 }
   });
+  console.log('EMULATOR_DEBUG: stock-contention', JSON.stringify({ stockBase: stockBase.stock, stockWinner, stockLoser, finalStock: (await get(ref(adminA, 'tent_erp_data/stock'))).val() }));
   assert.equal(stockWinner.committed, true);
   assert.equal(stockLoser.committed, false);
   assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 41);
