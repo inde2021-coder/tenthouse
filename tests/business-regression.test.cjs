@@ -583,6 +583,17 @@ test('dispatch slip uses actual dispatch entries, not full booking quantities', 
   assert.match(code, /वास्तविक भेजी मात्रा/);
 });
 
+test('Admin booking WhatsApp alert uses the supplied booking_pending template and placeholder order', () => {
+  const start = backend.indexOf('async function queueAdminBookingWhatsAppAlert(booking)');
+  const end = backend.indexOf('async function queueWhatsAppMessage', start);
+  assert.ok(start >= 0 && end > start, 'admin WhatsApp alert queue function must exist');
+  const code = backend.slice(start, end);
+  assert.match(code, /WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME \\|\\| process\\.env\\.WHATSAPP_BOOKING_TEMPLATE_NAME \\|\\| 'booking_pending'/);
+  assert.match(code, /templateParams:\\[String\\(booking\\.name \\|\\| 'Customer'\\), String\\(booking\\.bookingNo \\|\\| booking\\.id\\), String\\(booking\\.date \\|\\| '-'\\)\\]/);
+  assert.match(code, /language:'en'/);
+  assert.doesNotMatch(code, /template-not-configured/);
+});
+
 test('WhatsApp send calls backend endpoint and does not claim success before response', () => {
   const code = sourceBetween('async function sendWhatsAppMessage', 'function loadStockDropdowns');
   assert.match(code, /\/api\/whatsapp\/send/);
