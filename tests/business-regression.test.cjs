@@ -707,7 +707,7 @@ test('customer stock catalog hides unavailable items and booking API calculates 
   const catalog=backend.slice(start,end);
   assert.match(catalog,/rows\.map\(toPublicCustomerStockItem\)\.filter\(Boolean\)/);
   const projection = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'stock-catalog.js'), 'utf8');
-  assert.match(projection,/if \(!name \|\| qty <= 0\) return null/);
+  assert.match(projection,/if\s*\(!name\s*\|\|\s*qty\s*<=\s*0\)\s*return null/);
   assert.doesNotMatch(catalog,/singleRent|setRent|rentPrice/);
   const bookingStart=backend.indexOf("app.post('/api/customer/bookings'");
   const bookingEnd=backend.indexOf("app.get('/api/customer/bookings'",bookingStart);
