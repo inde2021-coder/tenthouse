@@ -3627,7 +3627,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 guestCount:Number(document.getElementById('portalGuestCount').value)||100,
                 date:dispatchDate,returnDate,advanceAmount:advance,
                 payMode,utrNumber,advancePaymentStatus:advance>0?(payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',advancePaymentVerified:false,
-                items:customerCart.map(item=>({name:String(item.name||'').trim(),qty:Number(item.qty),rentPrice:Number(item.rentPrice??500),source:item.source==='third-party'?'third-party':'admin',partyName:String(item.partyName||'')}))
+                items:customerCart.map(item=>({name:String(item.name||'').trim(),qty:Number(item.qty),source:item.source==='third-party'?'third-party':'admin',partyName:String(item.partyName||'')}))
             };
             if(!payload.name||payload.name.length<2||!payload.mob||!payload.address){showActionMessage('ग्राहक का नाम, मोबाइल और पता सही भरें','error');return;}
             if(!navigator.onLine){showActionMessage('बुकिंग सर्वर तक पहुँचाने के लिए इंटरनेट आवश्यक है। विवरण सुरक्षित रखें और ऑनलाइन होने पर फिर सबमिट करें।','error');return;}
@@ -4032,11 +4032,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/customer/stock',{headers:{Accept:'application/json'},cache:'no-store'});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'Customer stock catalog load failed');
-                publicCustomerStockCatalog=Array.isArray(data.items)?data.items.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0)):[];
+                publicCustomerStockCatalog=Array.isArray(data.items)?data.items.filter(item=>item&&Number(item.qty)>0):[];
                 try{localStorage.setItem('publicCustomerStockCache',JSON.stringify(publicCustomerStockCatalog));}catch(_){}
                 loadStockDropdowns();
             }catch(error){
-                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0&&(Number(item.singleRent)>0||Number(item.setRent)>0));loadStockDropdowns();return;}}catch(_){}
+                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0);loadStockDropdowns();return;}}catch(_){}
                 if(!Array.isArray(publicCustomerStockCatalog)||!publicCustomerStockCatalog.length)showActionMessage('ग्राहक सामान सूची सर्वर से नहीं मिली: '+error.message,'error');
             }
         }
