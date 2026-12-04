@@ -105,7 +105,7 @@ test('Firebase value listener records server baseline before applying remote dat
 });
 
 test('pending Firebase sync waits for the first cloud snapshot before flushing', () => {
-  const authStart=html.indexOf("firebase.auth().onAuthStateChanged((user) => {");
+  const authStart=html.indexOf("firebase.auth().onAuthStateChanged(async (user) => {");
   const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {",authStart);
   const baselineSave=html.indexOf("localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));",listenerStart);
   const firstFlush=html.indexOf("await flushPendingCloudSync();",baselineSave);
@@ -671,43 +671,46 @@ test('tax invoice uses IGST for inter-state supply and quotation does not add GS
   assert.equal(result.total, 100);
 });
 
-test('public customer stock catalog is loaded from backend rather than relying on admin localStorage', () => {
+test('public customer stock catalog is loaded from backend without exposing rental prices', () => {
   assert.ok(html.includes("fetch(api+'/api/customer/stock'"));
   assert.ok(html.includes('publicCustomerStockCatalog'));
   assert.match(html,/const portalStock=Array\.isArray\(publicCustomerStockCatalog\)\?publicCustomerStockCatalog:\[\]/);
-  assert.match(html,/cached\.filter\(item=>item&&Number\(item\.qty\)>0&&\(Number\(item\.singleRent\)>0\|\|Number\(item\.setRent\)>0\)\)/);
+  assert.match(html,/cached\.filter\(item=>item&&Number\(item\.qty\)>0\)/);
   assert.doesNotMatch(html,/safeGetStorage\('realStockDatabase',\[\]\)\)\.find\(x=>String\(x\.name\)===String\(sel\.value\)\)/);
   assert.match(html,/if\(!Array\.isArray\(publicCustomerStockCatalog\)\|\|!publicCustomerStockCatalog\.length\)showActionMessage\('ग्राहक सामान सूची सर्वर से नहीं मिली:/);
   assert.ok(html.includes('let publicCustomerStockCatalog = null;'));
   assert.ok(html.includes("localStorage.setItem('publicCustomerStockCache'"));
+  const dropdown=sourceBetween('function loadStockDropdowns()', 'async function refreshPublicCustomerStock');
+  assert.doesNotMatch(dropdown,/singleRent|setRent|rentPrice|₹/);
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   const start = backend.indexOf("app.get('/api/customer/stock'");
   const end = backend.indexOf("app.get('/api/customer/bookings'", start);
   const route = backend.slice(start, end);
   assert.ok(route.includes("storeGet('tent_erp_data/stock')"));
-  assert.ok(route.includes('singleRent'));
-  assert.ok(route.includes('setRent'));
-  assert.ok(!route.includes('costPrice'));
+  assert.ok(route.includes('nameHi'));
+  assert.ok(route.includes('qty'));
+  assert.doesNotMatch(route,/singleRent|setRent|rentPrice|costPrice/);
 });
 
-test('customer booking item selector explains when no positively rated stock is available', () => {
+test('customer booking item selector explains when no stock is available', () => {
   assert.match(html,/id==='portalStockSelect'&&!stock\.length/);
-  assert.match(html,/अभी किराया दर वाला सामान उपलब्ध नहीं है/);
+  assert.match(html,/अभी कोई सामान उपलब्ध नहीं है/);
 });
 
-test('customer stock catalog hides unrated items and booking API rejects zero-rent rentals', () => {
+test('customer stock catalog hides unavailable items and booking API calculates rent privately', () => {
   const start=backend.indexOf("app.get('/api/customer/stock'");
   const end=backend.indexOf("app.get('/api/customer/bookings'",start);
   const catalog=backend.slice(start,end);
-  assert.match(catalog,/safeRate\(row\.singleRent\)>0\|\|safeRate\(row\.setRent\)>0/);
-  assert.match(catalog,/singleRent:safeRate\(row\.singleRent\)/);
-  assert.match(catalog,/setRent:safeRate\(row\.setRent\)/);
+  assert.match(catalog,/Number\(row\.qty\)\|\|0\)>0/);
+  assert.doesNotMatch(catalog,/singleRent|setRent|rentPrice/);
   const bookingStart=backend.indexOf("app.post('/api/customer/bookings'");
   const bookingEnd=backend.indexOf("app.get('/api/customer/bookings'",bookingStart);
   const bookingRoute=backend.slice(bookingStart,bookingEnd);
-  assert.match(bookingRoute,/Number\.isFinite\(singleRent\)&&singleRent>0/);
-  assert.match(bookingRoute,/Number\.isFinite\(setRent\)&&setRent>0/);
-  assert.match(bookingRoute,/rentPrice<=0/);
+  assert.match(bookingRoute,/const stockValue=await storeGet\('tent_erp_data\/stock'\)/);
+  assert.match(bookingRoute,/Number\(stockItem\.singleRent\)/);
+  assert.match(bookingRoute,/Number\(stockItem\.setRent\)/);
+  assert.match(bookingRoute,/rentPrice=qty>=3&&setRent>0\?setRent:/);
+  assert.match(bookingRoute,/return \{\.\.\.item,rentPrice,missingCharge:0/);
 });
 
 test('customer booking rent and quantity are validated against server stock, not client values', () => {
