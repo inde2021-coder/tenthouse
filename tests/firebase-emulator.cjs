@@ -247,8 +247,9 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   });
   assert.equal(bookingB.committed, true);
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
-  assert.ok(mergedBookings['offline-admin-a']);
-  assert.ok(mergedBookings['offline-admin-b']);
+  assert.ok(Array.isArray(mergedBookings), 'production collection normalizer stores booking rows as an array');
+  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
+  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'));
 
   // Two forms in the same browser tab can submit snapshots captured from one
   // old local collection; the serialized write queue plus merge must keep both.
@@ -262,8 +263,9 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(sameTabFirst.committed, true);
   assert.equal(sameTabSecond.committed, true);
   const sameTabBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
-  assert.ok(sameTabBookings['same-tab-first']);
-  assert.ok(sameTabBookings['same-tab-second']);
+  assert.ok(Array.isArray(sameTabBookings));
+  assert.ok(sameTabBookings.some(row => row?.id === 'same-tab-first'));
+  assert.ok(sameTabBookings.some(row => row?.id === 'same-tab-second'));
 
   // Competing changes to the same physical stock quantity are not merged.
   const stockBase = (await get(ref(adminA, 'tent_erp_data'))).val();
