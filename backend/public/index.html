@@ -1802,9 +1802,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function escapeJs(v){return String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
-        let selectedMissingRecoveryIndex=null;
+        let selectedMissingRecoveryIndex=null,selectedMissingRecoveryIdentity='';
+        function missingRecoveryIdentity(record){return JSON.stringify([record?.id,record?.bookingId,record?.bookingSource||'',record?.itemIndex,record?.item,record?.source,record?.partyName||'',record?.customer||'']);}
         function clearMissingRecoverySelection(){
-            selectedMissingRecoveryIndex=null;
+            selectedMissingRecoveryIndex=null;selectedMissingRecoveryIdentity='';
             const body=document.getElementById('missingTableBody');if(body)body.querySelectorAll('tr[data-missing-index]').forEach(row=>row.classList.remove('rk-row-selected'));
             const label=document.getElementById('missingRecoverySelectionLabel'),button=document.getElementById('rkMissingRecover');
             if(label)label.textContent='वापसी दर्ज करने के लिए ऊपर एक Missing रिकॉर्ड चुनें।';
@@ -1813,7 +1814,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function selectMissingRecoveryRow(row){
             const index=Number(row?.dataset?.missingIndex),records=safeGetStorage('missingItemsDatabase',[]),record=records[index];
             if(!Number.isInteger(index)||index<0||!record||record.resolved){clearMissingRecoverySelection();return;}
-            selectedMissingRecoveryIndex=index;
+            selectedMissingRecoveryIndex=index;selectedMissingRecoveryIdentity=missingRecoveryIdentity(record);
             const body=document.getElementById('missingTableBody');if(body)body.querySelectorAll('tr[data-missing-index]').forEach(item=>item.classList.toggle('rk-row-selected',Number(item.dataset.missingIndex)===index));
             const label=document.getElementById('missingRecoverySelectionLabel'),button=document.getElementById('rkMissingRecover');
             if(label)label.textContent='चुना हुआ Missing रिकॉर्ड: #'+String(record.bookingId)+' · '+String(record.item||'सामान')+' · Booking Source: '+String(record.bookingSource||'मिलान आवश्यक');
@@ -1821,7 +1822,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function runSelectedMissingRecovery(){
             const index=selectedMissingRecoveryIndex,record=safeGetStorage('missingItemsDatabase',[])[index];
-            if(index===null||!record||record.resolved){showActionMessage('पहले Missing सूची से एक सक्रिय रिकॉर्ड चुनें।','error');return;}
+            if(index===null||!record||record.resolved||missingRecoveryIdentity(record)!==selectedMissingRecoveryIdentity){clearMissingRecoverySelection();showActionMessage('Missing सूची बदल गई है। सही रिकॉर्ड दोबारा चुनें; स्टॉक नहीं बदला।','error');return;}
             await resolveMissingItem(record.id,String(record.bookingSource||''),index);
             clearMissingRecoverySelection();
         }
@@ -1834,7 +1835,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return `<tr tabindex="0" role="row" data-missing-index="${x._missingIndex}" onclick="selectMissingRecoveryRow(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectMissingRecoveryRow(this)}"><td>#${escapeHtml(x.bookingId)}</td><td>${escapeHtml(x.source==='third-party'?x.partyName:x.customer)}<small style="display:block">Booking Source: ${bookingSource?escapeHtml(bookingSource):'मिलान आवश्यक'}</small></td><td>${escapeHtml(x.item)}</td><td>${x.source==='third-party'?'थर्ड-पार्टी':'एडमिन'}</td><td>${qty}</td><td>₹${charge.toFixed(2)} ${unit>0?'(स्वतः लागू)':'(Stock Entry में दर सेट नहीं)'}</td><td>${x.resolved?'वापस मिल गया':ambiguous?'स्रोत चुनना आवश्यक':'बाकी'}</td></tr>`;
             }).join(''):'<tr><td colspan="7" style="text-align:center">कोई मिसिंग आइटम नहीं</td></tr>';
             if(selectedMissingRecoveryIndex!==null&&!rows[selectedMissingRecoveryIndex])clearMissingRecoverySelection();
-            if(selectedMissingRecoveryIndex!==null){const selected=body.querySelector('tr[data-missing-index="'+selectedMissingRecoveryIndex+'"]');if(selected)selected.classList.add('rk-row-selected');else clearMissingRecoverySelection();}
+            if(selectedMissingRecoveryIndex!==null){const current=rows[selectedMissingRecoveryIndex];if(!current||missingRecoveryIdentity(current)!==selectedMissingRecoveryIdentity)clearMissingRecoverySelection();else{const selected=body.querySelector('tr[data-missing-index="'+selectedMissingRecoveryIndex+'"]');if(selected)selected.classList.add('rk-row-selected');else clearMissingRecoverySelection();}}
             const button=document.getElementById('rkMissingRecover');if(button)button.onclick=runSelectedMissingRecovery;
         }
         async function resolveMissingItem(missingId,bookingSourceArg,recordIndex){
