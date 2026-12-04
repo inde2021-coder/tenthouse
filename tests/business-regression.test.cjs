@@ -3475,6 +3475,7 @@ test('Developer Details preserves Firebase error diagnostics including auth/inte
   assert.match(html,/function showAdminLoginDeveloperDetails\(/);
   const diagnostics=sourceBetween('function showAdminLoginDeveloperDetails(error', 'function signInWithNativeGoogleCredential');
   assert.match(diagnostics,/firebaseAuthDomain/);
+  assert.match(diagnostics,/firebaseOAuthHandler/);
   assert.match(diagnostics,/errorCode/);
   assert.match(diagnostics,/isTrusted:/);
   assert.match(diagnostics,/errorCustomData/);
