@@ -3342,7 +3342,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     phase='android-native-google-credential';credential=await signInWithNativeGoogleCredential();
                 }else{
                     const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
-                    phase='google-popup-sign-in';credential=await auth.signInWithPopup(provider);
+                    phase='google-popup-sign-in';
+                    try{credential=await auth.signInWithPopup(provider);}
+                    catch(popupError){
+                        const code=String(popupError?.code||'');
+                        if(!['auth/popup-blocked','auth/internal-error','auth/operation-not-supported-in-this-environment'].includes(code))throw popupError;
+                        phase='google-redirect-fallback';
+                        if(button)button.textContent='Google खाते के पेज पर भेजा जा रहा है…';
+                        await auth.signInWithRedirect(provider);
+                        return true;
+                    }
                 }
                 phase='google-admin-session-verification';await completeAdminLogin(credential.user||auth.currentUser);
                 const panel=document.getElementById('rkLoginDeveloperDetails');if(panel){panel.hidden=true;panel.open=false;}
