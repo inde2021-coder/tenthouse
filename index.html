@@ -3813,21 +3813,41 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }).join('');
         }
 
+        async function rollbackCustomerBookingRows(previousRows){
+            const restored=await safeSetStorageBatchAndConfirmCloud([['softwareBookings',previousRows]]);
+            await loadAllFirebaseData();
+            if(!restored)showActionMessage('Backend अपडेट विफल हुआ और Firebase में पुरानी बुकिंग स्थिति वापस करने की पुष्टि नहीं मिली। Refresh करके रिकॉर्ड जाँचें।','error');
+            return restored;
+        }
+
         async function approveBooking(id,source='admin'){
             const bookings=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(bookings,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
-            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Confirmed',b.source))return;
+            const previousRows=JSON.parse(JSON.stringify(bookings));
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Confirmed',b.source)){
+                const restored=await rollbackCustomerBookingRows(previousRows);
+                if(restored)showActionMessage('Backend पर Confirm नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
+                return;
+            }
+            loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
-        async function rejectBooking(id,source='admin'){
+                async function rejectBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
-            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',b.source))return;
-            b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
+            const previousRows=JSON.parse(JSON.stringify(rows));
+            b.status='Rejected';b.rejectedAt=b.rejectedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',b.source)){
+                const restored=await rollbackCustomerBookingRows(previousRows);
+                if(restored)showActionMessage('Backend पर Reject नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
+                return;
+            }
+            loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में रिजेक्ट हुई','success');
         }
-        async function deleteBooking(id,source='admin'){
+                async function deleteBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             if(b.status==='Dispatched'||b.status==='Partially Returned'||(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.some(entry=>Number(entry.qty)>0))){
                 showActionMessage('इस बुकिंग का Dispatch हो चुका है। स्टॉक और Return हिसाब सुरक्षित रखने के लिए पहले Return/Missing प्रक्रिया पूरी करें; अभी रद्द नहीं किया गया।','error');return;
@@ -3836,12 +3856,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
-            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',b.source)){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            const previousRows=JSON.parse(JSON.stringify(rows));
             b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
-            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',b.source)){
+                const restored=await rollbackCustomerBookingRows(previousRows);
+                if(restored)showActionMessage('Backend पर Cancel नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
+                return;
+            }
+            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
         }
-        async function editBooking(id,source='admin'){
+                async function editBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             const name=prompt('ग्राहक का नाम',b.name||'');if(name===null)return;
             const mob=prompt('मोबाइल नंबर',b.mob||'');if(mob===null)return;
@@ -3850,27 +3875,48 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const ret=prompt('Return date (YYYY-MM-DD)',b.returnDate||'');if(ret===null)return;
             if(!name.trim()||!/^\+?[1-9]\d{9,14}$/.test(mob.trim())||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(ret)||ret<date){showActionMessage('नाम, मोबाइल और तारीखें सही भरें','error');return;}
             const patch={name:name.trim(),mob:mob.trim(),address:address.trim(),date,returnDate:ret};
-            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
-                const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-                if(!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({...patch,source:b.source})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
-                catch(error){showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message,'error');return;}
-            }else Object.assign(b,patch);
-            b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
+            const customerSource=['customer-portal','whatsapp'].includes(String(b.source||''));
+            const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
+            if(customerSource&&!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
+            const previousRows=JSON.parse(JSON.stringify(rows));
+            Object.assign(b,patch);b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;b.updatedAt=new Date().toISOString();
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
+            if(customerSource){
+                try{
+                    const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({...patch,source:b.source})});
+                    const data=await response.json().catch(()=>({}));
+                    if(!response.ok)throw new Error(data.error||'Backend update failed');
+                }catch(error){
+                    const restored=await rollbackCustomerBookingRows(previousRows);
+                    showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message+(restored?' स्थानीय बदलाव वापस कर दिए गए।':' स्थानीय Rollback की पुष्टि नहीं हुई।'),'error');
+                    return;
+                }
+            }
+            loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग Firebase और Backend में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
         }
-        async function verifyCustomerAdvance(id,verified,source='admin'){
+                async function verifyCustomerAdvance(id,verified,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing||!(Number(b.advanceAmount)>0)){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; भुगतान सत्यापन नहीं हुआ।','error');return;}
             if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस UTR भुगतान को अस्वीकार करना है?'))return;
-            if(['customer-portal','whatsapp'].includes(String(b.source||''))){
-                const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-                if(!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:b.source})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
-                catch(error){showActionMessage('UTR सत्यापन विफल: '+error.message,'error');return;}
-            }else{b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';}
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
+            const customerSource=['customer-portal','whatsapp'].includes(String(b.source||''));
+            const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
+            if(customerSource&&!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
+            const previousRows=JSON.parse(JSON.stringify(rows)),now=new Date().toISOString();
+            b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';b.advancePaymentVerifiedAt=verified?now:null;b.updatedAt=now;
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
+            if(customerSource){
+                try{
+                    const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:b.source})});
+                    const data=await response.json().catch(()=>({}));
+                    if(!response.ok)throw new Error(data.error||'Payment verification failed');
+                }catch(error){
+                    const restored=await rollbackCustomerBookingRows(previousRows);
+                    showActionMessage('UTR सत्यापन विफल: '+error.message+(restored?' स्थानीय बदलाव वापस कर दिए गए।':' स्थानीय Rollback की पुष्टि नहीं हुई।'),'error');
+                    return;
+                }
+            }
+            loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase और Backend में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase और Backend में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
         }
-
-        function editStockItem(index){
+                function editStockItem(index){
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
             const form=document.getElementById('stockEntryForm');if(!form)return;
             document.getElementById('stockEditIndex').value=String(index);
