@@ -814,7 +814,7 @@ test('customer-facing booking number prefers bookingNo and falls back to legacy 
 
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
-  assert.ok(code.includes("b.source === 'customer-portal'"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(String(b.source||''))"));
   assert.ok(code.includes("b.advancePaymentVerified === true"));
 });
 
@@ -822,7 +822,7 @@ test('payment ledger counts admin cash advances even when later payment entries 
   const start = html.indexOf('function loadPaymentLedgerTable()');
   const end = html.indexOf('function ', start + 10);
   const code = html.slice(start, end);
-  assert.ok(code.includes("b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
   assert.ok(!code.includes('if(!ledger.some(p=>String(p.bookingId)===String(b.id))'));
 });
 
@@ -1154,20 +1154,21 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
 
-test('admin login stays hidden and uses Firebase custom-token authentication', () => {
+test('admin login stays hidden and supports verified Google plus local Firebase custom-token login', () => {
   assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'));
   assert.ok(html.includes('setTimeout(show,1200)'));
   assert.ok(html.includes('onclick="openCustomerLogin(event)"'));
   assert.ok(html.includes("closest('.rk-customer-brand-mark')"));
   assert.ok(!html.includes("closest('.rk-customer-brand')"));
-  assert.ok(html.includes('/api/admin/login'));
+  assert.ok(html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('handleGoogleAdminLogin'));
+  assert.ok(html.includes('signInWithPopup(provider)'));
+  assert.ok(html.includes("prompt:'select_account'"));
   assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
-  assert.ok(!html.includes('signInWithPopup'));
-  assert.ok(!html.includes('signInWithRedirect'));
-  assert.ok(!html.includes('GoogleAuthProvider'));
-  assert.ok(!html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('handleLocalAdminLogin'));
+  assert.ok(backend.includes('ADMIN_BOOTSTRAP_EMAIL'));
+  assert.ok(backend.includes("provider !== 'google.com'"));
 });
-
 test('backend admin session validation is rate-limited and never returns the configured secret', () => {
   assert.match(backend, /const adminLoginLimiter = rateLimit\(\{ windowMs: 10 \* 60_000, limit: 20/);
   assert.match(backend, /app\.get\('\/api\/admin\/session', adminLoginLimiter, authAdmin/);
