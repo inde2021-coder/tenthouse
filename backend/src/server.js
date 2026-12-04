@@ -253,6 +253,16 @@ async function storeTransitionRecord(path, predicate, update) {
   memoryStore.set(path, next);
   return next;
 }
+async function resolveCustomerBookingRecord(requestedId) {
+  const key = String(requestedId || '');
+  const direct = await storeGet('erpData/customerBookings/' + key);
+  if (direct) return { id: String(direct.id ?? key), booking: direct, matchedBy: 'id' };
+  const matches = (await storeList('erpData/customerBookings')).filter(row => String(row?.bookingNo ?? '') === key);
+  if (matches.length > 1) return { ambiguous: true, matches: matches.length };
+  if (matches.length === 1 && matches[0]?.id !== undefined && matches[0]?.id !== null) return { id: String(matches[0].id), booking: matches[0], matchedBy: 'bookingNo' };
+  return null;
+}
+
 function auditBookingSummary(booking) {
   if (!booking || typeof booking !== 'object') return null;
   return {
@@ -308,12 +318,21 @@ const authAdmin = async (req, res, next) => {
     if (!match) return res.status(401).json({ error: 'Admin login required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
-    if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
-      return res.status(401).json({ error: 'A valid local Admin session is required.' });
+    const provider = String(decoded.firebase?.sign_in_provider || '');
+    if (provider === 'custom' && decoded.role === 'admin') {
+      const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
+      if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
+      req.actor = { type: 'firebase-admin', id: decoded.uid, email: decoded.email || null };
+      return next();
+    }
+    const bootstrapEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+    const tokenEmail = String(decoded.email || '').trim().toLowerCase();
+    if (provider !== 'google.com' || !bootstrapEmail || decoded.email_verified !== true || tokenEmail !== bootstrapEmail) {
+      return res.status(403).json({ error: 'यह Google account Tenthouse Admin के लिए अधिकृत नहीं है।' });
     }
     const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
-    if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
-    req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
+    if (grant !== true) await adminDb.ref('erp_admins/' + decoded.uid).set(true);
+    req.actor = { type: 'firebase-admin-google', id: decoded.uid, email: tokenEmail };
     return next();
   } catch (error) {
     const code = String(error?.code || '');
@@ -1233,7 +1252,7 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
   }catch(error){res.status(503).json({error:error.message});}
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\d{1,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
@@ -1256,7 +1275,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     }
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
     if (booking.source === 'whatsapp') {
       try {
         await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
@@ -1419,7 +1438,11 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolvedRecord=await resolveCustomerBookingRecord(req.params.id);
+    if(resolvedRecord?.ambiguous)return res.status(409).json({error:'इस Booking Number से एक से अधिक रिकॉर्ड मिले; वास्तविक Booking ID से दोबारा प्रयास करें।'});
+    if(!resolvedRecord)return res.status(404).json({error:'Customer booking not found.'});
+    const resolvedId=resolvedRecord.id;
+    const path='erpData/customerBookings/'+resolvedId;
     let before=null,validationError=null,notFound=false;
     const updated=await storeTransitionRecord(path,
       current=>{
@@ -1526,7 +1549,11 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolvedRecord=await resolveCustomerBookingRecord(req.params.id);
+    if(resolvedRecord?.ambiguous)return res.status(409).json({error:'इस Booking Number से एक से अधिक रिकॉर्ड मिले; वास्तविक Booking ID से दोबारा प्रयास करें।'});
+    if(!resolvedRecord)return res.status(404).json({error:'Customer booking not found.'});
+    const resolvedId=resolvedRecord.id;
+    const path='erpData/customerBookings/'+resolvedId;
     // A prior request may have committed the RTDB status change but lost its
     // HTTP response (or failed while writing the audit event). Treat retries
     // of the same decision as successful instead of reporting a false failure.
