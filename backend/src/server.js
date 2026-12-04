@@ -162,6 +162,29 @@ async function storeList(path) {
   }
   return [];
 }
+// Keep Firebase child keys for customer booking identity; legacy value.id may be stale.
+async function storeListEntries(path) {
+  const value = await storeGet(path);
+  if (value && typeof value === 'object') {
+    return Object.entries(value).map(([key, record]) => ({ key: String(key), record }));
+  }
+  if (!adminDb && !isProd) {
+    const prefix = String(path).replace(/\\/+$/, '') + '/';
+    return [...memoryStore.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([fullPath, record]) => ({ key: fullPath.slice(prefix.length), record }));
+  }
+  return [];
+}
+
+async function resolveCustomerBookingStorageKey(id) {
+  const requestedId = String(id);
+  if (await storeGet('erpData/customerBookings/' + requestedId)) return requestedId;
+  const matches = (await storeListEntries('erpData/customerBookings'))
+    .filter(({ record }) => record && String(record.id ?? '') === requestedId);
+  return matches.length === 1 ? matches[0].key : null;
+}
+
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
