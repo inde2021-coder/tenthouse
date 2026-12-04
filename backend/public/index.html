@@ -1910,6 +1910,59 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
         }
 
+        // If Firebase client rules reject a signed-in admin on a device, recover
+        // the same read-only ERP snapshot through the server-verified Admin API.
+        // Pending local edits are never replaced by this fallback snapshot.
+        async function recoverCloudDataThroughAdminApi(clientError) {
+            try {
+                const user = firebase?.auth?.().currentUser;
+                if (!user) throw new Error('Admin Firebase session उपलब्ध नहीं है।');
+                const api = getBackendApiUrl(safeGetStorage('softwareSettings', {}));
+                if (!api) throw new Error('ERP Backend उपलब्ध नहीं है।');
+                const token = await user.getIdToken();
+                const response = await fetch(api.replace(/\/+$/, '') + '/api/admin/erp-data', {
+                    method: 'GET',
+                    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+                    cache: 'no-store',
+                    credentials: 'same-origin'
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok || !payload.ok || !payload.data || typeof payload.data !== 'object') {
+                    throw new Error(payload.error || 'Admin API से Firebase डेटा नहीं मिला (HTTP ' + response.status + ')।');
+                }
+                const pending = safeGetStorage('rkPendingCloudSync', {});
+                const batches = safeGetStorage('rkPendingCloudBatches', []);
+                const batchedKeys = new Set(batches.flatMap(batch => Object.keys(batch?.updates || {})));
+                const baseline = safeGetStorage('rkCloudSyncBaseline', {});
+                applyingCloudSnapshot = true;
+                try {
+                    for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
+                        if (Object.prototype.hasOwnProperty.call(pending, cloudKey) || batchedKeys.has(cloudKey)) continue;
+                        if (!Object.prototype.hasOwnProperty.call(payload.data, cloudKey)) continue;
+                        const remoteValue = payload.data[cloudKey];
+                        baseline[cloudKey] = remoteValue;
+                        const localValue = localKey === 'softwareSettings'
+                            ? sanitizeCloudSettings(remoteValue)
+                            : normalizeCloudCollection(remoteValue);
+                        localStorage.setItem(localKey, JSON.stringify(localValue));
+                    }
+                    localStorage.setItem('rkCloudSyncBaseline', JSON.stringify(baseline));
+                } finally {
+                    applyingCloudSnapshot = false;
+                }
+                if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
+                updateRkSyncStatus();
+                showActionMessage('बुकिंग और ERP डेटा सुरक्षित Admin API से पढ़ लिया गया। Firebase client permission की जाँच बाकी है।', 'warning');
+                return true;
+            } catch (fallbackError) {
+                console.error('Admin API Firebase read fallback failed:', {
+                    clientError: clientError?.code || clientError?.message || 'unknown',
+                    fallbackError: fallbackError?.message || String(fallbackError)
+                });
+                return false;
+            }
+        }
+
         function initFirebaseConnection() {
             try {
                 if (!window.firebase || !firebase.database || !firebase.auth) throw new Error('Firebase SDK लोड नहीं हुआ');
@@ -2028,7 +2081,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     }, (error) => {
                         cloudListenerAttached = false;
                         console.error('Firebase read failed:', error);
-                        showActionMessage('क्लाउड डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied'),'error');
+                        recoverCloudDataThroughAdminApi(error).then(recovered => {
+                            if (!recovered) showActionMessage('क्लाउड डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
+                        });
                     });
                 });
             } catch (e) {
