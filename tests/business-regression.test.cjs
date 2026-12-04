@@ -1385,7 +1385,7 @@ test('dispatch row actions are moved below the table and operate on the selected
   assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
   assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
   assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
-  assert.match(html, /#dispatchTableBody td:last-child\\{display:none!important\\}/);
+  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
 });
 
 test('customer hero is responsive, admin-editable, and safely persisted with existing settings', () => {
