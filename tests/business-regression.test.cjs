@@ -839,7 +839,7 @@ test('vendor rent and missing replacement liability remain separate from custome
 });
 
 test('admin can add stock items to an itemless booking and append new items on repeat dispatch', () => {
-  const code = sourceBetween('function completeDispatch(id)', "function printDispatchSlip(id,source='admin')");
+  const code = sourceBetween("async function completeDispatch(id,source='admin')", "function printDispatchSlip(id,source='admin')");
   assert.ok(code.includes('ग्राहक ने सामान नहीं चुना'));
   assert.ok(code.includes('अतिरिक्त सामान जोड़ने'));
   assert.ok(code.includes('const catalog='));
@@ -2742,7 +2742,7 @@ test('invoice base rent and customer booking tracker use stable local ISO dates'
 test('critical stock, booking, expense and payment writes wait for Firebase confirmation', () => {
   const expense = sourceBetween('async function saveDailyExpense(event)', '        function renderRoyalDashboardMetrics()');
   const stock = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
-  const booking = sourceBetween('async function approveBooking(id)', "        async function editBooking(id,source='admin')");
+  const booking = sourceBetween("async function approveBooking(id,source='admin')", "        async function editBooking(id,source='admin')");
   const payment = sourceBetween('async function savePaymentEntry()', '        async function verifyLedgerPayment');
   const verify = sourceBetween('async function verifyLedgerPayment', '        function ');
   assert.match(expense, /await safeSetStorageBatchAndConfirmCloud/);
