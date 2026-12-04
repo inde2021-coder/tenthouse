@@ -1282,28 +1282,31 @@ test('customer payment and installment changes await backend sync and retain ret
   assert.ok(html.includes('async function applyInvoiceAdjustments(quiet=false)'));
 });
 
-test('customer booking stock reservation lock serializes concurrent requests and releases safely', async () => {
+test('customer booking stock reservation locks serialize overlapping stock but allow different stock concurrently', async () => {
   const start=backend.indexOf('async function acquireBookingReservationLock(');
   const end=backend.indexOf("app.post('/api/customer/bookings'",start);
   assert.ok(start>=0&&end>start);
-  let current=null,sequence=0;
-  const fakeDb={ref:path=>({transaction:async updater=>{assert.equal(path,'erpPrivate/bookingReservationLock');const next=updater(current);if(next===undefined)return {committed:false};current=next;return {committed:true};}})};
-  const context={Date,fakeDb,crypto:{randomUUID:()=>String(++sequence)}};
+  const current=new Map();let sequence=0;
+  const fakeDb={ref:path=>({transaction:async updater=>{const next=updater(current.get(path)||null);if(next===undefined)return {committed:false};if(next===null)current.delete(path);else current.set(path,next);return {committed:true};}})};
+  const context={Date,Map,Set,String,Array,Math,Promise,fakeDb,crypto:{randomUUID:()=>String(++sequence)},setTimeout};
   vm.runInNewContext(backend.slice(start,end)+`
     (async()=>{
-      const releaseOne=await acquireBookingReservationLock(fakeDb);
-      const second=await acquireBookingReservationLock(fakeDb);
-      await releaseOne();
-      const third=await acquireBookingReservationLock(fakeDb);
-      result={first:typeof releaseOne,second,third:typeof third};
-      await third();
+      const chair=[{name:'Chair'}],glass=[{name:'Glass'}],immediate={waitMs:0};
+      const releaseChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
+      const sameChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
+      const releaseGlass=await acquireBookingReservationLock(glass,fakeDb,immediate);
+      await releaseChair();
+      const retryChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
+      result={first:typeof releaseChair,sameChair,different:typeof releaseGlass,retry:typeof retryChair};
+      await releaseGlass();await retryChair();
     })();
   `,context);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(context.result.first,'function');
-  assert.equal(context.result.second,null);
-  assert.equal(context.result.third,'function');
-  assert.equal(current,null);
+  assert.equal(context.result.sameChair,null);
+  assert.equal(context.result.different,'function');
+  assert.equal(context.result.retry,'function');
+  assert.equal(current.size,0);
 });
 
 
