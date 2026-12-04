@@ -5024,7 +5024,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function printReturnSlip(){
             const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
+            const source=String(typeof activeReturnBookingSource==='undefined'?document.getElementById('returnBookingSource')?.value||'':activeReturnBookingSource||'');
+            const matches=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||x.mob===String(id))&&(!source||bookingSourceKey(x)===source));
+            const b=matches.length===1?matches[0]:null;
             if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
