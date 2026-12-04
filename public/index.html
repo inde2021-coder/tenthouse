@@ -1945,9 +1945,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         if (!Object.prototype.hasOwnProperty.call(payload.data, cloudKey)) continue;
                         const remoteValue = payload.data[cloudKey];
                         baseline[cloudKey] = remoteValue;
-                        const localValue = localKey === 'softwareSettings'
+                        const normalizedValue = localKey === 'softwareSettings'
                             ? sanitizeCloudSettings(remoteValue)
                             : normalizeCloudCollection(remoteValue);
+                        const localValue = localKey === 'softwareBookings'
+                            ? mergeCustomerPortalBookings(normalizedValue,safeGetStorage('softwareBookings',[]))
+                            : normalizedValue;
                         localStorage.setItem(localKey, JSON.stringify(localValue));
                     }
                     localStorage.setItem('rkCloudSyncBaseline', JSON.stringify(baseline));
@@ -2016,7 +2019,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                                 if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
                                             }
                                             localStorage.setItem(localKey,JSON.stringify(resolvedSettings));
-                                        }else localStorage.setItem(localKey,JSON.stringify(normalizeCloudCollection(resolvedValue)));
+                                        }else {
+                                        const normalized=normalizeCloudCollection(resolvedValue);
+                                        const merged=localKey==='softwareBookings'
+                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
+                                            :normalized;
+                                        if(merged.length||resolvedValue!==null)localStorage.setItem(localKey,JSON.stringify(merged));
+                                        else localStorage.removeItem(localKey);
+                                    }
                                     }
                                     continue;
                                 }
@@ -2035,7 +2045,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                                 if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
                                             }).catch(error=>console.warn('Firebase secret cleanup failed', error));
                                         }
-                                    } else localStorage.setItem(localKey, JSON.stringify(normalizeCloudCollection(cloudData[cloudKey])));
+                                    } else {
+                                        const normalized=normalizeCloudCollection(cloudData[cloudKey]);
+                                        const merged=localKey==='softwareBookings'
+                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
+                                            :normalized;
+                                        localStorage.setItem(localKey, JSON.stringify(merged));
+                                    }
                                 }
                             }
                             for(const batch of pendingBatches){
@@ -2440,6 +2456,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 return record;
             });
+        }
+        // Keep customer-portal bookings alongside the admin ERP collection.
+        // The portal collection is stored separately in Firebase and must never
+        // be erased when the tent_erp_data snapshot refreshes softwareBookings.
+        function mergeCustomerPortalBookings(adminRows, currentRows) {
+            const admins = normalizeCloudCollection(adminRows);
+            const current = normalizeCloudCollection(currentRows);
+            const keyOf = row => {
+                const source = ['customer-portal','whatsapp'].includes(String(row?.source||'')) ? String(row.source) : 'admin';
+                return source + ':' + String(row?.id ?? '');
+            };
+            const seen = new Set(admins.filter(row => row && row.id !== undefined && row.id !== null).map(keyOf));
+            for (const row of current) {
+                if (!row || row.id === undefined || row.id === null) continue;
+                if (!['customer-portal','whatsapp'].includes(String(row.source||''))) continue;
+                const key = keyOf(row);
+                if (!seen.has(key)) { admins.push(row); seen.add(key); }
+            }
+            return admins;
         }
         function sanitizeCloudSettings(settings) {
             const safe = settings && typeof settings === 'object' && !Array.isArray(settings) ? { ...settings } : {};
