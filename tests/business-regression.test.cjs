@@ -1288,7 +1288,7 @@ test('customer booking stock reservation locks serialize overlapping stock but a
   assert.ok(start>=0&&end>start);
   const current=new Map();let sequence=0;
   const fakeDb={ref:path=>({transaction:async updater=>{const next=updater(current.get(path)||null);if(next===undefined)return {committed:false};if(next===null)current.delete(path);else current.set(path,next);return {committed:true};}})};
-  const context={Date,Map,Set,String,Array,Math,Promise,fakeDb,crypto:{randomUUID:()=>String(++sequence)},setTimeout};
+  const context={Date,Map,Set,String,Array,Math,Promise,fakeDb,crypto:{randomUUID:()=>String(++sequence),createHash:()=>({update:key=>({digest:()=>key})})},setTimeout};
   vm.runInNewContext(backend.slice(start,end)+`
     (async()=>{
       const chair=[{name:'Chair'}],glass=[{name:'Glass'}],immediate={waitMs:0};
