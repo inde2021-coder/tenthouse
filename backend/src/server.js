@@ -1331,7 +1331,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
+    await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:storageKey,before,after:auditBookingSummary(next)});
     res.json({ok:true,booking:next});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -1469,7 +1469,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:storageKey,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
     {
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
@@ -1528,6 +1528,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   try{
     const entries=await storeListEntries('erpData/customerBookings');
     const matched=entries.find(({key})=>key===String(req.params.id))
+      ||entries.find(({record})=>String(record?.id??'')===String(req.params.id))
       ||entries.find(({record})=>String(record?.bookingNo||'')===String(req.params.id));
     let booking=matched?{...matched.record,id:matched.key}:null;
     if(!booking||String(booking.mob||'').replace(/\D/g,'').slice(-10)!==mobile)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
