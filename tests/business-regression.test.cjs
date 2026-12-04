@@ -42,6 +42,20 @@ test('customer booking sync repairs stale local IDs by source-scoped booking num
   assert.match(sync, /byId\.set\(key,existing\)/);
 });
 
+test('stock Hindi auto-fill covers common rental utensils and equipment', () => {
+  const start = html.indexOf('const RK_STOCK_HINDI_NAMES = {');
+  const end = html.indexOf('\n        };', start);
+  assert.ok(start >= 0 && end > start, 'stock Hindi dictionary must exist');
+  const dictionary = html.slice(start, end);
+  for (const entry of [
+    "'Chair':'कुर्सी'", "'Plastic Plate':'प्लास्टिक की प्लेट'",
+    "'Steel Glass':'स्टील गिलास'", "'Steel Jug':'स्टील जग'",
+    "'Steel Bucket':'स्टील बाल्टी'", "'Serving Vessel':'परोसने का बर्तन'",
+    "'Large Cooking Pot':'बड़ी गंजी'", "'Grinder Machine':'ग्राइंडर मशीन'",
+    "'Steel Spoon':'स्टील चम्मच'"
+  ]) assert.ok(dictionary.includes(entry), 'missing Hindi stock mapping: ' + entry);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
