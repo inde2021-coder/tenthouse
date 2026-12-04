@@ -3397,3 +3397,57 @@ test('source-qualified offline workflow queue keeps same-ID portal and WhatsApp 
   assert.match(sync,/\['customer-portal','whatsapp'\]/);
   assert.match(sync,/source:String\(booking\.source\)/);
 });
+
+
+test('booking row actions live below the table and act on the selected or uniquely searched Source plus ID', () => {
+  assert.match(html,/id="bookingActionToolbar"/);
+  const list=sourceBetween('function loadBookingsListTable()', 'async function rollbackCustomerBookingRows');
+  assert.match(list,/data-booking-id=/);
+  assert.match(list,/data-booking-source=/);
+  assert.match(list,/onclick="selectBookingRow\(this\)"/);
+  assert.doesNotMatch(list,/onclick="(?:approveBooking|rejectBooking|editBooking|deleteBooking)\(/);
+  const toolbar=sourceBetween('function selectBookingRow(row)', 'async function rollbackCustomerBookingRows');
+  assert.match(toolbar,/findBookingByIdentity/);
+  assert.match(toolbar,/runSelectedBookingAction/);
+  assert.match(html,/visibleBookingRows\.length===1/);
+});
+
+test('hero multi-image upload has one active handler and stock edit keeps Hindi auto-translation', () => {
+  assert.equal((html.match(/async function handleImageUpload\(/g)||[]).length,1);
+  const upload=sourceBetween('async function handleImageUpload(event, fieldName)', 'function rkDefaultStampSvg');
+  assert.match(upload,/Array\.from\(input\.files\)/);
+  assert.match(upload,/settings\.customerHeroImages = combined/);
+  assert.match(html,/id="settingCustomerHeroFile"[^>]*multiple/);
+  assert.equal((html.match(/async function editStockItem\(/g)||[]).length,1);
+  const edit=sourceBetween('function editStockItem(index)', 'function cancelStockEdit()');
+  assert.match(edit,/dataset\.originalValue/);
+  const translate=sourceBetween('function autoFillStockHindiName()', 'async function saveStockItemReal');
+  assert.match(translate,/en\.dataset\.originalValue/);
+  assert.match(translate,/transliterateStockNameToHindi/);
+});
+
+test('Missing Recovery and Final Return use source-qualified booking identity and collision-safe missing IDs', () => {
+  const missing=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup');
+  assert.match(missing,/record\.bookingSource=bookingSource/);
+  assert.match(missing,/sourceMatches\.length===1/);
+  assert.match(missing,/record\.recoveryEntries\.push/);
+  const recovery=sourceBetween('async function recoverMissingItem(recordId,rowIndex)', 'async function completeManualReturnProcess');
+  assert.match(recovery,/bookingSource=String\(activeReturnBookingSource/);
+  assert.match(recovery,/m\.bookingSource=bookingSource/);
+  const ret=sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(ret,/findBookingByIdentity\(bookings,activeReturnBookingId,activeReturnBookingSource\)/);
+  assert.match(ret,/stableMissingId=/);
+  assert.match(ret,/sameIdBookings\.length>1&&legacyExisting\.length/);
+  assert.ok(ret.indexOf('projectedMissing')<ret.indexOf('inputs.forEach'));
+  assert.match(html,/function getBookingMissingRows\(booking\)/);
+});
+
+test('Developer Details preserves Firebase error diagnostics including auth/internal-error and isTrusted', () => {
+  assert.match(html,/id="rkLoginDeveloperDetails"/);
+  assert.match(html,/function showAdminLoginDeveloperDetails\(/);
+  const diagnostics=sourceBetween('function showAdminLoginDeveloperDetails(error', 'function signInWithNativeGoogleCredential');
+  assert.match(diagnostics,/firebaseAuthDomain/);
+  assert.match(diagnostics,/errorCode/);
+  assert.match(diagnostics,/isTrusted:/);
+  assert.match(diagnostics,/errorCustomData/);
+});
