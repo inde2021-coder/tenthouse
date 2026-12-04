@@ -47,6 +47,8 @@ test('stock Hindi auto-fill covers common rental utensils and equipment', () => 
   const end = html.indexOf('\n        };', start);
   assert.ok(start >= 0 && end > start, 'stock Hindi dictionary must exist');
   const dictionary = html.slice(start, end);
+  const transliterator = html.slice(html.indexOf('function transliterateStockNameToHindi(value)'), html.indexOf('function autoFillStockHindiName()', html.indexOf('function transliterateStockNameToHindi(value)')));
+  assert.match(transliterator, /name\.toLowerCase\(\)===raw\.toLowerCase\(\)/);
   for (const entry of [
     "'Chair':'कुर्सी'", "'Plastic Plate':'प्लास्टिक की प्लेट'",
     "'Steel Glass':'स्टील गिलास'", "'Steel Jug':'स्टील जग'",
