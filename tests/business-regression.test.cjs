@@ -3265,14 +3265,15 @@ test('local Admin custom-token UID matches the protected Firebase Rules grant', 
 test('admin booking refresh preserves customer portal bookings and keeps source-scoped IDs distinct', () => {
   const context={Object,Array,Set,String};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
-  const admin=[{id:'1001',name:'Admin Customer'}];
+  const admin=[{id:'1001',name:'Admin Customer'},{id:'1001',name:'Bulk Admin Customer',source:'admin-bulk-entry'}];
   const current=[
     {id:'1001',name:'Portal Customer',source:'customer-portal'},
     {id:'1002',name:'WhatsApp Customer',source:'whatsapp'}
   ];
   const merged=context.mergeCustomerPortalBookings(admin,current);
-  assert.equal(merged.length,3);
+  assert.equal(merged.length,4);
   assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Admin Customer'));
+  assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Bulk Admin Customer'&&row.source==='admin-bulk-entry'));
   assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Portal Customer'&&row.source==='customer-portal'));
   assert.ok(merged.some(row=>row.id==='1002'&&row.source==='whatsapp'));
   const refresh=html.slice(html.indexOf("dbRef.on('value'"),html.indexOf("function renderFixedHostingQr"));
