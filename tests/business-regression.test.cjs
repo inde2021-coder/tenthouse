@@ -1373,7 +1373,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('id="rkCustomerHeroPreview"'));
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
-  assert.equal((html.match(/async function handleImageUpload\\(event, fieldName\\)/g) || []).length, 1, 'only one image upload handler may override the global function');
+  assert.equal(html.split('async function handleImageUpload(event, fieldName)').length - 1, 1, 'only one image upload handler may override the global function');
   const uploadStart = html.indexOf('async function handleImageUpload(event, fieldName)');
   const uploadEnd = html.indexOf('function rkDefaultStampSvg', uploadStart);
   const uploadHandler = html.slice(uploadStart, uploadEnd);
