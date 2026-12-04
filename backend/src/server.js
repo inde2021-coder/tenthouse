@@ -360,7 +360,7 @@ if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
   app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
     const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal'),recordKey:z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional()}).strict().safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
-    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
+    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',mob:'9876543210',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
     try{
       const created=await storeCreateIfAbsent('erpData/customerBookings/'+String(parsed.data.recordKey||parsed.data.id),booking);
       if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
@@ -1576,7 +1576,8 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
     const collection=await storeGet('erpData/customerBookings');
-    const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+    let entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+    if(!collection&&!adminDb&&!isProd){const prefix='erpData/customerBookings/';entries=[...memoryStore.entries()].filter(([key])=>key.startsWith(prefix)).map(([key,row])=>[key.slice(prefix.length),row]);}
     const byId=entries.filter(([key,row])=>row&&String(row.id??key)===String(req.params.id));
     const matchingMobile=byId.filter(([,row])=>String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
     if(matchingMobile.length>1)return res.status(409).json({error:'इस Booking ID और मोबाइल से एक से अधिक रिकॉर्ड मिले। Admin से मिलान कराएँ।'});
