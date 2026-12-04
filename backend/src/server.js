@@ -755,7 +755,7 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
   if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) {
     throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
   }
-  const release = await acquireBookingReservationLock();
+  const release = await acquireBookingReservationLock(requestedItems);
   if (!release) throw new Error('दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; थोड़ी देर बाद CONFIRM भेजें।');
   try {
     const stockValue = await storeGet('tent_erp_data/stock');
@@ -1119,25 +1119,48 @@ const customerBookingSchema = z.object({
   .refine(data => isValidIsoDate(data.date) && isValidIsoDate(data.returnDate), { message: 'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।', path: ['date'] })
   .refine(data => data.payMode !== 'UPI' || data.advanceAmount === 0 || String(data.utrNumber || '').trim().length >= 6, { message: 'UTR is required for online advance payment.', path: ['utrNumber'] });
 
-async function acquireBookingReservationLock(database=adminDb, options={}) {
+async function acquireBookingReservationLock(items=[], database=adminDb, options={}) {
   if (!database) return async () => {};
-  const ref = database.ref('erpPrivate/bookingReservationLock');
+  // Lock only the stock items involved in this booking. Sorted keys prevent
+  // deadlocks when concurrent customers request overlapping item combinations.
+  const keys = [...new Set((Array.isArray(items) ? items : []).map(item =>
+    String(item?.name || item?.item || '').trim().toLowerCase()
+  ).filter(Boolean))].sort();
+  if (!keys.length) throw new Error('स्टॉक लॉक के लिए सामान की सूची उपलब्ध नहीं है।');
   const owner = crypto.randomUUID();
-  const waitMs = Math.max(0, Math.min(10000, Number(options.waitMs ?? 8000)));
-  const retryMs = Math.max(50, Math.min(1000, Number(options.retryMs ?? 250)));
-  const deadline = Date.now() + waitMs;
-  while (true) {
-    const result = await ref.transaction(current => {
-      if (current && Number(current.expiresAt) > Date.now()) return;
-      return { owner, expiresAt: Date.now() + 60000 };
-    });
-    if (result.committed) {
-      return async () => {
-        await ref.transaction(current => current && current.owner === owner ? null : undefined);
-      };
+  const waitMs = Math.max(0, Math.min(30000, Number(options.waitMs ?? 20000)));
+  const retryMs = Math.max(50, Math.min(1000, Number(options.retryMs ?? 200)));
+  const acquired = [];
+  const release = async () => {
+    for (const ref of acquired.reverse()) {
+      await ref.transaction(current => current && current.owner === owner ? null : undefined);
     }
-    if (Date.now() >= deadline) return null;
-    await new Promise(resolve => setTimeout(resolve, retryMs));
+  };
+  try {
+    for (const key of keys) {
+      const lockId = crypto.createHash('sha256').update(key).digest('hex');
+      const ref = database.ref('erpPrivate/bookingReservationLocks/' + lockId);
+      const deadline = Date.now() + waitMs;
+      while (true) {
+        const result = await ref.transaction(current => {
+          if (current && Number(current.expiresAt) > Date.now()) return;
+          return { owner, expiresAt: Date.now() + 60000 };
+        });
+        if (result.committed) {
+          acquired.push(ref);
+          break;
+        }
+        if (Date.now() >= deadline) {
+          await release();
+          return null;
+        }
+        await new Promise(resolve => setTimeout(resolve, retryMs));
+      }
+    }
+    return release;
+  } catch (error) {
+    await release().catch(() => {});
+    throw error;
   }
 }
 
@@ -1148,7 +1171,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   let releaseReservationLock=null;
   try{
     // Serialize overlapping customer booking checks and the durable booking write.
-    releaseReservationLock=await acquireBookingReservationLock();
+    releaseReservationLock=await acquireBookingReservationLock(parsed.data.items);
     if(!releaseReservationLock)return res.status(409).json({error:'दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।'});
     if(parsed.data.requestId){
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
