@@ -513,10 +513,16 @@ const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
   returned: { name:'item_return', language:'hi' },
   dispatched: { name:'item_dispached', language:'hi' }
 });
+function normalizeWhatsAppPhone(value) {
+  let digits=String(value || '').replace(/\D/g,'');
+  if (digits.length===11 && digits.startsWith('0')) digits=digits.slice(1);
+  if (digits.length===10) digits='91'+digits;
+  return /^91\d{10}$/.test(digits) ? digits : '';
+}
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
-  const to=String(booking.mob || booking.whatsappFrom || '').replace(/\D/g,'');
-  if (!/^\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-customer-mobile' };
+  const to=normalizeWhatsAppPhone(booking.mob || booking.whatsappFrom);
+  if (!to) return { skipped:true, reason:'invalid-customer-mobile' };
   const selected=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
   if (!selected) return { skipped:true, reason:'unknown-template' };
   return queueWhatsAppMessage(
@@ -546,8 +552,8 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
   const settings = await storeGet('tent_erp_data/settings');
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
-  const to = String(settings.bookingWhatsAppAlertNumber || '').replace(/\\D/g, '');
-  if (!/^\\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-admin-number' };
+  const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
+  if (!to) return { skipped:true, reason:'invalid-admin-number' };
   const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || '').trim();
   if (!templateName) {
     console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
@@ -574,7 +580,7 @@ async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, te
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
   const record = {
-    id, idempotencyKey: String(idempotencyKey), to: String(to).replace(/\D/g, ''),
+    id, idempotencyKey: String(idempotencyKey), to: normalizeWhatsAppPhone(to),
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -1621,7 +1627,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       try {
         await queueCustomerWhatsAppTemplate(booking, 'booking-rejected', 'rejected', [
           booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-',
-          parsed.data.reason || 'उपलब्धता या प्रबंधन संबंधी कारण'
+          parsed.data.reason || 'तारीख पर सामान उपलब्ध नहीं है'
         ]);
       } catch (notifyError) { console.error('WhatsApp rejection template failed:', notifyError.message); }
     }
