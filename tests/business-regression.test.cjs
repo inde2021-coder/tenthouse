@@ -2357,6 +2357,8 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
 
 test('installments page lists only unpaid active bookings', () => {
   const code = sourceBetween('function loadInstallmentsTable()', "function openDueInstallment(id,source='admin')");
+  const sourceAwareDelete = `deleteBooking(\${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')},\${JSON.stringify(getBookingSourceKey(b))})`;
+  assert.ok(code.includes(sourceAwareDelete), 'installment cancellation must pass the selected booking source');
   const body = { innerHTML: '' };
   const bookings = [
     { id: 1, name: 'Due Customer', mob: '9999999999', status: 'Returned', total: 1000, paid: 400 },
