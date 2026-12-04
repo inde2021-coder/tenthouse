@@ -1370,6 +1370,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <tbody id="bookingTableBody"><tr><td colspan="16" style="text-align:center;">कोई बुकिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
+                        <div id="bookingActionToolbar" class="glass-card-blue" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:12px" aria-live="polite"><strong id="bookingActionSelectionLabel">कार्रवाई के लिए ऊपर सूची से एक बुकिंग चुनें।</strong></div>
                         <details class="glass-card-blue" style="margin-top:14px;padding:12px">
                             <summary style="cursor:pointer;font-weight:800">WhatsApp Inbox और Message Retry</summary>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
@@ -3752,6 +3753,58 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
         }
 
+        let selectedBookingActionIdentity=null;
+        function selectBookingRow(row){
+            if(!row)return;
+            const id=String(row.dataset.bookingId||''),source=String(row.dataset.bookingSource||'admin');
+            if(!id)return;
+            selectedBookingActionIdentity={id,source};
+            const tbody=document.getElementById('bookingTableBody');
+            if(tbody)tbody.querySelectorAll('tr[data-booking-id]').forEach(item=>{
+                const selected=String(item.dataset.bookingId)===id&&String(item.dataset.bookingSource||'admin')===source;
+                item.classList.toggle('rk-row-selected',selected);
+                item.setAttribute('aria-selected',selected?'true':'false');
+            });
+            renderBookingActionToolbar();
+        }
+        function getSelectedBookingForActions(){
+            if(!selectedBookingActionIdentity)return null;
+            const rows=safeGetStorage('softwareBookings',[]);
+            return findBookingByIdentity(rows,selectedBookingActionIdentity.id,selectedBookingActionIdentity.source);
+        }
+        function renderBookingActionToolbar(){
+            const bar=document.getElementById('bookingActionToolbar');
+            const label=document.getElementById('bookingActionSelectionLabel');
+            if(!bar||!label)return;
+            const b=getSelectedBookingForActions();
+            if(!b){label.textContent='कार्रवाई के लिए ऊपर सूची से एक बुकिंग चुनें।';bar.querySelectorAll('button[data-booking-action]').forEach(button=>button.remove());return;}
+            label.textContent='चुनी हुई बुकिंग #'+String(b.bookingNo||b.id)+' · '+String(b.name||'ग्राहक')+' · स्रोत: '+getBookingSourceKey(b);
+            bar.querySelectorAll('button[data-booking-action]').forEach(button=>button.remove());
+            const add=(action,text,variant='action-btn',disabled=false)=>{
+                const button=document.createElement('button');button.type='button';button.className=variant;button.dataset.bookingAction=action;button.textContent=text;button.disabled=disabled;button.addEventListener('click',()=>runSelectedBookingAction(action));bar.appendChild(button);
+            };
+            if(b._backendRecordMissing){add('confirm','Backend रिकॉर्ड नहीं मिला','action-btn',true);add('edit','अपडेट','action-btn',true);add('delete','डिलीट','danger-action',true);return;}
+            const duplicate=safeGetStorage('softwareBookings',[]).filter(row=>String(row.id)===String(b.id)&&getBookingSourceKey(row)===getBookingSourceKey(b)).length!==1;
+            if(duplicate){add('confirm','Source/ID टकराव','action-btn',true);return;}
+            if(Number(b.advanceAmount)>0&&!b.advancePaymentVerified)add('verify','UTR सत्यापित','action-btn',false);
+            if(Number(b.advanceAmount)>0&&!b.advancePaymentVerified)add('reject-advance','UTR अस्वीकार','danger-action',false);
+            if(!['Confirmed','Rejected'].includes(String(b.status||''))){add('confirm','कन्फर्म');add('reject','रिजेक्ट','danger-action');}
+            else add('decision-locked','निर्णय पहले से अंतिम','action-btn',true);
+            add('edit','अपडेट');
+            add('delete','डिलीट','danger-action');
+        }
+        async function runSelectedBookingAction(action){
+            const b=getSelectedBookingForActions();
+            if(!b){showActionMessage('चुनी हुई बुकिंग की Source + ID से एकमात्र पहचान नहीं हुई।','error');return;}
+            const source=getBookingSourceKey(b),id=String(b.id);
+            if(b._backendRecordMissing){showActionMessage('Backend रिकॉर्ड नहीं मिला; पहले Sync/मिलान करें।','error');return;}
+            if(action==='confirm')return approveBooking(id,source);
+            if(action==='reject')return rejectBooking(id,source);
+            if(action==='edit')return editBooking(id,source);
+            if(action==='delete')return deleteBooking(id,source);
+            if(action==='verify')return verifyCustomerAdvance(id,true,source);
+            if(action==='reject-advance')return verifyCustomerAdvance(id,false,source);
+        }
         function loadBookingsListTable() {
             const bookings=safeGetStorage('softwareBookings',[]),tbody=document.getElementById('bookingTableBody');
             if(!tbody)return;
@@ -3759,14 +3812,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'एडमिन Dispatch में सामान जोड़ेगा';
                 const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),advance=Number(b.advanceAmount)||0;
                 const payStatus=advance<=0?'नहीं दिया':b.advancePaymentVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
-                const sourceAmbiguous=bookings.filter(row=>String(row.id)===String(b.id)&&getBookingSourceKey(row)===getBookingSourceKey(b)).length>1,backendMissing=!!b._backendRecordMissing;
-                const verifyAction=advance>0&&!b.advancePaymentVerified&&!sourceAmbiguous&&!backendMissing?`<button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})" class="action-btn">UTR सत्यापित</button><button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})" class="action-btn danger-action">अस्वीकार</button>`:'';
-                const decisionActions=backendMissing?'<button type="button" class="action-btn" disabled>Backend रिकॉर्ड नहीं मिला</button>':sourceAmbiguous?'<button type="button" class="action-btn" disabled>Source स्पष्ट करें</button>':['Confirmed','Rejected'].includes(String(b.status||''))?'<button type="button" class="action-btn" disabled aria-disabled="true">कन्फर्म</button><button type="button" class="action-btn danger-action" disabled aria-disabled="true">रिजेक्ट</button>':'<button type="button" onclick="approveBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+','+JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')+')" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+','+JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')+')" class="action-btn danger-action">रिजेक्ट</button>';
-                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions">${decisionActions}<button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                const backendMissing=!!b._backendRecordMissing;
+                return `<tr tabindex="0" role="button" aria-label="बुकिंग #${escapeHtml(b.bookingNo||b.id)} चुनें" data-booking-id="${escapeHtml(String(b.id))}" data-booking-source="${escapeHtml(getBookingSourceKey(b))}" onclick="selectBookingRow(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectBookingRow(this)}"><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus}${backendMissing?' · Backend record missing':''}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td>${backendMissing?'मिलान आवश्यक':'चुनने के लिए क्लिक करें'}</td></tr>`;
             }).join('');
+            if(selectedBookingActionIdentity&&!findBookingByIdentity(bookings,selectedBookingActionIdentity.id,selectedBookingActionIdentity.source))selectedBookingActionIdentity=null;
+            if(selectedBookingActionIdentity){
+                const selected=[...tbody.querySelectorAll('tr[data-booking-id]')].find(row=>String(row.dataset.bookingId)===selectedBookingActionIdentity.id&&String(row.dataset.bookingSource||'admin')===selectedBookingActionIdentity.source);
+                if(selected)selected.classList.add('rk-row-selected');
+            }
+            renderBookingActionToolbar();
         }
 
-        async function rollbackCustomerBookingRows(previousRows){
+                async function rollbackCustomerBookingRows(previousRows){
             const restored=await safeSetStorageBatchAndConfirmCloud([['softwareBookings',previousRows]]);
             await loadAllFirebaseData();
             if(!restored)showActionMessage('Backend अपडेट विफल हुआ और Firebase में पुरानी बुकिंग स्थिति वापस करने की पुष्टि नहीं मिली। Refresh करके रिकॉर्ड जाँचें।','error');
