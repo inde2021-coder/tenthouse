@@ -1572,9 +1572,18 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
-    let booking=await storeGet('erpData/customerBookings/'+req.params.id);
-    if(!booking){booking=(await storeList('erpData/customerBookings')).find(row=>String(row?.bookingNo||'')===String(req.params.id))||null;}
-    if(!booking||String(booking.mob||'').replace(/\D/g,'').slice(-10)!==mobile)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
+    const collection=await storeGet('erpData/customerBookings');
+    const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+    const byId=entries.filter(([key,row])=>row&&String(row.id??key)===String(req.params.id));
+    const matchingMobile=byId.filter(([,row])=>String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+    if(matchingMobile.length>1)return res.status(409).json({error:'इस Booking ID और मोबाइल से एक से अधिक रिकॉर्ड मिले। Admin से मिलान कराएँ।'});
+    let booking=matchingMobile.length===1?matchingMobile[0][1]:null;
+    if(!booking){
+      const displayMatches=entries.map(([,row])=>row).filter(row=>row&&String(row.bookingNo||'')===String(req.params.id)&&String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+      if(displayMatches.length>1)return res.status(409).json({error:'इस Booking Number और मोबाइल से एक से अधिक रिकॉर्ड मिले। Admin से मिलान कराएँ।'});
+      booking=displayMatches[0]||null;
+    }
+    if(!booking)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
     const safeItems=Array.isArray(booking.items)?booking.items.map(item=>({
       name:String(item?.name||'सामान').slice(0,120),
       qty:Math.max(0,Math.floor(Number(item?.qty)||0))
