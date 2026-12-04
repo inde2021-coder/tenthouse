@@ -3831,7 +3831,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(restored)showActionMessage('Backend पर Confirm नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
                 return;
             }
-            loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
+            loadAllFirebaseData();showActionMessage(['customer-portal','whatsapp'].includes(String(b.source||''))?'बुकिंग Firebase और Backend में कन्फर्म हुई; अब Dispatch में उपलब्ध है':'बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
                 async function rejectBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
@@ -3845,7 +3845,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(restored)showActionMessage('Backend पर Reject नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
                 return;
             }
-            loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में रिजेक्ट हुई','success');
+            loadAllFirebaseData();showActionMessage(['customer-portal','whatsapp'].includes(String(b.source||''))?'बुकिंग Firebase और Backend में रिजेक्ट हुई':'बुकिंग Firebase में रिजेक्ट हुई','success');
         }
                 async function deleteBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
@@ -3864,7 +3864,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(restored)showActionMessage('Backend पर Cancel नहीं हुआ; Firebase में स्थानीय बदलाव वापस कर दिए गए।','warning');
                 return;
             }
-            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Firebase और Backend में Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
+            loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage(['customer-portal','whatsapp'].includes(String(b.source||''))?'बुकिंग Firebase और Backend में Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए':'बुकिंग Firebase में Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
         }
                 async function editBooking(id,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
@@ -3892,7 +3892,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     return;
                 }
             }
-            loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग Firebase और Backend में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
+            loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage(customerSource?'बुकिंग Firebase और Backend में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है':'बुकिंग Firebase में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
         }
                 async function verifyCustomerAdvance(id,verified,source='admin'){
             const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing||!(Number(b.advanceAmount)>0)){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; भुगतान सत्यापन नहीं हुआ।','error');return;}
@@ -3914,7 +3914,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     return;
                 }
             }
-            loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase और Backend में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase और Backend में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
+            loadAllFirebaseData();showActionMessage(customerSource?(verified?'Advance भुगतान Firebase और Backend में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase और Backend में अस्वीकार हुआ'):(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ'),'success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
         }
                 function editStockItem(index){
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
