@@ -1279,6 +1279,17 @@ test('premium customer booking page uses a responsive two-column desktop layout 
   assert.ok(css.includes('.rk-customer-brand{'));
 });
 
+test('dispatch row actions stay outside the table and the selected-row toolbar is placed below it', () => {
+  const start = html.indexOf('if(dispatchWrap&&!byId(\'dispatchActionToolbar\'))');
+  const end = html.indexOf('if(dispatchTable&&!dispatchTable.dataset.rkSelectBound)', start);
+  const setup = html.slice(start, end);
+  assert.match(setup, /insertBefore\(bar,dispatchWrap\.nextSibling\)/);
+  assert.match(html, /#dispatchTableBody td:last-child\{display:none!important\}/);
+  assert.match(html, /selectedDispatchId=String\(selectedBooking\.id\)/);
+  assert.match(html, /rkDispatchComplete/);
+  assert.match(html, /rkDispatchPrint/);
+});
+
 test('dispatch, return and missing recovery await customer backend workflow sync and roll back local changes on failure', () => {
   assert.match(html, /async function completeDispatch\(id\)/);
   assert.match(html, /const remoteSaved=await syncCustomerBookingWorkflow\(b,false\)/);
