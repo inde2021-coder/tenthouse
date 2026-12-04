@@ -1076,11 +1076,16 @@ test('overlapping active bookings reserve stock while dispatched and returned bo
   assert.equal(context.result.has('tent'),false);
 });
 
-test('customer booking stock validation includes admin and portal reservations without colliding independent IDs', () => {
-  assert.match(backend, /storeList\('erpData\/customerBookings'\)/);
-  assert.match(backend, /storeList\('tent_erp_data\/bookings'\)/);
-  assert.match(backend, /const allBookings = \[\.\.\.adminBookings, \.\.\.portalBookings\]/);
-  assert.match(backend, /qty\+alreadyReserved>physicalAvailable/);
+test('customer booking intake always remains pending despite overlapping dates or stock shortage', () => {
+  const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd = backend.indexOf("\napp.", routeStart + 10);
+  const route = backend.slice(routeStart, routeEnd > routeStart ? routeEnd : undefined);
+  assert.ok(routeStart >= 0, 'customer booking endpoint exists');
+  assert.match(route, /status:'Pending Approval'/);
+  assert.match(route, /Booking intake records customer demand, not final stock allocation/);
+  assert.doesNotMatch(route, /alreadyReserved|physicalAvailable|stock availability|स्टॉक उपलब्ध नहीं है/);
+  assert.match(route, /const adminBookingIds = new Set/);
+  assert.match(route, /storeCreateIfAbsent\('erpData\/customerBookings\//);
 });
 
 
