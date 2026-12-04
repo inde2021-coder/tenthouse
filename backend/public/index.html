@@ -3928,9 +3928,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
             const form=document.getElementById('stockEntryForm');if(!form)return;
             document.getElementById('stockEditIndex').value=String(index);
-            document.getElementById('stockItemName').value=item.name||item.nameEn||'';
-            document.getElementById('stockItemNameHi').value=item.nameHi||'';
-            document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
+            const englishInput=document.getElementById('stockItemName'),hindiInput=document.getElementById('stockItemNameHi');
+            englishInput.value=item.name||item.nameEn||'';englishInput.dataset.originalValue=englishInput.value;
+            hindiInput.value=item.nameHi||'';hindiInput.dataset.originalValue=hindiInput.value;hindiInput.dataset.manual='';
             document.getElementById('stockItemHsn').value=item.hsn||'';
             document.getElementById('stockItemQty').value=item.qty??0;
             document.getElementById('stockItemSetRent').value=item.setRent??0;
@@ -3945,7 +3945,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function cancelStockEdit(){
             const form=document.getElementById('stockEntryForm');if(!form)return;
-            form.reset();document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
+            form.reset();const englishInput=document.getElementById('stockItemName'),hindiInput=document.getElementById('stockItemNameHi');hindiInput.dataset.manual='';delete englishInput.dataset.originalValue;delete hindiInput.dataset.originalValue;document.getElementById('stockEditIndex').value='';
             document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें';
             document.getElementById('stockEntrySubmit').textContent='सेव करें';
             document.getElementById('stockEntryCancel').style.display='none';
@@ -4344,6 +4344,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function autoFillStockHindiName(){
             const en=document.getElementById('stockItemName'),hi=document.getElementById('stockItemNameHi');
             if(!en||!hi||hi.dataset.manual==='true')return;
+            if(en.dataset.originalValue!==undefined&&en.value.trim()===en.dataset.originalValue){hi.value=hi.dataset.originalValue||'';return;}
             hi.value=transliterateStockNameToHindi(en.value);
         }
         async function saveStockItemReal(event) {
