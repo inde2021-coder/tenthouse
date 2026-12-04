@@ -190,12 +190,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
                 try {
                     Intent intent = params.createIntent();
-                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
                         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     }
                     startActivityForResult(Intent.createChooser(intent, "फोटो या फाइल चुनें"), FILE_CHOOSER_REQUEST_CODE);
