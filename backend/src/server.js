@@ -286,6 +286,20 @@ const requireDurableStore = (_req, res, next) => {
   if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
   next();
 };
+
+// Test-only fixture route. It is absent from production and enabled only by the isolated API test harness.
+if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
+  app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
+    const parsed=z.object({id:z.string().regex(/^\\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal')}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
+    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
+    try{
+      const created=await storeCreateIfAbsent('erpData/customerBookings/'+parsed.data.id,booking);
+      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
+      return res.status(201).json({ok:true,booking});
+    }catch(error){return res.status(503).json({error:error.message});}
+  });
+}
 const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, message: { error: 'बहुत अधिक OTP अनुरोध; कुछ देर बाद प्रयास करें।' } });
 const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, message: { verified: false, error: 'बहुत अधिक OTP सत्यापन प्रयास; कुछ देर बाद नया OTP लें।' } });
 const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'WhatsApp संदेश सीमा पूरी हुई; एक मिनट बाद प्रयास करें।' } });
@@ -1243,16 +1257,16 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']).optional(),note:z.string().max(300).optional()}).safeParse(req.body);
+  const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,noAdvance=false;
+    let before=null,notFound=false,noAdvance=false,sourceMismatch=false;
     const booking=await storeTransitionRecord(path,
       current=>{
-        notFound=false;noAdvance=false;
+        notFound=false;noAdvance=false;sourceMismatch=false;
         if(!current){notFound=true;return false;}
-        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){noAdvance=true;return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         before=auditBookingSummary(current);return true;
       },
@@ -1261,6 +1275,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     );
     if(!booking){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
@@ -1290,18 +1305,18 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     returnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     items:z.array(z.object({name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),rentPrice:z.number().finite().min(0).max(1000000),source:z.enum(['admin','third-party']).optional(),partyName:z.string().max(120).optional()})).max(100).optional(),
-    source:z.enum(['customer-portal','whatsapp']).optional()
+    source:z.enum(['customer-portal','whatsapp'])
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,dateError=false;
+    let before=null,notFound=false,dateError=false,sourceMismatch=false;
     const next=await storeTransitionRecord(path,
       current=>{
-        notFound=false;dateError=false;
+        notFound=false;dateError=false;sourceMismatch=false;
         if(!current){notFound=true;return false;}
-        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){dateError=true;return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
@@ -1310,6 +1325,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
@@ -1418,7 +1434,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     createdAt:z.string().optional()
   });
   const parsed=z.object({
-    source:z.enum(['customer-portal','whatsapp']).optional(),
+    source:z.enum(['customer-portal','whatsapp']),
     status:z.enum(['Pending Approval','Confirmed','Dispatched','Partially Returned','Returned','Rejected','Cancelled']).optional(),
     items:z.array(itemSchema).max(100).optional(),dispatchEntries:z.array(dispatchSchema).max(1000).optional(),
     returnEntries:z.array(returnSchema).max(1000).optional(),actualReturnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
@@ -1433,12 +1449,12 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
-    let before=null,validationError=null,notFound=false;
+    let before=null,validationError=null,notFound=false,sourceMismatch=false;
     const updated=await storeTransitionRecord(path,
       current=>{
-        notFound=false;validationError=null;
+        notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
-        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){validationError='Booking Source मेल नहीं खाता; किसी दूसरे स्रोत का रिकॉर्ड अपडेट नहीं किया गया।';return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
@@ -1448,6 +1464,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     );
     if(!updated){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
@@ -1543,7 +1560,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),source:z.enum(['customer-portal','whatsapp']).optional(),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
+  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),source:z.enum(['customer-portal','whatsapp']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
