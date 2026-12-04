@@ -25,11 +25,16 @@ Preview environment के लिए भी अलग credentials तभी ब�
 
 ## 2A. Preview और Production Admin Login / OTP सुरक्षा
 
-- `ADMIN_LOCAL_PASSWORD` — Admin Login का password। Vercel में Preview और Production environment के लिए अलग से **Sensitive** variable के रूप में रखें। कम-से-कम 12 अक्षर का मजबूत, unique password रखें; इसे वेबसाइट, Firebase या GitHub में न लिखें।
+- `ADMIN_LOCAL_PASSWORD` — वैकल्पिक Local Admin password। Vercel में **Sensitive** रखें; कम-से-कम 12 अक्षर का मजबूत password रखें।
+- `ADMIN_BOOTSTRAP_EMAIL` — Google Admin Login के लिए एक verified Google email allowlist। केवल इसी exact email (case-insensitive) को Google से Admin अधिकार मिलेगा; इसे Vercel में रखें, frontend में नहीं।
 - `OTP_HMAC_SECRET` — OTP digest के लिए अलग random secret; कम-से-कम 32 अक्षर रखें। इसे Admin password या WhatsApp secret के साथ reuse न करें।
 - `ADMIN_API_TOKEN` — केवल local development/test में वैकल्पिक compatibility token है। Vercel Preview/Production में `NODE_ENV=production` होने पर backend इसे ignore करता है। इसे वेबसाइट Settings या browser local storage में दर्ज न करें।
 
-Admin Login flow: password HTTPS से backend को जाता है; backend Firebase Admin SDK से Firebase custom token बनाता है; browser Firebase custom-token sign-in करता है। Backend हर protected request पर Firebase ID token, custom sign-in provider, admin role और `erp_admins/{uid}` grant verify करता है।
+Admin Login के दो तरीके हैं:
+- Local Password: password HTTPS से backend को जाता है; backend Firebase Admin SDK से custom token बनाता है; browser custom-token sign-in करता है।
+- Google: Firebase Google provider से sign-in होता है। Backend verified email को `ADMIN_BOOTSTRAP_EMAIL` से मिलाता है; match होने पर Admin SDK `erp_admins/{uid}=true` provision करता है। अन्य Google accounts को Admin access नहीं मिलता।
+
+हर protected request पर backend Firebase ID token और `erp_admins/{uid}` grant verify करता है। Android WebView Credential Manager भी इसी Google flow से जुड़ा है; उसका `GOOGLE_WEB_CLIENT_ID` Firebase project के Web OAuth client ID से match होना चाहिए। Firebase Console में Google provider enabled और production domain authorized होना आवश्यक है।
 
 `PUBLIC_ORIGIN` में उसी Vercel environment का वास्तविक origin डालें जिसे जाँचना है। पुराने deployment/branch का hard-coded preview URL इस्तेमाल न करें। Production के लिए `https://tenthouse2026.vercel.app` रखें; Preview के लिए वर्तमान Preview deployment का origin रखें।
 
@@ -87,8 +92,8 @@ Repository root में `database.rules.json` fail-closed rules template द�
 Firebase Console में लागू करने के चरण:
 1. Firebase Console → Realtime Database → Rules खोलें।
 2. Repository की `database.rules.json` सामग्री Rules editor में paste करके Publish करें।
-3. Authentication → Users में अपने verified admin Google account का Firebase UID देखें।
-4. Realtime Database → Data में root पर `erp_admins` object बनाएँ और उसके अंदर key को उस exact UID से match करें, value Boolean `true` रखें। उदाहरण: `erp_admins/ADMIN_FIREBASE_UID = true`।
-5. दूसरे किसी account को UID allowlist में न जोड़ें। `erp_admins` को client-side app से लिखने की अनुमति न दें; rules में उसका read/write बंद है। Admin SDK/server-side Firebase credentials ही allowlist provision/update करें।
+3. `ADMIN_BOOTSTRAP_EMAIL` में वही verified Google email रखें जिससे Admin login करना है।
+4. उस Google खाते से Admin Login करने पर backend Admin SDK स्वयं `erp_admins/{uid}=true` provision करेगा। यदि Google login सफल न हो, तो Firebase Console → Authentication → Users में UID और Realtime Database में `erp_admins/{uid}` की server-side स्थिति जाँचें।
+5. दूसरे किसी account को bootstrap allowlist में न जोड़ें। `erp_admins` को client-side app से लिखने की अनुमति न दें; केवल Admin SDK/server-side credentials ही allowlist provision/update करें।
 
 महत्वपूर्ण: यह repository में सुरक्षित template है, Production Firebase Console पर अपने-आप लागू नहीं हुआ है। UID allowlist provision किए बिना ये rules सभी browser clients के लिए cloud read/write deny करेंगे। Production में apply करने के बाद admin Google login, cloud read, cloud write और cross-device sync को वास्तविक account से जाँचना आवश्यक है।
