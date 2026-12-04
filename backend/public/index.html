@@ -6774,6 +6774,14 @@ html,body,#customerFirstPortal,#adminPanel,
  if(window.__rkActionToolbarV1)return;window.__rkActionToolbarV1=true;
  let selectedDispatchId=null;
  const byId=id=>document.getElementById(id);
+ function selectDispatchRow(row){
+  if(!row||!row.cells.length)return;
+  const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
+  const dispatchMatches=safeGetStorage('softwareBookings',[]).filter(x=>!x._backendRecordMissing&&(String(x.bookingNo||x.id)===displayId||String(x.id)===displayId)),selectedBooking=chooseBookingBySource(dispatchMatches,'Dispatch');if(!selectedBooking)return;
+  selectedDispatchId=String(selectedBooking.id);window.__rkSelectedDispatchSource=getBookingSourceKey(selectedBooking);const table=byId('dispatchTableBody');if(table)table.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
+  const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
+ }
+ window.__rkSelectDispatchRow=selectDispatchRow;
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
  function install(){
   const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
@@ -6789,11 +6797,7 @@ html,body,#customerFirstPortal,#adminPanel,
    dispatchTable.dataset.rkSelectBound='1';
    dispatchTable.addEventListener('click',e=>{
     if(e.target.closest('button,a,input'))return;
-    const row=e.target.closest('tr');if(!row||!row.cells.length)return;
-    const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
-    const dispatchMatches=safeGetStorage('softwareBookings',[]).filter(x=>!x._backendRecordMissing&&(String(x.bookingNo||x.id)===displayId||String(x.id)===displayId)),selectedBooking=chooseBookingBySource(dispatchMatches,'Dispatch');if(!selectedBooking)return;
-    selectedDispatchId=String(selectedBooking.id);window.__rkSelectedDispatchSource=getBookingSourceKey(selectedBooking);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
-    const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
+    selectDispatchRow(e.target.closest('tr'));
    });
   }
   const returnSection=byId('returnManualCountingSection');
