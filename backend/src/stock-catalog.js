@@ -27,7 +27,10 @@ export function toPublicCustomerStockItem(row) {
   const qty = Math.max(0, Number(row.qty) || 0);
   if (!name || qty <= 0) return null;
   const nameEn = String(row.nameEn || row.name || row.item || '').trim();
-  const nameHi = String(row.nameHi || STOCK_HINDI_NAMES[name] || STOCK_HINDI_NAMES[nameEn] || '').trim();
+  const knownHindi = STOCK_HINDI_NAMES[name] || STOCK_HINDI_NAMES[nameEn]
+    || Object.entries(STOCK_HINDI_NAMES).find(([key]) => key.toLowerCase() === name.toLowerCase() || key.toLowerCase() === nameEn.toLowerCase())?.[1]
+    || '';
+  const nameHi = String(row.nameHi || knownHindi || '').trim();
   // Never expose rental rates, missing charges, vendor cost, or internal metadata.
   return { name, nameEn, nameHi, qty };
 }
