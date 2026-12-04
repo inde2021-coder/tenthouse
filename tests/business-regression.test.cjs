@@ -3270,8 +3270,10 @@ test('duplicate rows with the same source and booking ID fail closed during offl
   const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={JSON,Object,Array,Set,Map,String,Number,Math};
   vm.runInNewContext(protocol,context);
-  const duplicate=[{id:'900000000002',source:'customer-portal'},{id:'900000000002',source:'customer-portal'}];
-  assert.equal(context.mergeCloudValuesThreeWay(duplicate,duplicate,duplicate).ok,false);
+  const base=[{id:'900000000002',source:'customer-portal',note:'base'},{id:'900000000002',source:'customer-portal',note:'base'}];
+  const local=base.map(row=>({...row})),remote=base.map(row=>({...row}));
+  local[0].note='local edit';remote[1].note='remote edit';
+  assert.equal(context.mergeCloudValuesThreeWay(base,local,remote).ok,false);
 });
 
 test('stale customer portal and WhatsApp rows are not reintroduced into the active admin booking list', () => {
