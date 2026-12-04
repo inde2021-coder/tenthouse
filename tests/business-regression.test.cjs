@@ -3079,7 +3079,7 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
 
 
 test('offline pending sync never rebases a stale device over a changed Firebase snapshot', () => {
-  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON,Map,Set};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   vm.runInNewContext(protocol,context);
@@ -3118,7 +3118,7 @@ test('customer portal bookings refresh automatically on both authenticated admin
 });
 
 test('three-way sync merges distinct record additions and disjoint fields but rejects competing stock quantities', () => {
-  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON,Map,Set};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   vm.runInNewContext(protocol,context);
@@ -3187,7 +3187,7 @@ test('offline inventory transitions remain one atomic queued batch until Firebas
 });
 
 test('pending sync with no known baseline remains queued and cannot overwrite existing cloud data', () => {
-  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={Object,Array,JSON};
   vm.runInNewContext(protocol,context);
   const queue={bookings:[{id:'offline-1'}]},baseline={};
@@ -3246,7 +3246,7 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
 
 
 test('three-way offline merge treats identical booking IDs from admin, portal and WhatsApp as separate records', () => {
-  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={JSON,Object,Array,Set,Map,String,Number,Math};
   vm.runInNewContext(protocol,context);
   const base=[
@@ -3267,7 +3267,7 @@ test('three-way offline merge treats identical booking IDs from admin, portal an
 });
 
 test('duplicate rows with the same source and booking ID fail closed during offline merge', () => {
-  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const protocol=sourceBetween('function cloudRowIdentityKey(row)', 'async function commitCloudSyncUpdates');
   const context={JSON,Object,Array,Set,Map,String,Number,Math};
   vm.runInNewContext(protocol,context);
   const duplicate=[{id:'900000000002',source:'customer-portal'},{id:'900000000002',source:'customer-portal'}];
