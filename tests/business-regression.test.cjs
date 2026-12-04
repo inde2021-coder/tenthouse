@@ -182,16 +182,15 @@ test('service worker never caches private API responses or falls back to cached 
   const rootSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'sw.js'), 'utf8');
   const backendSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'public', 'sw.js'), 'utf8');
   assert.equal(rootSw, backendSw, 'all deployed service worker copies must match');
-  assert.match(rootSw, /rk-tent-erp-shell-v4/);
-  const apiStart = rootSw.indexOf("if (url.pathname === '/api' || url.pathname.startsWith('/api/'))");
-  const apiEnd = rootSw.indexOf('\n  }', apiStart);
-  assert.ok(apiStart >= 0 && apiEnd > apiStart);
-  const apiBranch = rootSw.slice(apiStart, apiEnd);
-  assert.match(apiBranch, /fetch\(request\)\.catch/);
-  assert.doesNotMatch(apiBranch, /caches\./);
-  assert.match(apiBranch, /Cache-Control': 'no-store'/);
-  assert.match(rootSw, /!\/no-store\/i\.test\(cacheControl\)/);
+  assert.match(rootSw, /rk-tent-erp-shell-v5/);
+  const apiGuard = rootSw.indexOf("if (url.pathname.startsWith('/api/') || url.pathname.includes('/.')) return;");
+  const navigationFallback = rootSw.indexOf("if (request.mode === 'navigate' || request.destination === 'document')", apiGuard);
+  assert.ok(apiGuard >= 0 && navigationFallback > apiGuard);
+  const guardedSection = rootSw.slice(apiGuard, navigationFallback);
+  assert.doesNotMatch(guardedSection, /caches\.open|event\.respondWith/);
+  assert.match(rootSw, /const cacheable = \['script', 'style', 'image', 'font', 'manifest'\]/);
   assert.match(rootSw, /request\.mode === 'navigate'/);
+  assert.match(rootSw, /key\.startsWith\('rk-tent-erp-shell-'\)/);
 });
 
 test('production readiness requires a successful bounded Firebase RTDB read', async () => {
