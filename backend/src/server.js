@@ -1646,7 +1646,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
     const requestedSource=parsed.data.bookingSource||'customer-portal';
     let linkedBooking=null;
     if(requestedSource==='admin'){
-      const erp=await storeGet('tent_erp_data'),rows=Array.isArray(erp?.bookings)?erp.bookings:Object.values(erp?.bookings||{});
+      const rowsValue=await storeGet('tent_erp_data/bookings'),rows=Array.isArray(rowsValue)?rowsValue:Object.values(rowsValue||{});
       linkedBooking=rows.find(row=>String(row?.id)===String(parsed.data.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
     }else{
       linkedBooking=await storeGet('erpData/customerBookings/'+parsed.data.bookingId);
@@ -1688,7 +1688,7 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
     if(!paymentBefore)return res.status(404).json({error:'Payment not found'});
     let linkedBooking=null;
     if(String(paymentBefore.bookingSource||'customer-portal')==='admin'){
-      const erp=await storeGet('tent_erp_data'),rows=Array.isArray(erp?.bookings)?erp.bookings:Object.values(erp?.bookings||{});
+      const rowsValue=await storeGet('tent_erp_data/bookings'),rows=Array.isArray(rowsValue)?rowsValue:Object.values(rowsValue||{});
       linkedBooking=rows.find(row=>String(row?.id)===String(paymentBefore.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
     }else{
       linkedBooking=await storeGet('erpData/customerBookings/'+String(paymentBefore.bookingId||''));
