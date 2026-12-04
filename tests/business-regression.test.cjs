@@ -140,8 +140,9 @@ test('local Admin login exchanges a server password for a Firebase custom token 
   assert.ok(login.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
   assert.match(backend, /ADMIN_LOCAL_PASSWORD/);
   assert.match(backend, /adminAuth\.createCustomToken\(uid/);
-  assert.match(backend, /sign_in_provider !== 'custom'/);
-  assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(backend, /provider==='custom'&&decoded\.role==='admin'/);
+  assert.match(backend, /ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(backend, /provider==='google\.com'/);
 });
 
 test('settings save distinguishes local queued persistence from Firebase-confirmed persistence', () => {
@@ -1162,10 +1163,10 @@ test('admin login stays hidden and uses Firebase custom-token authentication', (
   assert.ok(!html.includes("closest('.rk-customer-brand')"));
   assert.ok(html.includes('/api/admin/login'));
   assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
-  assert.ok(!html.includes('signInWithPopup'));
-  assert.ok(!html.includes('signInWithRedirect'));
-  assert.ok(!html.includes('GoogleAuthProvider'));
-  assert.ok(!html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('handleGoogleAdminLogin'));
+  assert.ok(html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('signInWithNativeGoogleCredential'));
+  assert.ok(html.includes('signInWithPopup(provider)'));
 });
 
 test('backend admin session validation is rate-limited and never returns the configured secret', () => {
@@ -1435,10 +1436,14 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Web Admin login contains no Google popup or redirect authentication flow', () => {
-  assert.doesNotMatch(html, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|finishGoogleRedirectLogin/);
+test('Web Admin Google login is restricted to the verified bootstrap email and retains local custom-token login', () => {
+  assert.match(html, /signInWithPopup\(provider\)/);
+  assert.match(html, /GoogleAuthProvider/);
+  assert.match(html, /TenthouseNativeAuth/);
   assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
   assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
+  assert.match(backend, /ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(backend, /decoded\.email_verified===true/);
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {
