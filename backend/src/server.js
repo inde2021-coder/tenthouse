@@ -1225,19 +1225,15 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
       ? await firebaseRestGet('tent_erp_data/stock', { timeoutMs: 12000 })
       : await storeGet('tent_erp_data/stock');
     const rows=Array.isArray(value)?value:Object.values(value||{});
-    const safeRate=value=>{const amount=Number(value);return Number.isFinite(amount)?Math.max(0,amount):0;};
-    const items=rows.filter(row=>{
-      if(!row||typeof row!=='object'||!String(row.name||row.item||'').trim()||Math.max(0,Number(row.qty)||0)<=0)return false;
-      // Do not offer unrated stock to customers; a zero-price rental is not a valid catalog entry.
-      return safeRate(row.singleRent)>0||safeRate(row.setRent)>0;
-    }).map(row=>({
+    // Public customer catalog exposes stock identity and available quantity only.
+    // Rental rates remain private and are resolved from Firebase stock on booking submit.
+    const items=rows.filter(row=>
+      row&&typeof row==='object'&&String(row.name||row.item||'').trim()&&Math.max(0,Number(row.qty)||0)>0
+    ).map(row=>({
       name:String(row.name||row.item).trim(),
       nameEn:String(row.nameEn||row.name||row.item).trim(),
       nameHi:String(row.nameHi||'').trim(),
-      hsn:String(row.hsn||'').trim(),
-      qty:Math.max(0,Number(row.qty)||0),
-      singleRent:safeRate(row.singleRent),
-      setRent:safeRate(row.setRent)
+      qty:Math.max(0,Number(row.qty)||0)
     }));
     res.set('Cache-Control','no-store');
     res.json({items});
