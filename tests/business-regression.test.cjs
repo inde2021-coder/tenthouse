@@ -3446,6 +3446,12 @@ test('hero multi-image upload has one active handler and stock edit keeps Hindi 
 });
 
 test('Missing Recovery and Final Return use source-qualified booking identity and collision-safe missing IDs', () => {
+  assert.match(html,/id="missingRecoveryActionToolbar"/);
+  const missingRows=sourceBetween('function renderMissingItems()', 'async function resolveMissingItem(missingId,bookingSourceArg)');
+  assert.match(missingRows,/data-missing-index/);
+  assert.match(missingRows,/selectMissingRecoveryRow/);
+  assert.doesNotMatch(missingRows,/onclick="resolveMissingItem/);
+  assert.match(html,/visibleMissingRows\.length===1/);
   const missing=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup');
   assert.match(missing,/record\.bookingSource=bookingSource/);
   assert.match(missing,/sourceMatches\.length===1/);
