@@ -3831,7 +3831,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const bookings=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(bookings,id,source);if(!b||b._backendRecordMissing){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; कोई बदलाव नहीं किया गया।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             const previousRows=JSON.parse(JSON.stringify(bookings));
-            b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
+            b.status='Confirmed';delete b.rejectedAt;delete b.cancelledAt;b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;
             if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Confirmed',b.source)){
                 const restored=await rollbackCustomerBookingRows(previousRows);
@@ -3845,7 +3845,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
             const previousRows=JSON.parse(JSON.stringify(rows));
-            b.status='Rejected';b.rejectedAt=b.rejectedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
+            b.status='Rejected';delete b.confirmedAt;delete b.cancelledAt;b.rejectedAt=b.rejectedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',b.source)){
                 const restored=await rollbackCustomerBookingRows(previousRows);
@@ -3864,7 +3864,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
             const previousRows=JSON.parse(JSON.stringify(rows));
-            b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
+            b.status='Cancelled';delete b.confirmedAt;delete b.rejectedAt;b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',b.source)){
                 const restored=await rollbackCustomerBookingRows(previousRows);
@@ -3886,7 +3886,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(customerSource&&!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
             const previousRows=JSON.parse(JSON.stringify(rows));
-            Object.assign(b,patch);b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;b.updatedAt=new Date().toISOString();
+            Object.assign(b,patch);b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;delete b.cancelledAt;b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             if(customerSource){
                 try{
