@@ -58,6 +58,18 @@ test('stock Hindi auto-fill covers common rental utensils and equipment', () => 
   ]) assert.ok(dictionary.includes(entry), 'missing Hindi stock mapping: ' + entry);
 });
 
+test('hero upload uses one multi-file handler and never silently drops images beyond the six-photo limit', () => {
+  assert.equal((html.match(/async function handleImageUpload\(/g) || []).length, 1,
+    'only one image upload handler may be declared; a later declaration overrides the multi-file handler');
+  const start = html.indexOf('async function handleImageUpload(event, fieldName)');
+  const end = html.indexOf('function rkDefaultStampSvg', start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /Array\.from\(input\.files\)/);
+  assert.match(handler, /for \(const file of files\) uploaded\.push\(await readAndCompress\(file\)\)/);
+  assert.match(handler, /if \(combined\.length > 6\)/);
+  assert.doesNotMatch(handler, /combined\.slice\(0, 6\)/);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
