@@ -6726,7 +6726,7 @@ html,body,#customerFirstPortal,#adminPanel,
     '<button type="button" class="glass-btn-green" id="rkBillPrint">▣ बिल प्रिंट / PDF</button><button type="button" class="glass-btn-whatsapp" id="rkBillWhatsApp">WhatsApp पर बिल भेजें</button>');
    preview.parentNode.insertBefore(bar,preview.nextSibling);
    bar.querySelector('#rkBillPrint').onclick=()=>printInvoice();
-   bar.querySelector('#rkBillWhatsApp').onclick=()=>{const id=(byId('billSearchInput')?.value||'').trim();if(!id||!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id);if(!b){showActionMessage('बिल की Booking नहीं मिली','error');return;}sendWhatsAppMessage(b.id,'bill',getBookingSourceKey(b));};
+   bar.querySelector('#rkBillWhatsApp').onclick=()=>{const id=(byId('billSearchInput')?.value||'').trim();if(!id||!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const matches=safeGetStorage('softwareBookings',[]).filter(x=>!x._backendRecordMissing&&(String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id)&&(!window.__rkActiveBillingBookingSource||getBookingSourceKey(x)===window.__rkActiveBillingBookingSource)),b=chooseBookingBySource(matches,'WhatsApp Bill');if(!b){showActionMessage('बिल की सही Booking Source नहीं मिली; संदेश नहीं भेजा गया।','error');return;}sendWhatsAppMessage(b.id,'bill',getBookingSourceKey(b));};
   }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
