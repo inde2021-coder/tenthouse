@@ -3438,9 +3438,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return Number.isFinite(rate) && rate > 0 ? rate : 0;
         }
 
+        function getBookingMissingRows(booking){
+            if(!booking)return [];
+            const bookingSource=getBookingSourceKey(booking),sameIdCount=safeGetStorage('softwareBookings',[]).filter(row=>String(row.id)===String(booking.id)).length;
+            return safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(booking.id)&&(row.bookingSource?String(row.bookingSource)===bookingSource:sameIdCount===1)&&!row.resolved&&(Number(row.qty)||0)>0);
+        }
         function getMissingChargeTotal(booking){
-            if(!booking)return 0;
-            return safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(booking.id)&&!row.resolved&&(Number(row.qty)||0)>0).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
+            return getBookingMissingRows(booking).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
         }
         // Allocate returns against the oldest matching dispatch entry first. Each dispatch batch
         // stops accruing rent on the date its quantity was actually returned.
@@ -4924,7 +4928,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(otherField && document.activeElement!==otherField) otherField.value=Number(b.otherCharges)||0;
 
             let totalRent = calculateBookingTotalRent(b);
-            const missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(b.id)&&!row.resolved&&(Number(row.qty)||0)>0);
+            const missingChargeRows=getBookingMissingRows(b);
             const missingChargeTotal=getMissingChargeTotal(b);
             const invoiceRentRows=(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.length)
                 ?getDispatchEntryRentalSlices(b).map(slice=>{const e=slice.entry,item=b.items?.[Number(e.itemIndex)]||{};return {name:e.itemName||item.name||'सामान',qty:slice.qty,rate:Number(e.unitRent??item.rentPrice??500),date:e.date||b.date,endDate:slice.endDate};})
