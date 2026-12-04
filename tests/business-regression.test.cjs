@@ -31,6 +31,17 @@ test('customer booking mutations resolve the authoritative Firebase child key fo
     'Confirm, Advance, Edit and Workflow endpoints must resolve the same canonical key');
 });
 
+test('customer booking sync repairs stale local IDs by source-scoped booking number without duplicating rows', () => {
+  const syncStart = html.indexOf('async function syncCustomerBookingsFromBackend(options={})');
+  const syncEnd = html.indexOf('async function loadWhatsAppInbox()', syncStart);
+  const sync = html.slice(syncStart, syncEnd);
+  assert.match(sync, /bookingDisplayKey/);
+  assert.match(sync, /byId\.get\(key\)\|\|/);
+  assert.match(sync, /byBookingNo\.get\(bookingDisplayKey\(remote\)\)/);
+  assert.match(sync, /existing\.id=remote\.id/);
+  assert.match(sync, /byId\.set\(key,existing\)/);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
