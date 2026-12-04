@@ -6686,6 +6686,13 @@ html,body,#customerFirstPortal,#adminPanel,
     else{selectedBookingId=null;refreshToolbar();}
    });
   }
+  if(searchInput&&tbody&&!tbody.dataset.rkBookingRowsObserver){
+   tbody.dataset.rkBookingRowsObserver='1';
+   const rowsObserver=new MutationObserver(()=>{
+    if(searchInput.value.trim())searchInput.dispatchEvent(new Event('input',{bubbles:true}));
+   });
+   rowsObserver.observe(tbody,{childList:true});
+  }
   refreshToolbar();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
