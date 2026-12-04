@@ -3321,7 +3321,7 @@ test('customer workflow, status and payment APIs validate booking source before 
   assert.match(workflow,/current\.source\|\|'customer-portal'/);
   assert.match(status,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
   assert.match(status,/Booking Source does not match this record/);
-  assert.match(payment,/bookingId:z\.string\(\)\.regex\(\/\^\\\\d\{10,16\}\$\/\)/);
+  assert.ok(payment.includes("bookingId:z.string().regex(/^\\d{10,16}$/)"));
   assert.match(payment,/bookingSource:z\.enum\(\['admin','customer-portal','whatsapp'\]\)/);
   assert.match(payment,/Booking not found for the selected source/);
   assert.match(paymentVerify,/Linked booking is missing or its source changed/);
