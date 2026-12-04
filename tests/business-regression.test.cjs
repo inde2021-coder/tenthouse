@@ -29,8 +29,8 @@ test('booking display serials start at 1000 and allocate atomically without chan
 });
 
 test('booking cancellation preserves the booking, payment ledger, and dispatched stock history', () => {
-  const start = html.indexOf('async function deleteBooking(id)');
-  const end = html.indexOf('async function editBooking(id)', start);
+  const start = html.indexOf('async function deleteBooking(id,source='admin')');
+  const end = html.indexOf('async function editBooking(id,source='admin')', start);
   assert.notEqual(start, -1, 'booking cancellation handler must exist');
   assert.notEqual(end, -1, 'booking edit handler must follow cancellation handler');
   const cancel = html.slice(start, end);
@@ -491,7 +491,7 @@ test('payment recording and UTR verification save ledger and booking totals atom
 });
 
 test('dispatch aggregates duplicate stock-row requirements before checking and deducting availability', () => {
-  const dispatch=html.slice(html.indexOf('async function completeDispatch(id)'),html.indexOf('function printDispatchSlip(id)'));
+  const dispatch=html.slice(html.indexOf('async function completeDispatch(id,source='admin')'),html.indexOf('function printDispatchSlip(id,source='admin')'));
   assert.ok(dispatch.includes('const requirementMap=new Map()'));
   assert.ok(dispatch.includes('if(previous)previous.qty+=x.qty'));
   assert.ok(dispatch.includes('if(available<requirement.qty)'));
@@ -500,7 +500,7 @@ test('dispatch aggregates duplicate stock-row requirements before checking and d
 });
 
 test('dispatch and return handlers reject duplicate submissions and always release their locks', () => {
-  const dispatch=html.slice(html.indexOf('async function completeDispatch(id)'),html.indexOf('function printDispatchSlip(id)'));
+  const dispatch=html.slice(html.indexOf('async function completeDispatch(id,source='admin')'),html.indexOf('function printDispatchSlip(id,source='admin')'));
   const ret=html.slice(html.indexOf('async function completeManualReturnProcess()'),html.indexOf('let currentDocumentItems = []'));
   for (const [name,fn,flag] of [['dispatch',dispatch,'__rkDispatchInProgress'],['return',ret,'__rkReturnInProgress']]) {
     assert.ok(fn.includes('if(globalThis.'+flag+')'),name+' duplicate guard missing');
@@ -540,7 +540,7 @@ test('dispatch decrements admin stock by the actual dispatched quantity', async 
     sendWhatsAppMessage: () => {},
     syncCustomerBookingWorkflow: () => {}
   };
-  const code = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip');
+  const code = sourceBetween('async function completeDispatch(id,source='admin')', 'function printDispatchSlip');
   vm.runInNewContext(storageBatchSource() + '\n' + code + '\nresult = completeDispatch(42);', context);
   await context.result;
   assert.equal(store.realStockDatabase[0].qty, 2);
@@ -563,7 +563,7 @@ test('return slip prints missing quantities only and never a missing charge', ()
 });
 
 test('dispatch slip refuses to print planned quantities when legacy dispatch history is absent', () => {
-  const code = sourceBetween('function printDispatchSlip(id) {', 'function sendWhatsAppMessage');
+  const code = sourceBetween('function printDispatchSlip(id,source='admin') {', 'function sendWhatsAppMessage');
   assert.match(code, /if\(!entries\.length\)/);
   assert.match(code, /वास्तविक Dispatch इतिहास उपलब्ध नहीं है/);
   assert.match(code, /Number\.isSafeInteger\(qty\)&&qty>0/);
@@ -578,7 +578,7 @@ test('stock table escapes imported barcode values before rendering', () => {
 });
 
 test('dispatch slip uses actual dispatch entries, not full booking quantities', () => {
-  const code = sourceBetween('function printDispatchSlip(id) {', 'function sendWhatsAppMessage');
+  const code = sourceBetween('function printDispatchSlip(id,source='admin') {', 'function sendWhatsAppMessage');
   assert.match(code, /b\.dispatchEntries/);
   assert.match(code, /वास्तविक भेजी मात्रा/);
 });
@@ -838,7 +838,7 @@ test('vendor rent and missing replacement liability remain separate from custome
 });
 
 test('admin can add stock items to an itemless booking and append new items on repeat dispatch', () => {
-  const code = sourceBetween('function completeDispatch(id)', 'function printDispatchSlip(id)');
+  const code = sourceBetween('function completeDispatch(id)', 'function printDispatchSlip(id,source='admin')');
   assert.ok(code.includes('ग्राहक ने सामान नहीं चुना'));
   assert.ok(code.includes('अतिरिक्त सामान जोड़ने'));
   assert.ok(code.includes('const catalog='));
@@ -847,7 +847,7 @@ test('admin can add stock items to an itemless booking and append new items on r
 });
 
 test('booking edit validates ordinary Indian mobile numbers and ISO dates', () => {
-  const code = sourceBetween('async function editBooking(id)', 'async function verifyCustomerAdvance');
+  const code = sourceBetween('async function editBooking(id,source='admin')', 'async function verifyCustomerAdvance');
   assert.ok(code.includes('/^\\+?[1-9]\\d{9,14}$/'));
   assert.ok(code.includes('/^\\d{4}-\\d{2}-\\d{2}$/'));
 });
@@ -1211,7 +1211,7 @@ test('dispatch, return and missing recovery await customer backend workflow sync
 
 test('dispatch and return reject impossible calendar dates before changing stock', () => {
   assert.match(html, /function isValidCalendarDate\(value\)/);
-  const dispatch = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
+  const dispatch = sourceBetween('async function completeDispatch(id,source='admin')', 'function printDispatchSlip(id,source='admin')');
   assert.ok(dispatch.includes('!isValidCalendarDate(dispatchDate)'));
   const ret = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
   assert.ok(ret.includes('!isValidCalendarDate(returnDate)'));
@@ -1314,7 +1314,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(html.includes("window.addEventListener('online', () => { flushPendingCloudSync(); flushPendingCustomerWorkflowSync(); })"));
   assert.ok(html.includes('await flushPendingCustomerWorkflowSync();'), 'pending customer workflow sync must run after Admin login');
   assert.ok(html.includes('const bookingSync=await syncCustomerBookingsFromBackend();'), 'customer booking sync result must be checked after Admin login');
-  const dispatch=sourceBetween('async function completeDispatch(id)','function printDispatchSlip(id)');
+  const dispatch=sourceBetween('async function completeDispatch(id,source='admin')','function printDispatchSlip(id,source='admin')');
   const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
   const recover=sourceBetween('async function recoverMissingItem(recordId,rowIndex)','let currentDocumentItems');
   assert.ok(dispatch.includes('syncCustomerBookingWorkflow(b,false)'));
@@ -1325,7 +1325,7 @@ test('customer payment and installment changes await backend sync and retain ret
   assert.ok(html.includes("if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
   assert.ok(html.includes('async function savePaymentEntry()'));
   assert.ok(html.includes('async function verifyLedgerPayment(recordId,verified)'));
-  assert.ok(html.includes('async function saveInstallment(id)'));
+  assert.ok(html.includes('async function saveInstallment(id,source='admin')'));
   assert.ok(html.includes('async function applyInvoiceAdjustments(quiet=false)'));
 });
 
@@ -1787,7 +1787,7 @@ test('vendor dispatch decrements only the selected vendor stock and records vend
     localStorage:mockStorageForBatch(store),syncToCloud:()=>{},console,
     showActionMessage:()=>{},loadAllFirebaseData:()=>{},sendWhatsAppMessage:()=>{},syncCustomerBookingWorkflow:()=>{}
   };
-  const code=sourceBetween('async function completeDispatch(id)','function printDispatchSlip');
+  const code=sourceBetween('async function completeDispatch(id,source='admin')','function printDispatchSlip');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=completeDispatch(88);',context);
   await context.result;
   assert.equal(store.thirdPartyDatabase[0].qty,2);
@@ -1806,7 +1806,7 @@ test('missing item recovery restores stock and reduces missing liability exactly
   };
   const messages=[];
   const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '2',safeGetStorage:key=>store[key],safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:(m)=>messages.push(m)};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.thirdPartyDatabase[0].qty,3);
@@ -1845,7 +1845,7 @@ test('missing recovery uses the exact item index and records the real recovery d
 test('legacy missing recovery refuses ambiguous duplicate item identities', async () => {
   const store={missingItemsDatabase:[{id:'old',bookingId:90,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:90,items:[{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'},{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("old");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1853,7 +1853,7 @@ test('legacy missing recovery refuses ambiguous duplicate item identities', asyn
 test('missing recovery rejects a stale item index that points to a different item', async () => {
   const store={missingItemsDatabase:[{id:'stale',bookingId:91,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:91,items:[{name:'Table',qty:1,returnedQty:0,missingQty:0,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("stale");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1861,7 +1861,7 @@ test('missing recovery rejects a stale item index that points to a different ite
 test('customer portal missing recovery rolls local stock and ledgers back when cloud sync fails', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:88,source:'customer-portal',items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:4}],thirdPartyDatabase:[]};
   let reloads=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],localStorage:mockStorageForBatch(store),safeSetStorage:(key,value)=>{localStorage.setItem(key,JSON.stringify(value));return true;},safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},syncCustomerBookingWorkflow:async()=>false,loadAllFirebaseData:()=>{reloads++},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.realStockDatabase[0].qty,4);
@@ -1873,7 +1873,7 @@ test('customer portal missing recovery rolls local stock and ledgers back when c
 test('missing item recovery refuses to write if the source stock row is missing', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:88,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.missingItemsDatabase[0].resolved,undefined);
@@ -2018,7 +2018,7 @@ test('royal print theme is synchronized and covers customer-facing business docu
   assert.match(styles[0], /Royal white-paper print system/);
   assert.match(styles[0], /#printableSlipArea \.rk-slip th/);
   assert.match(styles[0], /#printableSlipArea \.rk-slip td/);
-  const dispatch = sourceBetween('function printDispatchSlip(id)', 'function printReturnSlip');
+  const dispatch = sourceBetween('function printDispatchSlip(id,source='admin')', 'function printReturnSlip');
   assert.doesNotMatch(dispatch, /remark/i, 'Dispatch Slip must not contain a Remark field');
   assert.ok(html.includes('<th>मिसिंग मात्रा</th>'), 'Return Slip must retain the Missing Quantity column');
 });
@@ -2163,7 +2163,7 @@ test('dispatch refuses fractional existing stock without saving', async () => {
   const store={softwareBookings:[{id:401,status:'Confirmed',date:'2026-11-01',returnDate:'2026-11-05',items:[{name:'Chair',qty:1,rentPrice:100,source:'admin'}],dispatchEntries:[]}],realStockDatabase:[{name:'Chair',qty:1.5}],thirdPartyDatabase:[]};
   let writes=0;
   const context={Math,Number,String,Array,Date,JSON,prompt:message=>String(message).includes('नंबर चुनें')?'':'1',isValidCalendarDate:()=>true,safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},sendWhatsAppMessage:()=>{},syncCustomerBookingWorkflow:()=>{}};
-  const code=sourceBetween('async function completeDispatch(id)','function printDispatchSlip');
+  const code=sourceBetween('async function completeDispatch(id,source='admin')','function printDispatchSlip');
   vm.runInNewContext(code+'\nresult=completeDispatch(401);',context);await context.result;
   assert.equal(writes,0);assert.equal(store.softwareBookings[0].dispatchEntries.length,0);assert.equal(store.realStockDatabase[0].qty,1.5);
 });
@@ -2206,7 +2206,7 @@ test('dispatch aggregates duplicate booking item rows before checking shared sto
   const store={softwareBookings:[{id:404,status:'Confirmed',date:'2026-11-01',returnDate:'2026-11-05',items:[{name:'Chair',qty:4,rentPrice:100,source:'admin'},{name:'Chair',qty:4,rentPrice:100,source:'admin'}],dispatchEntries:[]}],realStockDatabase:[{name:'Chair',qty:5}],thirdPartyDatabase:[]};
   let writes=0;const answers=['2026-11-02','','4','4'];
   const context={Math,Number,String,Array,Date,JSON,prompt:()=>answers.shift(),isValidCalendarDate:()=>true,safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},sendWhatsAppMessage:()=>{},syncCustomerBookingWorkflow:()=>{}};
-  const code=sourceBetween('async function completeDispatch(id)','function printDispatchSlip');
+  const code=sourceBetween('async function completeDispatch(id,source='admin')','function printDispatchSlip');
   vm.runInNewContext(code+'\nresult=completeDispatch(404);',context);await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,5);assert.equal(store.softwareBookings[0].dispatchEntries.length,0);
 });
@@ -2215,7 +2215,7 @@ test('dispatch aggregates duplicate vendor booking rows against the same vendor 
   const store={softwareBookings:[{id:405,status:'Confirmed',date:'2026-11-01',returnDate:'2026-11-05',items:[{name:'Light',qty:3,rentPrice:100,source:'third-party',partyName:'Vendor A'},{name:'Light',qty:3,rentPrice:100,source:'third-party',partyName:'Vendor A'}],dispatchEntries:[]}],realStockDatabase:[],thirdPartyDatabase:[{partyName:'Vendor A',item:'Light',qty:4}]};
   let writes=0;const answers=['2026-11-02','','3','3'];
   const context={Math,Number,String,Array,Date,JSON,prompt:()=>answers.shift(),isValidCalendarDate:()=>true,safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},sendWhatsAppMessage:()=>{},syncCustomerBookingWorkflow:()=>{}};
-  const code=sourceBetween('async function completeDispatch(id)','function printDispatchSlip');
+  const code=sourceBetween('async function completeDispatch(id,source='admin')','function printDispatchSlip');
   vm.runInNewContext(code+'\nresult=completeDispatch(405);',context);await context.result;
   assert.equal(writes,0);assert.equal(store.thirdPartyDatabase[0].qty,4);assert.equal(store.softwareBookings[0].dispatchEntries.length,0);
 });
@@ -2225,7 +2225,7 @@ test('legacy missing recovery refuses fractional or malformed source stock witho
     const store={missingItemsDatabase:[{id:'legacy-'+String(invalid),bookingId:501,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:501,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}],returnEntries:[]}],realStockDatabase:[{name:'Chair',qty:invalid}],thirdPartyDatabase:[]};
     let writes=0;
     const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-    const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+    const code=sourceBetween('async function resolveMissingItem(missingId,bookingSourceArg)', 'function exportFullBackup()');
     vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("legacy-'+String(invalid)+'");',context);
     await context.result;
     assert.equal(writes,0,'legacy missing recovery must reject '+String(invalid));
@@ -2303,7 +2303,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
     showActionMessage: () => {}, loadAllFirebaseData: () => {}, sendWhatsAppMessage: () => {},
     isValidCalendarDate: value => { const parts=String(value||'').split('-').map(Number); if(parts.length!==3||String(value||'').length!==10)return false; const [y,mo,d]=parts,dt=new Date(y,mo-1,d); return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d; }
   };
-  const dispatchCode = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip');
+  const dispatchCode = sourceBetween('async function completeDispatch(id,source='admin')', 'function printDispatchSlip');
   vm.runInNewContext(storageBatchSource() + '\n' + dispatchCode + '\nresult=completeDispatch(42);', dispatchContext);
   await dispatchContext.result;
   assert.equal(store.realStockDatabase[0].qty, 0);
@@ -2351,7 +2351,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
 
 
 test('installments page lists only unpaid active bookings', () => {
-  const code = sourceBetween('function loadInstallmentsTable()', 'function openDueInstallment(id)');
+  const code = sourceBetween('function loadInstallmentsTable()', 'function openDueInstallment(id,source='admin')');
   const body = { innerHTML: '' };
   const bookings = [
     { id: 1, name: 'Due Customer', mob: '9999999999', status: 'Returned', total: 1000, paid: 400 },
@@ -2376,7 +2376,7 @@ test('cash installments persist safely and update the booking due exactly once',
   const store = { softwareBookings: [{ id: 71, source: 'admin', status: 'Returned', totalPaid: 200, dueAmount: 800, partPayments: [] }] };
   const input = { value: '300', focus() {} };
   const messages = [];
-  const code = sourceBetween('async function saveInstallment(id)', 'function printReturnSlip()');
+  const code = sourceBetween('async function saveInstallment(id,source='admin')', 'function printReturnSlip()');
   const context = {
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_71' ? input : ({paymentLedgerTableBody:{innerHTML:''},totalCashSum:{textContent:''},totalOnlineSum:{textContent:''},totalOnlinePendingSum:{textContent:''},ledgerBookingTableBody:{innerHTML:''}}[id] || null), addEventListener: () => {} },
@@ -2406,7 +2406,7 @@ test('failed installment persistence does not report success or mutate stored bo
   const store = { softwareBookings: [original] };
   const input = { value: '250', focus() {} };
   const messages = [];
-  const code = sourceBetween('async function saveInstallment(id)', 'function printReturnSlip()');
+  const code = sourceBetween('async function saveInstallment(id,source='admin')', 'function printReturnSlip()');
   const context = {
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_72' ? input : null, addEventListener: () => {} },
@@ -2737,7 +2737,7 @@ test('invoice base rent and customer booking tracker use stable local ISO dates'
 test('critical stock, booking, expense and payment writes wait for Firebase confirmation', () => {
   const expense = sourceBetween('async function saveDailyExpense(event)', '        function renderRoyalDashboardMetrics()');
   const stock = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
-  const booking = sourceBetween('async function approveBooking(id)', '        async function editBooking(id)');
+  const booking = sourceBetween('async function approveBooking(id)', '        async function editBooking(id,source='admin')');
   const payment = sourceBetween('async function savePaymentEntry()', '        async function verifyLedgerPayment');
   const verify = sourceBetween('async function verifyLedgerPayment', '        function ');
   assert.match(expense, /await safeSetStorageBatchAndConfirmCloud/);
