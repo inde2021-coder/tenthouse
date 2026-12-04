@@ -1477,7 +1477,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="700"></div>
                                 <div><label>मिसिंग चार्ज</label><input type="number" id="stockItemMissing" required min="0" placeholder="100"></div>
                                 <div><label>सामान की गुणवत्ता</label><select id="stockItemQuality"><option value="अच्छा">अच्छा</option><option value="सामान्य">सामान्य</option><option value="मरम्मत योग्य">मरम्मत योग्य</option><option value="खराब">खराब</option></select></div>
-                                <button id="stockEntrySubmit" type="submit" class="glass-btn-green" style="grid-column: 1/-1;">सेव करें</button><button id="stockEntryCancel" type="button" class="glass-btn-blue" onclick="cancelStockEdit()" style="grid-column:1/-1;display:none">रद्द करें</button>
+                                <button id="stockEntrySubmit" type="submit" class="glass-btn-green" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer">सेव करें</button><button id="stockEntryCancel" type="button" class="glass-btn-blue" onclick="cancelStockEdit()" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer;display:none">रद्द करें</button>
                             </div>
                         </form>
                         <div class="table-responsive">
@@ -3768,6 +3768,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             document.getElementById('stockEditIndex').value=String(index);
             document.getElementById('stockItemName').value=item.name||item.nameEn||'';
             document.getElementById('stockItemNameHi').value=item.nameHi||'';
+            document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
             document.getElementById('stockItemHsn').value=item.hsn||'';
             document.getElementById('stockItemQty').value=item.qty??0;
             document.getElementById('stockItemSetRent').value=item.setRent??0;
@@ -4154,7 +4155,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Offline-capable English-to-Hindi phonetic transliteration for stock names.
         // User edits in the Hindi field are respected; English typing fills it automatically.
         function transliterateStockNameToHindi(value){
-            const words=String(value||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+            const raw=String(value||'').trim();
+            const known=typeof RK_STOCK_HINDI_NAMES==='object'?(RK_STOCK_HINDI_NAMES[raw]||RK_STOCK_HINDI_NAMES[raw.toLowerCase()]):'';
+            if(known)return known;
+            const words=raw.toLowerCase().split(/\s+/).filter(Boolean);
             const map={a:'अ',b:'ब',c:'क',d:'ड',e:'ए',f:'फ',g:'ग',h:'ह',i:'इ',j:'ज',k:'क',l:'ल',m:'म',n:'न',o:'ओ',p:'प',q:'क',r:'र',s:'स',t:'ट',u:'उ',v:'व',w:'व',x:'क्स',y:'य',z:'ज'};
             const digraphs=[['chh','छ'],['sh','श'],['kh','ख'],['gh','घ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['ch','च'],['jh','झ'],['ng','ंग'],['ny','ञ'],['aa','ा'],['ee','ी'],['oo','ू'],['ai','ै'],['au','ौ'],['oo','ू'],['ri','ृ']];
             const vowels={a:'ा',e:'े',i:'ि',o:'ो',u:'ु',y:'ि'};
