@@ -4057,15 +4057,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 ;
         }
 
-        async function sendWhatsAppMessage(id, type) {
-            const lockKey=String(id)+'|'+String(type||'general');
+        async function sendWhatsAppMessage(id, type, source=null) {
+            const lockKey=String(source||'auto')+'|'+String(id)+'|'+String(type||'general');
             globalThis.__rkWhatsAppSendLocks=globalThis.__rkWhatsAppSendLocks||new Set();
             if(globalThis.__rkWhatsAppSendLocks.has(lockKey)){showActionMessage('इस प्रकार का WhatsApp संदेश पहले से भेजा जा रहा है; दोबारा क्लिक न करें।','warning');return;}
             globalThis.__rkWhatsAppSendLocks.add(lockKey);
             try {
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id));
+            const bookingRows=safeGetStorage('softwareBookings',[]),bookingMatches=bookingRows.filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||getBookingSourceKey(x)===String(source))),b=bookingMatches.length===1?bookingMatches[0]:null;
             const settings=safeGetStorage('softwareSettings',{});
-            if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
+            if(!b){showActionMessage(bookingMatches.length?'इस ID की कई स्रोतों वाली बुकिंग मिलीं; WhatsApp संदेश नहीं भेजा गया।':'बुकिंग नहीं मिली','error');return;}
             let message=`नमस्ते ${b.name}, आपकी बुकिंग #${getBookingDisplayNumber(b)} (${b.eventType}) के लिए अपडेट है। राधा कृष्णा टेंट हाउस।`;
             if(type==='dispatch'){
               const lastDate=b.lastDispatchDate||b.date;
@@ -4076,7 +4076,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(type==='bill'){const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b);message+=` कुल देय ₹${total.toFixed(2)}, जमा ₹${paid.toFixed(2)}, बाकी ₹${Math.max(0,total-paid).toFixed(2)}।`;}
             if(type==='return'){const rows=(b.items||[]).map(item=>(item.name||'सामान')+' × वापस '+Math.max(0,Number(item.returnedQty)||0)).join(', ');message+=` सामान की वापसी दर्ज की गई। वापसी विवरण: ${rows||'विवरण उपलब्ध नहीं'}। वापसी तारीख: ${b.actualReturnDate||new Date().toLocaleDateString('en-GB')}।`;}
             if(['payment','payment-verified','payment-rejected'].includes(type)){
-              const ledger=safeGetStorage('rkPaymentLedger',[]),latest=ledger.filter(p=>String(p.bookingId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
+              const ledger=safeGetStorage('rkPaymentLedger',[]),latest=ledger.filter(p=>String(p.bookingId)===String(b.id)&&String(p.bookingSource||'admin')===getBookingSourceKey(b)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
               if(latest){
                 const cash=Math.max(0,Number(latest.cash)||0),online=Math.max(0,Number(latest.online)||0),total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),due=Math.max(0,total-paid);
                 if(type==='payment')message+=` भुगतान अपडेट: नकद ₹${cash.toFixed(2)} प्राप्त हुआ। Online ₹${online.toFixed(2)} ${online>0?'UTR सत्यापन लंबित है।':'नहीं है।'} कुल जमा ₹${paid.toFixed(2)}, बाकी ₹${due.toFixed(2)}।`;
