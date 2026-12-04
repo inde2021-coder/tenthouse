@@ -687,7 +687,10 @@ test('public customer stock catalog is loaded from backend without exposing rent
   const end = backend.indexOf("app.get('/api/customer/bookings'", start);
   const route = backend.slice(start, end);
   assert.ok(route.includes("storeGet('tent_erp_data/stock')"));
-  assert.ok(route.includes('nameHi'));
+  assert.ok(route.includes('toPublicCustomerStockItem'));
+  const stockCatalog = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'stock-catalog.js'), 'utf8');
+  assert.ok(stockCatalog.includes('nameHi'));
+  assert.ok(stockCatalog.includes('गिलास'));
   assert.ok(route.includes('qty'));
   assert.doesNotMatch(route,/singleRent|setRent|rentPrice|costPrice/);
 });
