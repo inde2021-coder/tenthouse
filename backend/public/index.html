@@ -2365,7 +2365,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{
                 const queue=safeGetStorage('rkPendingCustomerWorkflowSync',{});
                 const source=getBookingSourceKey(booking),id=source+':'+String(booking.id);
-                if(remove){delete queue[id];delete queue[String(booking.id)];}else queue[id]=booking;
+                const legacyKey=String(booking.id),legacy=queue[legacyKey];
+                if(remove){delete queue[id];if(legacy&&getBookingSourceKey(legacy)===source)delete queue[legacyKey];}
+                else{queue[id]=booking;if(legacy&&getBookingSourceKey(legacy)===source)delete queue[legacyKey];}
                 localStorage.setItem('rkPendingCustomerWorkflowSync',JSON.stringify(queue));
             }catch(error){console.error('Pending customer workflow queue failed:',error);}
         }
@@ -5012,14 +5014,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try {
             const ledger=safeGetStorage('rkPaymentLedger',[]),p=ledger.find(x=>String(x.id)===String(recordId));if(!p||p.onlineStatus!=='pending-verification')return;
             if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस Online भुगतान को अस्वीकार करना है?'))return;
+            const rows=safeGetStorage('softwareBookings',[]),legacyMatches=rows.filter(x=>String(x.id)===String(p.bookingId)),paymentSource=p.bookingSource?String(p.bookingSource):legacyMatches.length===1?getBookingSourceKey(legacyMatches[0]):'',matches=paymentSource?legacyMatches.filter(x=>getBookingSourceKey(x)===paymentSource):[],b=matches.length===1?matches[0]:null;
+            if(!b){showActionMessage('Payment Ledger की बुकिंग Source सहित स्पष्ट नहीं है; UTR सत्यापन नहीं किया गया।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api||!p.backendPaymentId){showActionMessage('Backend payment reference नहीं मिला; सत्यापन नहीं किया जा सकता','error');return;}
             try{
                 const response=await fetch(api+'/api/payments/'+encodeURIComponent(String(p.backendPaymentId))+'/verify',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,note:verified?'Admin ने UTR सत्यापित किया':'Admin ने UTR अस्वीकार किया'})});
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');
                 p.onlineStatus=verified?'verified':'rejected';p.verifiedAt=new Date().toISOString();
-                const rows=safeGetStorage('softwareBookings',[]),legacyMatches=rows.filter(x=>String(x.id)===String(p.bookingId)),paymentSource=p.bookingSource?String(p.bookingSource):legacyMatches.length===1?getBookingSourceKey(legacyMatches[0]):'',matches=paymentSource?legacyMatches.filter(x=>getBookingSourceKey(x)===paymentSource):[],b=matches.length===1?matches[0]:null;
-                if(matches.length>1)throw new Error('Payment Ledger की Booking Source पहचान अस्पष्ट है; बुकिंग राशि नहीं बदली गई।');
+                
                 if(b){
                     if(verified)b.totalPaid=Math.max(getBookingPaidAmount(b),Math.round(((Number(p.previousPaid)||0)+(Number(p.cash)||0)+(Number(p.online)||0))*100)/100);
                     b.dueAmount=Math.max(0,Number(p.total||0)-getBookingPaidAmount(b));
