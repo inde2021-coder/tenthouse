@@ -1182,7 +1182,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <div class="rk-hero-art"><img class="rk-hero-image" src="./customer-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
-                <form class="rk-customer-form" onsubmit="saveCustomerBooking(event)">
+                <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
                     <div class="glass-card-blue rk-customer-section rk-customer-identity">
                         <div style="font-size: 14px; font-weight: 800; color: var(--primary-blue); margin-bottom: 8px;"><i class="fa-solid fa-user"></i> ग्राहक विवरण</div>
                         <div class="form-grid">
@@ -1490,7 +1490,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Third Party -->
                     <div id="third-party" class="page-section">
-                        <form onsubmit="saveThirdPartyEntry(event)" class="glass-card-blue" style="margin-bottom: 12px;">
+                        <form aria-label="वेंडर स्टॉक एंट्री" onsubmit="saveThirdPartyEntry(event)" class="glass-card-blue" style="margin-bottom: 12px;">
                             <h3 style="color: var(--primary-blue); font-size: 15px; margin-bottom: 8px;"><i class="fa-solid fa-handshake"></i> थर्ड-पार्टी एंट्री</h3>
                             <div class="form-grid">
                                 <div><label>पार्टी नाम</label><input type="text" id="tpPartyName" required placeholder="पार्टी नाम"></div>
@@ -1507,7 +1507,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <div class="glass-card-blue" style="margin-top:12px;border:1px solid rgba(190,24,93,.3)">
                             <h3 style="color:#be185d">💳 वेंडर भुगतान / बकाया (कस्टमर बिल से अलग)</h3>
                             <p>यहाँ वेंडर को दिए गए भुगतान दर्ज होंगे। ये कस्टमर के किराये/भुगतान में नहीं जुड़ेंगे।</p>
-                            <form onsubmit="recordThirdPartyPayment(event)" class="form-grid">
+                            <form aria-label="वेंडर भुगतान दर्ज करें" onsubmit="recordThirdPartyPayment(event)" class="form-grid">
                                 <div><label>वेंडर</label><select id="tpPaymentParty" required><option value="">वेंडर चुनें</option></select></div>
                                 <div><label>भुगतान राशि (₹)</label><input type="number" id="tpPaymentAmount" min="0.01" step="0.01" required placeholder="राशि"></div>
                                 <div><label>तरीका</label><select id="tpPaymentMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Other</option></select></div>
@@ -1521,7 +1521,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Purchase with Automatic Current Date -->
                     <div id="purchase" class="page-section">
-                        <form onsubmit="savePurchaseEntry(event)" class="glass-card-green" style="margin-bottom: 12px;">
+                        <form aria-label="खरीद एंट्री" onsubmit="savePurchaseEntry(event)" class="glass-card-green" style="margin-bottom: 12px;">
                             <h3 style="color: var(--emerald-neon); font-size: 15px; margin-bottom: 8px;"><i class="fa-solid fa-cart-shopping"></i> परचेज एंट्री</h3>
                             <div class="form-grid">
                                 <div><label>दिनांक (आज की तारीख)</label><input type="date" id="purDate" required readonly></div>
@@ -1545,7 +1545,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Income / Expense -->
                     <div id="income-expense" class="page-section">
-                        <form onsubmit="saveDailyExpense(event)" class="glass-card-blue" style="margin-bottom: 12px;">
+                        <form aria-label="दैनिक खर्च दर्ज करें" onsubmit="saveDailyExpense(event)" class="glass-card-blue" style="margin-bottom: 12px;">
                             <h3 style="color: var(--primary-blue); font-size: 15px; margin-bottom: 8px;"><i class="fa-solid fa-receipt"></i> दैनिक आमदनी / खर्च</h3>
                             <div class="form-grid">
                                 <div><label>प्रकार</label><select id="expenseType" required><option value="Expense">खर्च</option><option value="Income">आमदनी</option></select></div>
@@ -1690,7 +1690,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Compact settings: store, payments, SMS, documents and backup -->
                     <div id="setting" class="page-section">
-                      <form onsubmit="saveSettings(event)" class="glass-card-blue rk-settings-v2">
+                      <form aria-label="एप्लिकेशन सेटिंग्स" onsubmit="saveSettings(event)" class="glass-card-blue rk-settings-v2">
                         <header class="rk-settings-heading"><div><span class="rk-settings-kicker">CONTROL CENTER</span><h3><i class="fa-solid fa-sliders"></i> सेटिंग्स</h3><p>दुकान, भुगतान और ग्राहक OTP की जरूरी सेटिंग एक जगह</p></div><span class="rk-settings-live"><i class="fa-solid fa-shield-halved"></i> सुरक्षित सेटअप</span></header>
                         <section class="rk-settings-card"><h4><i class="fa-solid fa-store"></i> दुकान की जानकारी</h4><div class="form-grid">
                           <div><label for="settingBusinessName">दुकान का नाम</label><input type="text" id="settingBusinessName" required></div><div><label for="settingContactNo">संपर्क नंबर</label><input type="tel" id="settingContactNo" required></div>
@@ -4136,7 +4136,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function renderCustomerCart() {
             let tbody = document.getElementById('portalCartTableBody');
             if(!tbody) return;
-            tbody.innerHTML = customerCart.length === 0 ? `<tr><td colspan="3" style="text-align: center;">कोई सामान नहीं</td></tr>` : customerCart.map((i, idx) => {const stock=(Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[]).find(x=>String(x.name)===String(i.name));const label=stock?.nameHi&&stock.nameHi!==i.name?stock.nameHi+' ('+i.name+')':i.name;return `<tr><td>${escapeHtml(label)}</td><td>${Number(i.qty)||0}</td><td style="text-align: right;"><button type="button" onclick="customerCart.splice(${idx},1);renderCustomerCart();" class="action-btn" style="color:#e53e3e;"><i class="fa-solid fa-trash"></i></button></td></tr>`;}).join('');
+            tbody.innerHTML = customerCart.length === 0 ? `<tr><td colspan="3" style="text-align: center;">कोई सामान नहीं</td></tr>` : customerCart.map((i, idx) => {const stock=(Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[]).find(x=>String(x.name)===String(i.name));const label=stock?.nameHi&&stock.nameHi!==i.name?stock.nameHi+' ('+i.name+')':i.name;return `<tr><td>${escapeHtml(label)}</td><td>${Number(i.qty)||0}</td><td style="text-align: right;"><button type="button" onclick="customerCart.splice(${idx},1);renderCustomerCart();" class="action-btn" aria-label="कार्ट से हटाएँ" title="कार्ट से हटाएँ" style="color:#e53e3e;"><i class="fa-solid fa-trash"></i></button></td></tr>`;}).join('');
         }
 
         // Dynamic QR code generation based on configured UPI ID
