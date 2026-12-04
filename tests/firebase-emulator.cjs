@@ -19,6 +19,7 @@ if (normalizerStart < 0 || normalizerEnd < 0) throw new Error('Production cloud 
 vm.runInNewContext(frontendHtml.slice(normalizerStart, normalizerEnd), protocolContext);
 vm.runInNewContext(frontendHtml.slice(protocolStart, protocolEnd), protocolContext);
 const mergeCloudValuesThreeWay = protocolContext.mergeCloudValuesThreeWay;
+const normalizeCloudSyncMergeValue = protocolContext.normalizeCloudSyncMergeValue;
 let env;
 
 function subscribeSnapshot(database, pathName = 'tent_erp_data') {
@@ -91,7 +92,11 @@ async function compareAndMerge(database, baseline, updates) {
     const key = keys[0];
     const result = await runTransaction(ref(database, 'tent_erp_data/' + key), current => {
       const remote = current === undefined ? null : current;
-      const merged = mergeCloudValuesThreeWay(baseline[key], updates[key], remote);
+      const merged = mergeCloudValuesThreeWay(
+          normalizeCloudSyncMergeValue(key, baseline[key]),
+          normalizeCloudSyncMergeValue(key, updates[key]),
+          normalizeCloudSyncMergeValue(key, remote)
+        );
       if (!merged.ok) return;
       const value = JSON.parse(JSON.stringify(merged.value));
       committedValues = { [key]: value };
@@ -104,7 +109,11 @@ async function compareAndMerge(database, baseline, updates) {
     const mergedValues = {};
     for (const [key, value] of Object.entries(updates)) {
       const remote = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null;
-      const merged = mergeCloudValuesThreeWay(baseline[key], value, remote);
+      const merged = mergeCloudValuesThreeWay(
+        normalizeCloudSyncMergeValue(key, baseline[key]),
+        normalizeCloudSyncMergeValue(key, value),
+        normalizeCloudSyncMergeValue(key, remote)
+      );
       if (!merged.ok) return;
       mergedValues[key] = JSON.parse(JSON.stringify(merged.value));
     }
