@@ -3284,6 +3284,59 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             panel.hidden=false;
             panel.open=true;
         }
+        async function handleGoogleAdminLogin(event){
+            if(event){event.preventDefault();event.stopPropagation();}
+            const button=document.getElementById('rkGoogleLoginBtn');
+            let phase='client-initialization',httpStatus=null;
+            try{
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
+                if(button){button.disabled=true;button.textContent='Google खाते की जाँच हो रही है…';}
+                const provider=new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({prompt:'select_account'});
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                adminLoginInProgress=true;
+                phase='google-account-selection';
+                const googleCredential=await firebase.auth().signInWithPopup(provider);
+                if(!googleCredential?.user)throw new Error('Google account selection पूरा नहीं हुआ।');
+                phase='google-identity-verification';
+                const googleIdToken=await googleCredential.user.getIdToken(true);
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/google-login',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+googleIdToken},
+                    cache:'no-store',credentials:'same-origin'
+                });
+                const data=await response.json().catch(()=>({}));
+                httpStatus=response.status;
+                if(!response.ok){
+                    if(response.status===403)throw new Error(data.error||'यह Google account Admin के लिए अधिकृत नहीं है।');
+                    if(response.status===429)throw new Error('बहुत अधिक लॉगिन प्रयास हुए हैं।');
+                    if(response.status===503)throw new Error(data.error||'Firebase Admin सेवा तैयार नहीं है।');
+                    throw new Error(data.error||'Google Admin Login विफल हुआ।');
+                }
+                if(!data.customToken)throw new Error('Server ने Firebase Admin Session Token नहीं दिया।');
+                phase='firebase-admin-session';
+                const adminCredential=await firebase.auth().signInWithCustomToken(data.customToken);
+                phase='admin-session-verification';
+                await completeAdminLogin(adminCredential.user||firebase.auth().currentUser);
+                const debugPanel=document.getElementById('rkLoginDeveloperDetails');if(debugPanel){debugPanel.hidden=true;debugPanel.open=false;}
+                return true;
+            }catch(error){
+                console.error('Google Admin Login failed:',error);
+                try{
+                    const current=window.firebase?.auth?.().currentUser;
+                    if(current?.providerData?.some(item=>item.providerId==='google.com'))await firebase.auth().signOut();
+                }catch(_){}
+                showAdminLoginDeveloperDetails(error,phase,httpStatus);
+                showActionMessage(error.message||'Google Admin Login विफल।','error');
+                return false;
+            }finally{
+                adminLoginInProgress=false;
+                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
+            }
+        }
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             const input=document.getElementById('rkLocalPasswordInput'),button=document.getElementById('rkLocalLoginBtn');
