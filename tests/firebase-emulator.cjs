@@ -30,6 +30,30 @@ function subscribeSnapshot(database, pathName = 'tent_erp_data') {
   return initial.then(value => ({ value, unsubscribe }));
 }
 
+function waitForConnected(database) {
+  return new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+    let connected = false;
+    const timeout = setTimeout(() => {
+      unsubscribe();
+      reject(new Error('Timed out waiting for Firebase client to reconnect'));
+    }, 10000);
+    const stop = onValue(ref(database, '.info/connected'), snapshot => {
+      if (snapshot.val() === true) {
+        connected = true;
+        clearTimeout(timeout);
+        unsubscribe();
+      }
+    }, error => {
+      clearTimeout(timeout);
+      unsubscribe();
+      reject(error);
+    });
+    unsubscribe = stop;
+    if (connected) unsubscribe();
+  });
+}
+
 function waitForSnapshot(database, expected) {
   return new Promise((resolve, reject) => {
     let unsubscribe = () => {};
@@ -246,6 +270,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(bookingA.committed, true);
   const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
   goOnline(adminB);
+  await waitForConnected(adminB);
   await waitForSnapshot(adminB, afterBookingA);
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
