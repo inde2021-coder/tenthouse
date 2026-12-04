@@ -1,9 +1,8 @@
-/* Resilient app-shell cache. Firebase/server data remains authoritative. */
-const CACHE_NAME = 'rk-tent-erp-shell-v4';
+/* Safe app-shell cache. Never cache API, customer, payment, or Firebase data. */
+const CACHE_NAME = 'rk-tent-erp-shell-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
-  // Do not fail installation if one optional shell URL is unavailable.
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => Promise.allSettled(SHELL.map(path => cache.add(path))))
@@ -26,8 +25,9 @@ self.addEventListener('fetch', event => {
   try { url = new URL(request.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer the network for navigations and HTML so users receive current
-  // application code; use the shell cache only as an offline fallback.
+  // Never cache API or dynamic application data, including authenticated GETs.
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/.')) return;
+
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
       fetch(request).then(response => {
@@ -40,6 +40,11 @@ self.addEventListener('fetch', event => {
     );
     return;
   }
+
+  // Cache only versioned/static assets; do not store arbitrary same-origin GETs.
+  const cacheable = ['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)
+    || /\.(?:js|css|svg|png|jpe?g|webp|woff2?|ttf|ico|webmanifest)$/i.test(url.pathname);
+  if (!cacheable) return;
 
   event.respondWith(
     fetch(request).then(response => {
