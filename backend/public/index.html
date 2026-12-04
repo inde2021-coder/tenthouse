@@ -6560,7 +6560,7 @@ html,body,#customerFirstPortal,#adminPanel,
   if(dispatchWrap&&!byId('dispatchActionToolbar')){
    const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
     '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
-   dispatchWrap.parentNode.insertBefore(bar,dispatchWrap);
+   dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling);
    bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
    bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
    bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
