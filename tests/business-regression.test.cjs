@@ -178,6 +178,22 @@ test('Vercel backend serves the synced frontend and PWA assets from its project 
   }
 });
 
+test('service worker never caches private API responses or falls back to cached HTML for API failures', () => {
+  const rootSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+  const backendSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'public', 'sw.js'), 'utf8');
+  assert.equal(rootSw, backendSw, 'all deployed service worker copies must match');
+  assert.match(rootSw, /rk-tent-erp-shell-v4/);
+  const apiStart = rootSw.indexOf("if (url.pathname === '/api' || url.pathname.startsWith('/api/'))");
+  const apiEnd = rootSw.indexOf('\n  }', apiStart);
+  assert.ok(apiStart >= 0 && apiEnd > apiStart);
+  const apiBranch = rootSw.slice(apiStart, apiEnd);
+  assert.match(apiBranch, /fetch\(request\)\.catch/);
+  assert.doesNotMatch(apiBranch, /caches\./);
+  assert.match(apiBranch, /Cache-Control': 'no-store'/);
+  assert.match(rootSw, /!\/no-store\/i\.test\(cacheControl\)/);
+  assert.match(rootSw, /request\.mode === 'navigate'/);
+});
+
 test('production readiness requires a successful bounded Firebase RTDB read', async () => {
   const start = backend.indexOf('const readinessCheck =');
   const end = backend.indexOf("app.get('/ready'", start);
