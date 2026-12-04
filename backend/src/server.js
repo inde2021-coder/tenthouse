@@ -1234,7 +1234,7 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
+  const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']).optional(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
@@ -1243,6 +1243,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
       current=>{
         notFound=false;noAdvance=false;
         if(!current){notFound=true;return false;}
+        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){noAdvance=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         before=auditBookingSummary(current);return true;
       },
@@ -1279,7 +1280,8 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     guestCount:z.number().int().min(1).max(100000).optional(),
     date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     returnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    items:z.array(z.object({name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),rentPrice:z.number().finite().min(0).max(1000000),source:z.enum(['admin','third-party']).optional(),partyName:z.string().max(120).optional()})).max(100).optional()
+    items:z.array(z.object({name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),rentPrice:z.number().finite().min(0).max(1000000),source:z.enum(['admin','third-party']).optional(),partyName:z.string().max(120).optional()})).max(100).optional(),
+    source:z.enum(['customer-portal','whatsapp']).optional()
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
@@ -1290,6 +1292,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       current=>{
         notFound=false;dateError=false;
         if(!current){notFound=true;return false;}
+        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){dateError=true;return false;}
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
@@ -1605,9 +1608,12 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed = z.object({ bookingId:z.string().min(1).max(100), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
+  const parsed = z.object({ bookingId:z.string().regex(/^\\d{10,16}$/), bookingSource:z.enum(['customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
   if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
   try {
+    const linkedBooking=await storeGet('erpData/customerBookings/'+parsed.data.bookingId);
+    if(!linkedBooking)return res.status(404).json({error:'Customer booking not found for this payment.'});
+    if(parsed.data.bookingSource&&String(linkedBooking.source||'customer-portal')!==parsed.data.bookingSource)return res.status(409).json({error:'Booking Source does not match this payment record.'});
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
     const utrIndexPath='erpPrivate/utrIndex/'+utrKey;
     const unique=await storeCreateIfAbsent(utrIndexPath,{id,createdAt:new Date().toISOString()});
@@ -1622,7 +1628,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       }
       return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
     }
-    const record={id,...parsed.data,status:'pending-verification',createdAt:new Date().toISOString()};
+    const record={id,...parsed.data,bookingSource:String(linkedBooking.source||'customer-portal'),status:'pending-verification',createdAt:new Date().toISOString()};
     try { await storeSet('erpData/payments/'+id,record); }
     catch(error) { await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{}); throw error; }
     await appendAuditEvent({ actor: req.actor,action:'payment_utr_submitted',entityType:'payment',entityId:id,before:null,after:{status:record.status,amount:record.amount,method:record.method},note:'UTR submitted; not treated as verified settlement'});
