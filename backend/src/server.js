@@ -27,7 +27,7 @@ app.set('trust proxy', 1);
 // the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
 app.use(helmet({
   // No OAuth popup is used; Admin sign-in exchanges a server-issued Firebase custom token.
-  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
@@ -36,7 +36,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https:', 'data:'],
       formAction: ["'self'", 'https://wa.me'],
       frameAncestors: ["'self'"],
-      frameSrc: ["'self'", 'https://*.firebaseapp.com'],
+      frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
       imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
       objectSrc: ["'none'"],
       scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net'],
