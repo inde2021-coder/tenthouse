@@ -2241,8 +2241,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 let added=0,updated=0;
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
-                    const sourceKey=bookingSourceKey(remote),key=sourceKey+':'+String(remote.id);
-                    const existing=byId.get(key)||(remote.bookingNo!==undefined&&remote.bookingNo!==null?byBookingNo.get(bookingDisplayKey(remote)):undefined);
+                    const sourceKey=['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal';
+                    const key=sourceKey+':'+String(remote.id);
+                    const displayKey=sourceKey+':bookingNo:'+String(remote.bookingNo??'');
+                    const existing=byId.get(key)||(remote.bookingNo!==undefined&&remote.bookingNo!==null?byBookingNo.get(displayKey):undefined);
                     if(existing&&String(existing.id)!==String(remote.id)){
                         byId.delete(bookingKey(existing));
                         existing.id=remote.id;
