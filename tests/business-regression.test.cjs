@@ -1367,7 +1367,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(recover.includes('syncCustomerBookingWorkflow(b,false)'));
 });
 test('customer payment and installment changes await backend sync and retain retry state', () => {
-  assert.ok(html.includes("if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
+  assert.ok(html.includes("if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
   assert.ok(html.includes('async function savePaymentEntry()'));
   assert.ok(html.includes('async function verifyLedgerPayment(recordId,verified)'));
   assert.ok(html.includes('async function saveInstallment(id)'));
@@ -1480,10 +1480,12 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Web Admin login contains no Google popup or redirect authentication flow', () => {
-  assert.doesNotMatch(html, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|finishGoogleRedirectLogin/);
-  assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
-  assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
+test('Web Admin login supports Google owner popup and local custom-token fallback', () => {
+  assert.ok(html.includes('signInWithPopup(provider)'));
+  assert.ok(html.includes('new firebase.auth().GoogleAuthProvider()'));
+  assert.ok(html.includes("prompt:'select_account'"));
+  assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(html.includes('authDomain: "rktentonline.firebaseapp.com"'));
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {
@@ -3415,7 +3417,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(recover.includes('syncCustomerBookingWorkflow(b,false)'));
 });
 test('customer payment and installment changes await backend sync and retain retry state', () => {
-  assert.ok(html.includes("if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
+  assert.ok(html.includes("if(['customer-portal','whatsapp'].includes(String(b.source||''))){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
   assert.ok(html.includes('async function savePaymentEntry()'));
   assert.ok(html.includes('async function verifyLedgerPayment(recordId,verified)'));
   assert.ok(html.includes('async function saveInstallment(id)'));
@@ -3528,10 +3530,12 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Web Admin login contains no Google popup or redirect authentication flow', () => {
-  assert.doesNotMatch(html, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|finishGoogleRedirectLogin/);
-  assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
-  assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
+test('Web Admin login supports Google owner popup and local custom-token fallback', () => {
+  assert.ok(html.includes('signInWithPopup(provider)'));
+  assert.ok(html.includes('new firebase.auth().GoogleAuthProvider()'));
+  assert.ok(html.includes("prompt:'select_account'"));
+  assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(html.includes('authDomain: "rktentonline.firebaseapp.com"'));
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {
