@@ -1709,6 +1709,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       const resolved=await resolveCustomerBookingRecordPath(parsed.data.bookingId,requestedSource);
       if(resolved?.ambiguous)return res.status(409).json({error:'Multiple booking records match this ID and source; payment was not recorded.'});
       linkedBooking=resolved?.path?await storeGet(resolved.path):null;
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==requestedSource)linkedBooking=null;
     }
     if(!linkedBooking)return res.status(404).json({error:'Booking not found for the selected source; payment was not recorded.'});
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
@@ -1752,6 +1753,7 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
       const resolved=await resolveCustomerBookingRecordPath(String(paymentBefore.bookingId||''),String(paymentBefore.bookingSource||'customer-portal'));
       if(resolved?.ambiguous)return res.status(409).json({error:'Multiple booking records match this payment source; payment cannot be verified.'});
       linkedBooking=resolved?.path?await storeGet(resolved.path):null;
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==String(paymentBefore.bookingSource||'customer-portal'))linkedBooking=null;
     }
     if(!linkedBooking)return res.status(409).json({error:'Linked booking is missing or its source changed; payment cannot be verified.'});
     // Verification retries must be safe after a timeout or a client-side sync
