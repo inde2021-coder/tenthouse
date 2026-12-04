@@ -4186,6 +4186,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0);if(sec)sec.style.display=mode==='UPI'&&amount>0?'block':'none';updateDynamicPaymentQR();
         }
 
+        function findDispatchSearchBooking(){const q=(document.getElementById('dispatchSearchId')?.value||'').trim(),rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(b=>!b._backendRecordMissing&&(String(b.id)===q||String(b.bookingNo||'')===q||String(b.mob||'')===q)),booking=chooseBookingBySource(matches,'Dispatch');if(!booking){showActionMessage(matches.length?'Dispatch के लिए Booking Source चुनें; रिकॉर्ड नहीं बदला।':'बुकिंग नहीं मिली','error');return null;}window.__rkDispatchBookingSource=getBookingSourceKey(booking);return booking;}
         async function addItemToPendingBookingDispatch() {
             let searchId = document.getElementById('dispatchSearchId').value.trim();
             let itemName = document.getElementById('adminAddStockSelect').value;
@@ -4195,7 +4196,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!qtyRaw || !Number.isInteger(qty) || qty < 1) { showActionMessage('Dispatch करने से पहले सामान की मात्रा 1 या उससे अधिक पूर्ण संख्या में दर्ज करें।', 'error'); return; }
 
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => x.id.toString() === searchId);
+            let b = findDispatchSearchBooking();
             if(b) {
                 if(!b.items) b.items = [];
                 const stockItem=safeGetStorage('realStockDatabase', []).find(x=>x.name===itemName)||{};
@@ -4203,6 +4204,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const chosenRate=singleRate?Math.max(0,Number(stockItem.singleRent)||0):getItemRentRate(stockItem,qty);
                 b.items.push({ name:itemName, qty, rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।','error');return;}
+                if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await syncCustomerBookingWorkflow(b,false)){showActionMessage('सामान स्थानीय रूप से जोड़ा गया, लेकिन Backend sync विफल; दोबारा जोड़ने से पहले Booking Refresh करें।','error');return;}
                 loadDispatchTable();
                 showActionMessage("सामान आर्डर में जोड़ा गया", "success");
             } else {
@@ -4224,11 +4226,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
             let [itemName, charge] = itemVal.split('|');
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => x.id.toString() === searchId);
+            let b = findDispatchSearchBooking();
             if(b) {
                 if(!b.items) b.items = [];
                 b.items.push({ name:itemName,qty,rentPrice:Number(charge)||600,vendorRentRate:Math.max(0,Number(vendorRow.costPrice)||0),vendorMissingCost:Math.max(0,Number(vendorRow.missingCost??vendorRow.vendorMissingCost)||0),missingCharge:Math.max(0,Number(vendorRow.missingCharge)||0),source:'third-party',partyName:selectedParty });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]])){showActionMessage('वेंडर सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।','error');return;}
+                if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await syncCustomerBookingWorkflow(b,false)){showActionMessage('वेंडर सामान स्थानीय रूप से जोड़ा गया, लेकिन Backend sync विफल; दोबारा जोड़ने से पहले Booking Refresh करें।','error');return;}
                 loadDispatchTable();
                 showActionMessage("थर्ड-पार्टी सामान डिस्पैच में जोड़ा गया", "success");
             } else {
@@ -4239,10 +4242,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function searchDispatchBooking() {
             let q = document.getElementById('dispatchSearchId').value.trim();
             if(!q) { showActionMessage("आईडी दर्ज करें", "error"); return; }
-            let bookings = safeGetStorage('softwareBookings', []);
-            let found = bookings.find(b => b.id.toString() === q || String(b.bookingNo||'') === q || b.mob === q);
-            if(found) showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name})`, "success");
-            else showActionMessage("कोई बुकिंग नहीं मिली", "error");
+            const found=findDispatchSearchBooking();
+            if(found) showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name} · ${getBookingSourceKey(found)})`, "success");
         }
 
         // Offline-capable English-to-Hindi phonetic transliteration for stock names.
