@@ -169,7 +169,7 @@ async function storeListEntries(path) {
     return Object.entries(value).map(([key, record]) => ({ key: String(key), record }));
   }
   if (!adminDb && !isProd) {
-    const prefix = String(path).replace(/\\/+$/, '') + '/';
+    const prefix = String(path).replace(/\/+$/, '') + '/';
     return [...memoryStore.entries()]
       .filter(([key]) => key.startsWith(prefix))
       .map(([fullPath, record]) => ({ key: fullPath.slice(prefix.length), record }));
@@ -1598,7 +1598,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     }
     let auditWarning=false;
     try{
-      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:storageKey,before,after:auditBookingSummary(booking)});
     }catch(auditError){
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
