@@ -3312,6 +3312,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
                     body:JSON.stringify({password}),cache:'no-store',credentials:'same-origin'
                 });
+                httpStatus=response.status;
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok){
                     if(response.status===401)throw new Error('Admin Password गलत है।');
