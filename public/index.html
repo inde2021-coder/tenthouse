@@ -4219,7 +4219,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             event.preventDefault();
             const name=document.getElementById('stockItemName').value.trim();
             const hindiInput=document.getElementById('stockItemNameHi');
-            if(hindiInput&&hindiInput.dataset.manual!=='true')autoFillStockHindiName();
+            if(hindiInput?.dataset?.manual!=='true'&&typeof autoFillStockHindiName==='function')autoFillStockHindiName();
             const nameHi=(hindiInput?.value||'').trim();
             const hsn=(document.getElementById('stockItemHsn')?.value||'').trim();
             const qty=Number(document.getElementById('stockItemQty').value);
