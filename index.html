@@ -2369,7 +2369,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!api){showActionMessage('Backend API URL उपलब्ध नहीं है; बुकिंग की स्थिति नहीं बदली।','error');return false;}
             if(!navigator.onLine){showActionMessage('इंटरनेट बंद है; Backend पर बुकिंग Confirm नहीं हो सकती।','error');return false;}
             try{
-                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status}),cache:'no-store'});
+                const request=()=>fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status}),cache:'no-store'});let response;try{response=await request();}catch(firstError){response=await request();}if(response.status>=500)response=await request();
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok){
                     const error=new Error(data.error||'Backend ने booking status update स्वीकार नहीं किया।');
@@ -2415,7 +2415,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 totalPaid:Math.max(0,Number(booking.totalPaid)||0),paidAmt:Math.max(0,Number(booking.paidAmt)||0),dueAmount:Math.max(0,Number(booking.dueAmount)||0)
             };
             try{
-                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
+                const request=()=>fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});let response;try{response=await request();}catch(firstError){response=await request();}if(response.status>=500)response=await request();
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Booking workflow sync failed');
                 savePendingCustomerWorkflow(booking,true);
                 return true;
