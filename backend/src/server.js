@@ -767,8 +767,8 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
     // already-created booking even though that booking now reserves the stock.
     const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
     if (existing) return existing;
-    const reserved = getReservedAdminStockByItem([...adminBookings, ...portalBookings], data.date, data.returnDate);
-    const requestedByName = new Map();
+    // Booking requests are demand records, not stock reservations. Keep every
+    // request Pending Approval so Admin can arrange vendor/third-party stock.
     const resolvedItems = requestedItems.map(requested => {
       const name = String(requested?.name || '').trim();
       const key = name.toLowerCase();
@@ -778,21 +778,11 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
         [row?.name, row?.item, row?.nameEn, row?.nameHi].some(value => String(value || '').trim().toLowerCase() === key)
       );
       if (!stockItem) throw new Error('"' + name + '" नाम का सामान Admin stock catalog में exact match नहीं हुआ। सही stock item name भेजें।');
-      const canonicalKey = String(stockItem.name || stockItem.item).trim().toLowerCase();
-      requestedByName.set(canonicalKey, (requestedByName.get(canonicalKey) || 0) + qty);
       const rentPrice = qty >= 3 && Number(stockItem.setRent) > 0
         ? Number(stockItem.setRent) : Number(stockItem.singleRent || stockItem.setRent || 0);
       if (!Number.isFinite(rentPrice) || rentPrice < 0) throw new Error('Stock catalog में किराया दर सही नहीं है: ' + name);
       return { name:String(stockItem.name || stockItem.item).trim(), qty, rentPrice, missingCharge:0, source:'admin', partyName:'' };
     });
-    for (const [key, qty] of requestedByName) {
-      const stockItem = stockRows.find(row => String(row?.name || row?.item || '').trim().toLowerCase() === key);
-      const available = Math.max(0, Number(stockItem?.qty) || 0);
-      const alreadyReserved = reserved.get(key) || 0;
-      if (qty + alreadyReserved > available) {
-        throw new Error('"' + key + '" के लिए इस तारीख में पर्याप्त स्टॉक नहीं है। उपलब्ध ' + Math.max(0, available - alreadyReserved) + ', माँगा ' + qty + '।');
-      }
-    }
     const adminIds = new Set(adminBookings.map(row => String(row?.id ?? '')).filter(Boolean));
     let id = Date.now() * 1000 + crypto.randomInt(0, 1000);
     while (adminIds.has(String(id)) || await storeGet('erpData/customerBookings/' + String(id))) id++;
@@ -1182,31 +1172,16 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       if(!adminDb)return res.status(503).json({error:'सामान और सही किराया सत्यापित करने के लिए Firebase stock catalog उपलब्ध नहीं है।'});
       const stockValue=await storeGet('tent_erp_data/stock');
       const stockRows=Array.isArray(stockValue)?stockValue:Object.values(stockValue||{});
-      // Reserve un-dispatched bookings for overlapping rental dates so two customers
-      // cannot both book the same physical stock before dispatch updates inventory.
-      const [portalBookings, adminBookings] = await Promise.all([
-        storeList('erpData/customerBookings'),
-        storeList('tent_erp_data/bookings')
-      ]);
-      // Keep admin and customer-portal collections separate: their numeric IDs
-      // are generated independently and may legitimately collide.
-      const allBookings = [...adminBookings, ...portalBookings];
-      const reservedByName = getReservedAdminStockByItem(allBookings, parsed.data.date, parsed.data.returnDate);
-      const requestedByName=new Map();
+      // Booking intake records customer demand, not final stock allocation.
+      // Admin may fulfill a shortage from vendors; never auto-reject for availability.
       for(const item of customerItems){
         if(item.source==='third-party')return res.status(400).json({error:'Customer portal से केवल Admin stock चुना जा सकता है।'});
         const key=String(item.name||'').trim().toLowerCase();
-        requestedByName.set(key,(requestedByName.get(key)||0)+item.qty);
-      }
-      for(const [key,qty] of requestedByName){
         const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===key);
         if(!stockItem)return res.status(409).json({error:'चुना गया सामान अब stock catalog में उपलब्ध नहीं है: '+key});
-        const physicalAvailable=Math.max(0,Number(stockItem.qty)||0);
         const singleRent=Number(stockItem.singleRent),setRent=Number(stockItem.setRent);
         if(!(Number.isFinite(singleRent)&&singleRent>0)&&!(Number.isFinite(setRent)&&setRent>0))
           return res.status(409).json({error:'इस सामान का किराया Admin ने अभी तय नहीं किया है: '+key});
-        const alreadyReserved=reservedByName.get(key)||0;
-        if(qty+alreadyReserved>physicalAvailable)return res.status(409).json({error:'चुनी गई तारीखों में सामान उपलब्ध नहीं है: '+key+' (स्टॉक '+physicalAvailable+', पहले से बुक '+alreadyReserved+')'});
       }
       customerItems=customerItems.map(item=>{
         const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase());
