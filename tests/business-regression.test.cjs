@@ -3243,3 +3243,75 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
   assert.match(root, /request\.mode === 'navigate'/);
   assert.match(root, /Promise\.allSettled/);
 });
+
+
+test('three-way offline merge treats identical booking IDs from admin, portal and WhatsApp as separate records', () => {
+  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const context={JSON,Object,Array,Set,Map,String,Number,Math};
+  vm.runInNewContext(protocol,context);
+  const base=[
+    {id:'900000000001',source:'admin',name:'Admin booking',note:'base'},
+    {id:'900000000001',source:'customer-portal',name:'Portal booking',note:'base'},
+    {id:'900000000001',source:'whatsapp',name:'WhatsApp booking',note:'base'}
+  ];
+  const local=base.map(row=>({...row}));
+  const remote=base.map(row=>({...row}));
+  local[1].note='local portal edit';
+  remote[2].note='remote WhatsApp edit';
+  const merged=context.mergeCloudValuesThreeWay(base,local,remote);
+  assert.equal(merged.ok,true);
+  assert.equal(merged.value.length,3);
+  assert.equal(merged.value.find(row=>row.source==='admin').note,'base');
+  assert.equal(merged.value.find(row=>row.source==='customer-portal').note,'local portal edit');
+  assert.equal(merged.value.find(row=>row.source==='whatsapp').note,'remote WhatsApp edit');
+});
+
+test('duplicate rows with the same source and booking ID fail closed during offline merge', () => {
+  const protocol=sourceBetween('function stableCloudJson(value)', 'async function commitCloudSyncUpdates');
+  const context={JSON,Object,Array,Set,Map,String,Number,Math};
+  vm.runInNewContext(protocol,context);
+  const duplicate=[{id:'900000000002',source:'customer-portal'},{id:'900000000002',source:'customer-portal'}];
+  assert.equal(context.mergeCloudValuesThreeWay(duplicate,duplicate,duplicate).ok,false);
+});
+
+test('stale customer portal and WhatsApp rows are not reintroduced into the active admin booking list', () => {
+  const context={Object,Array,Set,String};
+  vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
+  const active=context.mergeCustomerPortalBookings(
+    [{id:'900000000003',source:'admin',name:'Admin row'}],
+    [
+      {id:'900000000003',source:'customer-portal',name:'Stale portal row',_backendRecordMissing:true},
+      {id:'900000000004',source:'whatsapp',name:'Current WhatsApp row'}
+    ]
+  );
+  assert.equal(active.length,2);
+  assert.ok(!active.some(row=>row.name==='Stale portal row'));
+  assert.ok(active.some(row=>row.name==='Current WhatsApp row'));
+});
+
+test('customer workflow, status and payment APIs validate booking source before changing remote records', () => {
+  const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
+  const statusStart=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const paymentStart=backend.indexOf("app.post('/api/payments/record-utr'");
+  const paymentVerifyStart=backend.indexOf("app.post('/api/payments/:id/verify'");
+  const workflow=backend.slice(workflowStart,backend.indexOf("app.get('/api/customer/bookings/:id/status'",workflowStart));
+  const status=backend.slice(statusStart,backend.indexOf("app.post('/api/whatsapp/send'",statusStart));
+  const payment=backend.slice(paymentStart,backend.indexOf("app.get('/api/payments/pending'",paymentStart));
+  const paymentVerify=backend.slice(paymentVerifyStart,backend.indexOf("app.use((err",paymentVerifyStart));
+  assert.match(workflow,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+  assert.match(workflow,/current\.source\|\|'customer-portal'/);
+  assert.match(status,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+  assert.match(status,/Booking Source does not match this record/);
+  assert.match(payment,/bookingSource:z\.enum\(\['admin','customer-portal','whatsapp'\]\)/);
+  assert.match(payment,/Booking not found for the selected source/);
+  assert.match(paymentVerify,/Linked booking is missing or its source changed/);
+});
+
+test('source-qualified offline workflow queue keeps same-ID portal and WhatsApp changes separate', () => {
+  const queue=sourceBetween('function savePendingCustomerWorkflow(booking,remove=false)', 'async function syncCustomerBookingWorkflow');
+  assert.match(queue,/const source=getBookingSourceKey\(booking\),id=source\+':'+String\(booking\.id\)/);
+  assert.match(queue,/if\(remove\)\{delete queue\[id\]/);
+  const sync=sourceBetween('async function syncCustomerBookingWorkflow(booking,queueOnFailure=true)', 'async function completeAdminLogin');
+  assert.match(sync,/\['customer-portal','whatsapp'\]/);
+  assert.match(sync,/source:String\(booking\.source\)/);
+});
