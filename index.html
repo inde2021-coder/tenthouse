@@ -1427,8 +1427,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th><th>एक्शन</th></tr></thead>
-                                <tbody id="dispatchTableBody"><tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
+                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th></tr></thead>
+                                <tbody id="dispatchTableBody"><tr><td colspan="5" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -3808,18 +3808,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let tbody = document.getElementById('dispatchTableBody');
             if(tbody) {
                 let pending = bookings.filter(b => ['Confirmed','Dispatched','Partially Returned'].includes(b.status) && !b.fullyReturnedAt);
-                tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
+                tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="5" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
                     <tr>
                         <td>#${escapeHtml(getBookingDisplayNumber(b))}</td>
                         <td><b>${escapeHtml(b.name)}</b></td>
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
-                        <td>
-                            <button type="button" onclick="completeDispatch(${b.id})" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
-                            <button type="button" onclick="printDispatchSlip(${b.id})" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
-                            <button type="button" onclick="sendWhatsAppMessage(${b.id}, 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
-                        </td>
+d>
                     </tr>
                 `).join('');
             }
@@ -6548,7 +6544,7 @@ html,body,#customerFirstPortal,#adminPanel,
 .rk-page-action-toolbar button{min-height:42px}
 #dispatchTableBody tr.rk-row-selected{outline:2px solid #3b82f6;outline-offset:-2px;background:#eff6ff}
 #dispatchTableBody tr{cursor:pointer}
-#dispatchTableBody td:last-child{display:none!important}
+
 @media(max-width:600px){.rk-page-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rk-page-action-toolbar .rk-toolbar-title{grid-column:1/-1}.rk-page-action-toolbar button{width:100%;margin:0}}
 </style>
 <script id="rk-dispatch-return-billing-toolbar-v1-script">
