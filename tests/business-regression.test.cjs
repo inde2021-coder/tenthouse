@@ -1450,6 +1450,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(uploadHandler.includes('settings.customerHeroImages = combined'));
   assert.ok(uploadHandler.includes('getCustomerHeroImages(settings)'));
   assert.ok(uploadHandler.includes('slice(0, 6)'));
+  assert.ok(uploadHandler.includes('if (combined.length > 6) throw new Error'));
   assert.ok(uploadHandler.includes('dataUrl.length > 450000'));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
