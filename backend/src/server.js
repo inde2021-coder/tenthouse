@@ -1460,7 +1460,13 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    let auditWarning=false;
+    try{
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:resolvedId,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    }catch(auditError){
+      auditWarning=true;
+      console.error('Customer booking workflow committed but audit append failed:',auditError.message);
+    }
     {
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
@@ -1508,7 +1514,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         } catch (notifyError) { console.error('WhatsApp bill template failed:', notifyError.message); }
       }
     }
-    res.json({ok:true,booking:updated});
+    res.json({ok:true,booking:updated,auditWarning});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
