@@ -80,6 +80,15 @@ test('stock edit action opens the stock form instead of being overridden by a se
   assert.match(handler, /stockEntryForm/);
 });
 
+test('Android WebView supports single and multiple file selection for uploads', () => {
+  const android = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/radhekrishn/tenthouse/MainActivity.java'), 'utf8');
+  assert.match(android, /onShowFileChooser\(WebView view, ValueCallback<Uri\[\]> callback, FileChooserParams params\)/);
+  assert.match(android, /Intent\.EXTRA_ALLOW_MULTIPLE/);
+  assert.match(android, /onActivityResult\(int requestCode, int resultCode, Intent data\)/);
+  assert.match(android, /ClipData clipData = data\.getClipData\(\)/);
+  assert.match(android, /callback\.onReceiveValue\(results\)/);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
