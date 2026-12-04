@@ -515,6 +515,37 @@ async function queueBookingWhatsAppAlert(booking, eventKey, message) {
   return queueWhatsAppMessage('booking-alert:'+booking.id+':'+eventKey, booking.whatsappFrom, message);
 }
 
+// Admin alerts are sent only after the customer booking is durably stored.
+// Settings are read from the shared Firebase ERP settings node on every booking,
+// so changes made in the Admin panel take effect without a backend redeploy.
+async function queueAdminBookingWhatsAppAlert(booking) {
+  if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
+  const settings = await storeGet('tent_erp_data/settings');
+  if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
+  const to = String(settings.bookingWhatsAppAlertNumber || '').replace(/\\D/g, '');
+  if (!/^\\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-admin-number' };
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || '').trim();
+  if (!templateName) {
+    console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
+    return { skipped:true, reason:'template-not-configured' };
+  }
+  const message = [
+    'नई Tent House बुकिंग',
+    'Booking: ' + String(booking.bookingNo || booking.id),
+    'नाम: ' + String(booking.name || '-'),
+    'मोबाइल: ' + String(booking.mob || '-'),
+    'कार्यक्रम: ' + String(booking.date || '-'),
+    'वापसी: ' + String(booking.returnDate || '-')
+  ].join(' | ').slice(0, 900);
+  return queueWhatsAppMessage(
+    'admin-booking-alert:' + String(booking.id),
+    to,
+    message,
+    null,
+    { templateName, templateParams:[String(booking.bookingNo || booking.id), String(booking.name || '-'), String(booking.mob || '-'), String(booking.date || '-'), String(booking.returnDate || '-')] }
+  );
+}
+
 async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, template = null) {
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
@@ -1155,6 +1186,12 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       await appendAuditEvent({ actor: req.actor,action:'customer_booking_created',entityType:'customer_booking',entityId:String(id),before:null,after:auditBookingSummary(booking),source:'customer-portal',note:'New customer portal booking'});
     } catch (auditError) {
       console.error('Customer booking saved but audit event append failed:', auditError.message);
+    }
+    try {
+      await queueAdminBookingWhatsAppAlert(booking);
+    } catch (notifyError) {
+      // Notification failures must never undo or hide a booking that is already saved.
+      console.error('Admin new-booking WhatsApp alert failed:', notifyError.message);
     }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
   }catch(error){res.status(503).json({error:error.message});}
