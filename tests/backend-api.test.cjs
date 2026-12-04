@@ -489,6 +489,10 @@ test('customer booking mutation endpoints reject a mismatched booking source', a
   assert.equal(workflow.status,409);
   const status=await request('/api/customer/bookings/1234567890125/status',{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',status:'Confirmed'})});
   assert.equal(status.status,409);
+  const wrongPayment=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'1234567890125',bookingSource:'customer-portal',amount:250,utr:'WRONGSOURCE123',method:'upi',phone:'9876543215'})});
+  assert.equal(wrongPayment.status,404);
+  const invalidPayment=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'not-a-booking',bookingSource:'whatsapp',amount:250,utr:'INVALIDID123',method:'upi',phone:'9876543215'})});
+  assert.equal(invalidPayment.status,400);
 });
 
 test('admin booking edits reject impossible calendar dates before attempting storage lookup', async () => {
