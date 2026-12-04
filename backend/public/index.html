@@ -3362,6 +3362,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 errorName:String(error?.name||'Error'),
                 errorCode:error?.code||(httpStatus?'HTTP_'+httpStatus:null),
                 httpStatus:httpStatus||error?.httpStatus||null,
+                isTrusted:typeof error?.isTrusted==='boolean'?error.isTrusted:null,
+                errorCustomData:error?.customData&&typeof error.customData==='object'?error.customData:null,
+                firebaseAuthCurrentUser:window.firebase&&firebase.apps?.length?String(firebase.auth().currentUser?.email||'not-signed-in'):'sdk-not-ready',
                 message:String(error?.message||error||'Unknown error').slice(0,1200),
                 stack:String(error?.stack||'').slice(0,3000)
             };
