@@ -6632,6 +6632,12 @@ html,body,#customerFirstPortal,#adminPanel,
   setDisabled('rkBookingAdvanceReject',!booking||!hasAdvance||advanceVerified);
   if(tbody)tbody.querySelectorAll('tr[data-booking-id]').forEach(row=>row.classList.toggle('rk-row-selected',!!booking&&String(row.dataset.bookingId)===String(booking.id)));
  }
+ function selectRow(row){
+  const booking=safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===String(row?.dataset?.bookingId||''));
+  if(!booking)return;
+  selectedBookingId=String(booking.id);
+  refreshToolbar();
+ }
  function install(){
   const wrapper=document.querySelector('#booking-list .table-responsive'),tbody=byId('bookingTableBody');
   if(wrapper&&!byId('bookingActionToolbar')){
@@ -6659,10 +6665,7 @@ html,body,#customerFirstPortal,#adminPanel,
     if(event.target.closest('a,button,input'))return;
     const row=event.target.closest('tr[data-booking-id]');
     if(!row)return;
-    const booking=safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===String(row.dataset.bookingId));
-    if(!booking)return;
-    selectedBookingId=String(booking.id);
-    refreshToolbar();
+    selectRow(row);
    });
    tbody.addEventListener('keydown',event=>{
     if(event.key!=='Enter'&&event.key!==' ')return;
@@ -6670,6 +6673,17 @@ html,body,#customerFirstPortal,#adminPanel,
     if(!row)return;
     event.preventDefault();
     row.click();
+   });
+  }
+  const searchInput=wrapper?.parentNode?.querySelector('.table-search-input');
+  if(searchInput&&tbody&&!searchInput.dataset.rkBookingActionBound){
+   searchInput.dataset.rkBookingActionBound='1';
+   searchInput.addEventListener('input',()=>{
+    const query=searchInput.value.trim();
+    if(!query)return;
+    const visibleRows=[...tbody.querySelectorAll('tr[data-booking-id]')].filter(row=>row.style.display!=='none');
+    if(visibleRows.length===1)selectRow(visibleRows[0]);
+    else{selectedBookingId=null;refreshToolbar();}
    });
   }
   refreshToolbar();
