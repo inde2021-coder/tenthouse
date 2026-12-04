@@ -4339,7 +4339,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const existing=String(item?.nameHi||'').trim();
             if(existing)return existing;
             const english=String(item?.nameEn||item?.name||'').trim();
-            return RK_STOCK_HINDI_NAMES[english] || RK_STOCK_HINDI_NAMES[String(item?.name||'').trim()] || '';
+            return RK_STOCK_HINDI_NAMES[english]
+                ||Object.entries(RK_STOCK_HINDI_NAMES).find(([name])=>name.toLowerCase()===english.toLowerCase())?.[1]
+                ||'';
         }
         async function loadRealStockList() {
             const rawStock=safeGetStorage('realStockDatabase', []);
