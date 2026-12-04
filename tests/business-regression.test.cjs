@@ -1297,6 +1297,8 @@ test('Admin booking row actions are removed and selected-booking actions are pla
     assert.ok(toolbar.includes(id), 'missing selected booking action: ' + id);
   }
   assert.match(toolbar, /selectedBookingId=String\(booking\.id\)/);
+  assert.match(toolbar, /visibleRows\.length===1\)selectRow\(visibleRows\[0\]\)/);
+  assert.match(toolbar, /searchInput\.dispatchEvent\(new Event\('input'/);
 });
 
 test('dispatch row actions stay outside the table and the selected-row toolbar is placed below it', () => {
