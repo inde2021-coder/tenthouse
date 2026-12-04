@@ -1,28 +1,27 @@
-# Radhe Krishn Tent House Manager — सुरक्षित Credentials Setup (Hindi)
+# Radhe Krishn Tent House Manager — Firebase और Vercel Credentials Setup (Hindi)
 
-यह निर्देश केवल Audit Preview के लिए हैं। Production Vercel project या Meta Callback URL को अभी न बदलें।
+यह guide production repository `inde2021-coder/tenthouse` और Vercel project `tenthouse2026` के वर्तमान configuration के लिए है। Frontend Firebase project ID `rktentonline` है। किसी पुराने Audit Preview project या `radhe-krishna-online-booking` Firebase project की credentials यहाँ न लगाएँ।
 
-## 1. Firebase Admin Service Account की नई key बनाएँ
-
-पहले चैट में साझा हुई पुरानी Service Account private key को दोबारा इस्तेमाल न करें। Firebase Console में पुरानी key revoke/delete करके नई key बनाएँ।
+## 1. सही Firebase project और service account
 
 1. https://console.firebase.google.com/ खोलें।
-2. Project `radhe-krishna-online-booking` चुनें।
+2. Project `rktentonline` चुनें।
 3. Project settings → Service accounts खोलें।
-4. Firebase Admin SDK में Generate new private key चुनें।
-5. डाउनलोड हुई JSON फाइल अपने फोन/कंप्यूटर पर सुरक्षित रखें। इसे चैट, GitHub, frontend या APK में न डालें।
+4. Firebase Admin SDK की service-account credentials बनाएँ। पहले साझा की गई पुरानी private key को दोबारा इस्तेमाल न करें; यदि वह key अब भी active है तो उसे revoke करके नई key बनाएँ।
+5. Service-account JSON को सुरक्षित रखें। इसे ChatGPT, GitHub, frontend, APK या किसी सार्वजनिक स्थान पर paste न करें।
 
-## 2. Vercel Preview में Firebase key जोड़ें
+## 2. Vercel Production environment
 
-1. Vercel → `tenthouse-audit-preview` project → Settings → Environment Variables खोलें।
-2. नया variable बनाएँ:
-   - Key: `FIREBASE_SERVICE_ACCOUNT_JSON`
-   - Value: डाउनलोड की गई JSON फाइल का पूरा content
-   - Target: Preview
-   - Git Branch: `audit/deep-audit-fixes-2026-11`
-3. पहले से मौजूद `FIREBASE_DATABASE_URL` को रहने दें। उसका मान Firebase Realtime Database URL होना चाहिए:
-   `https://radhe-krishna-online-booking-default-rtdb.firebaseio.com`
-4. Save करें। Secret को GitHub या ChatGPT में paste न करें।
+Vercel → `tenthouse2026` project → Settings → Environment Variables खोलें। Production target में ये backend variables रखें:
+
+- `FIREBASE_DATABASE_URL` — `https://rktentonline-default-rtdb.firebaseio.com`
+- Firebase Admin credentials के लिए नीचे दिए गए दो विकल्पों में से केवल एक उपयोग करें:
+  - `FIREBASE_SERVICE_ACCOUNT_JSON` — service-account JSON का पूरा content; या
+  - `FIREBASE_PROJECT_ID` = `rktentonline`, `FIREBASE_CLIENT_EMAIL`, और `FIREBASE_PRIVATE_KEY` — तीनों split variables।
+
+यदि JSON variable भरा हुआ है तो backend उसी को प्राथमिकता देता है; इसलिए उसमें मौजूद `project_id` भी `rktentonline` होना चाहिए। गलत Firebase project की key और database URL मिलाने से login/data access विफल होगा। सभी credentials को **Sensitive** रखें और उन्हें केवल Vercel Environment Variables में रखें।
+
+Preview environment के लिए भी अलग credentials तभी बनाएँ जब Preview deployment वास्तव में इस्तेमाल हो; Preview और Production की Firebase service-account keys या Admin passwords को अनजाने में आपस में न मिलाएँ।
 
 ## 2A. Preview और Production Admin Login / OTP सुरक्षा
 
