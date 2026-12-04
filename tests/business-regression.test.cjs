@@ -1229,6 +1229,30 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+
+test('booking confirmation resolves a unique bookingNo to its actual Firebase record key', () => {
+  assert.ok(backend.includes('async function resolveCustomerBookingRecord(requestedId)'));
+  assert.ok(backend.includes(`String(row?.bookingNo ?? '') === key`));
+  const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
+  const route=backend.slice(start,end);
+  assert.ok(route.includes('resolveCustomerBookingRecord(req.params.id)'));
+  assert.ok(route.includes('const resolvedId=resolvedRecord.id'));
+  assert.ok(route.includes('resolvedRecord?.ambiguous'));
+  assert.ok(route.includes('entityId:resolvedId'));
+  assert.ok(html.includes('data.booking.bookingNo)!==String(id)'));
+});
+
+test('Missing Recovery scopes records by bookingSource and avoids legacy ID collisions', () => {
+  assert.ok(html.includes('function findBookingForMissingRecord(record,bookings)'));
+  assert.ok(html.includes('function missingRecordBelongsToBooking(record,booking,bookings)'));
+  assert.ok(html.includes('bookingSource:normalizeBookingSource(b.source)'));
+  assert.ok(html.includes('createMissingRecordId(b,idx,item)'));
+  assert.ok(html.includes('returnBookingSource'));
+  assert.ok(html.includes('candidates.length>1'));
+  assert.ok(html.includes('missingRecordBelongsToBooking(row,booking,allBookings)'));
+  assert.ok(html.includes('पुराने Missing रिकॉर्ड में Booking Source स्पष्ट नहीं है'));
+});
 test('customer booking status transitions are transaction-backed', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
