@@ -12,6 +12,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceResponse;
@@ -19,6 +20,8 @@ import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.content.pm.PackageManager;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.net.Uri;
 import android.graphics.Color;
 import android.view.Gravity;
@@ -47,6 +50,8 @@ public class MainActivity extends Activity {
     private CredentialManager credentialManager;
     private WebView webView;
     private WebView authPopup;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST_CODE = 7102;
     private FrameLayout root;
     private LinearLayout errorPanel;
     private ProgressBar progress;
@@ -182,6 +187,25 @@ public class MainActivity extends Activity {
                 transport.setWebView(popup);
                 resultMsg.sendToTarget();
                 return true;
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    startActivityForResult(Intent.createChooser(intent, "फोटो या फाइल चुनें"), FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                } catch (ActivityNotFoundException | IllegalArgumentException error) {
+                    android.util.Log.e("TenthouseFiles", "Unable to open file chooser", error);
+                    filePathCallback = null;
+                    callback.onReceiveValue(null);
+                    return false;
+                }
             }
 
             @Override
@@ -371,6 +395,32 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            ValueCallback<Uri[]> callback = filePathCallback;
+            filePathCallback = null;
+            if (callback == null) return;
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ClipData clipData = data.getClipData();
+                if (clipData != null && clipData.getItemCount() > 0) {
+                    results = new Uri[clipData.getItemCount()];
+                    for (int i = 0; i < clipData.getItemCount(); i++) {
+                        results[i] = clipData.getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
+                    results = new Uri[] { data.getData() };
+                } else {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                }
+            }
+            callback.onReceiveValue(results);
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         if (webView != null) webView.saveState(outState);
         super.onSaveInstanceState(outState);
@@ -384,6 +434,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (filePathCallback != null) { filePathCallback.onReceiveValue(null); filePathCallback = null; }
         if (authPopup != null) { authPopup.stopLoading(); authPopup.destroy(); authPopup = null; }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
