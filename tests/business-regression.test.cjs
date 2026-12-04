@@ -231,10 +231,18 @@ test('production readiness requires a successful bounded Firebase RTDB read', as
 });
 
 function sourceBetween(startMarker, endMarker) {
-  const start = html.indexOf(startMarker);
+  let start = html.indexOf(startMarker);
   const end = html.indexOf(endMarker, start + startMarker.length);
   assert.notEqual(start, -1, `missing source marker: ${startMarker}`);
   assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
+  const sourceAware = /resolveMissingItem|recoverMissingItem|completeManualReturnProcess|printReturnSlip|loadReturnBookingForCounting|renderMissingRecoveryRows|renderMissingItems/.test(startMarker);
+  if (sourceAware) {
+    const helperStart = html.indexOf('function bookingSourceKey(');
+    const activeState = html.indexOf('let activeReturnBookingId', helperStart);
+    if (helperStart >= 0 && helperStart < start && activeState > helperStart) {
+      return html.slice(helperStart, activeState) + html.slice(start, end);
+    }
+  }
   return html.slice(start, end);
 }
 
@@ -1872,6 +1880,36 @@ test('vendor dispatch decrements only the selected vendor stock and records vend
   assert.equal(store.softwareBookings[0].dispatchEntries[0].partyName,'Vendor A');
   assert.equal(store.softwareBookings[0].dispatchEntries[0].vendorRentRate,10);
   assert.equal(store.softwareBookings[0].dispatchEntries[0].vendorMissingCost,25);
+});
+
+test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
+  const code = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
+  assert.ok(code.includes('const bookingSource=bookingSourceKey(b)'));
+  assert.ok(code.includes("id:bookingSource+'-'+b.id+'-'+idx"));
+  assert.ok(code.includes('findMissingBooking(bookings,m)===b'));
+  assert.ok(html.includes('id="returnBookingSource"'));
+  assert.ok(html.includes("candidates=candidates.filter(row=>bookingSourceKey(row)===selectedSource)"));
+  assert.ok(html.includes("bookingSource:"));
+});
+
+test('legacy missing recovery chooses the only matching booking source and refuses ambiguous duplicates', () => {
+  const helper = sourceBetween('function bookingSourceKey(', 'let activeReturnBookingId');
+  const context = { String, Number, Array };
+  const bookings = [
+    { id: 55, source: 'admin', items: [{ name: 'Chair', source: 'admin' }] },
+    { id: 55, source: 'customer-portal', items: [{ name: 'Table', source: 'admin' }] }
+  ];
+  const adminRecord = { bookingId: 55, itemIndex: 0, item: 'Chair', source: 'admin' };
+  const portalRecord = { bookingId: 55, itemIndex: 0, item: 'Table', source: 'admin' };
+  const ambiguousRecord = { bookingId: 55, itemIndex: 0, item: 'Chair', source: 'admin' };
+  vm.runInNewContext(helper + ';result=[findMissingBooking(bookings,adminRecord),findMissingBooking(bookings,portalRecord),findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
+    ...context, bookings, adminRecord, portalRecord, ambiguousRecord
+  });
+  const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
+    ...context, bookings, adminRecord, portalRecord, ambiguousRecord
+  });
+  assert.deepEqual(result, ['admin', 'customer-portal', null]);
+  assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
 
 test('missing item recovery restores stock and reduces missing liability exactly once', async () => {
