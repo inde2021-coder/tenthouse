@@ -1469,7 +1469,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             <div style="margin-bottom:10px"><label class="glass-btn-cyan" style="cursor:pointer;display:inline-flex;width:auto;padding:8px 16px"><i class="fa-solid fa-camera"></i> OCR से टेक्स्ट स्कैन करें <input type="file" id="ocrImageInput" accept="image/*" onchange="runOcrScan(event)" style="display:none"></label><textarea id="stockOcrTextPreview" rows="3" readonly placeholder="OCR से पढ़ा गया टेक्स्ट यहाँ दिखेगा; सेव करने से पहले नाम और मात्रा जाँचें" style="width:100%;margin-top:8px"></textarea></div>
                             <div class="form-grid">
                                 <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair"></div>
-                                <div><label>सामान का नाम (हिंदी)</label><input type="text" id="stockItemNameHi" placeholder="कुर्सी"></div>
+                                <div><label>सामान का नाम (हिंदी)</label><input type="text" id="stockItemNameHi" required placeholder="कुर्सी"></div>
                                 <div><label>HSN Code (4–8 अंक)</label><input type="text" id="stockItemHsn" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="9401"></div>
                                 <div><label>मात्रा</label><input type="number" id="stockItemQty" required min="1" placeholder="10"></div>
                                 <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
@@ -4241,10 +4241,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             finally{event.target.value='';}
         }
 
+        const RK_STOCK_HINDI_NAMES = {
+            'Ganji + Jhakni':'गंजी + झकनी','Glass':'गिलास','Chawal Tap':'चावल टप','Kawcha':'कड़छा',
+            'Steel Balti':'स्टील बाल्टी','Kalai Balti':'कलई बाल्टी','Chawal Chhanna':'चावल छन्ना',
+            'Chulha':'चूल्हा','Pani Drum':'पानी ड्रम','Table':'मेज','Glainder Machine':'ग्राइंडर मशीन',
+            'Dhama + Dhakkan':'धामा + ढक्कन','Dawla':'डावला','Chammach':'चम्मच','Kadai':'कड़ाही',
+            'RO Kent':'आरओ केंट','Thali Blue':'नीली थाली','Thali White':'सफेद थाली','Pani Tray':'पानी की ट्रे',
+            'Tray Tin':'टिन की ट्रे','Tray Plastic':'प्लास्टिक की ट्रे','Danda Ganji':'डंडा गंजी',
+            'Katori':'कटोरी','Roti Tawa':'रोटी तवा','Carret':'क्रेट','1/2 Drum':'आधा ड्रम'
+        };
+        function getStockHindiName(item) {
+            const existing=String(item?.nameHi||'').trim();
+            if(existing)return existing;
+            const english=String(item?.nameEn||item?.name||'').trim();
+            return RK_STOCK_HINDI_NAMES[english] || RK_STOCK_HINDI_NAMES[String(item?.name||'').trim()] || '';
+        }
         async function loadRealStockList() {
             const rawStock=safeGetStorage('realStockDatabase', []);
             const originalSnapshot=JSON.stringify(rawStock);
             let stock = mergeDuplicateStockRows(rawStock);
+            stock.forEach(item=>{const hindi=getStockHindiName(item);if(hindi&&!String(item.nameHi||'').trim())item.nameHi=hindi;});
             const usedBarcodes=new Set(stock.map(item=>String(item.barcode||'').trim()).filter(Boolean));
             stock.forEach(item=>{if(!String(item.barcode||'').trim()||stock.filter(other=>other!==item&&String(other.barcode||'').trim()===String(item.barcode||'').trim()).length){let code='';do{code='ITM-'+Math.floor(100000+Math.random()*900000)}while(usedBarcodes.has(code));item.barcode=code;usedBarcodes.add(code);}});
             if(JSON.stringify(stock)!==originalSnapshot&&!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची अपडेट नहीं की गई।','error');return;}
