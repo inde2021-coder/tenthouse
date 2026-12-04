@@ -97,3 +97,6 @@ Firebase Console में लागू करने के चरण:
 5. दूसरे किसी account को bootstrap allowlist में न जोड़ें। `erp_admins` को client-side app से लिखने की अनुमति न दें; केवल Admin SDK/server-side credentials ही allowlist provision/update करें।
 
 महत्वपूर्ण: यह repository में सुरक्षित template है, Production Firebase Console पर अपने-आप लागू नहीं हुआ है। UID allowlist provision किए बिना ये rules सभी browser clients के लिए cloud read/write deny करेंगे। Production में apply करने के बाद admin Google login, cloud read, cloud write और cross-device sync को वास्तविक account से जाँचना आवश्यक है।
+
+
+<!-- CI validation branch based on the current Tenthouse audit PR head. -->
