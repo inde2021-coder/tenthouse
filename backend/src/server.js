@@ -1406,6 +1406,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     createdAt:z.string().optional()
   });
   const parsed=z.object({
+    source:z.enum(['customer-portal','whatsapp']).optional(),
     status:z.enum(['Pending Approval','Confirmed','Dispatched','Partially Returned','Returned','Rejected','Cancelled']).optional(),
     items:z.array(itemSchema).max(100).optional(),dispatchEntries:z.array(dispatchSchema).max(1000).optional(),
     returnEntries:z.array(returnSchema).max(1000).optional(),actualReturnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
@@ -1425,6 +1426,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       current=>{
         notFound=false;validationError=null;
         if(!current){notFound=true;return false;}
+        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){validationError='Booking Source मेल नहीं खाता; किसी दूसरे स्रोत का रिकॉर्ड अपडेट नहीं किया गया।';return false;}
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
@@ -1523,7 +1525,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
+  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),source:z.enum(['customer-portal','whatsapp']).optional(),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
     const path='erpData/customerBookings/'+req.params.id;
@@ -1532,6 +1534,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     // of the same decision as successful instead of reporting a false failure.
     const existing=await storeGet(path);
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
+    if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
     if(finalDecisionStatuses.has(String(existing.status||'')) &&
@@ -1543,6 +1546,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       current=>{
         notFound=false;decisionConflict=false;
         if(!current){notFound=true;return false;}
+        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){decisionConflict=true;return false;}
         if(current.status===parsed.data.status){before=null;return false;}
         if(finalDecisionStatuses.has(String(current.status||'')) &&
            finalDecisionStatuses.has(parsed.data.status) &&
@@ -1555,6 +1559,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       const latest=await storeGet(path);
       if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
       if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
+      if(parsed.data.source&&String(latest.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
          finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
