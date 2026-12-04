@@ -3312,9 +3312,15 @@ test('customer workflow, status and payment APIs validate booking source before 
   assert.match(advance,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
   assert.match(advance,/sourceMismatch/);
   assert.match(advance,/status\(409\)/);
+  assert.match(advance,/let auditWarning=false/);
+  assert.match(advance,/Customer advance verification committed but audit append failed/);
+  assert.match(advance,/auditWarning\?\{auditWarning:true\}/);
   assert.match(edit,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
   assert.match(edit,/sourceMismatch/);
   assert.match(edit,/status\(409\)/);
+  assert.match(edit,/let auditWarning=false/);
+  assert.match(edit,/Customer booking edit committed but audit append failed/);
+  assert.match(edit,/auditWarning\?\{auditWarning:true\}/);
   assert.match(workflow,/source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
   assert.match(workflow,/sourceMismatch/);
   assert.match(workflow,/status\(409\)/);
