@@ -162,6 +162,26 @@ async function storeList(path) {
   }
   return [];
 }
+async function resolveCustomerBookingRecordPath(id, source) {
+  const base='erpData/customerBookings',recordId=String(id);
+  const directPath=base+'/'+recordId,direct=await storeGet(directPath);
+  const sourceMatches=record=>!source||String(record?.source||'customer-portal')===String(source);
+  if(direct&&sourceMatches(direct))return {path:directPath};
+  const collection=await storeGet(base);
+  const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+  const matches=entries.filter(([key,record])=>record&&typeof record==='object'&&String(record.id??key)===recordId&&sourceMatches(record));
+  if(matches.length===1)return {path:base+'/'+matches[0][0]};
+  if(matches.length>1)return {path:null,ambiguous:true};
+  return direct?{path:directPath,sourceMismatch:!!source}:null;
+}
+async function listCustomerBookingRecords() {
+  const base='erpData/customerBookings',collection=await storeGet(base);
+  if(collection&&typeof collection==='object'){
+    const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection);
+    return entries.filter(([,record])=>record&&typeof record==='object').map(([key,record])=>({...record,id:record.id??key}));
+  }
+  return (await storeList(base)).filter(record=>record&&typeof record==='object');
+}
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
@@ -1251,7 +1271,7 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
 });
 app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,res) => {
   try{
-    const bookings=(await storeList('erpData/customerBookings')).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    const bookings=(await listCustomerBookingRecords()).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     res.json({bookings});
   }catch(error){res.status(503).json({error:error.message});}
 });
@@ -1260,7 +1280,10 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
     let before=null,notFound=false,noAdvance=false,sourceMismatch=false;
     const booking=await storeTransitionRecord(path,
       current=>{
@@ -1316,7 +1339,10 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
     let before=null,notFound=false,dateError=false,sourceMismatch=false;
     const next=await storeTransitionRecord(path,
       current=>{
@@ -1460,7 +1486,10 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
     let before=null,validationError=null,notFound=false,sourceMismatch=false;
     const updated=await storeTransitionRecord(path,
       current=>{
@@ -1575,7 +1604,10 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),source:z.enum(['customer-portal','whatsapp']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
     // A prior request may have committed the RTDB status change but lost its
     // HTTP response (or failed while writing the audit event). Treat retries
     // of the same decision as successful instead of reporting a false failure.
