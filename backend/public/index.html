@@ -1920,7 +1920,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const api = getBackendApiUrl(safeGetStorage('softwareSettings', {}));
                 if (!api) throw new Error('ERP Backend उपलब्ध नहीं है।');
                 const token = await user.getIdToken();
-                const response = await fetch(api.replace(/\\/+$/, '') + '/api/admin/erp-data', {
+                const response = await fetch(api.replace(/\/+$/, '') + '/api/admin/erp-data', {
                     method: 'GET',
                     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
                     cache: 'no-store',
