@@ -3322,6 +3322,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 backendOrigin:(()=>{try{return new URL(api).origin}catch(_){return 'unavailable'}})(),
                 firebaseProjectId:firebaseConfig?.projectId||'unavailable',
                 firebaseAuthDomain:firebaseConfig?.authDomain||'unavailable',
+                firebaseOAuthHandler:firebaseConfig?.authDomain?'https://'+firebaseConfig.authDomain+'/__/auth/handler':'unavailable',
                 firebaseSdkLoaded:!!(window.firebase&&firebase.apps?.length),
                 firebaseUserSignedIn:!!(window.firebase&&firebase.apps?.length&&firebase.auth().currentUser),
                 online:navigator.onLine===true,
