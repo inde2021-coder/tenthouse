@@ -786,12 +786,12 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
   const stockValue = await storeGet('tent_erp_data/stock');
     const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
     const [portalBookings, adminBookings] = await Promise.all([
-      storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')
+      storeListEntries('erpData/customerBookings'), storeList('tent_erp_data/bookings')
     ]);
     // Check idempotency before availability: a repeated CONFIRM must return the
     // already-created booking even though that booking now reserves the stock.
-    const existing = portalBookings.find(row => row?.source === 'whatsapp' && row?.whatsappFrom === sender && row?.whatsappInboxId === inboxId);
-    if (existing) return existing;
+    const existingEntry = portalBookings.find(({record}) => record?.source === 'whatsapp' && record?.whatsappFrom === sender && record?.whatsappInboxId === inboxId);
+    if (existingEntry) return {...existingEntry.record,id:existingEntry.key};
     // Booking requests are demand records, not stock reservations. Keep every
     // request Pending Approval so Admin can arrange vendor/third-party stock.
     const resolvedItems = requestedItems.map(requested => {
@@ -931,12 +931,13 @@ const receiveWhatsAppWebhook = async (req, res) => {
             else if (menuChoice === 'WA_TRACK') reply = 'Booking track करने के लिए अपना Booking ID भेजें।';
             else if (/^[0-9]{3,16}$/.test(textBody.trim())) {
               const lookupId = textBody.trim();
-              const bookings = await storeList('erpData/customerBookings');
+              const bookings = await storeListEntries('erpData/customerBookings');
               const mobile = String(msg.from).replace(/\D/g, '').slice(-10);
-              const found = bookings.find(row =>
-                (String(row.id) === lookupId || String(row.bookingNo || '') === lookupId) &&
-                String(row.mob || '').replace(/\D/g, '').slice(-10) === mobile
+              const foundEntry = bookings.find(({key,record}) =>
+                (String(key) === lookupId || String(record?.id) === lookupId || String(record?.bookingNo || '') === lookupId) &&
+                String(record?.mob || '').replace(/\D/g, '').slice(-10) === mobile
               );
+              const found = foundEntry ? {...foundEntry.record,id:foundEntry.key} : null;
               reply = found
                 ? 'Booking #' + (found.bookingNo || found.id) + ' की स्थिति: ' + found.status + '. कार्यक्रम तारीख: ' + found.date + '.'
                 : 'इस Booking ID और आपके WhatsApp नंबर का मिलान नहीं हुआ। कृपया सही Booking ID भेजें या Admin से संपर्क करें।';
@@ -1139,8 +1140,8 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
   try{
     if(parsed.data.requestId){
-      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
-      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+      const priorEntry=(await storeListEntries('erpData/customerBookings')).find(({record})=>String(record?.requestId||'')===parsed.data.requestId);
+      if(priorEntry)return res.status(200).json({ok:true,booking:{...priorEntry.record,id:priorEntry.key},idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
