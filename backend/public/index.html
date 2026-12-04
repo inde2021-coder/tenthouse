@@ -3790,15 +3790,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const add=(action,text,variant='action-btn',disabled=false)=>{
                 const button=document.createElement('button');button.type='button';button.className=variant;button.dataset.bookingAction=action;button.textContent=text;button.disabled=disabled;button.addEventListener('click',()=>runSelectedBookingAction(action));bar.appendChild(button);
             };
-            if(b._backendRecordMissing){add('confirm','Backend रिकॉर्ड नहीं मिला','action-btn',true);add('edit','अपडेट','action-btn',true);add('delete','डिलीट','danger-action',true);return;}
+            if(b._backendRecordMissing){add('confirm','Backend रिकॉर्ड नहीं मिला','action-btn',true);add('edit','अपडेट','action-btn',true);add('delete','डिलीट','action-btn danger-action',true);return;}
             const duplicate=safeGetStorage('softwareBookings',[]).filter(row=>String(row.id)===String(b.id)&&getBookingSourceKey(row)===getBookingSourceKey(b)).length!==1;
             if(duplicate){add('confirm','Source/ID टकराव','action-btn',true);return;}
             if(Number(b.advanceAmount)>0&&!b.advancePaymentVerified)add('verify','UTR सत्यापित','action-btn',false);
-            if(Number(b.advanceAmount)>0&&!b.advancePaymentVerified)add('reject-advance','UTR अस्वीकार','danger-action',false);
-            if(!['Confirmed','Rejected'].includes(String(b.status||''))){add('confirm','कन्फर्म');add('reject','रिजेक्ट','danger-action');}
+            if(Number(b.advanceAmount)>0&&!b.advancePaymentVerified)add('reject-advance','UTR अस्वीकार','action-btn danger-action',false);
+            if(!['Confirmed','Rejected'].includes(String(b.status||''))){add('confirm','कन्फर्म');add('reject','रिजेक्ट','action-btn danger-action');}
             else add('decision-locked','निर्णय पहले से अंतिम','action-btn',true);
             add('edit','अपडेट');
-            add('delete','डिलीट','danger-action');
+            add('delete','डिलीट','action-btn danger-action');
         }
         async function runSelectedBookingAction(action){
             const b=getSelectedBookingForActions();
