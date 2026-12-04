@@ -70,6 +70,16 @@ test('hero upload uses one multi-file handler and never silently drops images be
   assert.doesNotMatch(handler, /combined\.slice\(0, 6\)/);
 });
 
+test('stock edit action opens the stock form instead of being overridden by a second prompt handler', () => {
+  assert.equal((html.match(/(?:async )?function editStockItem\(/g) || []).length, 1);
+  const start = html.indexOf('function editStockItem(index)');
+  const end = html.indexOf('function cancelStockEdit()', start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /stockEditIndex/);
+  assert.match(handler, /stockItemNameHi/);
+  assert.match(handler, /stockEntryForm/);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
