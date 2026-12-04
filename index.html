@@ -2233,19 +2233,29 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!data||!Array.isArray(data.bookings))throw new Error('Backend response में bookings सूची सही format में नहीं है।');
                 const storedLocal=safeGetStorage('softwareBookings',[]);
                 const local=normalizeCloudCollection(storedLocal);
-                const bookingKey=item=>(['customer-portal','whatsapp'].includes(String(item?.source||''))?String(item.source):'admin')+':'+String(item?.id??'');
+                const bookingSourceKey=item=>(['customer-portal','whatsapp'].includes(String(item?.source||''))?String(item.source):'admin');
+                const bookingKey=item=>bookingSourceKey(item)+':'+String(item?.id??'');
+                const bookingDisplayKey=item=>bookingSourceKey(item)+':bookingNo:'+String(item?.bookingNo??'');
                 const byId=new Map(local.filter(item=>item&&item.id!==undefined&&item.id!==null).map(item=>[bookingKey(item),item]));
+                const byBookingNo=new Map(local.filter(item=>item&&item.bookingNo!==undefined&&item.bookingNo!==null).map(item=>[bookingDisplayKey(item),item]));
                 let added=0,updated=0;
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
-                    const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key);
+                    const sourceKey=bookingSourceKey(remote),key=sourceKey+':'+String(remote.id);
+                    const existing=byId.get(key)||(remote.bookingNo!==undefined&&remote.bookingNo!==null?byBookingNo.get(bookingDisplayKey(remote)):undefined);
+                    if(existing&&String(existing.id)!==String(remote.id)){
+                        byId.delete(bookingKey(existing));
+                        existing.id=remote.id;
+                        byId.set(key,existing);
+                        updated++;
+                    }
                     if(remote.status==='Cancelled'){
                         if(existing&&remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
                         continue;
                     }
                     if(!existing){
                         const imported={...remote,source:remote.source||'customer-portal'};
-                        local.push(imported);byId.set(key,imported);added++;
+                        local.push(imported);byId.set(key,imported);byBookingNo.set(bookingDisplayKey(imported),imported);added++;
                     }else if(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){
                         const operational={
                             dispatchEntries:existing.dispatchEntries,
