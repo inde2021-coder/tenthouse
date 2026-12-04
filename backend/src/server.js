@@ -26,7 +26,7 @@ app.set('trust proxy', 1);
 // Firebase and CDN assets listed below. Keep a strict source allowlist and retain
 // the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
 app.use(helmet({
-  // No OAuth popup is used; Admin sign-in exchanges a server-issued Firebase custom token.
+  // Web Admin sign-in uses Firebase's Google popup; Android uses Credential Manager and exchanges the Google ID token with Firebase.
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
