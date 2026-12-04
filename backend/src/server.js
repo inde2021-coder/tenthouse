@@ -755,10 +755,7 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
   if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) {
     throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
   }
-  const release = await acquireBookingReservationLock(requestedItems);
-  if (!release) throw new Error('दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; थोड़ी देर बाद CONFIRM भेजें।');
-  try {
-    const stockValue = await storeGet('tent_erp_data/stock');
+  const stockValue = await storeGet('tent_erp_data/stock');
     const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
     const [portalBookings, adminBookings] = await Promise.all([
       storeList('erpData/customerBookings'), storeList('tent_erp_data/bookings')
@@ -802,7 +799,6 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
       note: 'Customer explicitly confirmed WhatsApp booking; awaiting admin approval'
     });
     return booking;
-  } finally { await release(); }
 }
 
 const receiveWhatsAppWebhook = async (req, res) => {
@@ -1109,60 +1105,11 @@ const customerBookingSchema = z.object({
   .refine(data => isValidIsoDate(data.date) && isValidIsoDate(data.returnDate), { message: 'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।', path: ['date'] })
   .refine(data => data.payMode !== 'UPI' || data.advanceAmount === 0 || String(data.utrNumber || '').trim().length >= 6, { message: 'UTR is required for online advance payment.', path: ['utrNumber'] });
 
-async function acquireBookingReservationLock(items=[], database=adminDb, options={}) {
-  if (!database) return async () => {};
-  // Lock only the stock items involved in this booking. Sorted keys prevent
-  // deadlocks when concurrent customers request overlapping item combinations.
-  const keys = [...new Set((Array.isArray(items) ? items : []).map(item =>
-    String(item?.name || item?.item || '').trim().toLowerCase()
-  ).filter(Boolean))].sort();
-  if (!keys.length) throw new Error('स्टॉक लॉक के लिए सामान की सूची उपलब्ध नहीं है।');
-  const owner = crypto.randomUUID();
-  const waitMs = Math.max(0, Math.min(30000, Number(options.waitMs ?? 20000)));
-  const retryMs = Math.max(50, Math.min(1000, Number(options.retryMs ?? 200)));
-  const acquired = [];
-  const release = async () => {
-    for (const ref of acquired.reverse()) {
-      await ref.transaction(current => current && current.owner === owner ? null : undefined);
-    }
-  };
-  try {
-    for (const key of keys) {
-      const lockId = crypto.createHash('sha256').update(key).digest('hex');
-      const ref = database.ref('erpPrivate/bookingReservationLocks/' + lockId);
-      const deadline = Date.now() + waitMs;
-      while (true) {
-        const result = await ref.transaction(current => {
-          if (current && Number(current.expiresAt) > Date.now()) return;
-          return { owner, expiresAt: Date.now() + 60000 };
-        });
-        if (result.committed) {
-          acquired.push(ref);
-          break;
-        }
-        if (Date.now() >= deadline) {
-          await release();
-          return null;
-        }
-        await new Promise(resolve => setTimeout(resolve, retryMs));
-      }
-    }
-    return release;
-  } catch (error) {
-    await release().catch(() => {});
-    throw error;
-  }
-}
-
 app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (req,res) => {
   const parsed=customerBookingSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
   if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
-  let releaseReservationLock=null;
   try{
-    // Serialize overlapping customer booking checks and the durable booking write.
-    releaseReservationLock=await acquireBookingReservationLock(parsed.data.items);
-    if(!releaseReservationLock)return res.status(409).json({error:'दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।'});
     if(parsed.data.requestId){
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
@@ -1223,17 +1170,8 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     } catch (auditError) {
       console.error('Customer booking saved but audit event append failed:', auditError.message);
     }
-    // Stock validation and the durable booking write are complete. Release the
-    // shared lock before notification/outbox work so a slow WhatsApp queue cannot
-    // block unrelated customers from submitting their bookings.
-    if (releaseReservationLock) {
-      const release = releaseReservationLock;
-      releaseReservationLock = null;
-      try { await release(); }
-      catch (lockError) { console.error('Customer booking reservation lock release failed:', lockError.message); }
-    }
     try {
-      await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
+      await queueCustomerWhatsAppTemplate/(booking, 'booking-pending', 'pending', [
         booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-'
       ]);
     } catch (notifyError) {
@@ -1247,7 +1185,6 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
   }catch(error){res.status(503).json({error:error.message});}
-  finally{if(releaseReservationLock){try{await releaseReservationLock();}catch(lockError){console.error('Customer booking reservation lock release failed:',lockError.message);}}}
 });
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
