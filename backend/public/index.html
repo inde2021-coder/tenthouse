@@ -2269,6 +2269,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     if(wasBackendMissing){delete existing._backendRecordMissing;delete existing._backendRecordMissingAt;updated++;}
                     if(remote.status==='Cancelled'){
                         if(existing&&(wasBackendMissing||(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)))){Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});updated++;}
+                        else if(!existing){const imported={...remote,source:remote.source||'customer-portal'};local.push(imported);byId.set(key,imported);added++;}
                         continue;
                     }
                     if(!existing){
