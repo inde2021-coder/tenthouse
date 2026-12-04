@@ -1302,31 +1302,16 @@ test('customer payment and installment changes await backend sync and retain ret
   assert.ok(html.includes('async function applyInvoiceAdjustments(quiet=false)'));
 });
 
-test('customer booking stock reservation locks serialize overlapping stock but allow different stock concurrently', async () => {
-  const start=backend.indexOf('async function acquireBookingReservationLock(');
-  const end=backend.indexOf("app.post('/api/customer/bookings'",start);
-  assert.ok(start>=0&&end>start);
-  const current=new Map();let sequence=0;
-  const fakeDb={ref:path=>({transaction:async updater=>{const next=updater(current.get(path)||null);if(next===undefined)return {committed:false};if(next===null)current.delete(path);else current.set(path,next);return {committed:true};}})};
-  const context={Date,Map,Set,String,Array,Math,Promise,fakeDb,crypto:{randomUUID:()=>String(++sequence),createHash:()=>({update:key=>({digest:()=>key})})},setTimeout};
-  vm.runInNewContext(backend.slice(start,end)+`
-    (async()=>{
-      const chair=[{name:'Chair'}],glass=[{name:'Glass'}],immediate={waitMs:0};
-      const releaseChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
-      const sameChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
-      const releaseGlass=await acquireBookingReservationLock(glass,fakeDb,immediate);
-      await releaseChair();
-      const retryChair=await acquireBookingReservationLock(chair,fakeDb,immediate);
-      result={first:typeof releaseChair,sameChair,different:typeof releaseGlass,retry:typeof retryChair};
-      await releaseGlass();await retryChair();
-    })();
-  `,context);
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(context.result.first,'function');
-  assert.equal(context.result.sameChair,null);
-  assert.equal(context.result.different,'function');
-  assert.equal(context.result.retry,'function');
-  assert.equal(current.size,0);
+test('customer booking intake has no stock reservation lock that can block simultaneous pending requests', () => {
+  assert.ok(!backend.includes('acquireBookingReservationLock'));
+  assert.ok(!backend.includes('bookingReservationLocks'));
+  const start=backend.indexOf("app.post('/api/customer/bookings'");
+  const end=backend.indexOf("\napp.",start+10);
+  const route=backend.slice(start,end>start?end:undefined);
+  assert.ok(start>=0);
+  assert.match(route,/status:'Pending Approval'/);
+  assert.doesNotMatch(route,/दूसरी बुकिंग का स्टॉक सत्यापन चल रहा है/);
+  assert.match(backend,/status: 'Pending Approval'/);
 });
 
 
