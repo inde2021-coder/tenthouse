@@ -1125,8 +1125,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         <p class="rk-gate-eyebrow">RADHE KRISHN TENT HOUSE</p>
         <h2 id="rkAdminGateTitle">व्यवस्थापक लॉगिन</h2>
         <p class="rk-gate-subtitle">सुरक्षित एडमिन पैनल में प्रवेश करने के लिए लॉगिन करें।</p>
+        <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-local" style="width:100%;margin:10px 0;background:#fff;color:#172033;border:1px solid #cbd5e1"><i class="fa-brands fa-google"></i> Google से Admin Login</button>
+        <p class="rk-gate-hint" aria-live="polite">केवल अधिकृत Admin Google खाते से प्रवेश करें।</p>
         <div class="rk-admin-local-option">
-          <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
+          <div class="rk-gate-local-title">वैकल्पिक सुरक्षित Admin Login</div>
           <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
@@ -1439,6 +1441,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             <h3 style="color: var(--pink-neon); margin-bottom: 6px; font-size: 15px;"><i class="fa-solid fa-rotate-right"></i> रिटर्न (सामान वापसी)</h3>
                             <div class="form-grid" style="margin-bottom: 10px;">
                                 <div><label for="returnBarcodeInput">बुकिंग आईडी / मोबाइल</label><div style="display:flex;gap:6px;min-width:0"><input type="text" id="returnBarcodeInput" placeholder="आईडी दर्ज करें..." style="min-width:0;flex:1"><button type="button" class="action-btn" onclick="startBarcodeCameraScan('returnBarcodeInput')">कैमरा स्कैन</button></div></div>
+                                <div><label for="returnBookingSource">बुकिंग स्रोत</label><select id="returnBookingSource" style="width:100%"><option value="all">सभी स्रोत</option><option value="admin">Admin Booking</option><option value="customer-portal">Customer Portal</option><option value="whatsapp">WhatsApp Booking</option></select></div>
                                 <div style="display: flex; align-items: flex-end;"><button type="button" onclick="loadReturnBookingForCounting()" class="glass-btn-blue" style="margin-top:0;">लोड करें</button></div>
                             </div>
                             <div id="returnManualCountingSection" style="display: none; background: #fff; padding: 12px; border-radius: 12px;">
@@ -1456,8 +1459,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div id="missing-item" class="page-section">
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>आईडी</th><th>कस्टमर/पार्टी</th><th>सामान</th><th>स्रोत</th><th>मिसिंग मात्रा</th><th>मिसिंग शुल्क</th><th>स्थिति / एक्शन</th></tr></thead>
-                                <tbody id="missingTableBody"><tr><td colspan="6" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
+                                <thead><tr><th>आईडी</th><th>बुकिंग स्रोत</th><th>कस्टमर/पार्टी</th><th>सामान</th><th>स्टॉक स्रोत</th><th>मिसिंग मात्रा</th><th>मिसिंग शुल्क</th><th>स्थिति / एक्शन</th></tr></thead>
+                                <tbody id="missingTableBody"><tr><td colspan="8" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -1798,14 +1801,30 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function escapeJs(v){return String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
-        function renderMissingItems(){const rows=safeGetStorage('missingItemsDatabase',[]),a=document.getElementById('showAdminMissing'),t=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');if(!body)return;const list=rows.filter(x=>x.source==='third-party'?!t||t.checked:!a||a.checked);body.innerHTML=list.length?list.map(x=>{const qty=Math.max(0,Number(x.qty)||0),unit=Math.max(0,Number(x.unitCharge)||0),charge=Math.max(0,Number(x.penalty)||(qty*unit));return `<tr><td>#${escapeHtml(x.bookingId)}</td><td>${escapeHtml(x.source==='third-party'?x.partyName:x.customer)}</td><td>${escapeHtml(x.item)}</td><td>${x.source==='third-party'?'थर्ड-पार्टी':'एडमिन'}</td><td>${qty}</td><td>₹${charge.toFixed(2)} ${unit>0?'(स्वतः लागू)':'(Stock Entry में दर सेट नहीं)'}</td><td>${x.resolved?'वापस मिल गया':'बाकी'}${!x.resolved?` <button type="button" class="action-btn" onclick="resolveMissingItem('${escapeJs(x.id)}')">वापस प्राप्त करें</button>`:''}</td></tr>`;}).join(''):'<tr><td colspan="7" style="text-align:center">कोई मिसिंग आइटम नहीं</td></tr>';}
+        function normalizeBookingSource(source){return String(source||'admin').trim().toLowerCase()||'admin';}
+        function findBookingForMissingRecord(record,bookings){
+            const matches=(Array.isArray(bookings)?bookings:[]).filter(x=>String(x?.id)===String(record?.bookingId));
+            if(record?.bookingSource)return matches.find(x=>normalizeBookingSource(x.source)===normalizeBookingSource(record.bookingSource))||null;
+            return matches.length===1?matches[0]:null;
+        }
+        function missingRecordBelongsToBooking(record,booking,bookings){
+            if(!record||!booking||String(record.bookingId)!==String(booking.id))return false;
+            if(record.bookingSource)return normalizeBookingSource(record.bookingSource)===normalizeBookingSource(booking.source);
+            return (Array.isArray(bookings)?bookings:[]).filter(x=>String(x?.id)===String(booking.id)).length===1;
+        }
+        function createMissingRecordId(booking,itemIndex,item){
+            const bookingSource=normalizeBookingSource(booking?.source),stockSource=item?.source==='third-party'?'third-party':'admin';
+            const nonce=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+            return 'missing:'+bookingSource+':'+String(booking?.id)+':'+String(itemIndex)+':'+stockSource+':'+nonce;
+        }
+        function renderMissingItems(){const rows=safeGetStorage('missingItemsDatabase',[]),a=document.getElementById('showAdminMissing'),t=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');if(!body)return;const list=rows.filter(x=>x.source==='third-party'?!t||t.checked:!a||a.checked);body.innerHTML=list.length?list.map(x=>{const qty=Math.max(0,Number(x.qty)||0),unit=Math.max(0,Number(x.unitCharge)||0),charge=Math.max(0,Number(x.penalty)||(qty*unit));return `<tr><td>#${escapeHtml(x.bookingId)}</td><td>${escapeHtml(x.bookingSource||'पुरानी बुकिंग')}</td><td>${escapeHtml(x.source==='third-party'?x.partyName:x.customer)}</td><td>${escapeHtml(x.item)}</td><td>${x.source==='third-party'?'थर्ड-पार्टी':'एडमिन'}</td><td>${qty}</td><td>₹${charge.toFixed(2)} ${unit>0?'(स्वतः लागू)':'(Stock Entry में दर सेट नहीं)'}</td><td>${x.resolved?'वापस मिल गया':'बाकी'}${!x.resolved?` <button type="button" class="action-btn" onclick="resolveMissingItem('${escapeJs(x.id)}')">वापस प्राप्त करें</button>`:''}</td></tr>`;}).join(''):'<tr><td colspan="8" style="text-align:center">कोई मिसिंग आइटम नहीं</td></tr>';}
         async function resolveMissingItem(missingId){
             const rows=safeGetStorage('missingItemsDatabase',[]),record=rows.find(x=>String(x.id)===String(missingId));
             if(!record||record.resolved){showActionMessage('यह Missing रिकॉर्ड पहले ही बंद हो चुका है','error');return;}
             const remaining=Number(record.qty),qty=Number(prompt('वास्तव में वापस मिला सामान (अधिकतम '+Math.max(0,remaining||0)+')',String(record.qty||0)));
             if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<=0||qty>remaining){showActionMessage('वापस मिली सही पूर्ण संख्या दर्ज करें','error');return;}
-            const bookings=safeGetStorage('softwareBookings',[]),booking=bookings.find(x=>String(x.id)===String(record.bookingId));
-            if(!booking){showActionMessage('संबंधित बुकिंग नहीं मिली; स्टॉक नहीं बदला','error');return;}
+            const bookings=safeGetStorage('softwareBookings',[]),booking=findBookingForMissingRecord(record,bookings);
+            if(!booking){showActionMessage('बुकिंग नहीं मिली या पुराने Missing रिकॉर्ड में Booking Source स्पष्ट नहीं है; सही Source चुनकर रिकॉर्ड सुधारें। स्टॉक नहीं बदला।','error');return;}
             const hasItemIndex=record.itemIndex!==undefined&&record.itemIndex!==null&&record.itemIndex!==''&&Number.isInteger(Number(record.itemIndex));
             const matches=(booking.items||[]).map((candidate,index)=>({candidate,index})).filter(({candidate})=>String(candidate.name)===String(record.item)&&String(candidate.source==='third-party'?'third-party':'admin')===String(record.source||'admin')&&String(candidate.partyName||'')===String(record.partyName||''));
             if(!hasItemIndex&&matches.length!==1){showActionMessage(matches.length?'एक जैसे कई सामान मिले; पुराने Missing रिकॉर्ड को सुरक्षित रूप से पहचानना संभव नहीं। स्टॉक नहीं बदला।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला','error');return;}
@@ -1824,7 +1843,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(booking.source==='customer-portal'){
                 const remoteSaved=await syncCustomerBookingWorkflow(booking,false);
                 if(!remoteSaved){
-                    safeSetStorageBatch([['softwareBookings',previous.bookings],['realStockDatabase',previous.stock],['thirdPartyDatabase',previous.vendors],['missingItemsDatabase',previous.missing]]);
+                    if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',previous.bookings],['realStockDatabase',previous.stock],['thirdPartyDatabase',previous.vendors],['missingItemsDatabase',previous.missing]]))showActionMessage('Critical: Missing Recovery विफल होने के बाद पुराना Firebase डेटा पूरी तरह restore नहीं हुआ। आगे स्टॉक न बदलें।','error');
                     loadAllFirebaseData();return;
                 }
             }
@@ -2341,7 +2360,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     error.httpStatus=response.status;
                     throw error;
                 }
-                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status))
+                if(data.ok!==true||!data.booking||(String(data.booking.id)!==String(id)&&String(data.booking.bookingNo)!==String(id))||String(data.booking.status)!==String(status))
                     throw new Error('Backend से booking status की पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
                 return true;
             }catch(error){
@@ -3378,6 +3397,27 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
             finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
+        async function handleGoogleAdminLogin(event){
+            if(event){event.preventDefault();event.stopPropagation();}
+            const button=document.getElementById('rkGoogleLoginBtn');let phase='firebase-initialization',signedInUser=null;
+            try{
+                if(!window.firebase||!firebase.auth)throw new Error('Firebase Authentication SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                const auth=firebase.auth();await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+                if(button){button.disabled=true;button.textContent='Google खाते की पुष्टि हो रही है…';}
+                adminLoginInProgress=true;phase='google-popup-sign-in';
+                const credential=await auth.signInWithPopup(provider);signedInUser=credential.user||auth.currentUser;
+                phase='admin-session-verification';await completeAdminLogin(signedInUser);
+                const details=document.getElementById('rkLoginDeveloperDetails');if(details){details.hidden=true;details.open=false;}
+                return true;
+            }catch(error){
+                console.error('Google Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,null);
+                showActionMessage(error.message||'Google Admin Login विफल हुआ।','error');
+                if(signedInUser){try{await firebase.auth().signOut();}catch(signOutError){console.warn('Unauthorized Google session cleanup failed:',signOutError);}}
+                return false;
+            }finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Google से Admin Login';}}
+        }
         function returnToCustomerPortal() {
             closeAppMenu();
             document.getElementById('adminPanel').style.display='none';
@@ -3429,7 +3469,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function getMissingChargeTotal(booking){
             if(!booking)return 0;
-            return safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(booking.id)&&!row.resolved&&(Number(row.qty)||0)>0).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
+            const allBookings=safeGetStorage('softwareBookings',[]);return safeGetStorage('missingItemsDatabase',[]).filter(row=>missingRecordBelongsToBooking(row,booking,allBookings)&&!row.resolved&&(Number(row.qty)||0)>0).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
         }
         // Allocate returns against the oldest matching dispatch entry first. Each dispatch batch
         // stops accruing rent on the date its quantity was actually returned.
@@ -4000,7 +4040,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
             if(b.source==='customer-portal'){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-                if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);loadAllFirebaseData();return;}
+                if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]))showActionMessage('Critical: Dispatch विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
             loadAllFirebaseData();showActionMessage('Dispatch सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी','success');
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
@@ -4913,7 +4953,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(otherField && document.activeElement!==otherField) otherField.value=Number(b.otherCharges)||0;
 
             let totalRent = calculateBookingTotalRent(b);
-            const missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(b.id)&&!row.resolved&&(Number(row.qty)||0)>0);
+            const allBookingRows=safeGetStorage('softwareBookings',[]),missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>missingRecordBelongsToBooking(row,b,allBookingRows)&&!row.resolved&&(Number(row.qty)||0)>0);
             const missingChargeTotal=getMissingChargeTotal(b);
             const invoiceRentRows=(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.length)
                 ?getDispatchEntryRentalSlices(b).map(slice=>{const e=slice.entry,item=b.items?.[Number(e.itemIndex)]||{};return {name:e.itemName||item.name||'सामान',qty:slice.qty,rate:Number(e.unitRent??item.rentPrice??500),date:e.date||b.date,endDate:slice.endDate};})
@@ -5169,13 +5209,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const tbody=document.getElementById('thirdPartyPaymentBody');
             if(tbody)tbody.innerHTML=payments.length?payments.slice().reverse().map(x=>`<tr><td>${escapeHtml(String(x.date||'').slice(0,10))}</td><td>${escapeHtml(x.partyName||'')}</td><td>${escapeHtml(x.note||'वेंडर भुगतान')}</td><td>${money(x.amount)}</td><td>${escapeHtml(x.method||'Cash')}</td><td><button type="button" onclick="deleteThirdPartyPayment(${JSON.stringify(String(x.id)).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join(''):'<tr><td colspan="6">अभी कोई भुगतान नहीं</td></tr>';
         }
-        let activeReturnBookingId=null;
+        let activeReturnBookingId=null,activeReturnBookingSource='admin';
         function loadReturnBookingForCounting(){
-            const q=document.getElementById('returnBarcodeInput').value.trim(), b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===q||String(x.bookingNo||'')===q||x.mob===q), section=document.getElementById('returnManualCountingSection'), tbody=document.getElementById('returnCountingTableBody');
+            const q=document.getElementById('returnBarcodeInput').value.trim(),sourceFilter=document.getElementById('returnBookingSource')?.value||'all',allBookings=safeGetStorage('softwareBookings',[]),candidates=allBookings.filter(x=>(String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q)&&(sourceFilter==='all'||normalizeBookingSource(x.source)===sourceFilter)),section=document.getElementById('returnManualCountingSection'),tbody=document.getElementById('returnCountingTableBody');
+            if(candidates.length>1){section.style.display='none';showActionMessage('एक ही ID/मोबाइल पर अलग-अलग Booking Source मिले हैं। Booking Source चुनकर फिर लोड करें।','warning');return;}
+            const b=candidates[0];
             if(!b){section.style.display='none';showActionMessage('बुकिंग नहीं मिली','error');return;} if(!Array.isArray(b.items)||!b.items.length){showActionMessage('इस बुकिंग में सामान दर्ज नहीं है','error');return;}
-            activeReturnBookingId=b.id;const already=!!b.fullyReturnedAt;const sentFor=(it,i)=>{const ds=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(it.qty)||0;return ds;};const renderRows=(third)=>b.items.map((it,i)=>({it,i})).filter(({it})=>(it.source==='third-party')===third).map(({it,i})=>{const sent=sentFor(it,i),returned=Number(it.returnedQty)||0,remaining=Math.max(0,sent-returned);return `<tr>${it.source==='third-party'?`<td>${escapeHtml(it.partyName||'वेंडर')}</td>`:''}<td>${escapeHtml(it.name)}<small style="display:block">Dispatch कुल: ${sent}, पहले Return: ${returned}</small></td><td>${remaining}</td><td><input type="number" min="0" max="${remaining}" value="${remaining}" data-return-index="${i}" class="return-qty-input" ${already?'disabled':''}></td></tr>`}).join('')||`<tr><td colspan="${third?4:3}">इस स्रोत का सामान नहीं है</td></tr>`;document.getElementById('returnAdminCountingTableBody').innerHTML=renderRows(false);document.getElementById('returnVendorCountingTableBody').innerHTML=renderRows(true);section.style.display='block';renderMissingRecoveryRows(b);const completeBtn=section.querySelector('button[onclick="completeManualReturnProcess()"]');if(completeBtn)completeBtn.disabled=already;showActionMessage(already?'पहले सेव की गई रिटर्न एंट्री दिखाई गई है; दोबारा स्टॉक नहीं बदलेगा।':'एडमिन और वेंडर की अलग-अलग रिटर्न काउंटिंग लोड हुई: #'+getBookingDisplayNumber(b),'success');
+            activeReturnBookingId=b.id;activeReturnBookingSource=normalizeBookingSource(b.source);const already=!!b.fullyReturnedAt;const sentFor=(it,i)=>{const ds=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(it.qty)||0;return ds;};const renderRows=(third)=>b.items.map((it,i)=>({it,i})).filter(({it})=>(it.source==='third-party')===third).map(({it,i})=>{const sent=sentFor(it,i),returned=Number(it.returnedQty)||0,remaining=Math.max(0,sent-returned);return `<tr>${it.source==='third-party'?`<td>${escapeHtml(it.partyName||'वेंडर')}</td>`:''}<td>${escapeHtml(it.name)}<small style="display:block">Dispatch कुल: ${sent}, पहले Return: ${returned}</small></td><td>${remaining}</td><td><input type="number" min="0" max="${remaining}" value="${remaining}" data-return-index="${i}" class="return-qty-input" ${already?'disabled':''}></td></tr>`}).join('')||`<tr><td colspan="${third?4:3}">इस स्रोत का सामान नहीं है</td></tr>`;document.getElementById('returnAdminCountingTableBody').innerHTML=renderRows(false);document.getElementById('returnVendorCountingTableBody').innerHTML=renderRows(true);section.style.display='block';renderMissingRecoveryRows(b);const completeBtn=section.querySelector('button[onclick="completeManualReturnProcess()"]');if(completeBtn)completeBtn.disabled=already;showActionMessage(already?'पहले सेव की गई रिटर्न एंट्री दिखाई गई है; दोबारा स्टॉक नहीं बदलेगा।':'एडमिन और वेंडर की अलग-अलग रिटर्न काउंटिंग लोड हुई: #'+getBookingDisplayNumber(b),'success');
         }
-        function renderMissingRecoveryRows(b){const body=document.getElementById('missingRecoveryBody');if(!body)return;const rows=safeGetStorage('missingItemsDatabase',[]).filter(m=>String(m.bookingId)===String(b.id)&&!m.resolved&&(Number(m.qty)||0)>0);body.innerHTML=rows.length?rows.map((m,i)=>`<tr><td>${escapeHtml(m.item)}<small style="display:block">${m.source==='third-party'?'वेंडर: '+escapeHtml(m.partyName||'-'):'एडमिन स्टॉक'}</small></td><td>${Number(m.qty)||0}</td><td><input type="number" min="1" max="${Number(m.qty)||0}" step="1" id="recoverMissingQty_${i}" value="${Number(m.qty)||0}" style="width:85px"></td><td><button type="button" class="action-btn" onclick="recoverMissingItem('${String(m.id)}',${i})">वापसी दर्ज करें</button></td></tr>`).join(''):'<tr><td colspan="4">इस बुकिंग में वापस मिलने वाला खुला मिसिंग सामान नहीं है</td></tr>';}
+        function renderMissingRecoveryRows(b){const body=document.getElementById('missingRecoveryBody');if(!body)return;const allBookings=safeGetStorage('softwareBookings',[]),rows=safeGetStorage('missingItemsDatabase',[]).filter(m=>missingRecordBelongsToBooking(m,b,allBookings)&&!m.resolved&&(Number(m.qty)||0)>0);body.innerHTML=rows.length?rows.map((m,i)=>`<tr><td>${escapeHtml(m.item)}<small style="display:block">${m.source==='third-party'?'वेंडर: '+escapeHtml(m.partyName||'-'):'एडमिन स्टॉक'}</small></td><td>${Number(m.qty)||0}</td><td><input type="number" min="1" max="${Number(m.qty)||0}" step="1" id="recoverMissingQty_${i}" value="${Number(m.qty)||0}" style="width:85px"></td><td><button type="button" class="action-btn" onclick="recoverMissingItem('${String(m.id)}',${i})">वापसी दर्ज करें</button></td></tr>`).join(''):'<tr><td colspan="4">इस बुकिंग में वापस मिलने वाला खुला मिसिंग सामान नहीं है</td></tr>';}
         async function recoverMissingItem(recordId,rowIndex){
             const persistInventoryBatch = typeof safeSetStorageBatchAndConfirmCloud === 'function' ? safeSetStorageBatchAndConfirmCloud : safeSetStorageBatch;
             const bId=activeReturnBookingId;if(bId==null)return;
@@ -5186,7 +5228,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!m){showActionMessage('मिसिंग रिकॉर्ड नहीं मिला','error');return;}
             const input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty);
             if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<1||qty>remaining){showActionMessage('वापस मिली मात्रा 1 से मिसिंग बाकी मात्रा तक भरें','error');return;}
-            const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(bId));
+            const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(bId)&&normalizeBookingSource(x.source)===activeReturnBookingSource);
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             const hasItemIndex=m.itemIndex!==undefined&&m.itemIndex!==null&&m.itemIndex!==''&&Number.isInteger(Number(m.itemIndex));
             const matches=(b.items||[]).map((item,index)=>({item,index})).filter(({item})=>String(item.name)===String(m.item)&&String(item.source==='third-party'?'third-party':'admin')===String(m.source||'admin')&&String(item.partyName||'')===String(m.partyName||''));
@@ -5206,7 +5248,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){return;}
             if(b.source==='customer-portal'){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-                if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]);loadAllFirebaseData();return;}
+                if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['missingItemsDatabase',previousState.missing],[stockKey,previousState.stock]]))showActionMessage('Critical: Missing Recovery विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
             loadAllFirebaseData();const q=document.getElementById('returnBarcodeInput');if(q)q.value=String(bId);
             loadReturnBookingForCounting();showActionMessage('मिसिंग सामान की वापसी दर्ज हुई और स्टॉक अपडेट हुआ','success');
@@ -5218,7 +5260,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             globalThis.__rkReturnInProgress=true;
             try {
             if(activeReturnBookingId==null){showActionMessage('पहले बुकिंग लोड करें','error');return;}
-            const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(activeReturnBookingId));
+            const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(activeReturnBookingId)&&normalizeBookingSource(x.source)===activeReturnBookingSource);
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             if(!['Dispatched','Partially Returned'].includes(b.status)){showActionMessage('Return से पहले सामान Dispatch होना आवश्यक है','error');return;}
             const missing=safeGetStorage('missingItemsDatabase',[]),stock=safeGetStorage('realStockDatabase',[]),thirdParty=safeGetStorage('thirdPartyDatabase',[]);
@@ -5266,8 +5308,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               if(mode==='FINAL'){
                 item.missingQty=Math.max(0,sent-item.returnedQty);
                 if(item.missingQty>0){
-                  const existing=missing.find(m=>String(m.bookingId)===String(b.id)&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx);
-                  const unitCharge=Math.max(0,Number(existing?.unitCharge)||getEffectiveMissingCharge(item));const record={id:existing?.id||(`${b.id}-${idx}`),bookingId:b.id,itemIndex:idx,customer:b.name,item:item.name,source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:item.missingQty,unitCharge,penalty:Math.round(unitCharge*item.missingQty*100)/100,chargeAppliedAt:existing?.chargeAppliedAt||new Date().toISOString(),resolved:false,recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[],createdAt:existing?.createdAt||new Date().toISOString()};
+                  const existing=missing.find(m=>String(m.bookingId)===String(b.id)&&(!m.bookingSource||normalizeBookingSource(m.bookingSource)===normalizeBookingSource(b.source))&&String(m.item)===String(item.name)&&String(m.source)===(item.source==='third-party'?'third-party':'admin')&&String(m.partyName||'')===String(item.partyName||'')&&m.itemIndex!==undefined&&m.itemIndex!==null&&Number(m.itemIndex)===idx);
+                  const unitCharge=Math.max(0,Number(existing?.unitCharge)||getEffectiveMissingCharge(item));const record={id:existing?.id||createMissingRecordId(b,idx,item),bookingId:b.id,bookingSource:normalizeBookingSource(b.source),itemIndex:idx,customer:b.name,item:item.name,source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:item.missingQty,unitCharge,penalty:Math.round(unitCharge*item.missingQty*100)/100,chargeAppliedAt:existing?.chargeAppliedAt||new Date().toISOString(),resolved:false,recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[],createdAt:existing?.createdAt||new Date().toISOString()};
                   if(existing)Object.assign(existing,record);else missing.push(record);
                 }
               }
@@ -5283,7 +5325,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
             if(b.source==='customer-portal'){
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-              if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);loadAllFirebaseData();return;}
+              if(!remoteSaved){if(!await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]))showActionMessage('Critical: Return विफल होने के बाद पुराना Firebase Stock restore नहीं हुआ। आगे स्टॉक न बदलें।','error');loadAllFirebaseData();return;}
             }
             activeReturnBookingId=null;document.getElementById('returnManualCountingSection').style.display='none';loadAllFirebaseData();renderMissingItems();
             showActionMessage(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें','success');
