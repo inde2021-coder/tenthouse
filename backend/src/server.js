@@ -1281,7 +1281,13 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     }
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    let auditWarning=false;
+    try {
+      await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    } catch(auditError) {
+      auditWarning=true;
+      console.error('Customer advance verification committed but audit append failed:',auditError.message);
+    }
     if (booking.source === 'whatsapp') {
       try {
         await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
@@ -1290,7 +1296,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
             : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
       } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
     }
-    res.json({ok:true,booking});
+    res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
@@ -1329,8 +1335,14 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
-    res.json({ok:true,booking:next});
+    let auditWarning=false;
+    try {
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
+    } catch(auditError) {
+      auditWarning=true;
+      console.error('Customer booking edit committed but audit append failed:',auditError.message);
+    }
+    res.json({ok:true,booking:next,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
