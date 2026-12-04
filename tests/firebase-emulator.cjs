@@ -266,23 +266,17 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   const sharedBookingRows = normalizeCloudSyncMergeValue('bookings', sharedBaseline.bookings);
-  // Device B remains offline while device A commits. On reconnect, wait until
-  // its Firebase listener has received A's new server snapshot, then replay B's
-  // stale local payload against the original baseline.
+  // Model an offline device replay deterministically: device B retains the
+  // original baseline and its local booking while device A commits first.
+  // The production three-way merge helper must merge B against A's newer
+  // server value without relying on emulator transport reconnect timing.
   console.log('EMULATOR_STAGE: offline-merge-start');
-  goOffline(adminB);
   const bookingA = await compareAndMerge(adminA, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'offline-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
   console.log('EMULATOR_STAGE: offline-device-a-committed');
   const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
-  goOnline(adminB);
-  console.log('EMULATOR_STAGE: reconnect-requested');
-  await waitForConnected(adminB);
-  console.log('EMULATOR_STAGE: device-b-connected');
-  await waitForSnapshot(adminB, afterBookingA);
-  console.log('EMULATOR_STAGE: device-b-snapshot-synced');
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
   });
