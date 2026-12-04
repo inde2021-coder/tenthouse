@@ -3303,7 +3303,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!googleCredential?.user)throw new Error('Google account selection पूरा नहीं हुआ।');
                 phase='google-identity-verification';
                 const googleIdToken=await googleCredential.user.getIdToken(true);
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/google-login',{
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/google-login',{
                     method:'POST',
                     headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+googleIdToken},
                     cache:'no-store',credentials:'same-origin'
