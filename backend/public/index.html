@@ -2516,8 +2516,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // A stale portal/WhatsApp row can also still exist in the Firebase admin snapshot.
             // Filter that cloud copy using the local backend-missing marker before merging.
             const staleKeys = new Set(current.filter(row=>row&&row._backendRecordMissing&&['customer-portal','whatsapp'].includes(String(row.source||''))).map(keyOf));
-            const activeAdmins = admins.filter(row=>row&&row.id!==undefined&&row.id!==null&&!staleKeys.has(keyOf(row)));
-            const seen = new Set(activeAdmins.map(keyOf));
+            const activeAdmins = admins.filter(row=>!row||row.id===undefined||row.id===null||!staleKeys.has(keyOf(row)));
+            const seen = new Set(activeAdmins.filter(row=>row&&row.id!==undefined&&row.id!==null).map(keyOf));
             for (const row of current) {
                 if (!row || row.id === undefined || row.id === null) continue;
                 if (!['customer-portal','whatsapp'].includes(String(row.source||'')) || row._backendRecordMissing) continue;
