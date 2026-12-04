@@ -3301,17 +3301,19 @@ test('three-way offline merge treats identical booking IDs from admin, portal an
   vm.runInNewContext(protocol,context);
   const base=[
     {id:'900000000001',source:'admin',name:'Admin booking',note:'base'},
+    {id:'900000000001',source:'admin-bulk-entry',name:'Bulk Admin booking',note:'base'},
     {id:'900000000001',source:'customer-portal',name:'Portal booking',note:'base'},
     {id:'900000000001',source:'whatsapp',name:'WhatsApp booking',note:'base'}
   ];
   const local=base.map(row=>({...row}));
   const remote=base.map(row=>({...row}));
-  local[1].note='local portal edit';
-  remote[2].note='remote WhatsApp edit';
+  local[2].note='local portal edit';
+  remote[3].note='remote WhatsApp edit';
   const merged=context.mergeCloudValuesThreeWay(base,local,remote);
   assert.equal(merged.ok,true);
-  assert.equal(merged.value.length,3);
+  assert.equal(merged.value.length,4);
   assert.equal(merged.value.find(row=>row.source==='admin').note,'base');
+  assert.equal(merged.value.find(row=>row.source==='admin-bulk-entry').note,'base');
   assert.equal(merged.value.find(row=>row.source==='customer-portal').note,'local portal edit');
   assert.equal(merged.value.find(row=>row.source==='whatsapp').note,'remote WhatsApp edit');
 });
