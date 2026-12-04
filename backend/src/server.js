@@ -308,12 +308,21 @@ const authAdmin = async (req, res, next) => {
     if (!match) return res.status(401).json({ error: 'Admin login required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
-    if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
-      return res.status(401).json({ error: 'A valid local Admin session is required.' });
+    const provider=String(decoded.firebase?.sign_in_provider||'');
+    if(provider==='custom'&&decoded.role==='admin'){
+      const grant=await firebaseRestGet('erp_admins/'+decoded.uid,{timeoutMs:8000});
+      if(grant!==true)return res.status(403).json({error:'This Firebase account is not authorized as an ERP administrator.'});
+      req.actor={type:'firebase-admin',id:decoded.uid,email:null};
+      return next();
     }
-    const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
-    if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
-    req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
+    const bootstrapEmail=String(process.env.ADMIN_BOOTSTRAP_EMAIL||'').trim().toLowerCase();
+    const signedInEmail=String(decoded.email||'').trim().toLowerCase();
+    if(provider!=='google.com'||decoded.email_verified!==true||!bootstrapEmail||signedInEmail!==bootstrapEmail)
+      return res.status(403).json({error:'Google Admin access is restricted to the verified ADMIN_BOOTSTRAP_EMAIL account.'});
+    await adminDb.ref('erp_admins/'+decoded.uid).set(true);
+    const grant=await firebaseRestGet('erp_admins/'+decoded.uid,{timeoutMs:8000});
+    if(grant!==true)return res.status(403).json({error:'Google account could not be authorized as ERP administrator.'});
+    req.actor={type:'firebase-admin-google',id:decoded.uid,email:signedInEmail};
     return next();
   } catch (error) {
     const code = String(error?.code || '');
