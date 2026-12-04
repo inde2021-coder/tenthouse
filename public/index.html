@@ -3815,7 +3815,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
-d>
                     </tr>
                 `).join('');
             }
