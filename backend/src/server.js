@@ -166,13 +166,15 @@ async function resolveCustomerBookingRecordPath(id, source) {
   const base='erpData/customerBookings',recordId=String(id);
   const directPath=base+'/'+recordId,direct=await storeGet(directPath);
   const sourceMatches=record=>!source||String(record?.source||'customer-portal')===String(source);
-  if(direct&&sourceMatches(direct))return {path:directPath};
+  const directIdentityMatches=!!direct&&String(direct.id??recordId)===recordId;
+  if(directIdentityMatches&&sourceMatches(direct))return {path:directPath};
   const collection=await storeGet(base);
   let entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
   if(!collection&&!adminDb&&!isProd){const prefix=base+'/';entries=[...memoryStore.entries()].filter(([key])=>key.startsWith(prefix)).map(([key,record])=>[key.slice(prefix.length),record]);}
   const matches=entries.filter(([key,record])=>record&&typeof record==='object'&&String(record.id??key)===recordId&&sourceMatches(record));
   if(matches.length===1)return {path:base+'/'+matches[0][0]};
   if(matches.length>1)return {path:null,ambiguous:true};
+  if(direct&&!directIdentityMatches)return {path:null,ambiguous:true};
   return direct?{path:directPath,sourceMismatch:!!source}:null;
 }
 async function listCustomerBookingRecords() {
