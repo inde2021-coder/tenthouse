@@ -1810,9 +1810,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const bookings=safeGetStorage('softwareBookings',[]),legacyMatches=bookings.filter(x=>String(x.id)===String(record.bookingId)),bookingSource=record.bookingSource?String(record.bookingSource):legacyMatches.length===1?getBookingSourceKey(legacyMatches[0]):'',booking=bookingSource?findBookingByIdentity(bookings,record.bookingId,bookingSource):null;
             if(!booking){showActionMessage('स्रोत सहित संबंधित बुकिंग की एकमात्र पहचान नहीं हुई; स्टॉक नहीं बदला','error');return;}
             const hasItemIndex=record.itemIndex!==undefined&&record.itemIndex!==null&&record.itemIndex!==''&&Number.isInteger(Number(record.itemIndex));
-            const matches=(booking.items||[]).map((candidate,index)=>({candidate,index})).filter(({candidate})=>String(candidate.name)===String(record.item)&&String(candidate.source==='third-party'?'third-party':'admin')===String(record.source||'admin')&&String(candidate.partyName||'')===String(record.partyName||''));
-            if(!hasItemIndex&&matches.length!==1){showActionMessage(matches.length?'एक जैसे कई सामान मिले; पुराने Missing रिकॉर्ड को सुरक्षित रूप से पहचानना संभव नहीं। स्टॉक नहीं बदला।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला','error');return;}
-            const itemIndex=hasItemIndex?Number(record.itemIndex):matches[0].index;
+            const matchingItems=(booking.items||[]).map((candidate,index)=>({candidate,index})).filter(({candidate})=>String(candidate.name)===String(record.item)&&String(candidate.source==='third-party'?'third-party':'admin')===String(record.source||'admin')&&String(candidate.partyName||'')===String(record.partyName||''));
+            if(!hasItemIndex&&matchingItems.length!==1){showActionMessage(matchingItems.length?'एक जैसे कई सामान मिले; पुराने Missing रिकॉर्ड को सुरक्षित रूप से पहचानना संभव नहीं। स्टॉक नहीं बदला।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला','error');return;}
+            const itemIndex=hasItemIndex?Number(record.itemIndex):matchingItems[0].index;
             const item=booking.items?.[itemIndex];
             if(!item||String(item.name)!==String(record.item)||String(item.source==='third-party'?'third-party':'admin')!==String(record.source||'admin')||String(item.partyName||'')!==String(record.partyName||'')){showActionMessage('Missing रिकॉर्ड का सामान बुकिंग से मेल नहीं खाता; स्टॉक नहीं बदला','error');return;}
             const stock= safeGetStorage('realStockDatabase',[]),vendors=safeGetStorage('thirdPartyDatabase',[]);
