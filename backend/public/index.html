@@ -3903,7 +3903,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let bookings = safeGetStorage('softwareBookings', []);
             let tbody = document.getElementById('dispatchTableBody');
             if(tbody) {
-                let pending = bookings.filter(b => ['Confirmed','Dispatched','Partially Returned'].includes(b.status) && !b.fullyReturnedAt);
+                let pending = bookings.filter(b => !b._backendRecordMissing&&['Confirmed','Dispatched','Partially Returned'].includes(b.status) && !b.fullyReturnedAt);
                 tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
                     <tr>
                         <td>#${escapeHtml(getBookingDisplayNumber(b))}</td>
@@ -4929,7 +4929,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function searchBillingCustomer() {
             let q = document.getElementById('billSearchInput').value.trim();
             let bookings = safeGetStorage('softwareBookings', []);
-            const matches=bookings.filter(x=>(String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q)&&x.status==='Returned'&&x.fullyReturnedAt);
+            const matches=bookings.filter(x=>!x._backendRecordMissing&&(String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q)&&x.status==='Returned'&&x.fullyReturnedAt);
             if(matches.length>1){document.getElementById('billingInvoicePreview').innerHTML='इस ID/मोबाइल से एक से अधिक स्रोतों की Return बुकिंग मिलीं। सही Booking Source चुनना आवश्यक है; गलत बिल नहीं बनाया गया।';return;}
             let b=matches[0]||null;
             let preview = document.getElementById('billingInvoicePreview');
@@ -4964,7 +4964,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 ;
         }
 
-        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim(),rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>String(x.id)===id||String(x.mob||'')===id);if(matches.length!==1){if(matches.length>1)showActionMessage('इस Booking ID/मोबाइल से कई स्रोतों की बुकिंग मिलीं। भुगतान से पहले सही बुकिंग चुनें।','error');return null;}return matches[0];}
+        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim(),rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>!x._backendRecordMissing&&(String(x.id)===id||String(x.mob||'')===id));if(matches.length!==1){if(matches.length>1)showActionMessage('इस Booking ID/मोबाइल से कई स्रोतों की बुकिंग मिलीं। भुगतान से पहले सही बुकिंग चुनें।','error');return null;}return matches[0];}
         function moneyToPaise(value){const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*100):NaN;} function paiseToRupees(value){return value/100;} function updatePaymentTotals(){const read=id=>{const el=document.getElementById(id);return el&&String(el.value).trim()!==''?Number(el.value):0;};const totalP=moneyToPaise(read('paymentTotalAmount')),oldP=moneyToPaise(read('paymentAlreadyPaid')),cashP=moneyToPaise(read('paymentCashAmount')),onlineP=moneyToPaise(read('paymentOnlineAmount'));const valid=[totalP,oldP,cashP,onlineP].every(Number.isSafeInteger);const paidP=oldP+cashP+onlineP,dueP=Math.max(0,totalP-paidP);const fmt=p=>Number.isSafeInteger(p)?paiseToRupees(p).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';if(document.getElementById('paymentPaidSummary'))document.getElementById('paymentPaidSummary').textContent='₹'+fmt(paidP);if(document.getElementById('paymentDueSummary'))document.getElementById('paymentDueSummary').textContent='₹'+fmt(dueP);return {total:paiseToRupees(totalP),old:paiseToRupees(oldP),cash:paiseToRupees(cashP),online:paiseToRupees(onlineP),paid:paiseToRupees(paidP),due:paiseToRupees(dueP),totalP,oldP,cashP,onlineP,paidP,dueP,valid};}
         ['paymentTotalAmount','paymentAlreadyPaid','paymentCashAmount','paymentOnlineAmount'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)updatePaymentTotals()}));
         function generatePaymentQr(){const b=currentPaymentBooking(),settings=safeGetStorage('softwareSettings',{}),v=updatePaymentTotals(),amount=v.online;if(!b){showActionMessage('पहले सही Booking ID डालें','error');return}if(amount<=0){showActionMessage('Online amount शून्य से अधिक होना चाहिए','error');return}if(!settings.upiId){showActionMessage('Settings में UPI ID भरें','error');return}if(!window.QRious){showActionMessage('QR लाइब्रेरी लोड नहीं हुई','error');return}const uri='upi://pay?pa='+encodeURIComponent(settings.upiId)+'&pn='+encodeURIComponent(settings.businessName||'Radha Krishna Tent House')+'&am='+amount.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Booking '+b.id);new QRious({element:document.getElementById('paymentQrCanvas'),value:uri,size:240,level:'H'});document.getElementById('paymentQrCaption').textContent='बुकिंग #'+b.id+' · ₹'+amount.toFixed(2);document.getElementById('paymentQrArea').style.display='block';}
@@ -5203,7 +5203,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function getBookingSourceKey(booking){return String(booking?.source||'admin').trim().toLowerCase()||'admin';}
         function findBookingByIdentity(bookings,id,source){const matches=(Array.isArray(bookings)?bookings:[]).filter(row=>String(row.id)===String(id)&&getBookingSourceKey(row)===String(source||'admin'));return matches.length===1?matches[0]:null;}
         function loadReturnBookingForCounting(){
-            const q=document.getElementById('returnBarcodeInput').value.trim(), bookings=safeGetStorage('softwareBookings',[]), matches=bookings.filter(x=>String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q), section=document.getElementById('returnManualCountingSection'), tbody=document.getElementById('returnCountingTableBody');
+            const q=document.getElementById('returnBarcodeInput').value.trim(), bookings=safeGetStorage('softwareBookings',[]), matches=bookings.filter(x=>!x._backendRecordMissing&&(String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q)), section=document.getElementById('returnManualCountingSection'), tbody=document.getElementById('returnCountingTableBody');
             if(matches.length>1){section.style.display='none';activeReturnBookingId=null;activeReturnBookingSource=null;showActionMessage('इस ID/मोबाइल से एक से अधिक स्रोतों की बुकिंग मिलीं। सही Booking Source चुनकर खोजें; स्टॉक नहीं बदला गया।','error');return;}
             const b=matches[0];
             if(!b){section.style.display='none';activeReturnBookingId=null;activeReturnBookingSource=null;showActionMessage('बुकिंग नहीं मिली','error');return;} if(!Array.isArray(b.items)||!b.items.length){section.style.display='none';activeReturnBookingId=null;activeReturnBookingSource=null;showActionMessage('इस बुकिंग में सामान दर्ज नहीं है','error');return;}
