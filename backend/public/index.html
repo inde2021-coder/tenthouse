@@ -1820,9 +1820,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const row=item.source==='third-party'?vendors.find(x=>String(x.partyName)===String(item.partyName)&&String(x.item||x.name)===String(item.name)):stock.find(x=>String(x.name)===String(item.name));
             if(!row){showActionMessage('संबंधित Stock रिकॉर्ड नहीं मिला; Missing रिकॉर्ड खुला रहेगा','error');return;} 
             const currentStockQty=Number(row.qty);if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(currentStockQty+qty)){showActionMessage('Stock मात्रा गलत है; Missing रिकॉर्ड और स्टॉक नहीं बदले गए','error');return;}
+            const recoveredAt=new Date().toISOString(),recoveryDate=new Date().toLocaleDateString('en-CA');
             row.qty=currentStockQty+qty;item.returnedQty=Math.max(0,Number(item.returnedQty)||0)+qty;item.missingQty=Math.max(0,Number(item.missingQty)||0)-qty;
-            record.qty=remaining-qty;record.resolved=record.qty===0;record.penalty=Math.round(Math.max(0,Number(record.unitCharge)||0)*record.qty*100)/100;record.resolvedAt=record.resolved?new Date().toISOString():null;
-            booking.returnEntries=Array.isArray(booking.returnEntries)?booking.returnEntries:[];booking.returnEntries.push({date:new Date().toLocaleDateString('en-CA'),mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:new Date().toISOString()});
+            record.bookingSource=bookingSource;record.qty=remaining-qty;record.resolved=record.qty===0;record.penalty=Math.round(Math.max(0,Number(record.unitCharge)||0)*record.qty*100)/100;record.resolvedAt=record.resolved?recoveredAt:null;record.recoveryEntries=Array.isArray(record.recoveryEntries)?record.recoveryEntries:[];record.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
+            booking.returnEntries=Array.isArray(booking.returnEntries)?booking.returnEntries:[];booking.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',vendors],['missingItemsDatabase',rows]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
             if(['customer-portal','whatsapp'].includes(String(booking.source||''))){
                 const remoteSaved=await syncCustomerBookingWorkflow(booking,false);
@@ -5335,6 +5336,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),stock:JSON.parse(JSON.stringify(stock))};
             const recoveryDate=new Date().toLocaleDateString('en-CA'),recoveredAt=new Date().toISOString();
             it.missingQty=Math.max(0,(Number(it.missingQty)||0)-qty);it.returnedQty=(Number(it.returnedQty)||0)+qty;it.lastReturnDate=recoveryDate;
+            m.bookingSource=bookingSource;
             m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];
             m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
             b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
