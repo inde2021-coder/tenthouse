@@ -2210,6 +2210,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const alertTemplateLanguage=document.getElementById('bookingWhatsAppAlertTemplateLanguage');
             if(alertTemplateLanguage){const value=String(alertTemplateLanguage.value||'hi').trim();if(value&&!/^[a-z]{2,3}(?:[_-][A-Za-z]{2,4})?$/.test(value)){showActionMessage('Meta Template Language को hi, en या en_US जैसे सही format में दर्ज करें।','error');alertTemplateLanguage.focus();return false;}s.bookingWhatsAppAlertTemplateLanguage=value||'hi';}
             const alertEnabled=document.getElementById('bookingWhatsAppAlertEnabled');if(alertEnabled)s.bookingWhatsAppAlertEnabled=alertEnabled.checked;
+            if(s.bookingWhatsAppAlertEnabled&&!s.bookingWhatsAppAlertTemplateName){showActionMessage('नई बुकिंग WhatsApp Alert सक्रिय करने से पहले Meta का Approved Admin Alert Template Name भरें।','error');if(alertTemplateName)alertTemplateName.focus();return false;}
             const payment=document.getElementById('paymentGatewayEnabledSetting');if(payment)s.paymentGatewayEnabled=payment.checked;
             const sms=document.getElementById('smsGatewayEnabledSetting');if(sms)s.smsGatewayEnabled=sms.checked;
             if(!s.businessName||!s.contactNo){showActionMessage('दुकान का नाम और संपर्क नंबर भरें।','error');return false;}
