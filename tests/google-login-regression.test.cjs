@@ -16,6 +16,8 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /\/api\/admin\/login/);
   assert.match(page, /async function completeAdminLogin\(signedInUser\)/);
   assert.match(page, /async function handleLocalAdminLogin\(event\)/);
+  assert.match(page, /httpStatus=response\.status/);
+  assert.match(page, /function showAdminLoginDeveloperDetails\(error/);
   assert.doesNotMatch(page, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|rkGoogleLoginBtn|handleGoogleAdminLogin/);
   assert.doesNotMatch(page, /\beval\s*\(/, 'classic-script bridge must remain compatible with CSP without unsafe-eval');
   const backend = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
