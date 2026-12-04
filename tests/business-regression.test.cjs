@@ -1244,7 +1244,9 @@ test('booking confirmation resolves a unique bookingNo to its actual Firebase re
 });
 
 test('Missing Recovery row actions address duplicate legacy IDs by row index and lock duplicate submits', () => {
-  assert.ok(html.includes("resolveMissingItem('${escapeJs(x.id)}',${rows.indexOf(x)})"));
+  assert.ok(html.includes("rows.indexOf(x)"));
+  assert.ok(html.includes('expectedIdentity'));
+  assert.ok(html.includes('JSON.stringify([record.bookingId,record.bookingSource||\'\',record.itemIndex??null,record.source||\'admin\',record.partyName||\'\',record.item||\'\'])'));
   assert.ok(html.includes('globalThis.__rkMissingResolveInProgress'));
   assert.ok(html.includes('finally{globalThis.__rkMissingResolveInProgress=false;}'));
   assert.ok(html.includes('record.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
