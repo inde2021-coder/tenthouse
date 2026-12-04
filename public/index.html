@@ -3361,6 +3361,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             panel.hidden=false;
             panel.open=true;
         }
+        function signInWithNativeGoogleCredential(){
+            return new Promise((resolve,reject)=>{
+                if(!window.TenthouseNativeAuth||typeof window.TenthouseNativeAuth.signIn!=='function'){reject(new Error('Native Google sign-in उपलब्ध नहीं है।'));return;}
+                let settled=false;
+                const cleanup=()=>{if(settled)return;settled=true;clearTimeout(timeout);delete window.__rkNativeGoogleAuthSuccess;delete window.__rkNativeGoogleAuthFailure;};
+                const timeout=setTimeout(()=>{cleanup();reject(new Error('Android Google account selection का समय पूरा हुआ।'));},90000);
+                window.__rkNativeGoogleAuthSuccess=async idToken=>{
+                    if(settled)return;cleanup();
+                    try{if(!idToken)throw new Error('Android से Google ID token खाली मिला।');const credential=firebase.auth.GoogleAuthProvider.credential(idToken);resolve(await firebase.auth().signInWithCredential(credential));}
+                    catch(error){reject(error);}
+                };
+                window.__rkNativeGoogleAuthFailure=message=>{if(settled)return;cleanup();reject(new Error(String(message||'Android Google Login विफल हुआ।')));};
+                try{window.TenthouseNativeAuth.signIn();}catch(error){cleanup();reject(error);}
+            });
+        }
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             if(adminLoginInProgress)return false;
@@ -3370,9 +3385,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!firebase.apps.length)initFirebaseConnection();
                 if(button){button.disabled=true;button.textContent='Google खाते की पुष्टि हो रही है…';}
                 const auth=firebase.auth();await auth.setPersistence(auth.Auth.Persistence.LOCAL);
-                const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
-                phase='google-popup-sign-in';adminLoginInProgress=true;
-                const credential=await auth.signInWithPopup(provider);
+                let credential;
+                adminLoginInProgress=true;
+                if(window.TenthouseNativeAuth&&typeof window.TenthouseNativeAuth.signIn==='function'){
+                    phase='android-native-google-credential';credential=await signInWithNativeGoogleCredential();
+                }else{
+                    const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+                    phase='google-popup-sign-in';credential=await auth.signInWithPopup(provider);
+                }
                 phase='google-admin-session-verification';await completeAdminLogin(credential.user||auth.currentUser);
                 const panel=document.getElementById('rkLoginDeveloperDetails');if(panel){panel.hidden=true;panel.open=false;}
                 return true;
