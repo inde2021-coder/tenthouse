@@ -2509,6 +2509,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function normalizeCloudSyncMergeValue(cloudKey,value) {
             if(cloudKey==='settings'||value===null||value===undefined)return value===undefined?null:value;
+            // Inventory stock is a keyed quantity map (item name -> count), not a row collection.
+            // Converting it to an array destroys the item keys and makes every stock transaction conflict.
+            if(cloudKey==='stock'&&!Array.isArray(value)&&typeof value==='object')return value;
             return normalizeCloudCollection(value);
         }
         // Three-way merge: only combine changes when they touch different records/fields.
