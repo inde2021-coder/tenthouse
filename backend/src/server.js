@@ -1283,7 +1283,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     }
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
     if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:storageKey,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
     if (booking.source === 'whatsapp') {
       try {
         await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
@@ -1525,8 +1525,10 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
-    let booking=await storeGet('erpData/customerBookings/'+req.params.id);
-    if(!booking){booking=(await storeList('erpData/customerBookings')).find(row=>String(row?.bookingNo||'')===String(req.params.id))||null;}
+    const entries=await storeListEntries('erpData/customerBookings');
+    const matched=entries.find(({key})=>key===String(req.params.id))
+      ||entries.find(({record})=>String(record?.bookingNo||'')===String(req.params.id));
+    let booking=matched?{...matched.record,id:matched.key}:null;
     if(!booking||String(booking.mob||'').replace(/\D/g,'').slice(-10)!==mobile)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
     const safeItems=Array.isArray(booking.items)?booking.items.map(item=>({
       name:String(item?.name||'सामान').slice(0,120),
@@ -1557,13 +1559,15 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const storageKey=await resolveCustomerBookingStorageKey(req.params.id);
+    if(!storageKey)return res.status(404).json({error:'Customer booking not found.'});
+    const path='erpData/customerBookings/'+storageKey;
     // A prior request may have committed the RTDB status change but lost its
     // HTTP response (or failed while writing the audit event). Treat retries
     // of the same decision as successful instead of reporting a false failure.
     const existing=await storeGet(path);
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
-    if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
+    if(existing.status===parsed.data.status)return res.json({ok:true,booking:{...existing,id:storageKey},idempotent:true});
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
     if(finalDecisionStatuses.has(String(existing.status||'')) &&
        finalDecisionStatuses.has(parsed.data.status) &&
@@ -1580,12 +1584,12 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
+      current=>{const updatedAt=new Date().toISOString();return {...current,id:storageKey,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
       if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
-      if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
+      if(latest.status===parsed.data.status)return res.json({ok:true,booking:{...latest,id:storageKey},idempotent:true});
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
          finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
