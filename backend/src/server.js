@@ -1119,18 +1119,26 @@ const customerBookingSchema = z.object({
   .refine(data => isValidIsoDate(data.date) && isValidIsoDate(data.returnDate), { message: 'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।', path: ['date'] })
   .refine(data => data.payMode !== 'UPI' || data.advanceAmount === 0 || String(data.utrNumber || '').trim().length >= 6, { message: 'UTR is required for online advance payment.', path: ['utrNumber'] });
 
-async function acquireBookingReservationLock(database=adminDb) {
+async function acquireBookingReservationLock(database=adminDb, options={}) {
   if (!database) return async () => {};
   const ref = database.ref('erpPrivate/bookingReservationLock');
   const owner = crypto.randomUUID();
-  const result = await ref.transaction(current => {
-    if (current && Number(current.expiresAt) > Date.now()) return;
-    return { owner, expiresAt: Date.now() + 60000 };
-  });
-  if (!result.committed) return null;
-  return async () => {
-    await ref.transaction(current => current && current.owner === owner ? null : undefined);
-  };
+  const waitMs = Math.max(0, Math.min(10000, Number(options.waitMs ?? 8000)));
+  const retryMs = Math.max(50, Math.min(1000, Number(options.retryMs ?? 250)));
+  const deadline = Date.now() + waitMs;
+  while (true) {
+    const result = await ref.transaction(current => {
+      if (current && Number(current.expiresAt) > Date.now()) return;
+      return { owner, expiresAt: Date.now() + 60000 };
+    });
+    if (result.committed) {
+      return async () => {
+        await ref.transaction(current => current && current.owner === owner ? null : undefined);
+      };
+    }
+    if (Date.now() >= deadline) return null;
+    await new Promise(resolve => setTimeout(resolve, retryMs));
+  }
 }
 
 app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (req,res) => {
@@ -1216,6 +1224,15 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       await appendAuditEvent({ actor: req.actor,action:'customer_booking_created',entityType:'customer_booking',entityId:String(id),before:null,after:auditBookingSummary(booking),source:'customer-portal',note:'New customer portal booking'});
     } catch (auditError) {
       console.error('Customer booking saved but audit event append failed:', auditError.message);
+    }
+    // Stock validation and the durable booking write are complete. Release the
+    // shared lock before notification/outbox work so a slow WhatsApp queue cannot
+    // block unrelated customers from submitting their bookings.
+    if (releaseReservationLock) {
+      const release = releaseReservationLock;
+      releaseReservationLock = null;
+      try { await release(); }
+      catch (lockError) { console.error('Customer booking reservation lock release failed:', lockError.message); }
     }
     try {
       await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
