@@ -1129,6 +1129,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
           <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
           <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
+          <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-local" style="margin-top:9px;background:#fff;color:#1f2937;border:1px solid #cbd5e1"><i class="fa-brands fa-google"></i> Google से Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
         </div>
         <details id="rkLoginDeveloperDetails" class="rk-login-developer-details" hidden>
@@ -3333,7 +3334,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const input=document.getElementById('rkLocalPasswordInput');
             const hint=document.getElementById('rkLocalLoginHint');
             if(input){input.maxLength=128;input.placeholder='Admin Password दर्ज करें';}
-            if(hint)hint.textContent='Admin Password सर्वर पर सत्यापित होगा; सफल Login पर Firebase Sync चालू होगा।';
+            if(hint)hint.textContent='Admin Password या अधिकृत Google खाते से प्रवेश करें; सफल Login पर Firebase Sync चालू होगा।';
         }
         function showAdminLoginDeveloperDetails(error, phase='admin-login', httpStatus=null) {
             const panel=document.getElementById('rkLoginDeveloperDetails');
@@ -3359,6 +3360,27 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             output.textContent=JSON.stringify(diagnostics,null,2);
             panel.hidden=false;
             panel.open=true;
+        }
+        async function handleGoogleAdminLogin(event){
+            if(event){event.preventDefault();event.stopPropagation();}
+            if(adminLoginInProgress)return false;
+            const button=document.getElementById('rkGoogleLoginBtn');let phase='google-provider-initialization';
+            try{
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                if(button){button.disabled=true;button.textContent='Google खाते की पुष्टि हो रही है…';}
+                const auth=firebase.auth();await auth.setPersistence(auth.Auth.Persistence.LOCAL);
+                const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+                phase='google-popup-sign-in';adminLoginInProgress=true;
+                const credential=await auth.signInWithPopup(provider);
+                phase='google-admin-session-verification';await completeAdminLogin(credential.user||auth.currentUser);
+                const panel=document.getElementById('rkLoginDeveloperDetails');if(panel){panel.hidden=true;panel.open=false;}
+                return true;
+            }catch(error){
+                console.error('Google Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,error?.httpStatus||null);showActionMessage('Google Admin Login विफल: '+String(error?.message||error),'error');
+                try{if(window.firebase&&firebase.apps.length&&firebase.auth().currentUser)await firebase.auth().signOut();}catch(signOutError){console.warn('Google login cleanup failed:',signOutError);}
+                return false;
+            }finally{adminLoginInProgress=false;if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> Google से Admin Login';}}
         }
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
@@ -5530,6 +5552,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
         try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
         try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
+        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
         try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
         try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
         try { if (typeof openDueInstallment === "function") window.openDueInstallment = openDueInstallment; } catch (_) {}
@@ -5693,6 +5716,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
         try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
         try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
+        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
         try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
         try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
 
