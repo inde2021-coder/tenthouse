@@ -3337,7 +3337,7 @@ test('stale customer portal and WhatsApp rows are not reintroduced into the acti
   const context={Object,Array,Set,String};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   const active=context.mergeCustomerPortalBookings(
-    [{id:'900000000003',source:'admin',name:'Admin row'}],
+    [{id:'900000000003',source:'admin',name:'Admin row'},{id:'900000000003',source:'customer-portal',name:'Stale portal row in Firebase snapshot'}],
     [
       {id:'900000000003',source:'customer-portal',name:'Stale portal row',_backendRecordMissing:true},
       {id:'900000000004',source:'whatsapp',name:'Current WhatsApp row'}
