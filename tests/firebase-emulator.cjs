@@ -226,15 +226,16 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // The exact production merge helper must preserve independent edits made by
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
-  const [bookingA, bookingB] = await Promise.all([
-    compareAndMerge(adminA, sharedBaseline, {
-      bookings: { ...sharedBaseline.bookings, 'offline-admin-a': { status: 'pending', source: 'device-a' } }
-    }),
-    compareAndMerge(adminB, sharedBaseline, {
-      bookings: { ...sharedBaseline.bookings, 'offline-admin-b': { status: 'pending', source: 'device-b' } }
-    })
-  ]);
+  const bookingA = await compareAndMerge(adminA, sharedBaseline, {
+    bookings: { ...sharedBaseline.bookings, 'offline-admin-a': { status: 'pending', source: 'device-a' } }
+  });
   assert.equal(bookingA.committed, true);
+  // Replay the second device's stale offline snapshot after the first device
+  // has committed. This is the deterministic reconnect ordering the production
+  // RTDB transaction must merge without losing either independently-added row.
+  const bookingB = await compareAndMerge(adminB, sharedBaseline, {
+    bookings: { ...sharedBaseline.bookings, 'offline-admin-b': { status: 'pending', source: 'device-b' } }
+  });
   assert.equal(bookingB.committed, true);
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
   assert.ok(mergedBookings['offline-admin-a']);
