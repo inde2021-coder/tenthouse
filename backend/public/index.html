@@ -549,6 +549,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #adminPanel table tbody tr:hover td{background:rgba(64,105,164,.19)!important}
 #adminPanel table tbody tr:last-child td,#customerFirstPortal table tbody tr:last-child td{border-bottom:0!important}
 #adminPanel td.table-actions{white-space:nowrap;min-width:150px}
+#bookingTableBody tr[data-booking-id]{cursor:pointer}#bookingTableBody tr[data-booking-id]:focus-visible{outline:2px solid #7dd3fc;outline-offset:-2px}#bookingTableBody tr[data-booking-id].rk-row-selected td{background:rgba(45,105,170,.32)!important;box-shadow:inset 0 1px rgba(148,197,255,.18),inset 0 -1px rgba(148,197,255,.18)}
 #adminPanel .table-responsive::-webkit-scrollbar,#customerFirstPortal .table-responsive::-webkit-scrollbar{height:8px;width:8px}
 #adminPanel .table-responsive::-webkit-scrollbar-thumb,#customerFirstPortal .table-responsive::-webkit-scrollbar-thumb{background:#344c6d;border-radius:20px}
 #customerFirstPortal{background:radial-gradient(ellipse at 18% 0%,rgba(54,105,183,.24),transparent 42%),radial-gradient(ellipse at 90% 15%,rgba(29,143,132,.13),transparent 34%),linear-gradient(145deg,#080d17,#0d1726 52%,#080d17)!important;color:#eef4ff!important;overflow:hidden}
@@ -1366,7 +1367,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div id="booking-list" class="page-section">
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>बुकिंग ID</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>पता</th><th>इवेंट</th><th>डिस्पैच तारीख</th><th>वापसी तारीख</th><th>सामान / मात्रा</th><th>एडवांस</th><th>UTR नंबर</th><th>एडवांस सत्यापन</th><th>कुल बिल</th><th>जमा</th><th>बाकी</th><th>बुकिंग स्टेटस</th><th>एक्शन</th></tr></thead>
+                                <thead><tr><th>बुकिंग ID</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>पता</th><th>इवेंट</th><th>डिस्पैच तारीख</th><th>वापसी तारीख</th><th>सामान / मात्रा</th><th>एडवांस</th><th>UTR नंबर</th><th>एडवांस सत्यापन</th><th>कुल बिल</th><th>जमा</th><th>बाकी</th><th>बुकिंग स्टेटस</th><th>चुनें</th></tr></thead>
                                 <tbody id="bookingTableBody"><tr><td colspan="16" style="text-align:center;">कोई बुकिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
@@ -2479,14 +2480,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return record;
             });
         }
-        // Use the same identity rule in list reconciliation and offline three-way sync.
-        // Portal and WhatsApp bookings live in separate collections and may share a numeric ID
-        // with an admin booking; source must therefore be part of their merge identity.
+        // Every booking source shares the same local array; always include source in its identity.
+        // Legacy rows without a source are treated as Admin rows, matching getBookingSourceKey().
         function cloudRowIdentityKey(row) {
             const id = row?.id === undefined || row?.id === null ? '' : String(row.id);
             if (!id) return '';
-            const source = String(row?.source || '');
-            return ['customer-portal','whatsapp'].includes(source) ? source + ':' + id : id;
+            const source = String(row?.source || 'admin').trim().toLowerCase() || 'admin';
+            return source + ':' + id;
         }
         // Keep customer-portal bookings alongside the admin ERP collection.
         // The portal collection is stored separately in Firebase and must never
@@ -2494,10 +2494,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function mergeCustomerPortalBookings(adminRows, currentRows) {
             const admins = normalizeCloudCollection(adminRows);
             const current = normalizeCloudCollection(currentRows);
-            const keyOf = row => {
-                const key = cloudRowIdentityKey(row);
-                return key.startsWith('customer-portal:') || key.startsWith('whatsapp:') ? key : 'admin:' + key;
-            };
+            const keyOf = row => cloudRowIdentityKey(row);
             const seen = new Set(admins.filter(row => row && row.id !== undefined && row.id !== null).map(keyOf));
             for (const row of current) {
                 if (!row || row.id === undefined || row.id === null) continue;
