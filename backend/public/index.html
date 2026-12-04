@@ -2489,7 +2489,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const seen = new Set(admins.filter(row => row && row.id !== undefined && row.id !== null).map(keyOf));
             for (const row of current) {
                 if (!row || row.id === undefined || row.id === null) continue;
-                if (!['customer-portal','whatsapp'].includes(String(row.source||''))) continue;
+                if (!['customer-portal','whatsapp'].includes(String(row.source||'')) || row._backendRecordMissing) continue;
                 const key = keyOf(row);
                 if (!seen.has(key)) { admins.push(row); seen.add(key); }
             }
@@ -4927,7 +4927,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function searchBillingCustomer() {
             let q = document.getElementById('billSearchInput').value.trim();
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => (x.id.toString() === q || String(x.bookingNo||'') === q || x.mob === q) && x.status === 'Returned' && x.fullyReturnedAt);
+            const matches=bookings.filter(x=>(String(x.id)===q||String(x.bookingNo||'')===q||String(x.mob||'')===q)&&x.status==='Returned'&&x.fullyReturnedAt);
+            if(matches.length>1){document.getElementById('billingInvoicePreview').innerHTML='इस ID/मोबाइल से एक से अधिक स्रोतों की Return बुकिंग मिलीं। सही Booking Source चुनना आवश्यक है; गलत बिल नहीं बनाया गया।';return;}
+            let b=matches[0]||null;
             let preview = document.getElementById('billingInvoicePreview');
             let settings = safeGetStorage('softwareSettings', {});
             if(!b) { preview.innerHTML = "बिल के लिए केवल पूरी Return हुई बुकिंग उपलब्ध होगी। पहले Dispatch और Return पूरा करें।"; return; }
@@ -5046,8 +5048,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function printReturnSlip(){
             const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
-            if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
+            const returnRows=safeGetStorage('softwareBookings',[]),returnMatches=returnRows.filter(x=>String(x.id)===String(id)||String(x.mob||'')===String(id)),b=activeReturnBookingSource?findBookingByIdentity(returnRows,id,activeReturnBookingSource):returnMatches.length===1?returnMatches[0]:null;
+            if(!b){showActionMessage('रिटर्न स्लिप के लिए एकमात्र Source सहित booking लोड करें','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
