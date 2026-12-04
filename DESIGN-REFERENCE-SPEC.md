@@ -1,5 +1,7 @@
 # Customer Portal Design Reference Specification
 
+> **Current implementation note (2026-12-04):** The authentication instructions below are historical design constraints from the original reference. They are superseded by the current production implementation: Admin enters the server-side Local Admin Password, backend verifies it and issues a Firebase custom token, and protected APIs verify the Firebase Admin session plus `erp_admins/{uid}`. Do not reintroduce Google-only login or expose API tokens/passwords in the customer portal. The five visual reference targets below remain valid.
+
 This file preserves the five user-provided reference screenshots for future chats and implementation. Do not ask the user to upload them again.
 
 ## Reference order and visual targets
