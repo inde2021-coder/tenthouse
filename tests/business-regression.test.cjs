@@ -583,6 +583,32 @@ test('dispatch slip uses actual dispatch entries, not full booking quantities', 
   assert.match(code, /वास्तविक भेजी मात्रा/);
 });
 
+test('Google Admin login authorizes only the verified owner Google identity and creates a custom admin session', () => {
+  const start = backend.indexOf("app.post('/api/admin/google-login'");
+  const end = backend.indexOf("app.get('/api/admin/session'", start);
+  assert.ok(start >= 0 && end > start, 'Google Admin login route must exist');
+  const code = backend.slice(start, end);
+  assert.ok(code.includes('adminAuth.verifyIdToken(match[1], true)'));
+  assert.ok(code.includes("process.env.ADMIN_BOOTSTRAP_EMAIL"));
+  assert.ok(code.includes("decoded.firebase?.sign_in_provider !== 'google.com'"));
+  assert.ok(code.includes('decoded.email_verified !== true'));
+  assert.ok(code.includes("email !== allowedEmail"));
+  assert.ok(code.includes("adminDb.ref('erp_admins/' + decoded.uid).set(true)"));
+  assert.ok(code.includes("adminAuth.createCustomToken(decoded.uid, { role: 'admin', authMethod: 'google' })"));
+  assert.ok(code.includes('adminLoginLimiter'));
+});
+
+test('Admin login UI offers Google account picker and preserves password fallback with diagnostics', () => {
+  assert.ok(html.includes('id="rkGoogleLoginBtn"'));
+  assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
+  assert.ok(html.includes('async function handleGoogleAdminLogin(event)'));
+  assert.ok(html.includes('firebase.auth().signInWithPopup(provider)'));
+  assert.ok(html.includes("'/api/admin/google-login'"));
+  assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(html.includes('async function handleLocalAdminLogin(event)'));
+  assert.ok(html.includes('id="rkLoginDeveloperDetails"'));
+});
+
 test('customer WhatsApp lifecycle maps all supplied Meta template names and languages', () => {
   const start = backend.indexOf('const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({');
   const end = backend.indexOf('});', start);
