@@ -92,6 +92,17 @@ test('Android WebView supports single and multiple file selection for uploads', 
   assert.match(android, /callback\.onReceiveValue\(results\)/);
 });
 
+test('Admin booking WhatsApp alerts use the approved template configured in ERP Settings', () => {
+  const start = backend.indexOf('async function queueAdminBookingWhatsAppAlert(booking)');
+  const end = backend.indexOf('async function queueWhatsAppMessage', start);
+  const alert = backend.slice(start, end);
+  assert.match(alert, /settings\.bookingWhatsAppAlertTemplateName/);
+  assert.match(alert, /settings\.bookingWhatsAppAlertTemplateLanguage/);
+  assert.match(html, /id="bookingWhatsAppAlertTemplateName"/);
+  assert.match(html, /id="bookingWhatsAppAlertTemplateLanguage"/);
+  assert.match(html, /bookingWhatsAppAlertTemplateName=value/);
+});
+
 test('customer portal booking ID allocation avoids collisions with admin booking IDs', () => {
   const start=backend.indexOf("const adminBookingIds = new Set((await storeList('tent_erp_data/bookings'))");
   assert.notEqual(start,-1,'portal booking creation must read admin booking IDs before allocation');
