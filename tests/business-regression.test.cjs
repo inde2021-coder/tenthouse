@@ -933,6 +933,13 @@ test('customer booking changes commit locally first and roll back if backend syn
   assert.ok(advance.indexOf('safeSetStorageBatchAndConfirmCloud')<advance.indexOf("fetch(api+'/api/customer/bookings/"));
 });
 
+test('customer status sync retries transient failures against an idempotent backend endpoint', () => {
+  const client=sourceBetween("async function updateRemoteCustomerBookingStatus(id,status,source='customer-portal')",'        function savePendingCustomerWorkflow');
+  assert.match(client,/attempt<2/);
+  assert.match(client,/statusCode>=500/);
+  assert.match(backend,/existing\.status===parsed\.data\.status\)return res\.json\(\{ok:true,booking:existing,idempotent:true\}\)/);
+});
+
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
   assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Confirmed',b.source)"));
