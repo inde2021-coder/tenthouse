@@ -12,6 +12,7 @@ import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
+import { toPublicCustomerStockItem } from './stock-catalog.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1216,14 +1217,7 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
     const rows=Array.isArray(value)?value:Object.values(value||{});
     // Public customer catalog exposes stock identity and available quantity only.
     // Rental rates remain private and are resolved from Firebase stock on booking submit.
-    const items=rows.filter(row=>
-      row&&typeof row==='object'&&String(row.name||row.item||'').trim()&&Math.max(0,Number(row.qty)||0)>0
-    ).map(row=>({
-      name:String(row.name||row.item).trim(),
-      nameEn:String(row.nameEn||row.name||row.item).trim(),
-      nameHi:String(row.nameHi||'').trim(),
-      qty:Math.max(0,Number(row.qty)||0)
-    }));
+    const items=rows.map(toPublicCustomerStockItem).filter(Boolean);
     res.set('Cache-Control','no-store');
     res.json({items});
   } catch(error) { res.status(503).json({error:error.message}); }
