@@ -1176,7 +1176,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       console.error('Customer booking saved but audit event append failed:', auditError.message);
     }
     try {
-      await queueCustomerWhatsAppTemplate/(booking, 'booking-pending', 'pending', [
+      await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
         booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-'
       ]);
     } catch (notifyError) {
