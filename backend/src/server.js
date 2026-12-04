@@ -1608,12 +1608,19 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed = z.object({ bookingId:z.string().regex(/^\\d{10,16}$/), bookingSource:z.enum(['customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
+  const parsed = z.object({ bookingId:z.string().regex(/^\\d{10,16}$/), bookingSource:z.enum(['admin','customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
   if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
   try {
-    const linkedBooking=await storeGet('erpData/customerBookings/'+parsed.data.bookingId);
-    if(!linkedBooking)return res.status(404).json({error:'Customer booking not found for this payment.'});
-    if(parsed.data.bookingSource&&String(linkedBooking.source||'customer-portal')!==parsed.data.bookingSource)return res.status(409).json({error:'Booking Source does not match this payment record.'});
+    const requestedSource=parsed.data.bookingSource||'customer-portal';
+    let linkedBooking=null;
+    if(requestedSource==='admin'){
+      const erp=await storeGet('tent_erp_data'),rows=Array.isArray(erp?.softwareBookings)?erp.softwareBookings:Object.values(erp?.softwareBookings||{});
+      linkedBooking=rows.find(row=>String(row?.id)===String(parsed.data.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
+    }else{
+      linkedBooking=await storeGet('erpData/customerBookings/'+parsed.data.bookingId);
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==requestedSource)linkedBooking=null;
+    }
+    if(!linkedBooking)return res.status(404).json({error:'Booking not found for the selected source; payment was not recorded.'});
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
     const utrIndexPath='erpPrivate/utrIndex/'+utrKey;
     const unique=await storeCreateIfAbsent(utrIndexPath,{id,createdAt:new Date().toISOString()});
@@ -1647,9 +1654,15 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
     const desiredStatus=parsed.data.verified?'verified':'rejected';
     const paymentBefore=await storeGet(path);
     if(!paymentBefore)return res.status(404).json({error:'Payment not found'});
-    const linkedBooking=await storeGet('erpData/customerBookings/'+String(paymentBefore.bookingId||''));
-    if(!linkedBooking)return res.status(409).json({error:'Linked customer booking is missing; payment cannot be verified against an unknown booking.'});
-    if(String(linkedBooking.source||'customer-portal')!==String(paymentBefore.bookingSource||'customer-portal'))return res.status(409).json({error:'Payment booking source no longer matches the linked booking.'});
+    let linkedBooking=null;
+    if(String(paymentBefore.bookingSource||'customer-portal')==='admin'){
+      const erp=await storeGet('tent_erp_data'),rows=Array.isArray(erp?.softwareBookings)?erp.softwareBookings:Object.values(erp?.softwareBookings||{});
+      linkedBooking=rows.find(row=>String(row?.id)===String(paymentBefore.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
+    }else{
+      linkedBooking=await storeGet('erpData/customerBookings/'+String(paymentBefore.bookingId||''));
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==String(paymentBefore.bookingSource||'customer-portal'))linkedBooking=null;
+    }
+    if(!linkedBooking)return res.status(409).json({error:'Linked booking is missing or its source changed; payment cannot be verified.'});
     // Verification retries must be safe after a timeout or a client-side sync
     // failure. The same final decision returns the existing record without
     // creating a duplicate audit event; a conflicting decision stays blocked.
