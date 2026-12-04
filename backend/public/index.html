@@ -6584,11 +6584,29 @@ html,body,#customerFirstPortal,#adminPanel,
  let selectedDispatchId=null;
  const byId=id=>document.getElementById(id);
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
+ function refreshDispatchToolbar(){
+  const table=byId('dispatchTableBody'),bar=byId('dispatchActionToolbar');
+  if(!bar)return;
+  let booking=selectedDispatchId?safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===String(selectedDispatchId)):null;
+  const selectedRow=table&&selectedDispatchId?[...table.querySelectorAll('tr[data-booking-id]')].find(row=>String(row.dataset.bookingId)===String(selectedDispatchId)):null;
+  if(table&&selectedDispatchId&&(!booking||!selectedRow)){selectedDispatchId=null;booking=null;}
+  const title=bar.querySelector('.rk-toolbar-title');
+  if(title)title.textContent=booking?'चुनी हुई Booking #'+getBookingDisplayNumber(booking)+' के Actions':'पहले Dispatch टेबल से Booking चुनें';
+  ['rkDispatchComplete','rkDispatchPrint','rkDispatchWhatsApp'].forEach(id=>{const button=bar.querySelector('#'+id);if(button)button.disabled=!booking;});
+  if(table)table.querySelectorAll('tr[data-booking-id]').forEach(row=>row.classList.toggle('rk-row-selected',!!booking&&String(row.dataset.bookingId)===String(booking.id)));
+ }
+ function selectDispatchRow(row){
+  const id=String(row?.dataset?.bookingId||'');
+  const booking=safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===id);
+  if(!booking)return;
+  selectedDispatchId=id;
+  refreshDispatchToolbar();
+ }
  function install(){
   const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
   if(dispatchWrap&&!byId('dispatchActionToolbar')){
-   const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
-    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
+   const bar=toolbar('dispatchActionToolbar','पहले Dispatch टेबल से Booking चुनें',
+    '<button type="button" class="glass-btn-green" id="rkDispatchComplete" disabled>✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint" disabled>▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp" disabled>WhatsApp भेजें</button>');
    dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling);
    bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
    bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
@@ -6598,13 +6616,30 @@ html,body,#customerFirstPortal,#adminPanel,
    dispatchTable.dataset.rkSelectBound='1';
    dispatchTable.addEventListener('click',e=>{
     if(e.target.closest('button,a,input'))return;
-    const row=e.target.closest('tr');if(!row||!row.cells.length)return;
-    const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
-    const selectedBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.bookingNo||x.id)===displayId||String(x.id)===displayId);if(!selectedBooking)return;
-    selectedDispatchId=String(selectedBooking.id);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
-    const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
+    const row=e.target.closest('tr[data-booking-id]');if(row)selectDispatchRow(row);
+   });
+   dispatchTable.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const row=e.target.closest('tr[data-booking-id]');if(!row)return;
+    e.preventDefault();row.click();
    });
   }
+  const dispatchSearch=dispatchWrap?.parentNode?.querySelector('.table-search-input');
+  if(dispatchSearch&&dispatchTable&&!dispatchSearch.dataset.rkDispatchSearchBound){
+   dispatchSearch.dataset.rkDispatchSearchBound='1';
+   dispatchSearch.addEventListener('input',()=>{
+    if(!dispatchSearch.value.trim())return;
+    const visibleRows=[...dispatchTable.querySelectorAll('tr[data-booking-id]')].filter(row=>row.style.display!=='none');
+    if(visibleRows.length===1)selectDispatchRow(visibleRows[0]);
+    else{selectedDispatchId=null;refreshDispatchToolbar();}
+   });
+  }
+  if(dispatchSearch&&dispatchTable&&!dispatchTable.dataset.rkDispatchRowsObserver){
+   dispatchTable.dataset.rkDispatchRowsObserver='1';
+   const rowsObserver=new MutationObserver(()=>{if(dispatchSearch.value.trim())dispatchSearch.dispatchEvent(new Event('input',{bubbles:true}));});
+   rowsObserver.observe(dispatchTable,{childList:true});
+  }
+  refreshDispatchToolbar();
   const returnSection=byId('returnManualCountingSection');
   if(returnSection&&!byId('rkReturnWhatsApp')){
    const row=document.createElement('div');row.className='rk-page-action-toolbar no-print';row.innerHTML='<span class="rk-toolbar-title">Return Actions</span>';
