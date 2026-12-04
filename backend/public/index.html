@@ -2263,10 +2263,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const remoteKeys=new Set(data.bookings.filter(remote=>remote&&remote.id!==undefined&&remote.id!==null).map(remote=>(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id)));
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
-                    const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key);
-                    if(existing&&existing._backendRecordMissing){delete existing._backendRecordMissing;updated++;}
+                    const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key),wasBackendMissing=!!existing?._backendRecordMissing;
+                    if(wasBackendMissing){delete existing._backendRecordMissing;delete existing._backendRecordMissingAt;updated++;}
                     if(remote.status==='Cancelled'){
-                        if(existing&&remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
+                        if(existing&&(wasBackendMissing||(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)))){Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});updated++;}
                         continue;
                     }
                     if(!existing){
