@@ -287,19 +287,6 @@ const requireDurableStore = (_req, res, next) => {
   next();
 };
 
-// Test-only fixture route. It is absent from production and enabled only by the isolated API test harness.
-if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
-  app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
-    const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal')}).strict().safeParse(req.body);
-    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
-    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
-    try{
-      const created=await storeCreateIfAbsent('erpData/customerBookings/'+parsed.data.id,booking);
-      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
-      return res.status(201).json({ok:true,booking});
-    }catch(error){return res.status(503).json({error:error.message});}
-  });
-}
 const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, message: { error: 'बहुत अधिक OTP अनुरोध; कुछ देर बाद प्रयास करें।' } });
 const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, message: { verified: false, error: 'बहुत अधिक OTP सत्यापन प्रयास; कुछ देर बाद नया OTP लें।' } });
 const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'WhatsApp संदेश सीमा पूरी हुई; एक मिनट बाद प्रयास करें।' } });
@@ -345,6 +332,19 @@ const authAdmin = async (req, res, next) => {
     return res.status(status).json({ error: status === 401 ? 'Invalid or expired Admin session.' : 'Admin authentication failed.' });
   }
 };
+// Test-only fixture route. It is absent from production and enabled only by the isolated API test harness.
+if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
+  app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
+    const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal')}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
+    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
+    try{
+      const created=await storeCreateIfAbsent('erpData/customerBookings/'+parsed.data.id,booking);
+      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
+      return res.status(201).json({ok:true,booking});
+    }catch(error){return res.status(503).json({error:error.message});}
+  });
+}
 const healthCheck = (_req, res) => res.json({ ok: true, service: 'rk-tent-house-erp-api', time: new Date().toISOString() });
 app.get('/health', healthCheck);
 app.get('/api/health', healthCheck);
