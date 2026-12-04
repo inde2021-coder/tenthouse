@@ -1469,8 +1469,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             <h3 id="stockEntryHeading" style="color:var(--emerald-neon); margin-bottom:8px; font-size:15px;"><i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें</h3>
                             <div style="margin-bottom:10px"><label class="glass-btn-cyan" style="cursor:pointer;display:inline-flex;width:auto;padding:8px 16px"><i class="fa-solid fa-camera"></i> OCR से टेक्स्ट स्कैन करें <input type="file" id="ocrImageInput" accept="image/*" onchange="runOcrScan(event)" style="display:none"></label><textarea id="stockOcrTextPreview" rows="3" readonly placeholder="OCR से पढ़ा गया टेक्स्ट यहाँ दिखेगा; सेव करने से पहले नाम और मात्रा जाँचें" style="width:100%;margin-top:8px"></textarea></div>
                             <div class="form-grid">
-                                <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair"></div>
-                                <div><label>सामान का नाम (हिंदी)</label><input type="text" id="stockItemNameHi" required placeholder="कुर्सी"></div>
+                                <div><label>सामान का नाम (English)</label><input type="text" id="stockItemName" required placeholder="Chair" oninput="autoFillStockHindiName()"></div>
+                                <div><label>सामान का नाम (हिंदी) — अपने-आप अनुवाद</label><input type="text" id="stockItemNameHi" required placeholder="कुर्सी" oninput="this.dataset.manual='true'"></div>
                                 <div><label>HSN Code (4–8 अंक)</label><input type="text" id="stockItemHsn" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="9401"></div>
                                 <div><label>मात्रा</label><input type="number" id="stockItemQty" required min="1" placeholder="10"></div>
                                 <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
@@ -1774,6 +1774,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         };
 
         let firebaseApp, dbRef = null;
+        let adminLoginInProgress = false;
+        let adminSessionRestoreInProgress = false;
         let currentCalendarDate = new Date();
         let cloudListenerAttached = false;
         let applyingCloudSnapshot = false;
@@ -1970,9 +1972,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if (!firebase.apps.length) firebaseApp = firebase.initializeApp(firebaseConfig);
                 else firebaseApp = firebase.app();
                 dbRef = firebase.database().ref('tent_erp_data');
+                // Keep Admin signed in across refreshes/reopens until explicit logout.
+                firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>console.warn('Firebase LOCAL persistence could not be set:',error));
                 // Only attach the shared business-data listener after a signed-in user exists.
-                firebase.auth().onAuthStateChanged((user) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
                     if (!user) return;
+                    if(!adminLoginInProgress && !adminSessionRestoreInProgress && document.getElementById('welcomeOverlay')?.style.display!=='none'){
+                        adminSessionRestoreInProgress=true;
+                        try{await completeAdminLogin(user);}catch(error){console.error('Saved Admin session restore failed:',error);}
+                        finally{adminSessionRestoreInProgress=false;}
+                    }
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
@@ -3316,6 +3325,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 if(!data.customToken)throw new Error('Server ने Firebase Login Token नहीं दिया।');
                 phase='firebase-custom-token-sign-in';
+                adminLoginInProgress=true;
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
                 const credential=await firebase.auth().signInWithCustomToken(data.customToken);
                 phase='admin-session-verification';
                 await completeAdminLogin(credential.user||firebase.auth().currentUser);
@@ -3324,7 +3335,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(input)input.value='';
                 return true;
             }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
-            finally{if(button){button.disabled=false;button.textContent='Admin Login';}}
+            finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
         function returnToCustomerPortal() {
             closeAppMenu();
@@ -3771,7 +3782,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function cancelStockEdit(){
             const form=document.getElementById('stockEntryForm');if(!form)return;
-            form.reset();document.getElementById('stockEditIndex').value='';
+            form.reset();document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
             document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें';
             document.getElementById('stockEntrySubmit').textContent='सेव करें';
             document.getElementById('stockEntryCancel').style.display='none';
@@ -4140,10 +4151,40 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             else showActionMessage("कोई बुकिंग नहीं मिली", "error");
         }
 
+        // Offline-capable English-to-Hindi phonetic transliteration for stock names.
+        // User edits in the Hindi field are respected; English typing fills it automatically.
+        function transliterateStockNameToHindi(value){
+            const words=String(value||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+            const map={a:'अ',b:'ब',c:'क',d:'ड',e:'ए',f:'फ',g:'ग',h:'ह',i:'इ',j:'ज',k:'क',l:'ल',m:'म',n:'न',o:'ओ',p:'प',q:'क',r:'र',s:'स',t:'ट',u:'उ',v:'व',w:'व',x:'क्स',y:'य',z:'ज'};
+            const digraphs=[['chh','छ'],['sh','श'],['kh','ख'],['gh','घ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['ch','च'],['jh','झ'],['ng','ंग'],['ny','ञ'],['aa','ा'],['ee','ी'],['oo','ू'],['ai','ै'],['au','ौ'],['oo','ू'],['ri','ृ']];
+            const vowels={a:'ा',e:'े',i:'ि',o:'ो',u:'ु',y:'ि'};
+            return words.map(word=>{
+                let out='',i=0;
+                while(i<word.length){
+                    if(!/[a-z]/.test(word[i])){out+=word[i++];continue;}
+                    let found=false;
+                    for(const [key,val] of digraphs){if(word.startsWith(key,i)){out+=val;i+=key.length;found=true;break;}}
+                    if(found)continue;
+                    const ch=word[i],next=word[i+1];
+                    if(vowels[ch]){out+=vowels[ch];i++;continue;}
+                    const consonant=map[ch]||ch;
+                    out+=consonant;
+                    if(next&&vowels[next]){out+=vowels[next];i+=2;}else{i++;if(i<word.length&&/[a-z]/.test(word[i]))out+='्';}
+                }
+                return out;
+            }).join(' ');
+        }
+        function autoFillStockHindiName(){
+            const en=document.getElementById('stockItemName'),hi=document.getElementById('stockItemNameHi');
+            if(!en||!hi||hi.dataset.manual==='true')return;
+            hi.value=transliterateStockNameToHindi(en.value);
+        }
         async function saveStockItemReal(event) {
             event.preventDefault();
             const name=document.getElementById('stockItemName').value.trim();
-            const nameHi=(document.getElementById('stockItemNameHi')?.value||'').trim();
+            const hindiInput=document.getElementById('stockItemNameHi');
+            if(hindiInput&&hindiInput.dataset.manual!=='true')autoFillStockHindiName();
+            const nameHi=(hindiInput?.value||'').trim();
             const hsn=(document.getElementById('stockItemHsn')?.value||'').trim();
             const qty=Number(document.getElementById('stockItemQty').value);
             const setRent=Number(document.getElementById('stockItemSetRent').value);
