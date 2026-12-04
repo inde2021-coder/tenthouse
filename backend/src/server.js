@@ -129,7 +129,9 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
 }
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 async function storeGet(path) {
-  if (adminDb) { const snapshot = await adminDb.ref(path).get(); return snapshot.exists() ? snapshot.val() : null; }
+  // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
+  // realtime .get() can leave a Vercel invocation pending until its 300s timeout.
+  if (adminDb) return await firebaseRestGet(path, { timeoutMs: 12000 });
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
   return memoryStore.has(path) ? memoryStore.get(path) : null;
 }
@@ -304,8 +306,8 @@ const authAdmin = async (req, res, next) => {
     if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
       return res.status(401).json({ error: 'A valid local Admin session is required.' });
     }
-    const grant = await adminDb.ref('erp_admins/' + decoded.uid).get();
-    if (grant.val() !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
+    const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
+    if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
     req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
     return next();
   } catch (error) {
@@ -377,6 +379,18 @@ app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
 
 // Admin API access requires a Firebase custom-auth ID token and erp_admins/{uid} grant.
 app.get('/api/admin/session', adminLoginLimiter, authAdmin, (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, scope: 'admin' }));
+// Read the shared ERP snapshot through the Admin credential. This is a
+// read-only fallback for devices whose Firebase client listener is denied by
+// a stale/mismatched RTDB client grant; no database records are changed.
+app.get('/api/admin/erp-data', authAdmin, requireDurableStore, async (_req, res) => {
+  try {
+    const data = await firebaseRestGet('tent_erp_data', { timeoutMs: 20000 });
+    return res.set('Cache-Control', 'no-store').json({ ok: true, data: data && typeof data === 'object' ? data : {} });
+  } catch (error) {
+    console.error('Admin ERP snapshot read failed:', error.message);
+    return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase ERP data could not be read by the Admin service.' });
+  }
+});
 app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, async (_req, res) => {
   try {
     const [erp, portalBookings] = await Promise.all([
