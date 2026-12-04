@@ -4872,7 +4872,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const money=n=>'₹'+(Math.round((Number(n)||0)*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
             let cashSum=0,onlineSum=0,pendingOnlineSum=0,rows=[];
             ledger.forEach(p=>{
-                const booking=bookings.find(x=>String(x.id)===String(p.bookingId)),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
+                const sameIdBookings=bookings.filter(x=>String(x.id)===String(p.bookingId)),paymentSource=p.bookingSource?String(p.bookingSource):sameIdBookings.length===1?getBookingSourceKey(sameIdBookings[0]):'',sourceMatches=paymentSource?sameIdBookings.filter(x=>getBookingSourceKey(x)===paymentSource):[],booking=sourceMatches.length===1?sourceMatches[0]:null,cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
                 cashSum+=cash;
                 if(p.onlineStatus==='verified')onlineSum+=online;else if(p.onlineStatus==='pending-verification')pendingOnlineSum+=online;
                 if(cash>0)rows.push(`<tr class="rk-payment-cash-row"><td>#${escapeHtml(p.bookingId)}</td><td>${escapeHtml(booking?.name||p.customer||'-')}</td><td>${phoneCallLink(booking?.mob||p.mobile||'')}</td><td>${money(cash)}</td><td><span class="rk-payment-mode rk-payment-mode-cash">Cash</span></td><td>-</td><td>प्राप्त</td><td><button type="button" class="action-btn danger-action" data-delete-payment-booking="${escapeHtml(String(p.bookingId))}">बुकिंग हटाएँ</button></td></tr>`);
@@ -4885,10 +4885,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             bookings.forEach(b=>{
                 const amount=Math.max(0,Number(b.advanceAmount)||0);if(!amount)return;
                 const mode=String(b.payMode||'Cash').toLowerCase(),verified=b.advancePaymentVerified===true;
-                const advanceVerified=b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
+                const advanceVerified=['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
                 if(advanceVerified){if(mode==='cash')cashSum+=amount;else onlineSum+=amount;}else if(mode!=='cash')pendingOnlineSum+=amount;
                 const status=advanceVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
-                const action=!advanceVerified&&b.source==='customer-portal'?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})">अस्वीकार</button>`:'';
+                const action=!advanceVerified&&['customer-portal','whatsapp'].includes(String(b.source||''))?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false,${JSON.stringify(getBookingSourceKey(b)).replace(/"/g,'&quot;')})">अस्वीकार</button>`:'';
                 rows.push(`<tr class="${mode==='cash'?'rk-payment-cash-row':'rk-payment-online-row'}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${mode==='cash'?'rk-payment-mode-cash':'rk-payment-mode-online'}">${escapeHtml(b.payMode||'Cash')} Advance</span></td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${status}</td><td>${action}</td></tr>`);
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
