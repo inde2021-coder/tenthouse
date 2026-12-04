@@ -5038,7 +5038,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 loadPaymentLedgerTable();loadMasterLedgerData();
                 showActionMessage(verified?'Online भुगतान सत्यापित और जमा राशि में शामिल हुआ':'Online भुगतान अस्वीकार हुआ; जमा राशि में शामिल नहीं है','success');
-                const alertBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(p.bookingId));if(alertBooking?.mob)sendWhatsAppMessage(alertBooking.id,verified?'payment-verified':'payment-rejected');
+                const alertRows=safeGetStorage('softwareBookings',[]),alertMatches=alertRows.filter(x=>String(x.id)===String(p.bookingId)&&getBookingSourceKey(x)===String(p.bookingSource||'admin')),alertBooking=alertMatches.length===1?alertMatches[0]:null;if(alertBooking?.mob)sendWhatsAppMessage(alertBooking.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(alertBooking));
             }catch(error){showActionMessage('Online भुगतान सत्यापन विफल: '+error.message,'error');}
             } finally { globalThis.__rkPaymentVerifyInProgress=false; }
         }
