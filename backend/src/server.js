@@ -515,8 +515,8 @@ const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
 });
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
-  const to=String(booking.mob || booking.whatsappFrom || '').replace(/\\D/g,'');
-  if (!/^\\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-customer-mobile' };
+  const to=String(booking.mob || booking.whatsappFrom || '').replace(/\D/g,'');
+  if (!/^\d{10,15}$/.test(to)) return { skipped:true, reason:'invalid-customer-mobile' };
   const selected=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
   if (!selected) return { skipped:true, reason:'unknown-template' };
   return queueWhatsAppMessage(
