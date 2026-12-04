@@ -27,8 +27,8 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(backend, /ADMIN_LOCAL_PASSWORD/);
   assert.match(backend, /app\.post\('\/api\/admin\/login'/);
   assert.match(backend, /adminAuth\.createCustomToken\(uid/);
-  assert.match(backend, /provider === 'custom' && decoded\\.role === 'admin'/);
-  assert.match(backend, /provider === 'google\\.com' && decoded\\.email_verified === true/);
+  assert.match(backend, /provider === 'custom' && decoded\.role === 'admin'/);
+  assert.match(backend, /provider === 'google\\.com' && decoded\.email_verified === true/);
   assert.match(backend, /firebaseRestGet\('erp_admins\/' \+ decoded\.uid/);
   assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8'));
