@@ -3230,3 +3230,16 @@ test('admin booking refresh preserves customer portal bookings and keeps source-
   assert.match(html,/mergeCustomerPortalBookings\(normalizedValue,safeGetStorage\('softwareBookings',\[\]\)\)/);
   assert.match(html,/const bookingKey=item=>\(\['customer-portal','whatsapp'\]/);
 });
+
+
+test('all deployed service workers stay synchronized and never cache dynamic ERP API data', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8'), root);
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', 'backend', 'public', 'sw.js'), 'utf8'), root);
+  assert.match(root, /url\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(root, /Never cache API or dynamic application data/);
+  assert.match(root, /request\.mode === 'navigate'/);
+  assert.match(root, /Promise\.allSettled/);
+});
