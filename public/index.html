@@ -6594,6 +6594,89 @@ html,body,#customerFirstPortal,#adminPanel,
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style id="rk-booking-action-toolbar-style">
+#bookingTableBody tr[data-booking-id]{cursor:pointer}
+#bookingTableBody tr.rk-row-selected{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff}
+#bookingActionToolbar button:disabled{opacity:.42!important;filter:grayscale(.45);cursor:not-allowed!important}
+</style>
+<script id="rk-booking-action-toolbar-script">
+(function(){
+ if(window.__rkBookingActionToolbarV1)return;
+ window.__rkBookingActionToolbarV1=true;
+ let selectedBookingId=null;
+ const byId=id=>document.getElementById(id);
+ function selectedBooking(){
+  return selectedBookingId?safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===String(selectedBookingId)):null;
+ }
+ function refreshToolbar(){
+  const bar=byId('bookingActionToolbar'),tbody=byId('bookingTableBody');
+  if(!bar)return;
+  const booking=selectedBooking();
+  if(!booking)selectedBookingId=null;
+  const title=bar.querySelector('.rk-toolbar-title');
+  if(title)title.textContent=booking?'चुनी हुई Booking #'+String(getBookingDisplayNumber(booking))+' · '+String(booking.name||'')+' के Actions':'पहले टेबल से एक Booking चुनें';
+  const status=String(booking?.status||'Pending');
+  const finalDecision=['Confirmed','Rejected'].includes(status);
+  const hasAdvance=Number(booking?.advanceAmount)>0;
+  const advanceVerified=booking?.advancePaymentVerified===true;
+  const hasDispatch=Array.isArray(booking?.dispatchEntries)&&booking.dispatchEntries.some(entry=>Number(entry?.qty)>0);
+  const cannotCancel=!booking||status==='Cancelled'||status==='Returned'||status==='Dispatched'||status==='Partially Returned'||hasDispatch;
+  const setDisabled=(id,disabled)=>{const button=bar.querySelector('#'+id);if(button)button.disabled=disabled;};
+  setDisabled('rkBookingConfirm',!booking||finalDecision||status==='Cancelled');
+  setDisabled('rkBookingReject',!booking||finalDecision||status==='Cancelled');
+  setDisabled('rkBookingEdit',!booking||status==='Cancelled');
+  setDisabled('rkBookingCancel',cannotCancel);
+  setDisabled('rkBookingAdvanceVerify',!booking||!hasAdvance||advanceVerified);
+  setDisabled('rkBookingAdvanceReject',!booking||!hasAdvance||advanceVerified);
+  if(tbody)tbody.querySelectorAll('tr[data-booking-id]').forEach(row=>row.classList.toggle('rk-row-selected',!!booking&&String(row.dataset.bookingId)===String(booking.id)));
+ }
+ function install(){
+  const wrapper=document.querySelector('#booking-list .table-responsive'),tbody=byId('bookingTableBody');
+  if(wrapper&&!byId('bookingActionToolbar')){
+   const bar=document.createElement('div');
+   bar.id='bookingActionToolbar';
+   bar.className='rk-page-action-toolbar no-print';
+   bar.innerHTML='<span class="rk-toolbar-title" aria-live="polite">पहले टेबल से एक Booking चुनें</span>'+
+    '<button type="button" class="glass-btn-green" id="rkBookingConfirm" disabled>✓ Confirm</button>'+
+    '<button type="button" class="glass-btn-blue" id="rkBookingReject" disabled>✕ Reject</button>'+
+    '<button type="button" class="action-btn" id="rkBookingEdit" disabled>अपडेट</button>'+
+    '<button type="button" class="action-btn danger-action" id="rkBookingCancel" disabled>रद्द करें</button>'+
+    '<button type="button" class="glass-btn-green" id="rkBookingAdvanceVerify" disabled>UTR सत्यापित</button>'+
+    '<button type="button" class="action-btn danger-action" id="rkBookingAdvanceReject" disabled>UTR अस्वीकार</button>';
+   wrapper.parentNode.insertBefore(bar,wrapper.nextSibling);
+   bar.querySelector('#rkBookingConfirm').onclick=()=>selectedBookingId&&approveBooking(selectedBookingId);
+   bar.querySelector('#rkBookingReject').onclick=()=>selectedBookingId&&rejectBooking(selectedBookingId);
+   bar.querySelector('#rkBookingEdit').onclick=()=>selectedBookingId&&editBooking(selectedBookingId);
+   bar.querySelector('#rkBookingCancel').onclick=()=>selectedBookingId&&deleteBooking(selectedBookingId);
+   bar.querySelector('#rkBookingAdvanceVerify').onclick=()=>selectedBookingId&&verifyCustomerAdvance(selectedBookingId,true);
+   bar.querySelector('#rkBookingAdvanceReject').onclick=()=>selectedBookingId&&verifyCustomerAdvance(selectedBookingId,false);
+  }
+  if(tbody&&!tbody.dataset.rkBookingSelectBound){
+   tbody.dataset.rkBookingSelectBound='1';
+   tbody.addEventListener('click',event=>{
+    if(event.target.closest('a,button,input'))return;
+    const row=event.target.closest('tr[data-booking-id]');
+    if(!row)return;
+    const booking=safeGetStorage('softwareBookings',[]).find(item=>String(item.id)===String(row.dataset.bookingId));
+    if(!booking)return;
+    selectedBookingId=String(booking.id);
+    refreshToolbar();
+   });
+   tbody.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    const row=event.target.closest('tr[data-booking-id]');
+    if(!row)return;
+    event.preventDefault();
+    row.click();
+   });
+  }
+  refreshToolbar();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ const observer=new MutationObserver(install);
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
