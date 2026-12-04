@@ -317,7 +317,7 @@ const authAdmin = async (req, res, next) => {
     // Google sign-in is authentication only. A separate server-side UID grant
     // is mandatory before any account can access ERP data or Admin APIs.
     const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
-    if (grant !== true) return res.status(403).json({ error: 'यह Google अकाउंट ERP Admin के रूप में अधिकृत नहीं है। Firebase RTDB में erp_admins/{uid} पर true grant आवश्यक है।' });
+    if (grant !== true) return res.status(403).json({ error: 'यह Google अकाउंट ERP Admin के रूप में अधिकृत नहीं है। Firebase RTDB में erp_admins/' + decoded.uid + ' पर true grant आवश्यक है।' });
     req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
     return next();
   } catch (error) {
