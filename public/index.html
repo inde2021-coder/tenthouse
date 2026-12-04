@@ -2374,8 +2374,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!booking||booking.id==null)return;
             try{
                 const queue=safeGetStorage('rkPendingCustomerWorkflowSync',{});
-                const id=String(booking.id);
-                if(remove)delete queue[id];else queue[id]=booking;
+                const id=normalizeBookingSource(booking.source)+':'+String(booking.id),legacyId=String(booking.id);
+                if(remove){delete queue[id];if(queue[legacyId]&&normalizeBookingSource(queue[legacyId].source)===normalizeBookingSource(booking.source))delete queue[legacyId];}
+                else{queue[id]=booking;if(queue[legacyId]&&normalizeBookingSource(queue[legacyId].source)===normalizeBookingSource(booking.source))delete queue[legacyId];}
                 localStorage.setItem('rkPendingCustomerWorkflowSync',JSON.stringify(queue));
             }catch(error){console.error('Pending customer workflow queue failed:',error);}
         }
@@ -3444,7 +3445,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function getBookingPaidAmount(b) {
             if (!b) return 0;
             const recorded = Math.max(0, Number(b.totalPaid) || 0, Number(b.paidAmt) || 0);
-            const advanceEligible = b.source === 'customer-portal'
+            const advanceEligible = ['customer-portal','whatsapp'].includes(String(b.source||''))
                 ? (b.advancePaymentVerified === true ? Math.max(0, Number(b.advanceAmount) || 0) : 0)
                 : ((String(b.payMode || 'Cash').toLowerCase() === 'cash' || b.advancePaymentVerified === true) ? Math.max(0, Number(b.advanceAmount) || 0) : 0);
             const installments = Array.isArray(b.partPayments) ? b.partPayments.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0) : 0;
@@ -3789,7 +3790,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function approveBooking(id){
             const bookings=safeGetStorage('softwareBookings',[]),b=bookings.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Confirmed'))return;
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Confirmed'))return;
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
         }
@@ -3797,7 +3798,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
         }
         async function deleteBooking(id){
@@ -3809,7 +3810,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            if(['customer-portal','whatsapp'].includes(String(b.source||''))&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
             b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
@@ -4903,7 +4904,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const advanceVerified=['customer-portal','whatsapp'].includes(String(b.source||''))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
                 if(advanceVerified){if(mode==='cash')cashSum+=amount;else onlineSum+=amount;}else if(mode!=='cash')pendingOnlineSum+=amount;
                 const status=advanceVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
-                const action=!advanceVerified&&b.source==='customer-portal'?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
+                const action=!advanceVerified&&['customer-portal','whatsapp'].includes(String(b.source||''))?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
                 rows.push(`<tr class="${mode==='cash'?'rk-payment-cash-row':'rk-payment-online-row'}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${mode==='cash'?'rk-payment-mode-cash':'rk-payment-mode-online'}">${escapeHtml(b.payMode||'Cash')} Advance</span></td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${status}</td><td>${action}</td></tr>`);
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
