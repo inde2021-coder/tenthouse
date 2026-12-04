@@ -3263,7 +3263,7 @@ test('local Admin custom-token UID matches the protected Firebase Rules grant', 
 });
 
 test('admin booking refresh preserves customer portal bookings and keeps source-scoped IDs distinct', () => {
-  const context={Object,Array,Set,String};
+  const context={Object,Array,Set,String,safeGetStorage:()=>[]};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   const admin=[{id:'1001',name:'Admin Customer'},{id:'1001',name:'Bulk Admin Customer',source:'admin-bulk-entry'}];
   const current=[
@@ -3334,7 +3334,7 @@ test('duplicate rows with the same source and booking ID fail closed during offl
 });
 
 test('stale customer portal and WhatsApp rows are not reintroduced into the active admin booking list', () => {
-  const context={Object,Array,Set,String};
+  const context={Object,Array,Set,String,safeGetStorage:()=>[]};
   vm.runInNewContext(sourceBetween('function normalizeCloudCollection(value)','function sanitizeCloudSettings(settings)'),context);
   const active=context.mergeCustomerPortalBookings(
     [{id:'900000000003',source:'admin',name:'Admin row'},{id:'900000000003',source:'customer-portal',name:'Stale portal row in Firebase snapshot'}],
