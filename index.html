@@ -3381,7 +3381,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
-            let phase='google-client-initialization',httpStatus=null;
+            let phase='google-client-initialization',httpStatus=null,nativePending=false;
             const button=document.getElementById('rkGoogleLoginBtn');
             try{
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
@@ -3391,6 +3391,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 adminLoginInProgress=true;
                 if(window.TenthouseNativeAuth && typeof window.TenthouseNativeAuth.signIn==='function'){
                     phase='android-google-account-selection';
+                    nativePending=true;
                     window.TenthouseNativeAuth.signIn();
                     return true;
                 }
@@ -3407,8 +3408,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage(error.message||'Google Admin Login विफल।','error');
                 return false;
             }finally{
-                adminLoginInProgress=false;
-                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
+                if(!nativePending)adminLoginInProgress=false;
+                if(!nativePending && button){button.disabled=false;button.textContent='Google से Admin Login';}
             }
         }
         window.__rkNativeGoogleAuthSuccess=async function(idToken){
