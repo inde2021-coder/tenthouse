@@ -3501,7 +3501,7 @@ test('Google popup failures can fall back to Firebase redirect and restore the L
   assert.match(login,/auth\.signInWithPopup\(provider\)/);
   assert.match(login,/auth\.signInWithRedirect\(provider\)/);
   assert.match(login,/auth\/internal-error/);
-  assert.match(html,/setPersistence\(auth\.Auth\.Persistence\.LOCAL\)/);
+  assert.match(html,/setPersistence\(firebase\.auth\.Auth\.Persistence\.LOCAL\)/);
   assert.match(html,/onAuthStateChanged\(async \(user\)/);
 });
 
