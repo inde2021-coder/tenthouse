@@ -39,6 +39,7 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(android, /APP_URL = \"https:\/\/tenthouse2026\.vercel\.app\/\"/);
   assert.match(android, /settings\.setUseWideViewPort\(true\)/);
   assert.match(android, /settings\.setLoadWithOverviewMode\(true\)/);
+  assert.match(android, /settings\.setTextZoom\(100\)/);
   assert.match(android, /757846487046-a2a8nmdja42dmp2kvnb7882257r5ve28\.apps\.googleusercontent\.com/);
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8'));
   assert.deepEqual(vercel, { rewrites: [] });
