@@ -495,6 +495,21 @@ test('customer booking mutation endpoints reject a mismatched booking source', a
   assert.equal(invalidPayment.status,400);
 });
 
+test('customer advance verification is idempotent and blocks conflicting repeat decisions', async () => {
+  const id='1234567890131',headers={'x-admin-token':adminToken};
+  await seedCustomerBooking(id,'customer-portal');
+  const route='/api/customer/bookings/'+id+'/advance';
+  const first=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:true})});
+  assert.equal(first.status,200);
+  const firstBody=await first.json();
+  assert.equal(firstBody.booking.advancePaymentStatus,'verified');
+  const retry=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:true})});
+  assert.equal(retry.status,200);
+  assert.equal((await retry.json()).idempotent,true);
+  const conflict=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:false})});
+  assert.equal(conflict.status,409);
+});
+
 test('legacy customer booking keys resolve by Booking ID and Source instead of returning a false 404', async () => {
   const id='1234567890126',headers={'x-admin-token':adminToken};
   const seeded=await request('/__test/seed-customer-booking',{method:'POST',headers,body:JSON.stringify({id,source:'whatsapp',recordKey:'legacy-'+id})});
