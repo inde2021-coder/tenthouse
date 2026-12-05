@@ -584,6 +584,24 @@ test('dispatch slip uses actual dispatch entries, not full booking quantities', 
   assert.match(code, /वास्तविक भेजी मात्रा/);
 });
 
+test('customer WhatsApp lifecycle uses the supplied Meta template names and languages', () => {
+  const start = backend.indexOf('const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({');
+  const end = backend.indexOf('});', start);
+  assert.ok(start >= 0 && end > start, 'customer Meta template map must exist');
+  const map = backend.slice(start, end);
+  for (const entry of [
+    "pending: { name:'booking_pending', language:'en' }",
+    "confirmation: { name:'booking_confirmation_', language:'en' }",
+    "due: { name:'due_payment_reminder', language:'hi' }",
+    "rejected: { name:'booking_reject_', language:'en' }",
+    "bill: { name:'bill_inovice', language:'hi' }",
+    "returned: { name:'item_return', language:'hi' }",
+    "dispatched: { name:'item_dispached', language:'hi' }"
+  ]) assert.ok(map.includes(entry), 'missing configured Meta template: ' + entry);
+  assert.ok(backend.includes("queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending'"));
+  assert.ok(backend.includes("queueCustomerWhatsAppTemplate(booking, 'booking-confirmed', 'confirmation'"));
+});
+
 test('Admin booking WhatsApp alert defaults to the approved booking_pending template and parameter order', () => {
   const start = backend.indexOf('async function queueAdminBookingWhatsAppAlert(booking)');
   const end = backend.indexOf('async function queueWhatsAppMessage', start);
