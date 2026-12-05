@@ -605,11 +605,8 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || '').trim();
-  if (!templateName) {
-    console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
-    return { skipped:true, reason:'template-not-configured' };
-  }
+  // Use the owner's approved English Meta template by default; allow a dedicated override.
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
   const message = [
     'नई Tent House बुकिंग',
     'Booking: ' + String(booking.bookingNo || booking.id),
@@ -623,7 +620,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.bookingNo || booking.id), message, String(booking.date || '-')] }
+    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language:'en' }
   );
 }
 
