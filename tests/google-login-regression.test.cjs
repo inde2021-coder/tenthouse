@@ -17,6 +17,8 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /async function completeAdminLogin\(signedInUser\)/);
   assert.match(page, /async function handleLocalAdminLogin\(event\)/);
   assert.match(page, /async function handleGoogleAdminLogin\(event\)/);
+  assert.match(page, /auth\.setPersistence\(firebase\.auth\.Auth\.Persistence\.LOCAL\)/, 'Firebase compat Persistence enum belongs to firebase.auth.Auth, not the auth instance');
+  assert.doesNotMatch(page, /auth\.setPersistence\(auth\.Auth\.Persistence\.LOCAL\)/, 'do not read Auth from the auth instance');
   assert.match(page, /GoogleAuthProvider/);
   assert.match(page, /signInWithPopup\(provider\)/);
   assert.match(page, /signInWithRedirect\(provider\)/, 'mobile browsers need a redirect fallback when OAuth popups fail');
