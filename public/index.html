@@ -4005,26 +4005,30 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage(customerSource?'बुकिंग Firebase और Backend में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है':'बुकिंग Firebase में अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
         }
                 async function verifyCustomerAdvance(id,verified,source='admin'){
-            const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing||!(Number(b.advanceAmount)>0)){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; भुगतान सत्यापन नहीं हुआ।','error');return;}
-            if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस UTR भुगतान को अस्वीकार करना है?'))return;
-            const customerSource=['customer-portal','whatsapp'].includes(String(b.source||''));
-            const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
-            if(customerSource&&!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
-            const previousRows=JSON.parse(JSON.stringify(rows)),now=new Date().toISOString();
-            b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';b.advancePaymentVerifiedAt=verified?now:null;b.updatedAt=now;
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
-            if(customerSource){
-                try{
-                    const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:b.source})});
-                    const data=await response.json().catch(()=>({}));
-                    if(!response.ok)throw new Error(data.error||'Payment verification failed');
-                }catch(error){
-                    const restored=await rollbackCustomerBookingRows(previousRows);
-                    showActionMessage('UTR सत्यापन विफल: '+error.message+(restored?' स्थानीय बदलाव वापस कर दिए गए।':' स्थानीय Rollback की पुष्टि नहीं हुई।'),'error');
-                    return;
+            if(globalThis.__rkAdvanceVerifyInProgress){showActionMessage('Advance भुगतान सत्यापन पहले से चल रहा है; कृपया प्रतीक्षा करें','warning');return;}
+            globalThis.__rkAdvanceVerifyInProgress=true;
+            try{
+                const rows=safeGetStorage('softwareBookings',[]),b=findBookingByIdentity(rows,id,source);if(!b||b._backendRecordMissing||!(Number(b.advanceAmount)>0)){showActionMessage('Source सहित सक्रिय बुकिंग नहीं मिली; भुगतान सत्यापन नहीं हुआ।','error');return;}
+                if(!confirm(verified?'क्या UTR और राशि UPI/बैंक ऐप में मिलान करके सत्यापित कर ली है?':'क्या इस UTR भुगतान को अस्वीकार करना है?'))return;
+                const customerSource=['customer-portal','whatsapp'].includes(String(b.source||''));
+                const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
+                if(customerSource&&!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
+                const previousRows=JSON.parse(JSON.stringify(rows)),now=new Date().toISOString();
+                b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';b.advancePaymentVerifiedAt=verified?now:null;b.updatedAt=now;
+                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
+                if(customerSource){
+                    try{
+                        const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:b.source})});
+                        const data=await response.json().catch(()=>({}));
+                        if(!response.ok)throw new Error(data.error||'Payment verification failed');
+                    }catch(error){
+                        const restored=await rollbackCustomerBookingRows(previousRows);
+                        showActionMessage('UTR सत्यापन विफल: '+error.message+(restored?' स्थानीय बदलाव वापस कर दिए गए।':' स्थानीय Rollback की पुष्टि नहीं हुई।'),'error');
+                        return;
+                    }
                 }
-            }
-            loadAllFirebaseData();showActionMessage(customerSource?(verified?'Advance भुगतान Firebase और Backend में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase और Backend में अस्वीकार हुआ'):(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ'),'success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
+                loadAllFirebaseData();showActionMessage(customerSource?(verified?'Advance भुगतान Firebase और Backend में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase और Backend में अस्वीकार हुआ'):(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ'),'success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected',getBookingSourceKey(b));
+            }finally{globalThis.__rkAdvanceVerifyInProgress=false;}
         }
                 function editStockItem(index){
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
