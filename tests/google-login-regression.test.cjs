@@ -36,6 +36,8 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(backend, /provider==='google\.com'/);
   assert.match(backend, /decoded\.email_verified===true/);
   assert.match(backend, /sign_in_provider/);
+  assert.match(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin-allow-popups'\s*\}/, 'Firebase Google popup requires a compatible opener policy');
+  assert.doesNotMatch(backend, /crossOriginOpenerPolicy:\s*\{\s*policy:\s*'same-origin'\s*\}/, 'strict same-origin COOP can sever the OAuth popup opener');
   const android = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/radhekrishn/tenthouse/MainActivity.java'), 'utf8');
   assert.match(android, /TenthouseNativeAuth/);
   assert.match(android, /APP_URL = \"https:\/\/tenthouse2026\.vercel\.app\/\"/);
