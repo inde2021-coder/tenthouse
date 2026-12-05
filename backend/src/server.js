@@ -1276,7 +1276,7 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
   }catch(error){res.status(503).json({error:error.message});}
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
@@ -1284,42 +1284,62 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
-    let before=null,notFound=false,noAdvance=false,sourceMismatch=false;
-    const booking=await storeTransitionRecord(path,
+    const desiredStatus=parsed.data.verified?'verified':'rejected';
+    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,finalStatus=null,idempotent=false;
+    let booking=await storeTransitionRecord(path,
       current=>{
-        notFound=false;noAdvance=false;sourceMismatch=false;
+        notFound=false;noAdvance=false;sourceMismatch=false;finalStatus=null;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
+        const currentStatus=String(current.advancePaymentStatus||'').toLowerCase();
+        if(currentStatus===desiredStatus){finalStatus=currentStatus;return false;}
+        if(['verified','rejected'].includes(currentStatus)||(current.advancePaymentVerified===true&&desiredStatus==='rejected')){
+          finalStatus=currentStatus||'verified';return false;
+        }
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,id:current.id??req.params.id,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
+      current=>({...current,id:current.id??req.params.id,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:desiredStatus,
         advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
     );
     if(!booking){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
-      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+      if(finalStatus===desiredStatus){
+        booking=await storeGet(path);
+        if(!booking)return res.status(404).json({error:'Customer booking not found.'});
+        idempotent=true;
+      }else if(finalStatus==='verified'||finalStatus==='rejected'){
+        return res.status(409).json({error:'Advance payment has already been reviewed with a different decision.'});
+      }else return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
+    // Repair the companion payment record even on an idempotent retry. This
+    // recovers safely if the booking update committed but the payment write timed out.
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
-    if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    let auditWarning=false;
-    try {
-      await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
-    } catch(auditError) {
-      auditWarning=true;
-      console.error('Customer advance verification committed but audit append failed:',auditError.message);
+    if(payment){
+      payment.status=desiredStatus;payment.note=booking.advancePaymentNote||parsed.data.note||'';
+      payment.verifiedAt=booking.updatedAt||new Date().toISOString();await storeSet(paymentPath,payment);
     }
-    if (booking.source === 'whatsapp') {
+    if(!idempotent){
+      let auditWarning=false;
       try {
-        await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
-          parsed.data.verified
-            ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
-            : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
-      } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+        await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+      } catch(auditError) {
+        auditWarning=true;
+        console.error('Customer advance verification committed but audit append failed:',auditError.message);
+      }
+      if (booking.source === 'whatsapp') {
+        try {
+          await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
+            parsed.data.verified
+              ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
+              : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
+        } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+      }
+      return res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
     }
-    res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
+    return res.json({ok:true,booking,idempotent:true});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
