@@ -3537,3 +3537,21 @@ test('legacy Missing recovery binds a shared-ID record to its matching booking s
   assert.equal(store.missingItemsDatabase[0].bookingSource,'customer-portal');
   assert.equal(store.realStockDatabase[0].qty,3);
 });
+
+
+test('Dispatch, Return and Billing action toolbars expose the requested selected-record actions', () => {
+  assert.match(html,/id="dispatchActionToolbar"/);
+  assert.match(html,/id="rkDispatchComplete"/);
+  assert.match(html,/id="rkDispatchPrint"/);
+  assert.match(html,/id="rkDispatchWhatsApp"/);
+  assert.match(html,/window\.__rkSelectDispatchRow=selectDispatchRow/);
+  assert.match(html,/id="rkReturnWhatsApp"/);
+  assert.match(html,/WhatsApp पर Return Slip भेजें/);
+  assert.match(html,/printReturnSlip\(\)/);
+  assert.match(html,/completeManualReturnProcess\(\)/);
+  assert.match(html,/id="billingActionToolbar"/);
+  assert.match(html,/id="rkBillPrint"/);
+  assert.match(html,/id="rkBillWhatsApp"/);
+  assert.match(html,/printInvoice\(\)/);
+  assert.match(html,/sendWhatsAppMessage\(b\.id,'bill',getBookingSourceKey\(b\)\)/);
+});
