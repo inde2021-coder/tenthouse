@@ -270,7 +270,10 @@ test('tablet booking tracker fields stack to avoid narrow-column overflow', () =
 test('ADMIN local login uses server password verification and Firebase custom-token styling', () => {
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.doesNotMatch(html, /rkGoogleLoginBtn|handleGoogleAdminLogin|signInWithPopup|signInWithRedirect/);
+    // Google Admin login is intentionally present elsewhere on the same page.
+    // This test verifies the LOCAL password flow, so do not ban Google handlers
+    // from the complete HTML document.
+    assert.match(html, /id="rkGoogleLoginBtn"[^>]*onclick="handleGoogleAdminLogin\(event\)"/);
     assert.match(html, /id="rkLocalLoginBtn"[^>]*onclick="handleLocalAdminLogin\(event\)"/);
     assert.match(html, /class="rk-admin-local-option"/);
     assert.match(html, /id="rkLocalPasswordInput" type="password"/);

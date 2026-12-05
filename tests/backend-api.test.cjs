@@ -35,6 +35,12 @@ async function request(route, options = {}) {
   });
 }
 
+async function seedCustomerBooking(id, source='customer-portal') {
+  const response=await request('/__test/seed-customer-booking',{method:'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify({id,source})});
+  assert.equal(response.status,201);
+  return (await response.json()).booking;
+}
+
 before(async () => {
   const port = await reservePort();
   baseUrl = 'http://127.0.0.1:' + port;
@@ -50,7 +56,8 @@ before(async () => {
       OTP_DEMO_DELAY_MS: '100',
       WHATSAPP_WEBHOOK_VERIFY_TOKEN: 'test-webhook-verify-token',
       WHATSAPP_APP_SECRET: 'test-whatsapp-app-secret',
-      PUBLIC_ORIGIN: 'https://erp.example.test'
+      PUBLIC_ORIGIN: 'https://erp.example.test',
+      TENTHOUSE_ENABLE_TEST_FIXTURES: '1'
     },
     stdio: 'ignore'
   });
@@ -325,8 +332,10 @@ test('WhatsApp webhook verifies challenge and authenticates signed, idempotent e
 });
 
 test('payment UTR is admin-authenticated and exact retries return the original payment', async () => {
+  await seedCustomerBooking('1234567890123');
   const payload = {
     bookingId: '1234567890123',
+    bookingSource: 'customer-portal',
     amount: 250,
     utr: 'TESTUTR123456',
     method: 'upi',
@@ -382,11 +391,13 @@ test('payment UTR is admin-authenticated and exact retries return the original p
 });
 
 test('concurrent UPI review requests allow exactly one terminal decision', async () => {
+  await seedCustomerBooking('1234567890124');
   const saved = await request('/api/payments/record-utr', {
     method: 'POST',
     headers: { 'x-admin-token': adminToken },
     body: JSON.stringify({
-      bookingId: 'concurrent-payment-review',
+      bookingId: '1234567890124',
+      bookingSource: 'customer-portal',
       amount: 375,
       utr: 'RACEUTR123456',
       method: 'upi',
@@ -467,11 +478,61 @@ test('CORS preflight permits the admin CRUD methods used by the frontend', async
 });
 
 
+test('customer booking mutation endpoints reject a mismatched booking source', async () => {
+  await seedCustomerBooking('1234567890125','whatsapp');
+  const headers={'x-admin-token':adminToken};
+  const edit=await request('/api/customer/bookings/1234567890125',{method:'PUT',headers,body:JSON.stringify({source:'customer-portal',name:'Wrong source'})});
+  assert.equal(edit.status,409);
+  const advance=await request('/api/customer/bookings/1234567890125/advance',{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:true})});
+  assert.equal(advance.status,409);
+  const workflow=await request('/api/customer/bookings/1234567890125/workflow',{method:'PUT',headers,body:JSON.stringify({source:'customer-portal',status:'Confirmed'})});
+  assert.equal(workflow.status,409);
+  const status=await request('/api/customer/bookings/1234567890125/status',{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',status:'Confirmed'})});
+  assert.equal(status.status,409);
+  const wrongPayment=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'1234567890125',bookingSource:'customer-portal',amount:250,utr:'WRONGSOURCE123',method:'upi',phone:'9876543215'})});
+  assert.equal(wrongPayment.status,404);
+  const invalidPayment=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'not-a-booking',bookingSource:'whatsapp',amount:250,utr:'INVALIDID123',method:'upi',phone:'9876543215'})});
+  assert.equal(invalidPayment.status,400);
+});
+
+test('customer advance verification is idempotent and blocks conflicting repeat decisions', async () => {
+  const id='1234567890131',headers={'x-admin-token':adminToken};
+  await seedCustomerBooking(id,'customer-portal');
+  const route='/api/customer/bookings/'+id+'/advance';
+  const first=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:true})});
+  assert.equal(first.status,200);
+  const firstBody=await first.json();
+  assert.equal(firstBody.booking.advancePaymentStatus,'verified');
+  const retry=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:true})});
+  assert.equal(retry.status,200);
+  assert.equal((await retry.json()).idempotent,true);
+  const conflict=await request(route,{method:'PATCH',headers,body:JSON.stringify({source:'customer-portal',verified:false})});
+  assert.equal(conflict.status,409);
+});
+
+test('legacy customer booking keys resolve by Booking ID and Source instead of returning a false 404', async () => {
+  const id='1234567890126',headers={'x-admin-token':adminToken};
+  const seeded=await request('/__test/seed-customer-booking',{method:'POST',headers,body:JSON.stringify({id,source:'whatsapp',recordKey:'legacy-'+id})});
+  assert.equal(seeded.status,201);
+  const listed=await request('/api/customer/bookings',{headers});
+  assert.equal(listed.status,200);
+  const records=(await listed.json()).bookings;
+  assert.ok(records.some(row=>String(row.id)===id&&row.source==='whatsapp'));
+  const confirmed=await request('/api/customer/bookings/'+id+'/status',{method:'PATCH',headers,body:JSON.stringify({source:'whatsapp',status:'Confirmed'})});
+  assert.equal(confirmed.status,200);
+  const booking=(await confirmed.json()).booking;
+  assert.equal(String(booking.id),id);
+  assert.equal(booking.status,'Confirmed');
+  const publicStatus=await request('/api/customer/bookings/'+id+'/status?mobile=9876543210');
+  assert.equal(publicStatus.status,200);
+  assert.equal((await publicStatus.json()).booking.status,'Confirmed');
+});
+
 test('admin booking edits reject impossible calendar dates before attempting storage lookup', async () => {
   const edited = await request('/api/customer/bookings/123456789012', {
     method: 'PUT',
     headers: { 'x-admin-token': adminToken },
-    body: JSON.stringify({ date: '2026-02-30' })
+    body: JSON.stringify({ date: '2026-02-30', source: 'customer-portal' })
   });
   assert.equal(edited.status, 400);
   assert.match((await edited.json()).error, /वास्तविक कैलेंडर तारीख/);

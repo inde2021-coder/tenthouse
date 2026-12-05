@@ -26,8 +26,9 @@ app.set('trust proxy', 1);
 // Firebase and CDN assets listed below. Keep a strict source allowlist and retain
 // the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
 app.use(helmet({
-  // No OAuth popup is used; Admin sign-in exchanges a server-issued Firebase custom token.
-  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  // Firebase Google sign-in uses a popup with redirect fallback. Preserve the opener
+  // relationship required by Firebase's OAuth popup message channel.
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
@@ -162,6 +163,29 @@ async function storeList(path) {
   }
   return [];
 }
+async function resolveCustomerBookingRecordPath(id, source) {
+  const base='erpData/customerBookings',recordId=String(id);
+  const directPath=base+'/'+recordId,direct=await storeGet(directPath);
+  const sourceMatches=record=>!source||String(record?.source||'customer-portal')===String(source);
+  const directIdentityMatches=!!direct&&String(direct.id??recordId)===recordId;
+  if(directIdentityMatches&&sourceMatches(direct))return {path:directPath};
+  const collection=await storeGet(base);
+  let entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+  if(!collection&&!adminDb&&!isProd){const prefix=base+'/';entries=[...memoryStore.entries()].filter(([key])=>key.startsWith(prefix)).map(([key,record])=>[key.slice(prefix.length),record]);}
+  const matches=entries.filter(([key,record])=>record&&typeof record==='object'&&String(record.id??key)===recordId&&sourceMatches(record));
+  if(matches.length===1)return {path:base+'/'+matches[0][0]};
+  if(matches.length>1)return {path:null,ambiguous:true};
+  if(direct&&!directIdentityMatches)return {path:null,ambiguous:true};
+  return direct?{path:directPath,sourceMismatch:!!source}:null;
+}
+async function listCustomerBookingRecords() {
+  const base='erpData/customerBookings',collection=await storeGet(base);
+  if(collection&&typeof collection==='object'){
+    const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection);
+    return entries.filter(([,record])=>record&&typeof record==='object').map(([key,record])=>({...record,id:record.id??key}));
+  }
+  return (await storeList(base)).filter(record=>record&&typeof record==='object');
+}
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
@@ -286,6 +310,7 @@ const requireDurableStore = (_req, res, next) => {
   if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
   next();
 };
+
 const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, message: { error: 'बहुत अधिक OTP अनुरोध; कुछ देर बाद प्रयास करें।' } });
 const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, message: { verified: false, error: 'बहुत अधिक OTP सत्यापन प्रयास; कुछ देर बाद नया OTP लें।' } });
 const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'WhatsApp संदेश सीमा पूरी हुई; एक मिनट बाद प्रयास करें।' } });
@@ -308,12 +333,21 @@ const authAdmin = async (req, res, next) => {
     if (!match) return res.status(401).json({ error: 'Admin login required.' });
     if (!adminAuth || !adminDb) return res.status(503).json({ error: 'Firebase Admin Auth/Database is not configured.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
-    if (decoded.firebase?.sign_in_provider !== 'custom' || decoded.role !== 'admin') {
-      return res.status(401).json({ error: 'A valid local Admin session is required.' });
+    const provider=String(decoded.firebase?.sign_in_provider||'');
+    if(provider==='custom'&&decoded.role==='admin'){
+      const grant=await firebaseRestGet('erp_admins/'+decoded.uid,{timeoutMs:8000});
+      if(grant!==true)return res.status(403).json({error:'This Firebase account is not authorized as an ERP administrator.'});
+      req.actor={type:'firebase-admin',id:decoded.uid,email:null};
+      return next();
     }
-    const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
-    if (grant !== true) return res.status(403).json({ error: 'This Firebase account is not authorized as an ERP administrator.' });
-    req.actor = { type: 'firebase-admin', id: decoded.uid, email: null };
+    const bootstrapEmail=String(process.env.ADMIN_BOOTSTRAP_EMAIL||'').trim().toLowerCase();
+    const signedInEmail=String(decoded.email||'').trim().toLowerCase();
+    if(provider!=='google.com'||decoded.email_verified!==true||!bootstrapEmail||signedInEmail!==bootstrapEmail)
+      return res.status(403).json({error:'Google Admin access is restricted to the verified ADMIN_BOOTSTRAP_EMAIL account.'});
+    await adminDb.ref('erp_admins/'+decoded.uid).set(true);
+    const grant=await firebaseRestGet('erp_admins/'+decoded.uid,{timeoutMs:8000});
+    if(grant!==true)return res.status(403).json({error:'Google account could not be authorized as ERP administrator.'});
+    req.actor={type:'firebase-admin-google',id:decoded.uid,email:signedInEmail};
     return next();
   } catch (error) {
     const code = String(error?.code || '');
@@ -322,6 +356,19 @@ const authAdmin = async (req, res, next) => {
     return res.status(status).json({ error: status === 401 ? 'Invalid or expired Admin session.' : 'Admin authentication failed.' });
   }
 };
+// Test-only fixture route. It is absent from production and enabled only by the isolated API test harness.
+if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
+  app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
+    const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal'),recordKey:z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional()}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
+    const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',mob:'9876543210',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
+    try{
+      const created=await storeCreateIfAbsent('erpData/customerBookings/'+String(parsed.data.recordKey||parsed.data.id),booking);
+      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
+      return res.status(201).json({ok:true,booking});
+    }catch(error){return res.status(503).json({error:error.message});}
+  });
+}
 const healthCheck = (_req, res) => res.json({ ok: true, service: 'rk-tent-house-erp-api', time: new Date().toISOString() });
 app.get('/health', healthCheck);
 app.get('/api/health', healthCheck);
@@ -559,11 +606,8 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || '').trim();
-  if (!templateName) {
-    console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
-    return { skipped:true, reason:'template-not-configured' };
-  }
+  // Use the owner's approved English Meta template by default; allow a dedicated override.
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
   const message = [
     'नई Tent House बुकिंग',
     'Booking: ' + String(booking.bookingNo || booking.id),
@@ -577,7 +621,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.bookingNo || booking.id), message, String(booking.date || '-')] }
+    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language:'en' }
   );
 }
 
@@ -1228,44 +1272,75 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
 });
 app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,res) => {
   try{
-    const bookings=(await storeList('erpData/customerBookings')).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    const bookings=(await listCustomerBookingRecords()).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
     res.json({bookings});
   }catch(error){res.status(503).json({error:error.message});}
 });
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
+  if(!/^\\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,noAdvance=false;
-    const booking=await storeTransitionRecord(path,
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
+    const desiredStatus=parsed.data.verified?'verified':'rejected';
+    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,finalStatus=null,idempotent=false;
+    let booking=await storeTransitionRecord(path,
       current=>{
-        notFound=false;noAdvance=false;
+        notFound=false;noAdvance=false;sourceMismatch=false;finalStatus=null;
         if(!current){notFound=true;return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
+        const currentStatus=String(current.advancePaymentStatus||'').toLowerCase();
+        if(currentStatus===desiredStatus){finalStatus=currentStatus;return false;}
+        if(['verified','rejected'].includes(currentStatus)||(current.advancePaymentVerified===true&&desiredStatus==='rejected')){
+          finalStatus=currentStatus||'verified';return false;
+        }
         before=auditBookingSummary(current);return true;
       },
-      current=>({...current,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
+      current=>({...current,id:current.id??req.params.id,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:desiredStatus,
         advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
     );
     if(!booking){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
-      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+      if(finalStatus===desiredStatus){
+        booking=await storeGet(path);
+        if(!booking)return res.status(404).json({error:'Customer booking not found.'});
+        idempotent=true;
+      }else if(finalStatus==='verified'||finalStatus==='rejected'){
+        return res.status(409).json({error:'Advance payment has already been reviewed with a different decision.'});
+      }else return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
+    // Repair the companion payment record even on an idempotent retry. This
+    // recovers safely if the booking update committed but the payment write timed out.
     const paymentPath='erpData/payments/advance-'+req.params.id,payment=await storeGet(paymentPath);
-    if(payment){payment.status=parsed.data.verified?'verified':'rejected';payment.note=booking.advancePaymentNote;payment.verifiedAt=booking.updatedAt;await storeSet(paymentPath,payment);}
-    await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
-    if (booking.source === 'whatsapp') {
-      try {
-        await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
-          parsed.data.verified
-            ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
-            : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
-      } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+    if(payment){
+      payment.status=desiredStatus;payment.note=booking.advancePaymentNote||parsed.data.note||'';
+      payment.verifiedAt=booking.updatedAt||new Date().toISOString();await storeSet(paymentPath,payment);
     }
-    res.json({ok:true,booking});
+    if(!idempotent){
+      let auditWarning=false;
+      try {
+        await appendAuditEvent({ actor: req.actor,action:'customer_advance_verification',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking),note:parsed.data.verified?'Advance verified':'Advance rejected'});
+      } catch(auditError) {
+        auditWarning=true;
+        console.error('Customer advance verification committed but audit append failed:',auditError.message);
+      }
+      if (booking.source === 'whatsapp') {
+        try {
+          await queueBookingWhatsAppAlert(booking, 'advance-' + (parsed.data.verified ? 'verified' : 'rejected'),
+            parsed.data.verified
+              ? 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान Admin द्वारा सत्यापित कर दिया गया है।'
+              : 'आपकी बुकिंग #' + (booking.bookingNo || booking.id) + ' का एडवांस भुगतान सत्यापित नहीं हुआ। कृपया Admin से संपर्क करें।');
+        } catch (notifyError) { console.error('WhatsApp advance alert queue failed:', notifyError.message); }
+      }
+      return res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
+    }
+    return res.json({ok:true,booking,idempotent:true});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
@@ -1279,30 +1354,42 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     guestCount:z.number().int().min(1).max(100000).optional(),
     date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     returnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    items:z.array(z.object({name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),rentPrice:z.number().finite().min(0).max(1000000),source:z.enum(['admin','third-party']).optional(),partyName:z.string().max(120).optional()})).max(100).optional()
+    items:z.array(z.object({name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),rentPrice:z.number().finite().min(0).max(1000000),source:z.enum(['admin','third-party']).optional(),partyName:z.string().max(120).optional()})).max(100).optional(),
+    source:z.enum(['customer-portal','whatsapp'])
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,dateError=false;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
+    let before=null,notFound=false,dateError=false,sourceMismatch=false;
     const next=await storeTransitionRecord(path,
       current=>{
-        notFound=false;dateError=false;
+        notFound=false;dateError=false;sourceMismatch=false;
         if(!current){notFound=true;return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
+      current=>{const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
-    res.json({ok:true,booking:next});
+    let auditWarning=false;
+    try {
+      await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
+    } catch(auditError) {
+      auditWarning=true;
+      console.error('Customer booking edit committed but audit append failed:',auditError.message);
+    }
+    res.json({ok:true,booking:next,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
@@ -1406,6 +1493,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     createdAt:z.string().optional()
   });
   const parsed=z.object({
+    source:z.enum(['customer-portal','whatsapp']),
     status:z.enum(['Pending Approval','Confirmed','Dispatched','Partially Returned','Returned','Rejected','Cancelled']).optional(),
     items:z.array(itemSchema).max(100).optional(),dispatchEntries:z.array(dispatchSchema).max(1000).optional(),
     returnEntries:z.array(returnSchema).max(1000).optional(),actualReturnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
@@ -1419,25 +1507,36 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,validationError=null,notFound=false;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
+    let before=null,validationError=null,notFound=false,sourceMismatch=false;
     const updated=await storeTransitionRecord(path,
       current=>{
-        notFound=false;validationError=null;
+        notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
+        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
         return true;
       },
-      current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>({...current,id:current.id??req.params.id,...parsed.data,updatedAt:new Date().toISOString()})
     );
     if(!updated){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+      if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
+    let auditWarning=false;
+    try {
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    } catch(auditError) {
+      auditWarning=true;
+      console.error('Customer booking workflow committed but audit append failed:',auditError.message);
+    }
     {
       const afterSummary = auditBookingSummary(updated);
       const eventSuffix = String(updated.updatedAt || Date.now());
@@ -1485,7 +1584,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         } catch (notifyError) { console.error('WhatsApp bill template failed:', notifyError.message); }
       }
     }
-    res.json({ok:true,booking:updated});
+    res.json({ok:true,booking:updated,auditWarning});
   }catch(error){res.status(503).json({error:error.message});}
 });
 
@@ -1494,9 +1593,19 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
   const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
   if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'बुकिंग मोबाइल नंबर दर्ज करें।'});
   try{
-    let booking=await storeGet('erpData/customerBookings/'+req.params.id);
-    if(!booking){booking=(await storeList('erpData/customerBookings')).find(row=>String(row?.bookingNo||'')===String(req.params.id))||null;}
-    if(!booking||String(booking.mob||'').replace(/\D/g,'').slice(-10)!==mobile)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
+    const collection=await storeGet('erpData/customerBookings');
+    let entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+    if(!collection&&!adminDb&&!isProd){const prefix='erpData/customerBookings/';entries=[...memoryStore.entries()].filter(([key])=>key.startsWith(prefix)).map(([key,row])=>[key.slice(prefix.length),row]);}
+    const byId=entries.filter(([key,row])=>row&&String(row.id??key)===String(req.params.id));
+    const matchingMobile=byId.filter(([,row])=>String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+    if(matchingMobile.length>1)return res.status(409).json({error:'इस Booking ID और मोबाइल से एक से अधिक रिकॉर्ड मिले। Admin से मिलान कराएँ।'});
+    let booking=matchingMobile.length===1?{...matchingMobile[0][1],id:matchingMobile[0][1].id??matchingMobile[0][0]}:null;
+    if(!booking){
+      const displayMatches=entries.filter(([,row])=>row&&String(row.bookingNo||'')===String(req.params.id)&&String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+      if(displayMatches.length>1)return res.status(409).json({error:'इस Booking Number और मोबाइल से एक से अधिक रिकॉर्ड मिले। Admin से मिलान कराएँ।'});
+      booking=displayMatches.length?{...displayMatches[0][1],id:displayMatches[0][1].id??displayMatches[0][0]}:null;
+    }
+    if(!booking)return res.status(404).json({error:'बुकिंग ID और मोबाइल नंबर का मिलान नहीं हुआ।'});
     const safeItems=Array.isArray(booking.items)?booking.items.map(item=>({
       name:String(item?.name||'सामान').slice(0,120),
       qty:Math.max(0,Math.floor(Number(item?.qty)||0))
@@ -1523,15 +1632,19 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
-  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
+  const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),source:z.enum(['customer-portal','whatsapp']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const path=resolved?.path;
+    if(!path)return res.status(404).json({error:'Customer booking not found.'});
     // A prior request may have committed the RTDB status change but lost its
     // HTTP response (or failed while writing the audit event). Treat retries
     // of the same decision as successful instead of reporting a false failure.
     const existing=await storeGet(path);
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
+    if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
     if(finalDecisionStatuses.has(String(existing.status||'')) &&
@@ -1543,18 +1656,20 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       current=>{
         notFound=false;decisionConflict=false;
         if(!current){notFound=true;return false;}
+        if(parsed.data.source&&String(current.source||'customer-portal')!==parsed.data.source){decisionConflict=true;return false;}
         if(current.status===parsed.data.status){before=null;return false;}
         if(finalDecisionStatuses.has(String(current.status||'')) &&
            finalDecisionStatuses.has(parsed.data.status) &&
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
+      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
       if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
       if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
+      if(parsed.data.source&&String(latest.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
          finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
@@ -1600,9 +1715,21 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed = z.object({ bookingId:z.string().min(1).max(100), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
+  const parsed = z.object({ bookingId:z.string().regex(/^\d{10,16}$/), bookingSource:z.enum(['admin','customer-portal','whatsapp']).optional(), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
   if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
   try {
+    const requestedSource=parsed.data.bookingSource||'customer-portal';
+    let linkedBooking=null;
+    if(requestedSource==='admin'){
+      const rowsValue=await storeGet('tent_erp_data/bookings'),rows=Array.isArray(rowsValue)?rowsValue:Object.values(rowsValue||{});
+      linkedBooking=rows.find(row=>String(row?.id)===String(parsed.data.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
+    }else{
+      const resolved=await resolveCustomerBookingRecordPath(parsed.data.bookingId,requestedSource);
+      if(resolved?.ambiguous)return res.status(409).json({error:'Multiple booking records match this ID and source; payment was not recorded.'});
+      linkedBooking=resolved?.path?await storeGet(resolved.path):null;
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==requestedSource)linkedBooking=null;
+    }
+    if(!linkedBooking)return res.status(404).json({error:'Booking not found for the selected source; payment was not recorded.'});
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
     const utrIndexPath='erpPrivate/utrIndex/'+utrKey;
     const unique=await storeCreateIfAbsent(utrIndexPath,{id,createdAt:new Date().toISOString()});
@@ -1612,12 +1739,12 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       // create a new UTR or treating a successful first request as a duplicate.
       const indexed=await storeGet(utrIndexPath);
       const existing=indexed?.id?await storeGet('erpData/payments/'+indexed.id):null;
-      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
+      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&String(existing.bookingSource||'customer-portal')===String(parsed.data.bookingSource||linkedBooking.source||'customer-portal')&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
         return res.status(200).set('Cache-Control','no-store').json({ok:true,payment:existing,idempotent:true,message:'यह UTR पहले ही इसी बुकिंग के लिए सुरक्षित हो चुका है।'});
       }
       return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
     }
-    const record={id,...parsed.data,status:'pending-verification',createdAt:new Date().toISOString()};
+    const record={id,...parsed.data,bookingSource:requestedSource,status:'pending-verification',createdAt:new Date().toISOString()};
     try { await storeSet('erpData/payments/'+id,record); }
     catch(error) { await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{}); throw error; }
     await appendAuditEvent({ actor: req.actor,action:'payment_utr_submitted',entityType:'payment',entityId:id,before:null,after:{status:record.status,amount:record.amount,method:record.method},note:'UTR submitted; not treated as verified settlement'});
@@ -1636,6 +1763,17 @@ app.post('/api/payments/:id/verify', authAdmin, requireDurableStore, async (req,
     const desiredStatus=parsed.data.verified?'verified':'rejected';
     const paymentBefore=await storeGet(path);
     if(!paymentBefore)return res.status(404).json({error:'Payment not found'});
+    let linkedBooking=null;
+    if(String(paymentBefore.bookingSource||'customer-portal')==='admin'){
+      const rowsValue=await storeGet('tent_erp_data/bookings'),rows=Array.isArray(rowsValue)?rowsValue:Object.values(rowsValue||{});
+      linkedBooking=rows.find(row=>String(row?.id)===String(paymentBefore.bookingId)&&!['customer-portal','whatsapp'].includes(String(row?.source||'')))||null;
+    }else{
+      const resolved=await resolveCustomerBookingRecordPath(String(paymentBefore.bookingId||''),String(paymentBefore.bookingSource||'customer-portal'));
+      if(resolved?.ambiguous)return res.status(409).json({error:'Multiple booking records match this payment source; payment cannot be verified.'});
+      linkedBooking=resolved?.path?await storeGet(resolved.path):null;
+      if(linkedBooking&&String(linkedBooking.source||'customer-portal')!==String(paymentBefore.bookingSource||'customer-portal'))linkedBooking=null;
+    }
+    if(!linkedBooking)return res.status(409).json({error:'Linked booking is missing or its source changed; payment cannot be verified.'});
     // Verification retries must be safe after a timeout or a client-side sync
     // failure. The same final decision returns the existing record without
     // creating a duplicate audit event; a conflicting decision stays blocked.
