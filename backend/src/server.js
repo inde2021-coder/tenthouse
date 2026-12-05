@@ -382,6 +382,35 @@ app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
   }
 });
 
+// Allow only the configured, verified Google owner account to bootstrap its Firebase UID.
+app.post('/api/admin/google-login', adminLoginLimiter, async (req, res) => {
+  try {
+    if (!adminAuth || !adminDb) {
+      return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase Admin Auth/Database is not configured.' });
+    }
+    const authorization = String(req.header('authorization') || '');
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!match) return res.status(401).set('Cache-Control', 'no-store').json({ error: 'Google sign-in token is required.' });
+    const decoded = await adminAuth.verifyIdToken(match[1], true);
+    const allowedEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+    const email = String(decoded.email || '').trim().toLowerCase();
+    if (!allowedEmail) {
+      return res.status(503).set('Cache-Control', 'no-store').json({ error: 'ADMIN_BOOTSTRAP_EMAIL is not configured on the Production server.' });
+    }
+    if (decoded.firebase?.sign_in_provider !== 'google.com' || decoded.email_verified !== true || !email || email !== allowedEmail) {
+      return res.status(403).set('Cache-Control', 'no-store').json({ error: 'यह Google account Admin के लिए अधिकृत नहीं है।' });
+    }
+    await adminDb.ref('erp_admins/' + decoded.uid).set(true);
+    const customToken = await adminAuth.createCustomToken(decoded.uid, { role: 'admin', authMethod: 'google' });
+    return res.set('Cache-Control', 'no-store').json({ ok: true, customToken });
+  } catch (error) {
+    const code = String(error?.code || '');
+    const status = code.startsWith('auth/') ? 401 : 500;
+    if (status === 500) console.error('Google Admin login failed:', error.message);
+    return res.status(status).set('Cache-Control', 'no-store').json({ error: status === 401 ? 'Google sign-in token अमान्य या समाप्त हो गया है।' : 'Google Admin Login पूरा नहीं हो सका।' });
+  }
+});
+
 // Admin API access requires a Firebase custom-auth ID token and erp_admins/{uid} grant.
 // The grant read is performed through bounded REST by authAdmin above.
 app.get('/api/admin/session', adminLoginLimiter, authAdmin, (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, scope: 'admin' }));
@@ -559,11 +588,9 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || '').trim();
-  if (!templateName) {
-    console.error('Admin booking WhatsApp alert is enabled but WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME is not configured.');
-    return { skipped:true, reason:'template-not-configured' };
-  }
+  // The owner supplied the booking_pending (English) template name.
+  // Keep an environment override for deployments that use a dedicated admin template.
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
   const message = [
     'नई Tent House बुकिंग',
     'Booking: ' + String(booking.bookingNo || booking.id),
@@ -577,7 +604,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.bookingNo || booking.id), message, String(booking.date || '-')] }
+    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language:'en' }
   );
 }
 

@@ -231,10 +231,18 @@ test('production readiness requires a successful bounded Firebase RTDB read', as
 });
 
 function sourceBetween(startMarker, endMarker) {
-  const start = html.indexOf(startMarker);
+  let start = html.indexOf(startMarker);
   const end = html.indexOf(endMarker, start + startMarker.length);
   assert.notEqual(start, -1, `missing source marker: ${startMarker}`);
   assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
+  const sourceAware = /resolveMissingItem|recoverMissingItem|completeManualReturnProcess|printReturnSlip|loadReturnBookingForCounting|renderMissingRecoveryRows|renderMissingItems/.test(startMarker);
+  if (sourceAware) {
+    const helperStart = html.indexOf('function bookingSourceKey(');
+    const activeState = html.indexOf('let activeReturnBookingId', helperStart);
+    if (helperStart >= 0 && helperStart < start && activeState > helperStart) {
+      return html.slice(helperStart, activeState) + html.slice(start, end);
+    }
+  }
   return html.slice(start, end);
 }
 
@@ -581,6 +589,61 @@ test('dispatch slip uses actual dispatch entries, not full booking quantities', 
   const code = sourceBetween('function printDispatchSlip(id) {', 'function sendWhatsAppMessage');
   assert.match(code, /b\.dispatchEntries/);
   assert.match(code, /वास्तविक भेजी मात्रा/);
+});
+
+test('Google Admin login authorizes only the verified owner Google identity and creates a custom admin session', () => {
+  const start = backend.indexOf("app.post('/api/admin/google-login'");
+  const end = backend.indexOf("app.get('/api/admin/session'", start);
+  assert.ok(start >= 0 && end > start, 'Google Admin login route must exist');
+  const code = backend.slice(start, end);
+  assert.ok(code.includes('adminAuth.verifyIdToken(match[1], true)'));
+  assert.ok(code.includes("process.env.ADMIN_BOOTSTRAP_EMAIL"));
+  assert.ok(code.includes("decoded.firebase?.sign_in_provider !== 'google.com'"));
+  assert.ok(code.includes('decoded.email_verified !== true'));
+  assert.ok(code.includes("email !== allowedEmail"));
+  assert.ok(code.includes("adminDb.ref('erp_admins/' + decoded.uid).set(true)"));
+  assert.ok(code.includes("adminAuth.createCustomToken(decoded.uid, { role: 'admin', authMethod: 'google' })"));
+  assert.ok(code.includes('adminLoginLimiter'));
+});
+
+test('Admin login UI offers Google account picker and preserves password fallback with diagnostics', () => {
+  assert.ok(html.includes('id="rkGoogleLoginBtn"'));
+  assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
+  assert.ok(html.includes('async function handleGoogleAdminLogin(event)'));
+  assert.ok(html.includes('firebase.auth().signInWithPopup(provider)'));
+  assert.ok(html.includes("'/api/admin/google-login'"));
+  assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
+  assert.ok(html.includes('async function handleLocalAdminLogin(event)'));
+  assert.ok(html.includes('id="rkLoginDeveloperDetails"'));
+});
+
+test('customer WhatsApp lifecycle maps all supplied Meta template names and languages', () => {
+  const start = backend.indexOf('const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({');
+  const end = backend.indexOf('});', start);
+  assert.ok(start >= 0 && end > start, 'customer Meta template map must exist');
+  const map = backend.slice(start, end);
+  for (const entry of [
+    "pending: { name:'booking_pending', language:'en' }",
+    "confirmation: { name:'booking_confirmation_', language:'en' }",
+    "due: { name:'due_payment_reminder', language:'hi' }",
+    "rejected: { name:'booking_reject_', language:'en' }",
+    "bill: { name:'bill_inovice', language:'hi' }",
+    "returned: { name:'item_return', language:'hi' }",
+    "dispatched: { name:'item_dispached', language:'hi' }"
+  ]) assert.ok(map.includes(entry), 'missing configured Meta template: ' + entry);
+  assert.ok(backend.includes("queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending'"));
+  assert.ok(backend.includes("queueCustomerWhatsAppTemplate(booking, 'booking-confirmed', 'confirmation'"));
+});
+
+test('Admin booking WhatsApp alert uses the supplied booking_pending template and placeholder order', () => {
+  const start = backend.indexOf('async function queueAdminBookingWhatsAppAlert(booking)');
+  const end = backend.indexOf('async function queueWhatsAppMessage', start);
+  assert.ok(start >= 0 && end > start, 'admin WhatsApp alert queue function must exist');
+  const code = backend.slice(start, end);
+  assert.ok(code.includes("process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending'"));
+  assert.ok(code.includes("templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')]"));
+  assert.ok(code.includes("language:'en'"));
+  assert.doesNotMatch(code, /template-not-configured/);
 });
 
 test('WhatsApp send calls backend endpoint and does not claim success before response', () => {
@@ -1364,6 +1427,19 @@ test('premium customer and ERP visual system is scoped and mobile responsive', (
 });
 
 
+test('dispatch row actions are moved below the table and operate on the selected booking', () => {
+  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
+  const code = html.slice(start, end);
+  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
+  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
+  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
+  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
+  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+});
+
 test('customer hero is responsive, admin-editable, and safely persisted with existing settings', () => {
   assert.ok(html.includes('id="settingCustomerHeroFile"'));
   assert.ok(html.includes("handleImageUpload(event, 'customerHeroImage')"));
@@ -1373,9 +1449,17 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('id="rkCustomerHeroPreview"'));
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
-  assert.ok(html.includes("canvas.toDataURL('image/jpeg', quality)"));
-  assert.ok(html.includes('while (dataUrl.length > 1200000 && quality > 0.5)'));
-  assert.ok(html.includes("settings[fieldName] = dataUrl"));
+  assert.equal(html.split('async function handleImageUpload(event, fieldName)').length - 1, 1, 'only one image upload handler may override the global function');
+  const uploadStart = html.indexOf('async function handleImageUpload(event, fieldName)');
+  const uploadEnd = html.indexOf('function rkDefaultStampSvg', uploadStart);
+  const uploadHandler = html.slice(uploadStart, uploadEnd);
+  assert.ok(uploadHandler.includes('Array.from(input.files)'));
+  assert.ok(uploadHandler.includes('for (const file of files) uploaded.push(await readAndCompress(file))'));
+  assert.ok(uploadHandler.includes('settings.customerHeroImages = combined'));
+  assert.ok(uploadHandler.includes('getCustomerHeroImages(settings)'));
+  assert.ok(uploadHandler.includes('slice(0, 6)'));
+  assert.ok(uploadHandler.includes('if (combined.length > 6) throw new Error'));
+  assert.ok(uploadHandler.includes('dataUrl.length > 450000'));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
   assert.ok(html.includes('@media(max-width:720px)'));
@@ -1796,6 +1880,25 @@ test('vendor dispatch decrements only the selected vendor stock and records vend
   assert.equal(store.softwareBookings[0].dispatchEntries[0].partyName,'Vendor A');
   assert.equal(store.softwareBookings[0].dispatchEntries[0].vendorRentRate,10);
   assert.equal(store.softwareBookings[0].dispatchEntries[0].vendorMissingCost,25);
+});
+
+test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
+  const code = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
+  assert.ok(code.includes('const bookingSource=bookingSourceKey(b)'));
+  assert.ok(code.includes("id:bookingSource+'-'+b.id+'-'+idx"));
+  assert.ok(code.includes('findMissingBooking(bookings,m)===b'));
+  assert.ok(html.includes('id="returnBookingSource"'));
+  assert.ok(html.includes("candidates=candidates.filter(row=>bookingSourceKey(row)===selectedSource)"));
+  assert.ok(code.includes('bookingSource,itemIndex'));
+});
+
+test('legacy missing recovery chooses the only matching booking source and refuses ambiguous duplicates', () => {
+  const helper = sourceBetween('function bookingSourceKey(', 'let activeReturnBookingId');
+  const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
+    ...context, bookings, adminRecord, portalRecord, ambiguousRecord
+  });
+  assert.deepEqual(result, ['admin', 'customer-portal', null]);
+  assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
 
 test('missing item recovery restores stock and reduces missing liability exactly once', async () => {
@@ -2314,7 +2417,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
   const returnSection = { style: { display: 'block' } };
   const returnPrompts = ['2026-11-03', 'FINAL'];
   const returnContext = {
-    activeReturnBookingId: 42, Math, Number, String, Array, Date, JSON, console,
+    activeReturnBookingId: 42, activeReturnBookingSource: 'customer-portal', Math, Number, String, Array, Date, JSON, console,
     prompt: () => returnPrompts.shift(),
     document: { querySelectorAll: () => [returnInput], getElementById: id => id === 'returnManualCountingSection' ? returnSection : null },
     safeGetStorage: key => store[key],
