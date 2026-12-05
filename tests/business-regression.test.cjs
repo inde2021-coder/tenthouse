@@ -140,7 +140,9 @@ test('local Admin login exchanges a server password for a Firebase custom token 
   assert.ok(login.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
   assert.match(backend, /ADMIN_LOCAL_PASSWORD/);
   assert.match(backend, /adminAuth\.createCustomToken\(uid/);
-  assert.match(backend, /sign_in_provider !== 'custom'/);
+  assert.match(backend, /provider === 'custom' && decoded\.role === 'admin'/);
+  assert.match(backend, /provider === 'google\.com' && decoded\.email_verified === true/);
+  assert.match(backend, /firebaseRestGet\('erp_admins\/' \+ decoded\.uid/);
   assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
 });
 
@@ -1154,7 +1156,7 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
 
-test('admin login stays hidden and uses Firebase custom-token authentication', () => {
+test('admin login stays hidden and supports Firebase custom-token plus granted Google authentication', () => {
   assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'));
   assert.ok(html.includes('setTimeout(show,1200)'));
   assert.ok(html.includes('onclick="openCustomerLogin(event)"'));
@@ -1162,10 +1164,12 @@ test('admin login stays hidden and uses Firebase custom-token authentication', (
   assert.ok(!html.includes("closest('.rk-customer-brand')"));
   assert.ok(html.includes('/api/admin/login'));
   assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
-  assert.ok(!html.includes('signInWithPopup'));
-  assert.ok(!html.includes('signInWithRedirect'));
-  assert.ok(!html.includes('GoogleAuthProvider'));
-  assert.ok(!html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('rkGoogleLoginBtn'));
+  assert.ok(html.includes('handleGoogleAdminLogin(event)'));
+  assert.ok(html.includes('signInWithPopup'));
+  assert.ok(html.includes('GoogleAuthProvider.credential(idToken)'));
+  assert.ok(html.includes('__rkNativeGoogleAuthSuccess'));
+  assert.ok(html.includes('__rkNativeGoogleAuthFailure'));
 });
 
 test('backend admin session validation is rate-limited and never returns the configured secret', () => {
@@ -1435,8 +1439,11 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Web Admin login contains no Google popup or redirect authentication flow', () => {
-  assert.doesNotMatch(html, /signInWithPopup|signInWithRedirect|GoogleAuthProvider|RK_GOOGLE_REDIRECT_PENDING|finishGoogleRedirectLogin/);
+test('Web and Android Google Admin login use Firebase credentials and the server UID grant', () => {
+  assert.match(html, /signInWithPopup/);
+  assert.match(html, /GoogleAuthProvider\.credential\(idToken\)/);
+  assert.match(html, /__rkNativeGoogleAuthSuccess/);
+  assert.match(html, /__rkNativeGoogleAuthFailure/);
   assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
   assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
 });
@@ -3242,4 +3249,16 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
   assert.match(root, /Never cache API or dynamic application data/);
   assert.match(root, /request\.mode === 'navigate'/);
   assert.match(root, /Promise\.allSettled/);
+});
+
+
+test('new customer bookings queue pending WhatsApp template only after durable booking save', () => {
+  const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
+  assert.notEqual(routeStart, -1, 'customer booking endpoint must exist');
+  const saveIndex = backend.indexOf("const saved=await storeCreateIfAbsent('erpData/customerBookings/'", routeStart);
+  const pendingAlertIndex = backend.indexOf("await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [", routeStart);
+  const adminAlertIndex = backend.indexOf("await queueAdminBookingWhatsAppAlert(booking)", routeStart);
+  assert.ok(saveIndex > routeStart, 'booking must be durably stored');
+  assert.ok(pendingAlertIndex > saveIndex, 'customer pending WhatsApp template must be queued after the booking is stored');
+  assert.ok(adminAlertIndex > saveIndex, 'admin booking alert must be queued after the booking is stored');
 });
