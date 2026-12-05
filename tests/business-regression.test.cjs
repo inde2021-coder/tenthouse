@@ -3304,7 +3304,7 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
   assert.match(root, /Never cache API or dynamic application data/);
   assert.match(root, /request\.mode === 'navigate'/);
   assert.match(root, /Promise\.allSettled/);
-  assert.match(root, /rk-tent-erp-shell-v6/);
+  assert.match(root, /rk-tent-erp-shell-v7/);
   const htmlFiles=['index.html','public/index.html','backend/public/index.html'].map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
   assert.equal(htmlFiles[0],htmlFiles[1]);
   assert.equal(htmlFiles[1],htmlFiles[2]);
