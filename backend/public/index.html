@@ -2614,6 +2614,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function normalizeCloudSyncMergeValue(cloudKey,value) {
             if(cloudKey==='settings'||value===null||value===undefined)return value===undefined?null:value;
+            // Inventory stock is a keyed quantity map (item name -> count), not a row collection.
+            // Converting it to an array destroys item keys and causes stock transactions to conflict.
+            if(cloudKey==='stock'&&!Array.isArray(value)&&typeof value==='object'){
+                const rows=Object.values(value);
+                const legacyRows=rows.length>0&&rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.prototype.hasOwnProperty.call(row,'qty'));
+                return legacyRows?normalizeCloudCollection(value):value;
+            }
             return normalizeCloudCollection(value);
         }
         // Three-way merge: only combine changes when they touch different records/fields.
