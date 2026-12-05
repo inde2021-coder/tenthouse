@@ -19,6 +19,8 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /async function handleGoogleAdminLogin\(event\)/);
   assert.match(page, /GoogleAuthProvider/);
   assert.match(page, /signInWithPopup\(provider\)/);
+  assert.match(page, /signInWithRedirect\(provider\)/, 'mobile browsers need a redirect fallback when OAuth popups fail');
+  assert.match(page, /google-redirect-fallback/);
   assert.match(page, /TenthouseNativeAuth/);
   assert.match(page, /__rkNativeGoogleAuthSuccess/);
   assert.match(page, /rkGoogleLoginBtn/);
