@@ -1063,7 +1063,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-hero-marquee{min-height:48px!important;display:flex!important;align-items:center!important;border-color:rgba(85,199,235,.6)!important;background:linear-gradient(90deg,#071a32,#0c3c5b 50%,#102945)!important;color:#fff!important}
 #customerFirstPortal .rk-hero-marquee-track{min-width:max-content!important;animation:rkHeroMarquee 18s linear infinite!important}
 #customerFirstPortal .rk-hero-marquee-track span{padding:12px 34px!important;color:#f7d99f!important;font-size:clamp(15px,1.7vw,18px)!important;font-weight:850!important}
-@media(max-width:720px){#customerFirstPortal .rk-customer-hero{min-height:290px!important;padding:26px 20px 48px!important;background:linear-gradient(145deg,rgba(3,18,39,.94),rgba(5,45,73,.9)),url('./customer-hero.svg') center/cover no-repeat!important}#customerFirstPortal .rk-hero-title{font-size:clamp(30px,8.2vw,42px)!important;line-height:1.22!important}#customerFirstPortal .rk-hero-description{font-size:16px!important;line-height:1.6!important}#customerFirstPortal .rk-hero-art{display:none!important}#customerFirstPortal .rk-hero-bottomline{font-size:9px!important;color:#d9e9fa!important}}
+@media(max-width:720px){#customerFirstPortal .rk-customer-hero{min-height:290px!important;padding:26px 20px 48px!important;background:linear-gradient(145deg,rgba(3,18,39,.94),rgba(5,45,73,.9)),url('./bartan-hero.svg') center/cover no-repeat!important}#customerFirstPortal .rk-hero-title{font-size:clamp(30px,8.2vw,42px)!important;line-height:1.22!important}#customerFirstPortal .rk-hero-description{font-size:16px!important;line-height:1.6!important}#customerFirstPortal .rk-hero-art{display:none!important}#customerFirstPortal .rk-hero-bottomline{font-size:9px!important;color:#d9e9fa!important}}
 #rkSyncStatus{position:fixed!important;right:12px!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;width:11px!important;height:11px!important;min-width:11px!important;max-width:11px!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background:#64748b!important;box-shadow:0 0 0 4px rgba(100,116,139,.18),0 2px 10px rgba(0,0,0,.3)!important;font-size:0!important;line-height:0!important;overflow:hidden!important;pointer-events:none!important}
 #rkSyncStatus[data-state="offline"]{background:#f59e0b!important;box-shadow:0 0 0 4px rgba(245,158,11,.18),0 2px 10px #0004!important}
 #rkSyncStatus[data-state="pending"]{background:#38bdf8!important;box-shadow:0 0 0 4px rgba(56,189,248,.2),0 2px 10px #0004!important}
@@ -1181,7 +1181,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
 <div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
-<div class="rk-hero-art"><img class="rk-hero-image" src="./customer-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
+<div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
                 <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
@@ -3342,7 +3342,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     phase='android-native-google-credential';credential=await signInWithNativeGoogleCredential();
                 }else{
                     const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
-                    phase='google-popup-sign-in';credential=await auth.signInWithPopup(provider);
+                    phase='google-popup-sign-in';
+                    try{
+                        credential=await auth.signInWithPopup(provider);
+                    }catch(popupError){
+                        const popupCode=String(popupError?.code||'');
+                        if(!['auth/popup-blocked','auth/popup-closed-by-user','auth/internal-error','auth/operation-not-supported-in-this-environment'].includes(popupCode))throw popupError;
+                        phase='google-redirect-fallback';
+                        if(button)button.textContent='Google खाते के पेज पर भेजा जा रहा है…';
+                        await auth.signInWithRedirect(provider);
+                        return true;
+                    }
                 }
                 phase='google-admin-session-verification';await completeAdminLogin(credential.user||auth.currentUser);
                 const panel=document.getElementById('rkLoginDeveloperDetails');if(panel){panel.hidden=true;panel.open=false;}
