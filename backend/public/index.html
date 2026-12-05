@@ -1112,6 +1112,19 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#adminPanel .main-content>.header{padding-right:150px!important}#adminPanel #rkDigitalClock{font-size:10px!important;padding:7px 8px!important;gap:4px!important}#businessDocumentPreview .rk-slip{padding:10px!important;border-radius:10px!important}#businessDocumentPreview .rk-document-preview-table th,#businessDocumentPreview .rk-document-preview-table td{padding:5px 3px!important;font-size:10px!important}}
 @media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
 </style>
+<style id="rk-sync-status-dot-v1">
+/* Compact status indicator: color carries state; accessible label/title retain details. */
+#rkSyncStatus{
+  width:12px!important;height:12px!important;min-width:12px!important;
+  padding:0!important;border-radius:50%!important;
+  font-size:0!important;line-height:0!important;overflow:hidden!important;
+  background:#64748b!important;border:2px solid rgba(255,255,255,.9)!important;
+  box-shadow:0 2px 9px rgba(0,0,0,.38)!important;
+}
+#rkSyncStatus[data-state="offline"]{background:#ef4444!important;border-color:#fecaca!important}
+#rkSyncStatus[data-state="pending"]{background:#f59e0b!important;border-color:#fde68a!important}
+#rkSyncStatus[data-state="online"]{background:#22c55e!important;border-color:#bbf7d0!important}
+</style>
 </head>
 <body>
 
