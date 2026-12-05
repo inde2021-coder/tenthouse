@@ -1,0 +1,22 @@
+version: 2.1
+
+jobs:
+  validate:
+    docker:
+      - image: cimg/node:22.11
+    steps:
+      - checkout
+      - run:
+          name: Install backend dependencies
+          command: npm install --prefix backend --no-audit --no-fund
+      - run:
+          name: Run repository test suite
+          command: npm test
+      - run:
+          name: Check backend JavaScript syntax
+          command: npm run api:check
+
+workflows:
+  tenthouse-validation:
+    jobs:
+      - validate
