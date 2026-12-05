@@ -3415,7 +3415,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
                 if(!firebase.apps.length)initFirebaseConnection();
                 if(button){button.disabled=true;button.textContent='Google खाते की पुष्टि हो रही है…';}
-                const auth=firebase.auth();await auth.setPersistence(auth.Auth.Persistence.LOCAL);
+                const auth=firebase.auth();await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
                 let credential;
                 adminLoginInProgress=true;
                 if(window.TenthouseNativeAuth&&typeof window.TenthouseNativeAuth.signIn==='function'){
