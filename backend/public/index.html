@@ -3406,8 +3406,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 let credential;
                 adminLoginInProgress=true;
                 if(window.TenthouseNativeAuth&&typeof window.TenthouseNativeAuth.signIn==='function'){
-                    phase='android-native-google-credential';credential=await signInWithNativeGoogleCredential();
-                }else{
+                    phase='android-native-google-credential';
+                    try{credential=await signInWithNativeGoogleCredential();}
+                    catch(nativeError){
+                        // Credential Manager can fail on some Android builds or account states.
+                        // Continue with Firebase Web OAuth rather than stopping Admin login.
+                        console.warn('Native Google credential unavailable; falling back to Web OAuth:',nativeError);
+                        phase='android-native-google-credential-fallback';
+                    }
+                }
+                if(!credential){
                     const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
                     phase='google-popup-sign-in';
                     try{credential=await auth.signInWithPopup(provider);}
