@@ -413,7 +413,7 @@ app.post('/api/admin/google-login', adminLoginLimiter, async (req, res) => {
       return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase Admin Auth/Database is not configured.' });
     }
     const authorization = String(req.header('authorization') || '');
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return res.status(401).set('Cache-Control', 'no-store').json({ error: 'Google sign-in token is required.' });
     const decoded = await adminAuth.verifyIdToken(match[1], true);
     const allowedEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
