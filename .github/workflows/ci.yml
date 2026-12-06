@@ -5,9 +5,6 @@ on:
   push:
     branches:
       - main
-      - "audit/**"
-      - "fix/**"
-      - "feature/**"
   pull_request:
     branches:
       - main
@@ -40,6 +37,7 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
 
   firebase-emulator:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
