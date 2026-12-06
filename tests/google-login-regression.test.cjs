@@ -18,7 +18,7 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /async function handleLocalAdminLogin\(event\)/);
   assert.match(page, /rkGoogleLoginBtn/);
   assert.match(page, /async function handleGoogleAdminLogin\(event\)/);
-  assert.match(page, /signInWithPopup/);
+  assert.match(page, /signInWithRedirect/);
   assert.match(page, /GoogleAuthProvider\.credential\(idToken\)/);
   assert.match(page, /__rkNativeGoogleAuthSuccess/);
   assert.match(page, /__rkNativeGoogleAuthFailure/);
