@@ -311,16 +311,26 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
 
   console.log('[emulator-test] same-tab merge passed; checking stock conflict');
   // Competing changes to the same physical stock quantity are not merged.
+  // Production normalizes stock as an ID-bearing collection, so exercise
+  // merge conflicts with the same persisted shape rather than the object-shaped
+  // fixture used by the lower-level compare-and-swap rules tests.
+  const currentStock = (await get(ref(adminA, 'tent_erp_data/stock'))).val();
+  const stockRows = [
+    { id: 'chairs', name: 'chairs', qty: 40 },
+    { id: 'tables', name: 'tables', qty: 4 }
+  ];
+  await set(ref(adminA, 'tent_erp_data/stock'), stockRows);
   const stockBase = (await get(ref(adminA, 'tent_erp_data'))).val();
   const stockWinner = await compareAndMerge(adminA, stockBase, {
-    stock: { ...stockBase.stock, chairs: 41 }
+    stock: stockRows.map(row => row.id === 'chairs' ? { ...row, qty: 41 } : row)
   });
   const stockLoser = await compareAndMerge(adminB, stockBase, {
-    stock: { ...stockBase.stock, chairs: 42 }
+    stock: stockRows.map(row => row.id === 'chairs' ? { ...row, qty: 42 } : row)
   });
   assert.equal(stockWinner.committed, true);
   assert.equal(stockLoser.committed, false);
-  assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 41);
+  const committedStock = (await get(ref(adminA, 'tent_erp_data/stock'))).val();
+  assert.equal(committedStock.find(row => row.id === 'chairs').qty, 41);
 
   console.log('[emulator-test] stock conflict passed; checking atomic merge rejection');
   // A conflict in one dataset rejects the complete multi-dataset inventory batch.
