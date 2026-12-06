@@ -314,7 +314,6 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // Production normalizes stock as an ID-bearing collection, so exercise
   // merge conflicts with the same persisted shape rather than the object-shaped
   // fixture used by the lower-level compare-and-swap rules tests.
-  const currentStock = (await get(ref(adminA, 'tent_erp_data/stock'))).val();
   const stockRows = [
     { id: 'chairs', name: 'chairs', qty: 40 },
     { id: 'tables', name: 'tables', qty: 4 }
@@ -337,10 +336,10 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const atomicBase = (await get(ref(adminA, 'tent_erp_data'))).val();
   const beforeVendor = atomicBase.thirdPartyDatabase;
   assert.equal((await compareAndMerge(adminA, atomicBase, {
-    stock: { ...atomicBase.stock, chairs: 40 }
+    stock: atomicBase.stock.map(row => row.id === 'chairs' ? { ...row, qty: 40 } : row)
   })).committed, true);
   const rejectedBatch = await compareAndMerge(adminB, atomicBase, {
-    stock: { ...atomicBase.stock, chairs: 39 },
+    stock: atomicBase.stock.map(row => row.id === 'chairs' ? { ...row, qty: 39 } : row),
     thirdPartyDatabase: { vendor2: { chairs: 1 } }
   });
   assert.equal(rejectedBatch.committed, false);
