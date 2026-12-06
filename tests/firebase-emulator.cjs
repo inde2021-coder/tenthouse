@@ -279,6 +279,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
     bookings: [...sharedBookingRows, { id: 'stale-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
+  const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
     bookings: [...sharedBookingRows, { id: 'stale-admin-b', status: 'pending', source: 'device-b' }]
   });
