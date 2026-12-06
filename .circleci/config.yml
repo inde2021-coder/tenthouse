@@ -1,0 +1,30 @@
+version: 2.1
+
+jobs:
+  validate:
+    docker:
+      - image: cimg/node:22.23
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install backend dependencies
+          command: npm install --prefix backend --no-audit --no-fund
+      - run:
+          name: Check backend JavaScript syntax
+          command: npm run api:check
+      - run:
+          name: Run business regression tests
+          command: npm test
+      - run:
+          name: Validate package and manifest JSON
+          command: |
+            node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
+            node -e "JSON.parse(require('fs').readFileSync('backend/package.json','utf8'))"
+            node -e "JSON.parse(require('fs').readFileSync('backend/vercel.json','utf8'))"
+            node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+
+workflows:
+  tenthouse-validation:
+    jobs:
+      - validate
