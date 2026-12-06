@@ -266,35 +266,31 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.ok([31, 32].includes(afterContention.stock.chairs));
   assert.equal(afterContention.stock.tables, 4);
 
-  console.log('[emulator-test] contention passed; checking offline merge');
+  console.log('[emulator-test] contention passed; checking stale-client merge');
   // The exact production merge helper must preserve independent edits made by
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   const sharedBookingRows = normalizeCloudSyncMergeValue('bookings', sharedBaseline.bookings);
-  // Device B remains offline while device A commits. On reconnect, wait until
-  // its Firebase listener has received A's new server snapshot, then replay B's
-  // stale local payload against the original baseline.
-  goOffline(adminB);
+  // Device B submits a stale snapshot after device A has committed. This
+  // exercises the production three-way merge deterministically without
+  // taking the shared emulator transport offline (which can suspend every
+  // rules-testing client in the same emulator process).
   const bookingA = await compareAndMerge(adminA, sharedBaseline, {
-    bookings: [...sharedBookingRows, { id: 'offline-admin-a', status: 'pending', source: 'device-a' }]
+    bookings: [...sharedBookingRows, { id: 'stale-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
-  const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
-  goOnline(adminB);
-  await waitForConnected(adminB);
-  await waitForSnapshot(adminB, afterBookingA);
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
-    bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
+    bookings: [...sharedBookingRows, { id: 'stale-admin-b', status: 'pending', source: 'device-b' }]
   });
   assert.equal(bookingB.committed, true);
   const expectedMergedBookings = bookingB.values.bookings;
   await waitForSnapshot(adminA, { ...afterBookingA, bookings: expectedMergedBookings });
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
   assert.ok(Array.isArray(mergedBookings), 'production collection normalizer stores booking rows as an array');
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'));
+  assert.ok(mergedBookings.some(row => row?.id === 'stale-admin-a'));
+  assert.ok(mergedBookings.some(row => row?.id === 'stale-admin-b'));
 
-  console.log('[emulator-test] offline merge passed; checking same-tab merge');
+  console.log('[emulator-test] stale-client merge passed; checking same-tab merge');
   // Two forms in the same browser tab can submit array snapshots captured from
   // one old local collection; the serialized write queue plus merge must keep both.
   const sameTabBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
