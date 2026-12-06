@@ -524,7 +524,7 @@ test('dispatch and return handlers reject duplicate submissions and always relea
 test('missing recovery preserves prior recovery history and blocks duplicate submissions', () => {
   const recovery=html.slice(html.indexOf('async function recoverMissingItem('),html.indexOf('async function completeManualReturnProcess()'));
   assert.ok(recovery.includes('globalThis.__rkMissingRecoveryInProgress'));
-  assert.match(recovery, /finally\\s*\\{\\s*globalThis\\.__rkMissingRecoveryInProgress=false;\\s*\\}/);
+  assert.ok(recovery.includes('finally{globalThis.__rkMissingRecoveryInProgress=false;}'));
   assert.ok(html.includes('recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[]'));
   assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
 });
