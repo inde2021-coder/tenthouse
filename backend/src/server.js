@@ -371,6 +371,15 @@ const readinessCheck = async (_req, res) => {
 };
 app.get('/ready', readinessCheck);
 app.get('/api/ready', readinessCheck);
+// The Google OAuth Web Client ID is public by design; never expose client secrets here.
+app.get('/api/public/google-client-id', (_req, res) => {
+  const clientId = String(process.env.GOOGLE_WEB_CLIENT_ID || '').trim();
+  if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
+    return res.status(503).set('Cache-Control', 'no-store').json({ error: 'GOOGLE_WEB_CLIENT_ID is not configured on the server.' });
+  }
+  return res.set('Cache-Control', 'no-store').json({ clientId });
+});
+
 // Password is stored only as a sensitive Vercel environment variable, never in browser storage or Firebase data.
 app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
   try {
