@@ -2412,7 +2412,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!signedInUser)throw new Error('Admin Login पूरा नहीं हुआ।');
             const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
             if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
-            const idToken=await signedInUser.getIdToken(true);
+            let verifiedUser=signedInUser;
+            const initialToken=await verifiedUser.getIdToken(true);
+            const tokenResult=await verifiedUser.getIdTokenResult(true);
+            if(tokenResult?.claims?.firebase?.sign_in_provider==='google.com'){
+                const googleResponse=await fetch(api.replace(/\/+$/, '')+'/api/admin/google-login',{
+                    method:'POST',headers:{Authorization:'Bearer '+initialToken,Accept:'application/json'},
+                    cache:'no-store',credentials:'same-origin'
+                });
+                const googleData=await googleResponse.json().catch(()=>({}));
+                if(!googleResponse.ok){
+                    if(googleResponse.status===401)throw new Error('Google sign-in token अमान्य या समाप्त हो गया है।');
+                    if(googleResponse.status===403||googleResponse.status===503)throw new Error(googleData.error||'Google account Admin के लिए अधिकृत नहीं है।');
+                    if(googleResponse.status===429)throw new Error('बहुत अधिक लॉगिन प्रयास हुए हैं।');
+                    throw new Error(googleData.error||'Google Admin सत्यापन पूरा नहीं हो सका।');
+                }
+                if(!googleData.customToken)throw new Error('Backend ने Admin session token नहीं दिया।');
+                const customCredential=await firebase.auth().signInWithCustomToken(googleData.customToken);
+                verifiedUser=customCredential.user;
+            }
+            const idToken=await verifiedUser.getIdToken(true);
             const response=await fetch(api.replace(/\/+$/, '')+'/api/admin/session',{
                 method:'GET',headers:{Authorization:'Bearer '+idToken,Accept:'application/json'},
                 cache:'no-store',credentials:'same-origin'
@@ -2434,7 +2453,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             startCustomerBookingAutoSync();
             let dataSummary=null;
             try{
-                const summaryToken=await signedInUser.getIdToken();
+                const summaryToken=await verifiedUser.getIdToken();
                 const summaryResponse=await fetch(api.replace(/\/+$/,'')+'/api/admin/diagnostics/data-summary',{
                     method:'GET',headers:{Authorization:'Bearer '+summaryToken,Accept:'application/json'},
                     cache:'no-store',credentials:'same-origin'
