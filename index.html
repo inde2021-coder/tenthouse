@@ -3402,12 +3402,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     window.TenthouseNativeAuth.signIn();
                     return true;
                 }
-                phase='web-google-popup';
+                // Use the full-page Firebase redirect flow on web. The popup flow
+                // fails in some production browser/COOP combinations before Google
+                // account selection (Firebase reports auth/internal-error / iframe onerror).
+                // onAuthStateChanged in initFirebaseConnection completes and verifies
+                // the admin session after Firebase returns to this same authorized origin.
+                phase='web-google-redirect';
                 const provider=new firebase.auth.GoogleAuthProvider();
                 provider.setCustomParameters({prompt:'select_account'});
-                const credential=await firebase.auth().signInWithPopup(provider);
-                phase='admin-session-verification';
-                await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                await firebase.auth().signInWithRedirect(provider);
                 return true;
             }catch(error){
                 console.error('Google Admin Login failed:',error);
