@@ -269,6 +269,47 @@ async function storeTransitionRecord(path, predicate, update) {
   memoryStore.set(path, next);
   return next;
 }
+async function storeTransitionCustomerBooking(requestedId, predicate, update) {
+  const collectionPath = 'erpData/customerBookings';
+  if (adminDb) {
+    let beforeStatus = 'missing';
+    const result = await adminDb.ref(collectionPath).transaction(current => {
+      beforeStatus = 'missing';
+      const match = findCustomerBookingEntry(current, requestedId);
+      if (!match) return;
+      const [key, booking] = match;
+      if (!booking || typeof booking !== 'object') return;
+      beforeStatus = 'unchanged';
+      if (!predicate(booking)) return;
+      beforeStatus = 'updated';
+      const next = Array.isArray(current) ? current.slice() : { ...current };
+      next[key] = update(booking);
+      return next;
+    });
+    const latestCollection = result.snapshot?.val() ?? null;
+    const latestMatch = findCustomerBookingEntry(latestCollection, requestedId);
+    return {
+      committed: result.committed,
+      outcome: beforeStatus,
+      booking: latestMatch?.[1] || null
+    };
+  }
+  if (isProd) throw new Error('Persistent Firebase database is not configured.');
+  const prefix = collectionPath + '/';
+  const entries = [...memoryStore.entries()].filter(([key]) => key.startsWith(prefix));
+  const match = entries.find(([key, booking]) =>
+    key.slice(prefix.length) === String(requestedId) ||
+    String(booking?.id ?? '') === String(requestedId) ||
+    String(booking?.bookingNo ?? '') === String(requestedId)
+  );
+  if (!match) return { committed: false, outcome: 'missing', booking: null };
+  const [path, current] = match;
+  if (!predicate(current)) return { committed: false, outcome: 'unchanged', booking: current };
+  const booking = update(current);
+  memoryStore.set(path, booking);
+  return { committed: true, outcome: 'updated', booking };
+}
+
 function auditBookingSummary(booking) {
   if (!booking || typeof booking !== 'object') return null;
   return {
@@ -1591,85 +1632,60 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
 });
 
 app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
+  if(!/^\\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    // Admin UI may hold either the Firebase record key (id) or the public
-    // booking number (bookingNo). Resolve both to the canonical Firebase key
-    // before applying the status transition; never write under a display number.
-    let path='erpData/customerBookings/'+req.params.id;
-    let existing=await storeGet(path);
-    if(!existing){
-      // Preserve Firebase child keys while scanning. Older records may not
-      // contain an id field, and their public bookingNo is not the RTDB key.
-      const collection=await storeGet('erpData/customerBookings');
-      let match=findCustomerBookingEntry(collection,req.params.id);
-      if(!match){
-        const rows=await storeList('erpData/customerBookings');
-        const row=rows.find(item =>
-          String(item?.id??'')===String(req.params.id) ||
-          String(item?.bookingNo??'')===String(req.params.id)
-        );
-        if(row)match=[String(row.id??req.params.id),row];
-      }
-      if(match){
-        path='erpData/customerBookings/'+String(match[0]);
-        existing=await storeGet(path)||match[1];
-      }
-    }
-    // A prior request may have committed the RTDB status change but lost its
-    // HTTP response (or failed while writing the audit event). Treat retries
-    // of the same decision as successful instead of reporting a false failure.
-    if(!existing)return res.status(404).json({error:'Customer booking not found.'});
-    if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
-    const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
-    if(finalDecisionStatuses.has(String(existing.status||'')) &&
-       finalDecisionStatuses.has(parsed.data.status) &&
-       existing.status!==parsed.data.status)
-      return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
-    let before=null,notFound=false,decisionConflict=false;
-    const booking=await storeTransitionRecord(path,
+    // Resolve and update the booking inside one transaction on the collection root.
+    // This keeps the actual Firebase child key (including numeric array keys) tied
+    // to the matched record and avoids false 404s from reconstructing a child path.
+    let before=null,decisionConflict=false;
+    const transition=await storeTransitionCustomerBooking(req.params.id,
       current=>{
-        notFound=false;decisionConflict=false;
-        if(!current){notFound=true;return false;}
-        if(current.status===parsed.data.status){before=null;return false;}
+        before=null;decisionConflict=false;
+        if(current.status===parsed.data.status)return false;
+        const finalDecisionStatuses=new Set(['Confirmed','Rejected']);
         if(finalDecisionStatuses.has(String(current.status||'')) &&
            finalDecisionStatuses.has(parsed.data.status) &&
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};}
+      current=>{
+        const updatedAt=new Date().toISOString();
+        return {...current,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{})};
+      }
     );
-    if(!booking){
-      const latest=await storeGet(path);
-      if(notFound||!latest)return res.status(404).json({error:'Customer booking not found.'});
-      if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
-      if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
-         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
+    const booking=transition.booking;
+    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
+    if(!transition.committed){
+      if(booking.status===parsed.data.status)
+        return res.json({ok:true,booking,idempotent:true});
+      const finalDecisionStatuses=new Set(['Confirmed','Rejected']);
+      if(decisionConflict || (finalDecisionStatuses.has(String(booking.status||'')) &&
+         finalDecisionStatuses.has(parsed.data.status) && booking.status!==parsed.data.status))
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     let auditWarning=false;
     try{
-      await appendAuditEvent({ actor: req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
+      await appendAuditEvent({ actor:req.actor,action:'customer_booking_status_changed',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(booking)});
     }catch(auditError){
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
     }
-    if (parsed.data.status === 'Confirmed') {
-      try {
-        await queueCustomerWhatsAppTemplate(booking, 'booking-confirmed', 'confirmation', [
-          booking.bookingNo || booking.id, booking.date || '-'
+    if(parsed.data.status==='Confirmed'){
+      try{
+        await queueCustomerWhatsAppTemplate(booking,'booking-confirmed','confirmation',[
+          booking.bookingNo||booking.id,booking.date||'-'
         ]);
-      } catch (notifyError) { console.error('WhatsApp confirmation template failed:', notifyError.message); }
-    } else if (parsed.data.status === 'Rejected') {
-      try {
-        await queueCustomerWhatsAppTemplate(booking, 'booking-rejected', 'rejected', [
-          booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-',
-          parsed.data.reason || 'तारीख पर सामान उपलब्ध नहीं है'
+      }catch(notifyError){console.error('WhatsApp confirmation template failed:',notifyError.message);}
+    }else if(parsed.data.status==='Rejected'){
+      try{
+        await queueCustomerWhatsAppTemplate(booking,'booking-rejected','rejected',[
+          booking.name||'Customer',booking.bookingNo||booking.id,booking.date||'-',
+          parsed.data.reason||'तारीख पर सामान उपलब्ध नहीं है'
         ]);
-      } catch (notifyError) { console.error('WhatsApp rejection template failed:', notifyError.message); }
+      }catch(notifyError){console.error('WhatsApp rejection template failed:',notifyError.message);}
     }
     res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
