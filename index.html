@@ -2416,7 +2416,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const initialToken=await verifiedUser.getIdToken(true);
             const tokenResult=await verifiedUser.getIdTokenResult(true);
             if(tokenResult?.claims?.firebase?.sign_in_provider==='google.com'){
-                const googleResponse=await fetch(api.replace(/\\/+$/, '')+'/api/admin/google-login',{
+                const googleResponse=await fetch(api.replace(/\/+$/, '')+'/api/admin/google-login',{
                     method:'POST',headers:{Authorization:'Bearer '+initialToken,Accept:'application/json'},
                     cache:'no-store',credentials:'same-origin'
                 });
