@@ -22,11 +22,11 @@ app.disable('x-powered-by');
 // Vercel terminates TLS/proxies requests; trust the single platform proxy so rate-limit
 // keys use the client address instead of throwing on X-Forwarded-For.
 app.set('trust proxy', 1);
-// The legacy ERP currently uses inline scripts and inline event handlers, plus the
-// Firebase and CDN assets listed below. Keep a strict source allowlist and retain
-// the other Helmet protections; remove unsafe-inline after a nonce/hash migration.
+// The legacy ERP uses inline scripts and handlers. Google Identity Services (GIS)
+// supplies the web Google credential that Firebase exchanges for the Admin session.
+// Keep the provider origins explicitly allowed while retaining Helmet protections.
 app.use(helmet({
-  // Web Admin sign-in uses Firebase's Google popup; Android uses Credential Manager and exchanges the Google ID token with Firebase.
+  // Web Admin sign-in uses Google Identity Services and Firebase credential exchange; Android uses Credential Manager.
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
@@ -36,10 +36,10 @@ app.use(helmet({
       fontSrc: ["'self'", 'https:', 'data:'],
       formAction: ["'self'", 'https://wa.me'],
       frameAncestors: ["'self'"],
-      frameSrc: ["'self'", 'https://*.firebaseapp.com'],
+      frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
       imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
       objectSrc: ["'none'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net'],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net', 'https://accounts.google.com'],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
       connectSrc: [
@@ -47,7 +47,7 @@ app.use(helmet({
         'https://*.firebaseio.com', 'wss://*.firebaseio.com',
         'https://*.firebasedatabase.app', 'wss://*.firebasedatabase.app',
         'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com',
-        'https://www.googleapis.com', 'https://*.googleapis.com',
+        'https://www.googleapis.com', 'https://*.googleapis.com', 'https://accounts.google.com', 'https://oauth2.googleapis.com',
         'https://firebasestorage.googleapis.com',
         'https://generativelanguage.googleapis.com', 'https://graph.facebook.com'
       ],
