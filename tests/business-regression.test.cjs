@@ -1243,14 +1243,20 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
-test('customer booking status transitions are transaction-backed', () => {
+test('customer booking confirmation resolves and updates the matching record in one collection transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
   const route=backend.slice(start,end);
-  assert.ok(route.includes('storeTransitionRecord(path,'),'status transitions must not overwrite concurrent booking edits');
-  assert.ok(backend.includes('function findCustomerBookingEntry(collection, requestedId)'), 'booking lookup must preserve Firebase child keys when legacy rows lack id fields');
-  assert.ok(route.includes('findCustomerBookingEntry(collection,req.params.id)'), 'status updates must resolve Firebase key, record id, and public booking number');
+  const helperStart=backend.indexOf('async function storeTransitionCustomerBooking(');
+  const helperEnd=backend.indexOf('function auditBookingSummary(',helperStart);
+  const helper=backend.slice(helperStart,helperEnd);
+  assert.ok(helper.includes("adminDb.ref(collectionPath).transaction("), 'status transition must transact at the collection root');
+  assert.ok(helper.includes('findCustomerBookingEntry(current, requestedId)'), 'the transaction must resolve the real Firebase child key');
+  assert.ok(helper.includes('Array.isArray(current) ? current.slice() : { ...current }'), 'array-backed and object-backed collections must both be preserved');
+  assert.ok(helper.includes('next[key] = update(booking)'), 'the matched child key must be the key that receives the update');
+  assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'), 'Confirm/Reject must use the atomic collection transaction');
   assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!route.includes('storeTransitionRecord(path,'));
   assert.ok(!route.includes('await storeSet(path,booking)'));
 });
 
