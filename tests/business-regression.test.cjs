@@ -1215,7 +1215,7 @@ test('dispatch, return and missing recovery await customer backend workflow sync
   assert.match(html, /async function completeDispatch\(id\)/);
   assert.match(html, /const remoteSaved=await syncCustomerBookingWorkflow\(b,false\)/);
   assert.match(html, /async function completeManualReturnProcess\(\)/);
-  assert.match(html, /async function recoverMissingItem\(recordId,rowIndex\)/);
+  assert.match(html, /async function recoverMissingItem\(/);
   assert.match(html, /previousState\.bookings/);
   assert.match(html, /previousState\.missing/);
   assert.match(html, /previousState\.adminStock/);
@@ -1802,7 +1802,7 @@ test('daily income and expense form records the selected ledger type', () => {
 
 test('vendor ledger shows advance credit when vendor payments exceed recorded liability', () => {
   const start = html.indexOf('function loadThirdPartyLedger()');
-  const end = html.indexOf('let activeReturnBookingId=null;', start);
+  const end = html.indexOf('let activeReturnBookingId', start);
   const code = html.slice(start, end);
   assert.match(code, /vendorAdvance=Math\.max\(0,paid-vendorCost\)/);
   assert.match(code, /बाकी देय:/);
@@ -2114,7 +2114,7 @@ test('quantity-based item rent uses Single Rent for 1-2 pieces and Set/Bulk Rent
 
 
 test('vendor ledger separates customer rent, vendor rent cost, missing liability, and payments', () => {
-  const code=sourceBetween('function getVendorLedgerRate(', 'let activeReturnBookingId=null;');
+  const code=sourceBetween('function getVendorLedgerRate(', 'let activeReturnBookingId');
   const entry={itemIndex:0,itemName:'Chair',qty:3,date:'2026-11-01',unitRent:40,vendorRentRate:20,source:'third-party',partyName:'Vendor A'};
   const booking={id:7,date:'2026-11-01',items:[{name:'Chair',qty:3,missingQty:2,vendorMissingCost:25,source:'third-party',partyName:'Vendor A'}],dispatchEntries:[entry]};
   const elements={partyWiseTablesContainer:{innerHTML:''},thirdPartyPaymentBody:{innerHTML:''},tpPaymentParty:{value:''}};
@@ -2353,7 +2353,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
   const returnSection = { style: { display: 'block' } };
   const returnPrompts = ['2026-11-03', 'FINAL'];
   const returnContext = {
-    activeReturnBookingId: 42, Math, Number, String, Array, Date, JSON, console,
+    activeReturnBookingId: 42, activeReturnBookingSource: 'customer-portal', Math, Number, String, Array, Date, JSON, console,
     prompt: () => returnPrompts.shift(),
     document: { querySelectorAll: () => [returnInput], getElementById: id => id === 'returnManualCountingSection' ? returnSection : null },
     safeGetStorage: key => store[key],
@@ -2755,7 +2755,7 @@ test('vendor ledger falls back to item and matching vendor rates for legacy zero
   assert.deepEqual({...result},{rentFromItem:12,rentFromVendor:15,missingFromVendor:700,noCrossVendor:0});
 });
 test('vendor ledger uses rate fallback for both rent expense and missing replacement liability', () => {
-  const ledger=sourceBetween('function loadThirdPartyLedger()', 'let activeReturnBookingId=null;');
+  const ledger=sourceBetween('function loadThirdPartyLedger()', 'let activeReturnBookingId');
   assert.match(ledger,/getVendorLedgerRate\(e,item,tpList,'rent'\)/);
   assert.match(ledger,/getVendorLedgerRate\(null,item,tpList,'missing'\)/);
   assert.doesNotMatch(ledger,/Number\(item\.vendorMissingCost\)\|\|0/);
@@ -2898,7 +2898,7 @@ test('third-party payment entry is isolated to the vendor payment ledger', () =>
 
 test('third-party ledger derives vendor costs, payment due and margin from actual dispatch data', () => {
   const ledgerStart = html.indexOf('function loadThirdPartyLedger()');
-  const ledgerEnd = html.indexOf('let activeReturnBookingId=null;', ledgerStart);
+  const ledgerEnd = html.indexOf('let activeReturnBookingId', ledgerStart);
   assert.notEqual(ledgerStart, -1);
   assert.ok(ledgerEnd > ledgerStart);
   const code = html.slice(ledgerStart, ledgerEnd);
@@ -3320,8 +3320,15 @@ test('missing recovery stores booking source and avoids cross-source ID collisio
 
 test('legacy missing recovery chooses the only matching booking source and refuses ambiguous duplicates', () => {
   const helper = sourceBetween('function bookingSourceKey(', 'let activeReturnBookingId');
-  const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking([{id:55,source:"admin",items:[{name:"Chair",source:"admin"}]},{id:55,source:"customer-portal",items:[{name:"Chair",source:"admin"}]}],ambiguousRecord)];', {
-    ...context, bookings, adminRecord, portalRecord, ambiguousRecord
+  const bookings = [
+    { id: 55, source: 'admin', items: [{ name: 'Chair', source: 'admin' }] },
+    { id: 55, source: 'customer-portal', items: [{ name: 'Chair', source: 'admin' }] }
+  ];
+  const adminRecord = { bookingId: 55, bookingSource: 'admin', itemIndex: 0, item: 'Chair', source: 'admin' };
+  const portalRecord = { bookingId: 55, bookingSource: 'customer-portal', itemIndex: 0, item: 'Chair', source: 'admin' };
+  const ambiguousRecord = { bookingId: 55, item: 'Chair', source: 'admin' };
+  const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking(bookings,ambiguousRecord)];', {
+    bookings, adminRecord, portalRecord, ambiguousRecord
   });
   assert.deepEqual(result, ['admin', 'customer-portal', null]);
   assert.notEqual('admin-55-0', 'customer-portal-55-0');
