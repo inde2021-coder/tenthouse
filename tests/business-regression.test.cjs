@@ -1459,7 +1459,9 @@ test('Google Identity Services button exchanges its credential through Firebase 
   assert.ok(html.includes('signInWithCredential(googleCredential)'));
   assert.ok(backend.includes("app.get('/api/public/google-client-id'"));
   assert.ok(backend.includes('process.env.GOOGLE_WEB_CLIENT_ID'));
-  assert.ok(html.includes('Google Identity Services button unavailable; using Firebase redirect fallback'));
+  assert.ok(html.includes("showAdminLoginDeveloperDetails(error,'google-identity-services-initialization',null)"));
+  assert.ok(html.includes("container.textContent='Google Sign-In तैयार नहीं हुआ: '+(error.message||'Initialization failed')"));
+  assert.ok(html.includes('fallbackButton.disabled=true'));
 });
 
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {

@@ -1579,11 +1579,24 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
+    // Admin UI may hold either the Firebase record key (id) or the public
+    // booking number (bookingNo). Resolve both to the canonical Firebase key
+    // before applying the status transition; never write under a display number.
+    let path='erpData/customerBookings/'+req.params.id;
+    let existing=await storeGet(path);
+    if(!existing){
+      const match=(await storeList('erpData/customerBookings')).find(row =>
+        String(row?.id||'')===String(req.params.id) ||
+        String(row?.bookingNo||'')===String(req.params.id)
+      );
+      if(match?.id){
+        path='erpData/customerBookings/'+String(match.id);
+        existing=await storeGet(path)||match;
+      }
+    }
     // A prior request may have committed the RTDB status change but lost its
     // HTTP response (or failed while writing the audit event). Treat retries
     // of the same decision as successful instead of reporting a false failure.
-    const existing=await storeGet(path);
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
