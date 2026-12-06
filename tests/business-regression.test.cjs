@@ -243,7 +243,7 @@ function sourceBetween(startMarker, endMarker) {
   if (sourceAware) {
     const helperStart = html.indexOf('function bookingSourceKey(');
     const activeState = html.indexOf('let activeReturnBookingId', helperStart);
-    if (helperStart >= 0 && helperStart < start && activeState > helperStart) {
+    if (helperStart >= 0 && activeState > helperStart) {
       return html.slice(helperStart, activeState) + html.slice(start, end);
     }
   }
@@ -524,7 +524,7 @@ test('dispatch and return handlers reject duplicate submissions and always relea
 test('missing recovery preserves prior recovery history and blocks duplicate submissions', () => {
   const recovery=html.slice(html.indexOf('async function recoverMissingItem('),html.indexOf('async function completeManualReturnProcess()'));
   assert.ok(recovery.includes('globalThis.__rkMissingRecoveryInProgress'));
-  assert.ok(recovery.includes('finally { globalThis.__rkMissingRecoveryInProgress=false; }'));
+  assert.match(recovery, /finally\\s*\\{\\s*globalThis\\.__rkMissingRecoveryInProgress=false;\\s*\\}/);
   assert.ok(html.includes('recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[]'));
   assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
 });
@@ -3330,6 +3330,6 @@ test('legacy missing recovery chooses the only matching booking source and refus
   const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking(bookings,ambiguousRecord)];', {
     bookings, adminRecord, portalRecord, ambiguousRecord
   });
-  assert.deepEqual(result, ['admin', 'customer-portal', null]);
+  assert.deepEqual(Array.from(result), ['admin', 'customer-portal', null]);
   assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
