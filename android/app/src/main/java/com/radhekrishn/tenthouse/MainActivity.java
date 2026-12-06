@@ -43,7 +43,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://tenthouse2026.vercel.app/";
-    private static final String GOOGLE_WEB_CLIENT_ID = "1010400653483-vsf64e7holsegdbdgtiqg6otlj1a617c.apps.googleusercontent.com";
+    private static final String GOOGLE_WEB_CLIENT_ID = "757846487046-a2a8nmdja42dmp2kvnb7882257r5ve28.apps.googleusercontent.com";
     private CredentialManager credentialManager;
     private WebView webView;
     private WebView authPopup;
