@@ -164,8 +164,11 @@ async function storeList(path) {
 }
 function findCustomerBookingEntry(collection, requestedId) {
   const wanted = String(requestedId);
+  // Firebase REST can return a numeric-keyed collection as an array.
+  // The array index is the actual Realtime Database child key; row.id is
+  // only an application identifier and must never be used as the storage key.
   const entries = Array.isArray(collection)
-    ? collection.map((row, index) => [String(row?.id ?? index), row])
+    ? collection.map((row, index) => [String(index), row])
     : collection && typeof collection === 'object'
       ? Object.entries(collection)
       : [];
