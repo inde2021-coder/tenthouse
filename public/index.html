@@ -3461,15 +3461,36 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         window.initRkGoogleIdentityServices=async function(){
             const container=document.getElementById('rkGoogleLoginGisButton');
             const fallbackButton=document.getElementById('rkGoogleLoginBtn');
-            if(!container||!fallbackButton||window.TenthouseNativeAuth||!window.google?.accounts?.id)return;
+            if(!container||!fallbackButton||window.TenthouseNativeAuth)return;
             try{
-                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                if(!api)return;
+                // The GIS script is async. Do not silently fall back to the broken Firebase
+                // redirect flow just because the script has not finished loading yet.
+                if(!window.google?.accounts?.id){
+                    await new Promise((resolve,reject)=>{
+                        const script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+                        if(!script){reject(new Error('Google Identity Services script tag नहीं मिला।'));return;}
+                        let settled=false;
+                        const finish=(error)=>{
+                            if(settled)return;settled=true;
+                            if(error)reject(error);else resolve();
+                        };
+                        script.addEventListener('load',()=>finish(),{once:true});
+                        script.addEventListener('error',()=>finish(new Error('Google Identity Services script लोड नहीं हुआ।')),{once:true});
+                        const deadline=Date.now()+12000;
+                        const checkReady=()=>{
+                            if(window.google?.accounts?.id){finish();return;}
+                            if(Date.now()>=deadline){finish(new Error('Google Identity Services 12 सेकंड में उपलब्ध नहीं हुआ।'));return;}
+                            setTimeout(checkReady,100);
+                        };
+                        checkReady();
+                    });
+                }
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}))||window.location.origin;
                 const response=await fetch(api.replace(/\/+$/,'')+'/api/public/google-client-id',{
                     method:'GET',headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin'
                 });
                 const config=await response.json().catch(()=>({}));
-                if(!response.ok||!config.clientId)throw new Error(config.error||'Google Web Client ID उपलब्ध नहीं है।');
+                if(!response.ok||!config.clientId)throw new Error(config.error||'Google Web Client ID endpoint ने Client ID नहीं दिया। HTTP '+response.status);
                 window.google.accounts.id.initialize({
                     client_id:config.clientId,
                     callback:window.handleRkGoogleIdentityCredential,
@@ -3482,9 +3503,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 });
                 container.style.display='flex';
                 fallbackButton.style.display='none';
+                container.dataset.initialized='true';
             }catch(error){
-                // Keep the existing Firebase redirect button as a safe fallback until GIS is configured.
-                console.warn('Google Identity Services button unavailable; using Firebase redirect fallback:',error.message);
+                console.error('Google Identity Services initialization failed:',error);
+                showAdminLoginDeveloperDetails(error,'google-identity-services-initialization',null);
+                container.style.display='block';
+                container.textContent='Google Sign-In तैयार नहीं हुआ: '+(error.message||'Initialization failed');
+                fallbackButton.style.display='none';
+                fallbackButton.disabled=true;
             }
         };
         window.addEventListener('load',function(){
