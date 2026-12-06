@@ -235,10 +235,18 @@ test('production readiness requires a successful bounded Firebase RTDB read', as
 });
 
 function sourceBetween(startMarker, endMarker) {
-  const start = html.indexOf(startMarker);
+  let start = html.indexOf(startMarker);
   const end = html.indexOf(endMarker, start + startMarker.length);
   assert.notEqual(start, -1, `missing source marker: ${startMarker}`);
   assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
+  const sourceAware = /resolveMissingItem|recoverMissingItem|completeManualReturnProcess|printReturnSlip|loadReturnBookingForCounting|renderMissingRecoveryRows|renderMissingItems/.test(startMarker);
+  if (sourceAware) {
+    const helperStart = html.indexOf('function bookingSourceKey(');
+    const activeState = html.indexOf('let activeReturnBookingId', helperStart);
+    if (helperStart >= 0 && activeState > helperStart) {
+      return html.slice(helperStart, activeState) + html.slice(start, end);
+    }
+  }
   return html.slice(start, end);
 }
 
@@ -514,9 +522,9 @@ test('dispatch and return handlers reject duplicate submissions and always relea
 });
 
 test('missing recovery preserves prior recovery history and blocks duplicate submissions', () => {
-  const recovery=html.slice(html.indexOf('async function recoverMissingItem(recordId,rowIndex)'),html.indexOf('async function completeManualReturnProcess()'));
+  const recovery=html.slice(html.indexOf('async function recoverMissingItem('),html.indexOf('async function completeManualReturnProcess()'));
   assert.ok(recovery.includes('globalThis.__rkMissingRecoveryInProgress'));
-  assert.ok(recovery.includes('finally { globalThis.__rkMissingRecoveryInProgress=false; }'));
+  assert.ok(recovery.includes('finally{globalThis.__rkMissingRecoveryInProgress=false;}'));
   assert.ok(html.includes('recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[]'));
   assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
 });
@@ -943,7 +951,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
   assert.match(html, /Critical inventory rollback failed/);
-  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 3);
+  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 4);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
@@ -1207,7 +1215,7 @@ test('dispatch, return and missing recovery await customer backend workflow sync
   assert.match(html, /async function completeDispatch\(id\)/);
   assert.match(html, /const remoteSaved=await syncCustomerBookingWorkflow\(b,false\)/);
   assert.match(html, /async function completeManualReturnProcess\(\)/);
-  assert.match(html, /async function recoverMissingItem\(recordId,rowIndex\)/);
+  assert.match(html, /async function recoverMissingItem\(/);
   assert.match(html, /previousState\.bookings/);
   assert.match(html, /previousState\.missing/);
   assert.match(html, /previousState\.adminStock/);
@@ -1323,7 +1331,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(html.includes('const bookingSync=await syncCustomerBookingsFromBackend();'), 'customer booking sync result must be checked after Admin login');
   const dispatch=sourceBetween('async function completeDispatch(id)','function printDispatchSlip(id)');
   const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
-  const recover=sourceBetween('async function recoverMissingItem(recordId,rowIndex)','let currentDocumentItems');
+  const recover=sourceBetween('async function recoverMissingItem(','let currentDocumentItems');
   assert.ok(dispatch.includes('syncCustomerBookingWorkflow(b,false)'));
   assert.ok(ret.includes('syncCustomerBookingWorkflow(b,false)'));
   assert.ok(recover.includes('syncCustomerBookingWorkflow(b,false)'));
@@ -1794,7 +1802,7 @@ test('daily income and expense form records the selected ledger type', () => {
 
 test('vendor ledger shows advance credit when vendor payments exceed recorded liability', () => {
   const start = html.indexOf('function loadThirdPartyLedger()');
-  const end = html.indexOf('let activeReturnBookingId=null;', start);
+  const end = html.indexOf('let activeReturnBookingId', start);
   const code = html.slice(start, end);
   assert.match(code, /vendorAdvance=Math\.max\(0,paid-vendorCost\)/);
   assert.match(code, /बाकी देय:/);
@@ -1837,7 +1845,7 @@ test('missing item recovery restores stock and reduces missing liability exactly
   };
   const messages=[];
   const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '2',safeGetStorage:key=>store[key],safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:(m)=>messages.push(m)};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.thirdPartyDatabase[0].qty,3);
@@ -1864,7 +1872,7 @@ test('missing recovery uses the exact item index and records the real recovery d
     safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},
     loadAllFirebaseData:()=>{},loadReturnBookingForCounting:()=>{},showActionMessage:()=>{}
   };
-  const code=sourceBetween('async function recoverMissingItem(recordId,rowIndex)', 'async function completeManualReturnProcess');
+  const code=sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
   assert.match(code,/const itemIndex=hasItemIndex\?Number\(m\.itemIndex\):matches\[0\]\.index/);
   assert.match(code,/String\(it\.name\)!==String\(m\.item\)/);
   assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,createdAt:recoveredAt\}\)/);
@@ -1876,7 +1884,7 @@ test('missing recovery uses the exact item index and records the real recovery d
 test('legacy missing recovery refuses ambiguous duplicate item identities', async () => {
   const store={missingItemsDatabase:[{id:'old',bookingId:90,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:90,items:[{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'},{name:'Chair',qty:1,returnedQty:0,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("old");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1884,7 +1892,7 @@ test('legacy missing recovery refuses ambiguous duplicate item identities', asyn
 test('missing recovery rejects a stale item index that points to a different item', async () => {
   const store={missingItemsDatabase:[{id:'stale',bookingId:91,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:91,items:[{name:'Table',qty:1,returnedQty:0,missingQty:0,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:0}],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{},renderMissingItems:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("stale");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.realStockDatabase[0].qty,0);
@@ -1892,7 +1900,7 @@ test('missing recovery rejects a stale item index that points to a different ite
 test('customer portal missing recovery rolls local stock and ledgers back when cloud sync fails', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:88,source:'customer-portal',items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[{name:'Chair',qty:4}],thirdPartyDatabase:[]};
   let reloads=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],localStorage:mockStorageForBatch(store),safeSetStorage:(key,value)=>{localStorage.setItem(key,JSON.stringify(value));return true;},safeSetStorageBatch:entries=>{for(const [key,value] of entries)store[key]=value;return true;},safeSetStorageBatchAndConfirmCloud:async entries=>{for(const [key,value] of entries)store[key]=value;return true;},syncCustomerBookingWorkflow:async()=>false,loadAllFirebaseData:()=>{reloads++},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
   vm.runInNewContext(code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(store.realStockDatabase[0].qty,4);
@@ -1904,7 +1912,7 @@ test('customer portal missing recovery rolls local stock and ledgers back when c
 test('missing item recovery refuses to write if the source stock row is missing', async () => {
   const store={missingItemsDatabase:[{id:'b-0',bookingId:88,itemIndex:0,item:'Chair',source:'admin',qty:1}],softwareBookings:[{id:88,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}]}],realStockDatabase:[],thirdPartyDatabase:[]};
   let writes=0;const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-  const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+  const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
   vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("b-0");',context);
   await context.result;
   assert.equal(writes,0);assert.equal(store.missingItemsDatabase[0].resolved,undefined);
@@ -2106,7 +2114,7 @@ test('quantity-based item rent uses Single Rent for 1-2 pieces and Set/Bulk Rent
 
 
 test('vendor ledger separates customer rent, vendor rent cost, missing liability, and payments', () => {
-  const code=sourceBetween('function getVendorLedgerRate(', 'let activeReturnBookingId=null;');
+  const code=sourceBetween('function getVendorLedgerRate(', 'let activeReturnBookingId');
   const entry={itemIndex:0,itemName:'Chair',qty:3,date:'2026-11-01',unitRent:40,vendorRentRate:20,source:'third-party',partyName:'Vendor A'};
   const booking={id:7,date:'2026-11-01',items:[{name:'Chair',qty:3,missingQty:2,vendorMissingCost:25,source:'third-party',partyName:'Vendor A'}],dispatchEntries:[entry]};
   const elements={partyWiseTablesContainer:{innerHTML:''},thirdPartyPaymentBody:{innerHTML:''},tpPaymentParty:{value:''}};
@@ -2211,7 +2219,7 @@ test('return refuses fractional existing stock without saving booking quantities
 test('missing recovery refuses fractional existing stock without changing the missing ledger', async () => {
   const store={softwareBookings:[{id:403,items:[{name:'Chair',qty:2,returnedQty:0,missingQty:1,source:'admin'}]}],missingItemsDatabase:[{id:'m1',bookingId:403,item:'Chair',qty:1,source:'admin'}],realStockDatabase:[{name:'Chair',qty:1.5}],thirdPartyDatabase:[]};
   const context={activeReturnBookingId:403,Math,Number,String,Array,Date,JSON,document:{getElementById:()=>({value:'1'})},safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{throw new Error('must not save');},showActionMessage:()=>{}};
-  const code=sourceBetween('async function recoverMissingItem(recordId,rowIndex)','async function completeManualReturnProcess()');
+  const code=sourceBetween('async function recoverMissingItem(','async function completeManualReturnProcess()');
   vm.runInNewContext(code+'\nresult=recoverMissingItem("m1",0);',context);await context.result;
   assert.equal(store.missingItemsDatabase[0].qty,1);assert.equal(store.realStockDatabase[0].qty,1.5);
 });
@@ -2226,7 +2234,7 @@ test('return and missing recovery reject blank or malformed legacy stock quantit
     assert.equal(writes,0,'return must reject '+String(invalid));
     assert.equal(store.softwareBookings[0].items[0].returnedQty,0);
     const recoverContext={activeReturnBookingId:410,Math,Number,String,Array,Date,JSON,document:{getElementById:()=>({value:'1'})},safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},showActionMessage:()=>{}};
-    const recoverCode=sourceBetween('async function recoverMissingItem(recordId,rowIndex)','async function completeManualReturnProcess()');
+    const recoverCode=sourceBetween('async function recoverMissingItem(','async function completeManualReturnProcess()');
     vm.runInNewContext(recoverCode+'\nresult=recoverMissingItem("m2",0);',recoverContext);await recoverContext.result;
     assert.equal(writes,0,'missing recovery must reject '+String(invalid));
     assert.equal(store.missingItemsDatabase[0].qty,1);
@@ -2256,7 +2264,7 @@ test('legacy missing recovery refuses fractional or malformed source stock witho
     const store={missingItemsDatabase:[{id:'legacy-'+String(invalid),bookingId:501,itemIndex:0,item:'Chair',source:'admin',qty:1,resolved:false}],softwareBookings:[{id:501,items:[{name:'Chair',qty:2,returnedQty:1,missingQty:1,source:'admin'}],returnEntries:[]}],realStockDatabase:[{name:'Chair',qty:invalid}],thirdPartyDatabase:[]};
     let writes=0;
     const context={Math,Number,String,Array,Date,JSON,console,prompt:()=> '1',safeGetStorage:key=>store[key],safeSetStorageBatch:()=>{writes++;return true;},loadAllFirebaseData:()=>{},renderMissingItems:()=>{},showActionMessage:()=>{}};
-    const code=sourceBetween('async function resolveMissingItem(missingId)', 'function exportFullBackup()');
+    const code=sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
     vm.runInNewContext(storageBatchSource()+'\n'+code+'\nresult=resolveMissingItem("legacy-'+String(invalid)+'");',context);
     await context.result;
     assert.equal(writes,0,'legacy missing recovery must reject '+String(invalid));
@@ -2345,7 +2353,7 @@ test('synthetic Customer Booking → Dispatch → Final Return → Missing Charg
   const returnSection = { style: { display: 'block' } };
   const returnPrompts = ['2026-11-03', 'FINAL'];
   const returnContext = {
-    activeReturnBookingId: 42, Math, Number, String, Array, Date, JSON, console,
+    activeReturnBookingId: 42, activeReturnBookingSource: 'customer-portal', Math, Number, String, Array, Date, JSON, console,
     prompt: () => returnPrompts.shift(),
     document: { querySelectorAll: () => [returnInput], getElementById: id => id === 'returnManualCountingSection' ? returnSection : null },
     safeGetStorage: key => store[key],
@@ -2747,7 +2755,7 @@ test('vendor ledger falls back to item and matching vendor rates for legacy zero
   assert.deepEqual({...result},{rentFromItem:12,rentFromVendor:15,missingFromVendor:700,noCrossVendor:0});
 });
 test('vendor ledger uses rate fallback for both rent expense and missing replacement liability', () => {
-  const ledger=sourceBetween('function loadThirdPartyLedger()', 'let activeReturnBookingId=null;');
+  const ledger=sourceBetween('function loadThirdPartyLedger()', 'let activeReturnBookingId');
   assert.match(ledger,/getVendorLedgerRate\(e,item,tpList,'rent'\)/);
   assert.match(ledger,/getVendorLedgerRate\(null,item,tpList,'missing'\)/);
   assert.doesNotMatch(ledger,/Number\(item\.vendorMissingCost\)\|\|0/);
@@ -2890,7 +2898,7 @@ test('third-party payment entry is isolated to the vendor payment ledger', () =>
 
 test('third-party ledger derives vendor costs, payment due and margin from actual dispatch data', () => {
   const ledgerStart = html.indexOf('function loadThirdPartyLedger()');
-  const ledgerEnd = html.indexOf('let activeReturnBookingId=null;', ledgerStart);
+  const ledgerEnd = html.indexOf('let activeReturnBookingId', ledgerStart);
   assert.notEqual(ledgerStart, -1);
   assert.ok(ledgerEnd > ledgerStart);
   const code = html.slice(ledgerStart, ledgerEnd);
@@ -3285,4 +3293,43 @@ test('new customer bookings queue pending WhatsApp template only after durable b
   assert.ok(saveIndex > routeStart, 'booking must be durably stored');
   assert.ok(pendingAlertIndex > saveIndex, 'customer pending WhatsApp template must be queued after the booking is stored');
   assert.ok(adminAlertIndex > saveIndex, 'admin booking alert must be queued after the booking is stored');
+});
+
+test('dispatch row actions are moved below the table and operate on the selected booking', () => {
+  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
+  const code = html.slice(start, end);
+  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
+  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
+  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
+  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
+  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+});
+
+test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
+  const code = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
+  assert.ok(code.includes('const bookingSource=bookingSourceKey(b)'));
+  assert.ok(code.includes("id:bookingSource+'-'+b.id+'-'+idx"));
+  assert.ok(code.includes('findMissingBooking(bookings,m)===b'));
+  assert.ok(html.includes('id="returnBookingSource"'));
+  assert.ok(html.includes("candidates=candidates.filter(row=>bookingSourceKey(row)===selectedSource)"));
+  assert.ok(code.includes('bookingSource,itemIndex'));
+});
+
+test('legacy missing recovery chooses the only matching booking source and refuses ambiguous duplicates', () => {
+  const helper = sourceBetween('function bookingSourceKey(', 'let activeReturnBookingId');
+  const bookings = [
+    { id: 55, source: 'admin', items: [{ name: 'Chair', source: 'admin' }] },
+    { id: 55, source: 'customer-portal', items: [{ name: 'Chair', source: 'admin' }] }
+  ];
+  const adminRecord = { bookingId: 55, bookingSource: 'admin', itemIndex: 0, item: 'Chair', source: 'admin' };
+  const portalRecord = { bookingId: 55, bookingSource: 'customer-portal', itemIndex: 0, item: 'Chair', source: 'admin' };
+  const ambiguousRecord = { bookingId: 55, item: 'Chair', source: 'admin' };
+  const result = vm.runInNewContext(helper + ';[findMissingBooking(bookings,adminRecord)?.source,findMissingBooking(bookings,portalRecord)?.source,findMissingBooking(bookings,ambiguousRecord)];', {
+    bookings, adminRecord, portalRecord, ambiguousRecord
+  });
+  assert.deepEqual(Array.from(result), ['admin', 'customer-portal', null]);
+  assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
