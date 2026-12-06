@@ -143,7 +143,9 @@ test('local Admin login exchanges a server password for a Firebase custom token 
   assert.match(backend, /provider === 'custom' && decoded\.role === 'admin'/);
   assert.match(backend, /provider === 'google\.com' && decoded\.email_verified === true/);
   assert.match(backend, /firebaseRestGet\('erp_admins\/' \+ decoded\.uid/);
-  assert.doesNotMatch(backend, /ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(backend, /ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(backend, /verifiedEmail === bootstrapEmail/);
+  assert.match(backend, /current === null \? true : current/, 'owner bootstrap must not re-enable a revoked grant');
 });
 
 test('settings save distinguishes local queued persistence from Firebase-confirmed persistence', () => {
