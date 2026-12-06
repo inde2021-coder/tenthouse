@@ -39,7 +39,7 @@ app.use(helmet({
       frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
       imgSrc: ["'self'", 'https:', 'data:', 'blob:'],
       objectSrc: ["'none'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net', 'https://accounts.google.com'],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net', 'https://accounts.google.com', 'https://rktentonline-default-rtdb.firebaseio.com'],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
       connectSrc: [
