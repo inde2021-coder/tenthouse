@@ -1450,6 +1450,18 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
+test('Google Identity Services button exchanges its credential through Firebase before Admin bootstrap', () => {
+  assert.match(html, /accounts\\.google\\.com\\/gsi\\/client/);
+  assert.match(html, /api\\/public\\/google-client-id/);
+  assert.match(html, /google\\.accounts\\.id\\.initialize/);
+  assert.match(html, /google\\.accounts\\.id\\.renderButton/);
+  assert.match(html, /GoogleAuthProvider\\.credential\\(response\\.credential\\)/);
+  assert.match(html, /signInWithCredential\\(googleCredential\\)/);
+  assert.match(backend, /app\\.get\\('\\/api\\/public\\/google-client-id'/);
+  assert.match(backend, /process\\.env\\.GOOGLE_WEB_CLIENT_ID/);
+  assert.match(html, /Google Identity Services button unavailable; using Firebase redirect fallback/);
+});
+
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {
   const start = backend.indexOf("app.post('/api/admin/google-login'");
   const end = backend.indexOf("app.get('/api/admin/session'", start);
