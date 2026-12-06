@@ -1979,6 +1979,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 dbRef = firebase.database().ref('tent_erp_data');
                 // Keep Admin signed in across refreshes/reopens until explicit logout.
                 firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>console.warn('Firebase LOCAL persistence could not be set:',error));
+                // Consume the OAuth redirect response on return. A normal page load
+                // has no redirect result; only surface actual provider/redirect failures.
+                firebase.auth().getRedirectResult().catch(error=>{
+                    if(error && error.code && error.code!=='auth/no-auth-event'){
+                        console.error('Google redirect result failed:',error);
+                        showAdminLoginDeveloperDetails(error,'web-google-redirect-result',null);
+                        showActionMessage(error.message||'Google Login सत्यापन विफल।','error');
+                    }
+                });
                 // Only attach the shared business-data listener after a signed-in user exists.
                 firebase.auth().onAuthStateChanged(async (user) => {
                     if (!user) return;
