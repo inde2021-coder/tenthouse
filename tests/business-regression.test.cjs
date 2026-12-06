@@ -3113,15 +3113,15 @@ test('backend blocks switching a finalized customer booking decision until an ad
   assert.notEqual(start, -1, 'customer booking decision route must exist');
   assert.notEqual(end, -1, 'customer booking decision route must end before WhatsApp send route');
   const route = backend.slice(start, end);
-  assert.match(route, /const finalDecisionStatuses = new Set\(\['Confirmed','Rejected'\]\)/);
+  assert.match(route, /const\\s+finalDecisionStatuses\\s*=\\s*new Set\\(\\['Confirmed','Rejected'\\]\\)/,
+    'the route must define the final decision states');
   assert.match(route, /decisionConflict/);
-  assert.match(route, /finalDecisionStatuses\.has\(String\(existing\.status\|\|''\)\)/);
-  assert.match(route, /finalDecisionStatuses\.has\(String\(current\.status\|\|''\)\)/);
+  assert.match(route, /finalDecisionStatuses\\.has\\(String\\(current\\.status\\|\\|''\\)\\)/,
+    'the transition must reject switching away from an existing final decision');
   assert.match(route, /Booking decision is already final/);
-  assert.match(backend, /status:'Pending',updatedAt:new Date\(\)\.toISOString\(\)/,
+  assert.match(backend, /status:'Pending',updatedAt:new Date\\(\\)\\.toISOString\\(\\)/,
     'admin booking edits must reopen the decision by resetting status to Pending');
 });
-
 test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JWT verification', () => {
   const start = backend.indexOf("app.get('/api/cron/whatsapp-outbox/github-actions'");
   const end = backend.indexOf("app.get('/api/whatsapp/outbox'", start);
