@@ -1111,6 +1111,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#adminPanel .main-content>.header{padding-right:150px!important}#adminPanel #rkDigitalClock{font-size:10px!important;padding:7px 8px!important;gap:4px!important}#businessDocumentPreview .rk-slip{padding:10px!important;border-radius:10px!important}#businessDocumentPreview .rk-document-preview-table th,#businessDocumentPreview .rk-document-preview-table td{padding:5px 3px!important;font-size:10px!important}}
 @media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
 </style>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -1129,6 +1130,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
           <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
           <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
+          <div id="rkGoogleLoginGisButton" style="display:none;justify-content:center;margin-top:10px"></div>
           <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-local" style="margin-top:10px;background:#fff;color:#182230;border:1px solid #d7dce3">Google से Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
         </div>
@@ -3428,6 +3430,67 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){console.error('Local Admin Login failed:',error);showAdminLoginDeveloperDetails(error,phase,httpStatus);showActionMessage(error.message||'Admin Login विफल।','error');return false;}
             finally{adminLoginInProgress=false;if(button){button.disabled=false;button.textContent='Admin Login';}}
         }
+        // Google Identity Services credential callback. Firebase validates the Google ID token;
+        // the backend then restricts Admin bootstrap to ADMIN_BOOTSTRAP_EMAIL.
+        window.handleRkGoogleIdentityCredential=async function(response){
+            let phase='google-identity-credential';
+            const button=document.getElementById('rkGoogleLoginBtn');
+            try{
+                if(!response?.credential)throw new Error('Google ने ID Token नहीं दिया।');
+                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+                if(!firebase.apps.length)initFirebaseConnection();
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                adminLoginInProgress=true;
+                if(button){button.disabled=true;button.textContent='Google से सत्यापन हो रहा है…';}
+                phase='firebase-google-credential-exchange';
+                const googleCredential=firebase.auth.GoogleAuthProvider.credential(response.credential);
+                const credential=await firebase.auth().signInWithCredential(googleCredential);
+                phase='admin-session-verification';
+                await completeAdminLogin(credential.user||firebase.auth().currentUser);
+                const debugPanel=document.getElementById('rkLoginDeveloperDetails');if(debugPanel){debugPanel.hidden=true;debugPanel.open=false;}
+                showActionMessage('Google Admin Login सफल।','success');
+            }catch(error){
+                console.error('Google Identity Services Admin Login failed:',error);
+                showAdminLoginDeveloperDetails(error,phase,null);
+                showActionMessage(error.message||'Google Admin Login विफल।','error');
+            }finally{
+                adminLoginInProgress=false;
+                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
+            }
+        };
+        window.initRkGoogleIdentityServices=async function(){
+            const container=document.getElementById('rkGoogleLoginGisButton');
+            const fallbackButton=document.getElementById('rkGoogleLoginBtn');
+            if(!container||!fallbackButton||window.TenthouseNativeAuth||!window.google?.accounts?.id)return;
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)return;
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/public/google-client-id',{
+                    method:'GET',headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin'
+                });
+                const config=await response.json().catch(()=>({}));
+                if(!response.ok||!config.clientId)throw new Error(config.error||'Google Web Client ID उपलब्ध नहीं है।');
+                window.google.accounts.id.initialize({
+                    client_id:config.clientId,
+                    callback:window.handleRkGoogleIdentityCredential,
+                    auto_select:false,
+                    cancel_on_tap_outside:true
+                });
+                window.google.accounts.id.renderButton(container,{
+                    type:'standard',size:'large',theme:'outline',text:'signin_with',shape:'rectangular',
+                    logo_alignment:'left',width:280
+                });
+                container.style.display='flex';
+                fallbackButton.style.display='none';
+            }catch(error){
+                // Keep the existing Firebase redirect button as a safe fallback until GIS is configured.
+                console.warn('Google Identity Services button unavailable; using Firebase redirect fallback:',error.message);
+            }
+        };
+        window.addEventListener('load',function(){
+            if(typeof window.initRkGoogleIdentityServices==='function')window.initRkGoogleIdentityServices();
+        },{once:true});
+
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             let phase='google-client-initialization',httpStatus=null,nativePending=false;
