@@ -1248,6 +1248,8 @@ test('customer booking status transitions are transaction-backed', () => {
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
   const route=backend.slice(start,end);
   assert.ok(route.includes('storeTransitionRecord(path,'),'status transitions must not overwrite concurrent booking edits');
+  assert.ok(backend.includes('function findCustomerBookingEntry(collection, requestedId)'), 'booking lookup must preserve Firebase child keys when legacy rows lack id fields');
+  assert.ok(route.includes('findCustomerBookingEntry(collection,req.params.id)'), 'status updates must resolve Firebase key, record id, and public booking number');
   assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
   assert.ok(!route.includes('await storeSet(path,booking)'));
 });

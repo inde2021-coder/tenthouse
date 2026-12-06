@@ -162,6 +162,19 @@ async function storeList(path) {
   }
   return [];
 }
+function findCustomerBookingEntry(collection, requestedId) {
+  const wanted = String(requestedId);
+  const entries = Array.isArray(collection)
+    ? collection.map((row, index) => [String(row?.id ?? index), row])
+    : collection && typeof collection === 'object'
+      ? Object.entries(collection)
+      : [];
+  return entries.find(([key, row]) =>
+    String(key) === wanted ||
+    String(row?.id ?? '') === wanted ||
+    String(row?.bookingNo ?? '') === wanted
+  ) || null;
+}
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
@@ -1585,13 +1598,21 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     let path='erpData/customerBookings/'+req.params.id;
     let existing=await storeGet(path);
     if(!existing){
-      const match=(await storeList('erpData/customerBookings')).find(row =>
-        String(row?.id||'')===String(req.params.id) ||
-        String(row?.bookingNo||'')===String(req.params.id)
-      );
-      if(match?.id){
-        path='erpData/customerBookings/'+String(match.id);
-        existing=await storeGet(path)||match;
+      // Preserve Firebase child keys while scanning. Older records may not
+      // contain an id field, and their public bookingNo is not the RTDB key.
+      const collection=await storeGet('erpData/customerBookings');
+      let match=findCustomerBookingEntry(collection,req.params.id);
+      if(!match){
+        const rows=await storeList('erpData/customerBookings');
+        const row=rows.find(item =>
+          String(item?.id??'')===String(req.params.id) ||
+          String(item?.bookingNo??'')===String(req.params.id)
+        );
+        if(row)match=[String(row.id??req.params.id),row];
+      }
+      if(match){
+        path='erpData/customerBookings/'+String(match[0]);
+        existing=await storeGet(path)||match[1];
       }
     }
     // A prior request may have committed the RTDB status change but lost its
