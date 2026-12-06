@@ -272,7 +272,8 @@ test('ADMIN local login uses server password verification and Firebase custom-to
     const html = fs.readFileSync(file, 'utf8');
     assert.match(html, /rkGoogleLoginBtn/);
     assert.match(html, /handleGoogleAdminLogin\(event\)/);
-    assert.match(html, /signInWithPopup/);
+    assert.match(html, /signInWithRedirect/);
+    assert.match(html, /getRedirectResult/);
     assert.match(html, /id="rkLocalLoginBtn"[^>]*onclick="handleLocalAdminLogin\(event\)"/);
     assert.match(html, /class="rk-admin-local-option"/);
     assert.match(html, /id="rkLocalPasswordInput" type="password"/);
