@@ -18,6 +18,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +41,7 @@ jobs:
 
   firebase-emulator:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,4 +57,4 @@ jobs:
       - name: Install isolated Firebase test dependencies
         run: npm install --no-save --no-package-lock --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
       - name: Run Realtime Database Emulator integration tests
-        run: npm run test:firebase-emulator
+        run: timeout 300s npm run test:firebase-emulator

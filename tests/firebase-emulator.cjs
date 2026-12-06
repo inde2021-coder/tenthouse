@@ -152,6 +152,7 @@ async function compareAndMerge(database, baseline, updates) {
 }
 
 test('RTDB emulator: admin rules, stale replay, atomic batches and transaction contention', async t => {
+  console.log('[emulator-test] initializing test environment');
   env = await initializeTestEnvironment({
     projectId,
     database: { host: '127.0.0.1', port: 9000, rules }
@@ -159,6 +160,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   const subscriptions = [];
   t.after(async () => { subscriptions.forEach(stop => stop()); await env.cleanup(); });
   await env.clearDatabase();
+  console.log('[emulator-test] database cleared');
   await env.withSecurityRulesDisabled(async ctx => set(ref(ctx.database()), {
     erp_admins: { 'admin-a': true, 'admin-b': true, 'tenthouse-local-admin': true },
     tent_erp_data: {
@@ -175,6 +177,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   // This is the exact UID minted by /api/admin/login in production.
   const localAdmin = env.authenticatedContext('tenthouse-local-admin').database();
 
+  console.log('[emulator-test] checking admin rules');
   await assertFails(get(ref(anon, 'tent_erp_data')));
   await assertFails(set(ref(anon, 'tent_erp_data/stock'), { chairs: 999 }));
   await assertFails(get(ref(staff, 'tent_erp_data')));
@@ -187,6 +190,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
 
   // Both admins start from the same cloud baseline. The second stale/offline
   // replay must abort and must not consume its pending payload.
+  console.log('[emulator-test] admin rules passed; starting stale replay');
   const liveA = await subscribeSnapshot(adminA);
   const liveB = await subscribeSnapshot(adminB);
   subscriptions.push(liveA.unsubscribe, liveB.unsubscribe);
@@ -200,6 +204,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.deepEqual(pendingB, { stock: { chairs: 7, tables: 4 } });
   assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 8);
 
+  console.log('[emulator-test] stale replay passed; checking atomic batch');
   // Matching-baseline two-dataset inventory batch is atomic.
   const fresh = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.equal(await compareAndSwap(adminA, fresh, {
@@ -210,6 +215,7 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(afterBatch.stock.chairs, 6);
   assert.equal(afterBatch.thirdPartyDatabase.vendor1.chairs, 2);
 
+  console.log('[emulator-test] atomic batch passed; checking conflict');
   // A conflict in one dataset rejects the entire stale batch.
   await waitForSnapshot(adminB, afterBatch);
   assert.equal(await compareAndSwap(adminA, afterBatch, { stock: { chairs: 5, tables: 4 } }), true);
@@ -223,21 +229,25 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.equal(afterConflict.stock.chairs, 5);
   assert.equal(afterConflict.thirdPartyDatabase.vendor1.chairs, 2);
 
+  console.log('[emulator-test] conflict passed; checking delete');
   // RTDB null semantics delete the dataset key.
   assert.equal(await compareAndSwap(adminA, afterConflict, { thirdPartyDatabase: null }), true);
   const afterDelete = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.equal(Object.hasOwn(afterDelete, 'thirdPartyDatabase'), false);
 
+  console.log('[emulator-test] delete passed; checking empty seed');
   // Empty dataset seeding succeeds only against an unchanged empty baseline.
   const emptyBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.equal(await compareAndSwap(adminA, emptyBaseline, { emptyDataset: { initialized: true } }), true);
   assert.equal(await compareAndSwap(adminB, emptyBaseline, { emptyDataset: { initialized: false } }), false);
 
+  console.log('[emulator-test] empty seed passed; checking large payload');
   // Representative 256 KiB payload verifies a realistic larger transaction.
   const largeBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   assert.equal(await compareAndSwap(adminA, largeBaseline, { auditPayload: { sample: 'x'.repeat(256 * 1024) } }), true);
   assert.equal((await get(ref(adminA, 'tent_erp_data/auditPayload/sample'))).val().length, 256 * 1024);
 
+  console.log('[emulator-test] large payload passed; checking transaction contention');
   // Two admins submit conflicting parent-node compare-and-swap transactions
   // from the same baseline at the same time. Exactly one may commit; the
   // losing transaction must re-read the changed node and abort rather than
@@ -256,33 +266,32 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.ok([31, 32].includes(afterContention.stock.chairs));
   assert.equal(afterContention.stock.tables, 4);
 
+  console.log('[emulator-test] contention passed; checking stale-client merge');
   // The exact production merge helper must preserve independent edits made by
   // two clients from the same baseline, rather than dropping either booking.
   const sharedBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
   const sharedBookingRows = normalizeCloudSyncMergeValue('bookings', sharedBaseline.bookings);
-  // Device B remains offline while device A commits. On reconnect, wait until
-  // its Firebase listener has received A's new server snapshot, then replay B's
-  // stale local payload against the original baseline.
-  goOffline(adminB);
+  // Device B submits a stale snapshot after device A has committed. This
+  // exercises the production three-way merge deterministically without
+  // taking the shared emulator transport offline (which can suspend every
+  // rules-testing client in the same emulator process).
   const bookingA = await compareAndMerge(adminA, sharedBaseline, {
-    bookings: [...sharedBookingRows, { id: 'offline-admin-a', status: 'pending', source: 'device-a' }]
+    bookings: [...sharedBookingRows, { id: 'stale-admin-a', status: 'pending', source: 'device-a' }]
   });
   assert.equal(bookingA.committed, true);
   const afterBookingA = (await get(ref(adminA, 'tent_erp_data'))).val();
-  goOnline(adminB);
-  await waitForConnected(adminB);
-  await waitForSnapshot(adminB, afterBookingA);
   const bookingB = await compareAndMerge(adminB, sharedBaseline, {
-    bookings: [...sharedBookingRows, { id: 'offline-admin-b', status: 'pending', source: 'device-b' }]
+    bookings: [...sharedBookingRows, { id: 'stale-admin-b', status: 'pending', source: 'device-b' }]
   });
   assert.equal(bookingB.committed, true);
   const expectedMergedBookings = bookingB.values.bookings;
   await waitForSnapshot(adminA, { ...afterBookingA, bookings: expectedMergedBookings });
   const mergedBookings = (await get(ref(adminA, 'tent_erp_data/bookings'))).val();
   assert.ok(Array.isArray(mergedBookings), 'production collection normalizer stores booking rows as an array');
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-a'));
-  assert.ok(mergedBookings.some(row => row?.id === 'offline-admin-b'));
+  assert.ok(mergedBookings.some(row => row?.id === 'stale-admin-a'));
+  assert.ok(mergedBookings.some(row => row?.id === 'stale-admin-b'));
 
+  console.log('[emulator-test] stale-client merge passed; checking same-tab merge');
   // Two forms in the same browser tab can submit array snapshots captured from
   // one old local collection; the serialized write queue plus merge must keep both.
   const sameTabBaseline = (await get(ref(adminA, 'tent_erp_data'))).val();
@@ -300,26 +309,37 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   assert.ok(sameTabBookings.some(row => row?.id === 'same-tab-first'));
   assert.ok(sameTabBookings.some(row => row?.id === 'same-tab-second'));
 
+  console.log('[emulator-test] same-tab merge passed; checking stock conflict');
   // Competing changes to the same physical stock quantity are not merged.
+  // Production normalizes stock as an ID-bearing collection, so exercise
+  // merge conflicts with the same persisted shape rather than the object-shaped
+  // fixture used by the lower-level compare-and-swap rules tests.
+  const stockRows = [
+    { id: 'chairs', name: 'chairs', qty: 40 },
+    { id: 'tables', name: 'tables', qty: 4 }
+  ];
+  await set(ref(adminA, 'tent_erp_data/stock'), stockRows);
   const stockBase = (await get(ref(adminA, 'tent_erp_data'))).val();
   const stockWinner = await compareAndMerge(adminA, stockBase, {
-    stock: { ...stockBase.stock, chairs: 41 }
+    stock: stockRows.map(row => row.id === 'chairs' ? { ...row, qty: 41 } : row)
   });
   const stockLoser = await compareAndMerge(adminB, stockBase, {
-    stock: { ...stockBase.stock, chairs: 42 }
+    stock: stockRows.map(row => row.id === 'chairs' ? { ...row, qty: 42 } : row)
   });
   assert.equal(stockWinner.committed, true);
   assert.equal(stockLoser.committed, false);
-  assert.equal((await get(ref(adminA, 'tent_erp_data/stock/chairs'))).val(), 41);
+  const committedStock = (await get(ref(adminA, 'tent_erp_data/stock'))).val();
+  assert.equal(committedStock.find(row => row.id === 'chairs').qty, 41);
 
+  console.log('[emulator-test] stock conflict passed; checking atomic merge rejection');
   // A conflict in one dataset rejects the complete multi-dataset inventory batch.
   const atomicBase = (await get(ref(adminA, 'tent_erp_data'))).val();
   const beforeVendor = atomicBase.thirdPartyDatabase;
   assert.equal((await compareAndMerge(adminA, atomicBase, {
-    stock: { ...atomicBase.stock, chairs: 40 }
+    stock: atomicBase.stock.map(row => row.id === 'chairs' ? { ...row, qty: 40 } : row)
   })).committed, true);
   const rejectedBatch = await compareAndMerge(adminB, atomicBase, {
-    stock: { ...atomicBase.stock, chairs: 39 },
+    stock: atomicBase.stock.map(row => row.id === 'chairs' ? { ...row, qty: 39 } : row),
     thirdPartyDatabase: { vendor2: { chairs: 1 } }
   });
   assert.equal(rejectedBatch.committed, false);
