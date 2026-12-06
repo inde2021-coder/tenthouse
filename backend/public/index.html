@@ -3486,7 +3486,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     });
                 }
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}))||window.location.origin;
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/public/google-client-id',{
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/public/google-client-id',{
                     method:'GET',headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin'
                 });
                 const config=await response.json().catch(()=>({}));
