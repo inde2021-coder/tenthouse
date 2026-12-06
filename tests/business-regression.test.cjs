@@ -1168,7 +1168,8 @@ test('admin login stays hidden and supports Firebase custom-token plus granted G
   assert.ok(html.includes('firebase.auth().signInWithCustomToken(data.customToken)'));
   assert.ok(html.includes('rkGoogleLoginBtn'));
   assert.ok(html.includes('handleGoogleAdminLogin(event)'));
-  assert.ok(html.includes('signInWithPopup'));
+  assert.ok(html.includes('signInWithRedirect'));
+  assert.ok(html.includes('getRedirectResult'));
   assert.ok(html.includes('GoogleAuthProvider.credential(idToken)'));
   assert.ok(html.includes('__rkNativeGoogleAuthSuccess'));
   assert.ok(html.includes('__rkNativeGoogleAuthFailure'));
@@ -1442,7 +1443,8 @@ test('the primary HTML document is explicitly closed after the final style overr
 
 
 test('Web and Android Google Admin login use Firebase credentials and the server UID grant', () => {
-  assert.match(html, /signInWithPopup/);
+  assert.match(html, /signInWithRedirect/);
+  assert.match(html, /getRedirectResult/);
   assert.match(html, /GoogleAuthProvider\.credential\(idToken\)/);
   assert.match(html, /__rkNativeGoogleAuthSuccess/);
   assert.match(html, /__rkNativeGoogleAuthFailure/);
