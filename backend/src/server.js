@@ -314,6 +314,16 @@ const authAdmin = async (req, res, next) => {
     if (!isLocalAdmin && !isGoogleAdmin) {
       return res.status(401).json({ error: 'A verified Google or local Admin session is required.' });
     }
+    // Only the explicitly configured, verified owner email may bootstrap its own UID.
+    // The transaction creates a grant only when the path is absent; it never upgrades
+    // an existing false/revoked grant and never trusts a client-supplied email.
+    if (isGoogleAdmin) {
+      const bootstrapEmail = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+      const verifiedEmail = String(decoded.email || '').trim().toLowerCase();
+      if (bootstrapEmail && verifiedEmail && verifiedEmail === bootstrapEmail) {
+        await adminDb.ref('erp_admins/' + decoded.uid).transaction(current => current === null ? true : current);
+      }
+    }
     // Google sign-in is authentication only. A separate server-side UID grant
     // is mandatory before any account can access ERP data or Admin APIs.
     const grant = await firebaseRestGet('erp_admins/' + decoded.uid, { timeoutMs: 8000 });
