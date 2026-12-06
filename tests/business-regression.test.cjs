@@ -1442,6 +1442,26 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
+test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {
+  const start = backend.indexOf("app.post('/api/admin/google-login'");
+  const end = backend.indexOf("app.get('/api/admin/session'", start);
+  assert.ok(start >= 0 && end > start, 'Google Admin bootstrap endpoint must exist');
+  const route = backend.slice(start, end);
+  assert.match(route, /authorization\.match\(\/\^Bearer\\s\+/);
+  assert.match(route, /adminAuth\.verifyIdToken\(match\[1\], true\)/);
+  assert.match(route, /decoded\.firebase\?\.sign_in_provider !== 'google\.com'/);
+  assert.match(route, /decoded\.email_verified !== true/);
+  assert.match(route, /process\.env\.ADMIN_BOOTSTRAP_EMAIL/);
+  assert.match(route, /adminAuth\.createCustomToken\(decoded\.uid/);
+  const loginStart = html.indexOf('async function completeAdminLogin(signedInUser)');
+  const loginEnd = html.indexOf('Never send credentials', loginStart);
+  const login = html.slice(loginStart, loginEnd);
+  assert.match(login, /claims\?\.firebase\?\.sign_in_provider==='google\.com'/);
+  assert.match(login, /\/api\/admin\/google-login/);
+  assert.match(login, /signInWithCustomToken\(googleData\.customToken\)/);
+  assert.match(login, /\/api\/admin\/session/);
+});
+
 test('Web and Android Google Admin login use Firebase credentials and the server UID grant', () => {
   assert.match(html, /signInWithRedirect/);
   assert.match(html, /getRedirectResult/);
