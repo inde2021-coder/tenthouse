@@ -1451,15 +1451,15 @@ test('the primary HTML document is explicitly closed after the final style overr
 
 
 test('Google Identity Services button exchanges its credential through Firebase before Admin bootstrap', () => {
-  assert.match(html, /accounts\\.google\\.com\\/gsi\\/client/);
-  assert.match(html, /api\\/public\\/google-client-id/);
-  assert.match(html, /google\\.accounts\\.id\\.initialize/);
-  assert.match(html, /google\\.accounts\\.id\\.renderButton/);
-  assert.match(html, /GoogleAuthProvider\\.credential\\(response\\.credential\\)/);
-  assert.match(html, /signInWithCredential\\(googleCredential\\)/);
-  assert.match(backend, /app\\.get\\('\\/api\\/public\\/google-client-id'/);
-  assert.match(backend, /process\\.env\\.GOOGLE_WEB_CLIENT_ID/);
-  assert.match(html, /Google Identity Services button unavailable; using Firebase redirect fallback/);
+  assert.ok(html.includes('https://accounts.google.com/gsi/client'));
+  assert.ok(html.includes('/api/public/google-client-id'));
+  assert.ok(html.includes('google.accounts.id.initialize'));
+  assert.ok(html.includes('google.accounts.id.renderButton'));
+  assert.ok(html.includes('GoogleAuthProvider.credential(response.credential)'));
+  assert.ok(html.includes('signInWithCredential(googleCredential)'));
+  assert.ok(backend.includes("app.get('/api/public/google-client-id'"));
+  assert.ok(backend.includes('process.env.GOOGLE_WEB_CLIENT_ID'));
+  assert.ok(html.includes('Google Identity Services button unavailable; using Firebase redirect fallback'));
 });
 
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {
