@@ -1204,9 +1204,9 @@ app.post('/api/whatsapp/inbox/:id/status', authAdmin, requireDurableStore, async
     const path = 'erpData/whatsappInbox/' + req.params.id;
     const item = await storeGet(path);
     if (!item) return res.status(404).json({ error: 'WhatsApp booking request not found.' });
+    const before={status:item.status};
     item.status = parsed.data.status;
     if (parsed.data.note !== undefined) item.note = parsed.data.note;
-    const before={status:item.status};
     item.updatedAt = new Date().toISOString();
     await storeSet(path, item);
     await appendAuditEvent({ actor: req.actor,action:'whatsapp_booking_request_reviewed',entityType:'whatsapp_booking_request',entityId:req.params.id,before,after:{status:item.status},note:'WhatsApp booking request status changed'});
