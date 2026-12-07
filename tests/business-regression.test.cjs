@@ -3420,3 +3420,25 @@ test('every admin table uses one shared action toolbar below the table', () => {
   assert.ok(html.includes("closest('#dispatch')"));
   assert.ok(html.indexOf('rk-shared-table-actions-v1-script') < html.indexOf('rk-final-admin-and-hero-overrides'));
 });
+
+
+test('booking confirm/reject actions are single-flight per booking and backend side effects run only after a committed transition', () => {
+  const start = html.indexOf('async function approveBooking(id)');
+  const end = html.indexOf('async function deleteBooking(id)', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const handlers = html.slice(start, end);
+  assert.equal((handlers.match(/decisionLocks\.add\(decisionKey\)/g) || []).length, 2,
+    'confirm and reject must both lock the booking while their async operation is pending');
+  assert.equal((handlers.match(/finally\{decisionLocks\.delete\(decisionKey\);\}/g) || []).length, 2,
+    'the lock must always release on success, failure, or cancelled rejection');
+  assert.match(handlers, /\['Confirmed','Rejected'\]\.includes\(String\(b\.status\|\|''\)\)/);
+  const routeStart = backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const routeEnd = backend.indexOf("app.post('/api/whatsapp/send'", routeStart);
+  const route = backend.slice(routeStart, routeEnd);
+  assert.match(route, /if\(!transition\.committed\)[\s\S]*?idempotent:true/);
+  assert.ok(route.indexOf("if(parsed.data.status==='Confirmed')") > route.indexOf('if(!transition.committed)'),
+    'confirmation notification must only run after a newly committed transition');
+  assert.ok(route.indexOf("else if(parsed.data.status==='Rejected')") > route.indexOf('if(!transition.committed)'),
+    'rejection notification must only run after a newly committed transition');
+});
