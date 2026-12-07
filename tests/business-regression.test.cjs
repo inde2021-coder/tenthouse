@@ -3408,3 +3408,14 @@ test('legacy missing recovery chooses the only matching booking source and refus
   assert.deepEqual(Array.from(result), ['admin', 'customer-portal', null]);
   assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
+
+test('every admin table uses one shared action toolbar below the table', () => {
+  assert.ok(html.includes('id="rk-shared-table-actions-v1"'));
+  assert.ok(html.includes('id="rk-shared-table-actions-v1-script"'));
+  assert.match(html, /td\\.rk-row-action-empty\\{display:none!important\\}/);
+  assert.match(html, /selectRow\\(table,row\\)/);
+  assert.match(html, /bar\\.appendChild\\(control\\)/);
+  assert.match(html, /insertBefore\\(bar,wrap\\.nextSibling\\)/);
+  assert.match(html, /rk-action-row-selected/);
+  assert.match(html, /closest\\('#dispatch'\\)/);
+});
