@@ -1521,18 +1521,14 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Google Identity Services button exchanges its credential through Firebase before Admin bootstrap', () => {
-  assert.ok(html.includes('https://accounts.google.com/gsi/client'));
-  assert.ok(html.includes('/api/public/google-client-id'));
-  assert.ok(html.includes('google.accounts.id.initialize'));
-  assert.ok(html.includes('google.accounts.id.renderButton'));
-  assert.ok(html.includes('GoogleAuthProvider.credential(response.credential)'));
-  assert.ok(html.includes('signInWithCredential(googleCredential)'));
-  assert.ok(backend.includes("app.get('/api/public/google-client-id'"));
-  assert.ok(backend.includes('process.env.GOOGLE_WEB_CLIENT_ID'));
-  assert.ok(html.includes("showAdminLoginDeveloperDetails(error,'google-identity-services-initialization',null)"));
-  assert.ok(html.includes("container.textContent='Google Sign-In तैयार नहीं हुआ: '+(error.message||'Initialization failed')"));
-  assert.ok(html.includes('fallbackButton.disabled=true'));
+test('Admin Google login uses one Firebase redirect path and retains developer diagnostics', () => {
+  assert.equal((html.match(/id="rkGoogleLoginBtn"/g)||[]).length,1);
+  assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
+  assert.ok(html.includes('signInWithRedirect'));
+  assert.ok(html.includes('getRedirectResult'));
+  assert.ok(html.includes('id="rkLoginDeveloperDetails"'));
+  assert.ok(html.includes('showAdminLoginDeveloperDetails(error,phase,httpStatus)'));
+  assert.doesNotMatch(html, /accounts\.google\.com\/gsi\/client|google\.accounts\.id\.renderButton|handleRkGoogleIdentityCredential/);
 });
 
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {

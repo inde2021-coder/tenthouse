@@ -1111,7 +1111,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#adminPanel .main-content>.header{padding-right:150px!important}#adminPanel #rkDigitalClock{font-size:10px!important;padding:7px 8px!important;gap:4px!important}#businessDocumentPreview .rk-slip{padding:10px!important;border-radius:10px!important}#businessDocumentPreview .rk-document-preview-table th,#businessDocumentPreview .rk-document-preview-table td{padding:5px 3px!important;font-size:10px!important}}
 @media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
 </style>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style id="rk-login-hero-and-sidebar-label-fix-2026">
 #welcomeOverlay{padding:20px!important;background:linear-gradient(115deg,rgba(4,12,28,.82),rgba(5,22,42,.70)),url('./customer-hero.svg') center/cover no-repeat!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
 #welcomeOverlay .rk-admin-gate-card{position:relative;isolation:isolate;box-sizing:border-box;width:min(92vw,460px)!important;max-height:calc(100dvh - 36px)!important;overflow:auto;padding:30px 30px 24px!important;border:1px solid rgba(255,255,255,.24)!important;border-radius:26px!important;background:linear-gradient(150deg,rgba(15,35,59,.95),rgba(7,17,32,.97))!important;box-shadow:0 30px 100px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.16)!important;color:#f7f9ff!important;text-align:center!important}
@@ -3490,91 +3489,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Google Identity Services credential callback. Firebase validates the Google ID token;
         // the backend then restricts Admin bootstrap to ADMIN_BOOTSTRAP_EMAIL.
-        window.handleRkGoogleIdentityCredential=async function(response){
-            let phase='google-identity-credential';
-            const button=document.getElementById('rkGoogleLoginBtn');
-            try{
-                if(!response?.credential)throw new Error('Google ने ID Token नहीं दिया।');
-                if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
-                if(!firebase.apps.length)initFirebaseConnection();
-                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-                adminLoginInProgress=true;
-                if(button){button.disabled=true;button.textContent='Google से सत्यापन हो रहा है…';}
-                phase='firebase-google-credential-exchange';
-                const googleCredential=firebase.auth.GoogleAuthProvider.credential(response.credential);
-                const credential=await firebase.auth().signInWithCredential(googleCredential);
-                phase='admin-session-verification';
-                await completeAdminLogin(credential.user||firebase.auth().currentUser);
-                const debugPanel=document.getElementById('rkLoginDeveloperDetails');if(debugPanel){debugPanel.hidden=true;debugPanel.open=false;}
-                showActionMessage('Google Admin Login सफल।','success');
-            }catch(error){
-                console.error('Google Identity Services Admin Login failed:',error);
-                showAdminLoginDeveloperDetails(error,phase,null);
-                showActionMessage(error.message||'Google Admin Login विफल।','error');
-            }finally{
-                adminLoginInProgress=false;
-                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
-            }
-        };
-        window.initRkGoogleIdentityServices=async function(){
-            const container=document.getElementById('rkGoogleLoginGisButton');
-            const fallbackButton=document.getElementById('rkGoogleLoginBtn');
-            if(!container||!fallbackButton||window.TenthouseNativeAuth)return;
-            try{
-                // The GIS script is async. Do not silently fall back to the broken Firebase
-                // redirect flow just because the script has not finished loading yet.
-                if(!window.google?.accounts?.id){
-                    await new Promise((resolve,reject)=>{
-                        const script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
-                        if(!script){reject(new Error('Google Identity Services script tag नहीं मिला।'));return;}
-                        let settled=false;
-                        const finish=(error)=>{
-                            if(settled)return;settled=true;
-                            if(error)reject(error);else resolve();
-                        };
-                        script.addEventListener('load',()=>finish(),{once:true});
-                        script.addEventListener('error',()=>finish(new Error('Google Identity Services script लोड नहीं हुआ।')),{once:true});
-                        const deadline=Date.now()+12000;
-                        const checkReady=()=>{
-                            if(window.google?.accounts?.id){finish();return;}
-                            if(Date.now()>=deadline){finish(new Error('Google Identity Services 12 सेकंड में उपलब्ध नहीं हुआ।'));return;}
-                            setTimeout(checkReady,100);
-                        };
-                        checkReady();
-                    });
-                }
-                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}))||window.location.origin;
-                const response=await fetch(api.replace(/\/+$/,'')+'/api/public/google-client-id',{
-                    method:'GET',headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin'
-                });
-                const config=await response.json().catch(()=>({}));
-                if(!response.ok||!config.clientId)throw new Error(config.error||'Google Web Client ID endpoint ने Client ID नहीं दिया। HTTP '+response.status);
-                window.google.accounts.id.initialize({
-                    client_id:config.clientId,
-                    callback:window.handleRkGoogleIdentityCredential,
-                    auto_select:false,
-                    cancel_on_tap_outside:true
-                });
-                window.google.accounts.id.renderButton(container,{
-                    type:'standard',size:'large',theme:'outline',text:'signin_with',shape:'rectangular',
-                    logo_alignment:'left',width:280
-                });
-                container.style.display='flex';
-                fallbackButton.style.display='none';
-                container.dataset.initialized='true';
-            }catch(error){
-                console.error('Google Identity Services initialization failed:',error);
-                showAdminLoginDeveloperDetails(error,'google-identity-services-initialization',null);
-                container.style.display='block';
-                container.textContent='Google Sign-In तैयार नहीं हुआ: '+(error.message||'Initialization failed');
-                fallbackButton.style.display='none';
-                fallbackButton.disabled=true;
-            }
-        };
-        window.addEventListener('load',function(){
-            if(typeof window.initRkGoogleIdentityServices==='function')window.initRkGoogleIdentityServices();
-        },{once:true});
-
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
             let phase='google-client-initialization',httpStatus=null,nativePending=false;
