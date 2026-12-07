@@ -6890,108 +6890,6 @@ html,body,#customerFirstPortal,#adminPanel,
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<style id="rk-final-admin-and-hero-overrides">
-  /* Keep the logo hit target visually transparent even after legacy theme rules. */
-  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
-  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
-  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
-  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
-  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
-  @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
-  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
-  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
-  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
-  /* Final polish for the existing Google and device-password login controls. */
-  #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
-  #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
-  #welcomeOverlay .rk-admin-gate-mark{width:56px!important;height:56px!important;margin:0 auto 14px!important;border-radius:17px!important;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important}
-  #welcomeOverlay .rk-gate-eyebrow{color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
-  #welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important}
-  #welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
-  #welcomeOverlay .rk-gate-google{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;border:1px solid rgba(148,184,224,.28)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:13px!important;font-weight:850!important}
-  #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid rgba(130,175,255,.18)!important;border-radius:15px!important;background:rgba(5,13,25,.55)!important}
-  #welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:49px!important;margin:0 0 10px!important;padding:12px 14px!important;border:1px solid rgba(155,183,218,.3)!important;border-radius:11px!important;background:#f4f7fc!important;color:#15243a!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important}
-  #welcomeOverlay #rkLocalLoginBtn{width:100%!important;min-height:48px!important;border:1px solid rgba(255,225,163,.35)!important;border-radius:11px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;font-weight:900!important}
-  #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
-  @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
-
-/* Keep the developer credit and support details visible again on the customer home screen. */
-#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:block!important}
-#customerFirstPortal .rk-nav-developer{display:inline-flex!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="home"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="home"] .rk-reference-quick{display:none!important}
-#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:16px auto 0!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important}
-#customerFirstPortal .rk-nav-developer{align-items:center;gap:7px}
-@media(max-width:520px){#customerFirstPortal .rk-nav-developer span{display:inline!important}}
-
-
-/* id="rk-disable-table-row-hover-v2" */
-
-/* Keep table text and cell colours stable while the pointer moves across rows. */
-.table-responsive tbody tr:hover,
-#adminPanel table tbody tr:hover,
-#customerFirstPortal table tbody tr:hover{
-  filter:none!important;
-  outline:0!important;
-  box-shadow:none!important;
-  transform:none!important;
-}
-.table-responsive tbody tr:hover>td,
-#adminPanel table tbody tr:hover>td,
-#customerFirstPortal table tbody tr:hover>td{
-  background-image:none!important;
-  filter:none!important;
-  box-shadow:none!important;
-  color:inherit!important;
-}
-#adminPanel .table-responsive tbody tr:hover>td,
-#adminPanel table tbody tr:hover>td{
-  background-color:rgba(15,25,41,.45)!important;
-}
-#customerFirstPortal .table-responsive tbody tr:hover>td,
-#customerFirstPortal table tbody tr:hover>td{
-  background-color:rgba(15,25,41,.45)!important;
-}
-.table-responsive tbody tr:hover>td:first-child{
-  border-left-color:transparent!important;
-}
-
-</style>
-
-
-
-
-
-
-
-<style id="rk-shared-table-actions-v1">
-/* Row actions live only in the shared toolbar below their table. */
-#adminPanel td.rk-row-action-empty{display:none!important}
-#adminPanel td.rk-row-action-cell button,
-#adminPanel td.rk-row-action-cell a[onclick]{display:none!important}
-#adminPanel .rk-shared-table-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:10px 0 18px;border:1px solid #cbd5e1;border-radius:13px;background:#f8fafc;box-shadow:0 3px 12px rgba(15,23,42,.06)}
-#adminPanel .rk-shared-table-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
-#adminPanel .rk-shared-table-toolbar button,
-#adminPanel .rk-shared-table-toolbar a{display:inline-flex!important;min-height:38px}
-#adminPanel tr.rk-action-row-selected{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff!important}
-#adminPanel .rk-action-selectable tbody tr{cursor:pointer}
-@media(max-width:600px){
- #adminPanel .rk-shared-table-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #adminPanel .rk-shared-table-toolbar .rk-toolbar-title{grid-column:1/-1}
- #adminPanel .rk-shared-table-toolbar button{width:100%;margin:0}
-}
-</style>
-
-
 <script id="rk-shared-table-actions-v1-script">
 (function(){
  if(window.__rkSharedTableActionsV1)return;
@@ -7084,5 +6982,108 @@ html,body,#customerFirstPortal,#adminPanel,
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+<style id="rk-final-admin-and-hero-overrides">
+  /* Keep the logo hit target visually transparent even after legacy theme rules. */
+  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
+  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
+  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
+  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
+  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
+  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
+  @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
+  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
+  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
+  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
+  /* Final polish for the existing Google and device-password login controls. */
+  #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+  #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
+  #welcomeOverlay .rk-admin-gate-mark{width:56px!important;height:56px!important;margin:0 auto 14px!important;border-radius:17px!important;background:linear-gradient(145deg,#ffe7a7,#d6a34e)!important;color:#172033!important}
+  #welcomeOverlay .rk-gate-eyebrow{color:#e9c780!important;font-size:9px!important;font-weight:900!important;letter-spacing:.2em!important}
+  #welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:25px!important;font-weight:850!important}
+  #welcomeOverlay .rk-gate-subtitle{margin:8px 0 22px!important;color:#aebed2!important;font-size:12px!important;line-height:1.6!important}
+  #welcomeOverlay .rk-gate-google{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;border:1px solid rgba(148,184,224,.28)!important;border-radius:13px!important;background:linear-gradient(135deg,#315f9e,#244875)!important;color:#fff!important;font-size:13px!important;font-weight:850!important}
+  #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid rgba(130,175,255,.18)!important;border-radius:15px!important;background:rgba(5,13,25,.55)!important}
+  #welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:49px!important;margin:0 0 10px!important;padding:12px 14px!important;border:1px solid rgba(155,183,218,.3)!important;border-radius:11px!important;background:#f4f7fc!important;color:#15243a!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important}
+  #welcomeOverlay #rkLocalLoginBtn{width:100%!important;min-height:48px!important;border:1px solid rgba(255,225,163,.35)!important;border-radius:11px!important;background:linear-gradient(135deg,#d5ad62,#a9782f)!important;color:#172033!important;font-weight:900!important}
+  #welcomeOverlay .rk-admin-cancel{margin:14px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.22)!important;border-radius:10px!important;background:transparent!important;color:#aebed2!important}
+  @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:23px 17px 18px!important}}
+
+/* Keep the developer credit and support details visible again on the customer home screen. */
+#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:block!important}
+#customerFirstPortal .rk-nav-developer{display:inline-flex!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="home"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="home"] .rk-reference-quick{display:none!important}
+#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:16px auto 0!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important}
+#customerFirstPortal .rk-nav-developer{align-items:center;gap:7px}
+@media(max-width:520px){#customerFirstPortal .rk-nav-developer span{display:inline!important}}
+
+
+/* id="rk-disable-table-row-hover-v2" */
+
+/* Keep table text and cell colours stable while the pointer moves across rows. */
+.table-responsive tbody tr:hover,
+#adminPanel table tbody tr:hover,
+#customerFirstPortal table tbody tr:hover{
+  filter:none!important;
+  outline:0!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+.table-responsive tbody tr:hover>td,
+#adminPanel table tbody tr:hover>td,
+#customerFirstPortal table tbody tr:hover>td{
+  background-image:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+  color:inherit!important;
+}
+#adminPanel .table-responsive tbody tr:hover>td,
+#adminPanel table tbody tr:hover>td{
+  background-color:rgba(15,25,41,.45)!important;
+}
+#customerFirstPortal .table-responsive tbody tr:hover>td,
+#customerFirstPortal table tbody tr:hover>td{
+  background-color:rgba(15,25,41,.45)!important;
+}
+.table-responsive tbody tr:hover>td:first-child{
+  border-left-color:transparent!important;
+}
+
+
+/* Row actions live only in the shared toolbar below their table. */
+#adminPanel td.rk-row-action-empty{display:none!important}
+#adminPanel td.rk-row-action-cell button,
+#adminPanel td.rk-row-action-cell a[onclick]{display:none!important}
+#adminPanel .rk-shared-table-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:10px 0 18px;border:1px solid #cbd5e1;border-radius:13px;background:#f8fafc;box-shadow:0 3px 12px rgba(15,23,42,.06)}
+#adminPanel .rk-shared-table-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
+#adminPanel .rk-shared-table-toolbar button,
+#adminPanel .rk-shared-table-toolbar a{display:inline-flex!important;min-height:38px}
+#adminPanel tr.rk-action-row-selected{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff!important}
+#adminPanel .rk-action-selectable tbody tr{cursor:pointer}
+@media(max-width:600px){
+ #adminPanel .rk-shared-table-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminPanel .rk-shared-table-toolbar .rk-toolbar-title{grid-column:1/-1}
+ #adminPanel .rk-shared-table-toolbar button{width:100%;margin:0}
+}
+</style>
+
+
+
+
+
+
+
+
+
+
+
 
 </body></html>
