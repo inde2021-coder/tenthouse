@@ -1482,8 +1482,8 @@ test('branded app icon is referenced by the public shell', () => {
 
 
 test('supplied hero artwork is shipped with all three app shells', () => {
-  assert.ok(html.includes('src="./customer-hero.svg"'));
-  for (const path of ['customer-hero.svg', 'public/customer-hero.svg', 'backend/public/customer-hero.svg']) {
+  assert.ok(html.includes('src="./bartan-hero.svg"'));
+  for (const path of ['bartan-hero.svg', 'public/bartan-hero.svg', 'backend/public/bartan-hero.svg']) {
     const asset = fs.readFileSync(require('node:path').join(__dirname, '..', path), 'utf8');
     assert.ok(asset.includes('data:image/webp;base64,'));
     assert.ok(asset.includes('Radhe Krishn'));
@@ -3588,7 +3588,7 @@ test('stock edits allow zero on-hand quantity while new stock still requires a p
 });
 
 test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
-  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"));
+  assert.ok(html.includes("url('./bartan-hero.svg') center/cover no-repeat"));
   assert.ok(html.includes('<img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'));
   assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
   assert.ok(!html.includes('👑 ADMIN PANEL'));
@@ -3598,7 +3598,7 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
 test('Admin dashboard has its own responsive hero artwork and business welcome banner', () => {
   const dashboard=sourceBetween('<div id="dashboard" class="page-section active">', '<!-- Master Ledger -->');
   assert.ok(dashboard.includes('class="rk-admin-hero"'));
-  assert.ok(dashboard.includes('src="./customer-hero.svg"'));
+  assert.ok(dashboard.includes('src="./bartan-hero.svg"'));
   assert.ok(dashboard.includes('आपका बिज़नेस, अब एक ही जगह'));
 });
 
