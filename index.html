@@ -5191,7 +5191,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.lastInstallmentPayment = { amount: amt, date: new Date().toISOString(), source: 'installments-page' };
                 b.dueAmount = Math.max(0, Math.round((total - b.totalPaid) * 100) / 100);
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('किस्त सेव नहीं हुई; Firebase पुष्टि नहीं मिली। बकाया रिकॉर्ड नहीं बदला।','error');return;}
-                if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+                if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
                 amountInput.value = '';
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
                 if (typeof loadAllFirebaseData === 'function') loadAllFirebaseData();
@@ -5320,15 +5320,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 
                 if(!api){showActionMessage('Online भुगतान सत्यापन के लिए Backend API URL सेट करें','error');return;}
                 try{
-                    const response=await fetch(api+'/api/payments/record-utr',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({bookingId:String(b.id),amount:v.online,utr,method:'upi',phone:(b.mob||'').startsWith('+')?b.mob:'+91'+String(b.mob||'').replace(/\D/g,'')})});
+                    const response=await fetch(api+'/api/payments/record-utr',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({bookingId:String(b.id),bookingSource:bookingSourceKey(b),amount:v.online,utr,method:'upi',phone:(b.mob||'').startsWith('+')?b.mob:'+91'+String(b.mob||'').replace(/\D/g,'')})});
                     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend payment record failed');backendPaymentId=data.payment?.id||null;
                     if(!backendPaymentId)throw new Error('Backend payment ID नहीं मिला');
                 }catch(error){showActionMessage('Online पेमेंट सुरक्षित रूप से दर्ज नहीं हुआ: '+error.message,'error');return;}
             }
-            const verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
+            const verifiedPaid=Math.round((v.old+v.cash)*100)/100,rec={id:Date.now(),bookingId:b.id,bookingSource:bookingSourceKey(b),total:v.total,cash:v.cash,online:v.online,previousPaid:v.old,paid:verifiedPaid,due:Math.max(0,v.total-verifiedPaid),utr,onlineStatus:v.online>0?'pending-verification':'not-applicable',backendPaymentId,createdAt:new Date().toISOString()};
             ledger.push(rec);
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
-            const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)?b:x);
+            const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x);
             if(!await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]]))return;
             if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             if(typeof searchBillingCustomer==='function'){const q=document.getElementById('billSearchInput');if(q)q.value=String(b.id);searchBillingCustomer();}
