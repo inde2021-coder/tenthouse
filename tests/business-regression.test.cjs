@@ -1281,6 +1281,23 @@ test('booking table actions are moved below the table and operate on the selecte
   }
   assert.doesNotMatch(bookingList, /verifyAction|decisionActions/);
 });
+
+test('table hover keeps readable foreground and stable background', () => {
+  assert.match(html, /rk-table-row-hover-readability-fix/);
+  assert.match(html, /color:\s*#edf3ff\s*!important/);
+  assert.match(html, /filter:\s*none\s*!important/);
+});
+
+test('WhatsApp inbox status audit captures the previous state before mutation', () => {
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
+  const start = server.indexOf("app.post('/api/whatsapp/inbox/:id/status'");
+  const end = server.indexOf("\n});", start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.ok(route.indexOf('const before={status:item.status}') < route.indexOf('item.status = parsed.data.status'));
+  assert.match(route, /after:\{status:item\.status\}/);
+});
+
 test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
