@@ -3410,7 +3410,7 @@ test('legacy missing recovery chooses the only matching booking source and refus
 });
 
 test('every admin table uses one shared action toolbar below the table', () => {
-  assert.ok(html.includes('id="rk-shared-table-actions-v1"'));
+  assert.ok(html.includes('/* id="rk-shared-table-actions-v1" */'));
   assert.ok(html.includes('id="rk-shared-table-actions-v1-script"'));
   assert.ok(html.includes('td.rk-row-action-empty{display:none!important}'));
   assert.ok(html.includes('selectRow(table,row)'));
