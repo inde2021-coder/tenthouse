@@ -7016,8 +7016,9 @@ html,body,#customerFirstPortal,#adminPanel,
   const wrap=table.closest('.table-responsive');if(!wrap)return;
   table.classList.add('rk-action-selectable');
   table.querySelectorAll('tbody tr').forEach(row=>{
+   row.tabIndex=0;
    row.querySelectorAll('td').forEach(cell=>{
-    const controls=cell.querySelectorAll(':scope > button, :scope > a[onclick], :scope > .action-btn, :scope > * button[onclick], :scope > * a[onclick]');
+    const controls=cell.querySelectorAll('button, a[onclick]');
     if(!controls.length&&!cell.classList.contains('table-actions'))return;
     cell.classList.add('rk-row-action-cell');
     const remaining=cell.cloneNode(true);
