@@ -3486,3 +3486,13 @@ test('billing source selector exposes Admin, Customer Portal and WhatsApp withou
   assert.ok(html.includes('एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।'));
   assert.ok(html.includes('id="paymentBookingSource"'));
 });
+
+test('online UTR backend requires an existing booking with a matching source', () => {
+  const start=backend.indexOf("app.post('/api/payments/record-utr'");
+  const end=backend.indexOf("app.get('/api/payments/pending'",start);
+  const route=backend.slice(start,end);
+  assert.ok(route.includes("bookingSource:z.enum(['admin','customer-portal','whatsapp'])"));
+  assert.ok(route.includes("storeList(collection)"));
+  assert.ok(route.includes("bookingMatches.length!==1"));
+  assert.ok(route.includes("bookingSource||'admin'"));
+});
