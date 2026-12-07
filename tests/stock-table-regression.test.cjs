@@ -15,3 +15,12 @@ test('table hover keeps readable foreground and stable background', () => {
   assert.match(html, /color:\s*#edf3ff\s*!important/);
   assert.match(html, /filter:\s*none\s*!important/);
 });
+
+
+test('all deployable frontend HTML copies remain byte-identical', () => {
+  const root = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const publicCopy = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const backendCopy = fs.readFileSync(path.join(__dirname, '..', 'backend', 'public', 'index.html'), 'utf8');
+  assert.equal(publicCopy, root);
+  assert.equal(backendCopy, root);
+});
