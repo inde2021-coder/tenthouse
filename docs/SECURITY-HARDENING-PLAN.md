@@ -32,3 +32,11 @@ This plan is intentionally staged to avoid breaking live booking, dispatch, retu
 
 ## Important limitation
 No system can guarantee that nobody will ever misuse code or data. The goal is layered prevention, least privilege, detection, recovery, and regular independent review.
+
+## Platform findings (2026-12-07)
+- The Vercel project currently has no custom firewall configuration; the platform default firewall remains in effect.
+- Enabling the OWASP Core Ruleset returned a plan restriction (payment required). Do not attempt to bypass this restriction. Revisit WAF managed rules after the project is on a supported plan; begin in log mode before any blocking action.
+- Production environment-variable metadata shows secrets configured as Vercel `sensitive` values and the public OAuth client identifier as `encrypted`; values were not decrypted or copied. Vercel reported no security issues for the listed variables.
+- GitHub has no repository rulesets visible. Branch-protection status could not be read with the current integration permissions; an owner should configure required pull requests, required CI checks, and no force-push/deletion in repository settings.
+- The repository does not currently contain `backend/package-lock.json`. Add and review a committed lockfile so dependency installation is reproducible; do not rely on floating semver ranges alone.
+- CI must run both the existing business regression suite and the backend's own `node --test` suite.
