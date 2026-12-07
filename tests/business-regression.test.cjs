@@ -3487,8 +3487,8 @@ test('stock edits allow zero on-hand quantity while new stock still requires a p
   const edit=sourceBetween('function editStockItem(index)', 'function hasOpenStockReturnReference');
   const cancel=sourceBetween('function cancelStockEdit()', 'function hasOpenStockReturnReference');
   const save=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
-  assert.match(edit,/stockItemQty').min='0'/);
-  assert.match(cancel,/stockItemQty').min='1'/);
+  assert.ok(edit.includes("document.getElementById('stockItemQty').min='0'"));
+  assert.ok(cancel.includes("document.getElementById('stockItemQty').min='1'"));
   assert.match(save,/const minimumQty=editIndex===''\?1:0/);
   assert.match(save,/qty<minimumQty/);
   assert.match(save,/safeSetStorageBatchAndConfirmCloud/);
