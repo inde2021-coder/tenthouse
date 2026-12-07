@@ -5225,9 +5225,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function printReturnSlip(){
-            const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
-            if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
+            const id=String(activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim());
+            const selectedSource=String(activeReturnBookingId!=null?activeReturnBookingSource:(document.getElementById('returnBookingSource')?.value||'')).trim().toLowerCase();
+            const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id)&&(!selectedSource||bookingSourceKey(x)===selectedSource));
+            if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनकर Return Slip प्रिंट करें।','warning');return;}
+            const b=candidates[0];
+            if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें और Booking ID / Source जाँचें','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
@@ -5497,6 +5500,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(modeRaw===null)return;
             const mode=String(modeRaw).trim().toUpperCase();
             if(!['FINAL','PARTIAL'].includes(mode)){showActionMessage('कृपया FINAL या PARTIAL लिखें','error');return;}
+            if(mode==='PARTIAL'&&!inputs.some(input=>Number(input.value)>0)){showActionMessage('Partial Return में कम से कम एक सामान की सकारात्मक वापसी मात्रा दर्ज करें','error');return;}
             // Validate aggregate return quantities per physical stock row before changing any row.
             const returnRequirements=new Map();
             for(const input of inputs){
