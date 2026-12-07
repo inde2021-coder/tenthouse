@@ -1112,6 +1112,30 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
 </style>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style id="rk-login-hero-and-sidebar-label-fix-2026">
+#welcomeOverlay{padding:20px!important;background:linear-gradient(115deg,rgba(4,12,28,.82),rgba(5,22,42,.70)),url('./customer-hero.svg') center/cover no-repeat!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+#welcomeOverlay .rk-admin-gate-card{position:relative;isolation:isolate;box-sizing:border-box;width:min(92vw,460px)!important;max-height:calc(100dvh - 36px)!important;overflow:auto;padding:30px 30px 24px!important;border:1px solid rgba(255,255,255,.24)!important;border-radius:26px!important;background:linear-gradient(150deg,rgba(15,35,59,.95),rgba(7,17,32,.97))!important;box-shadow:0 30px 100px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.16)!important;color:#f7f9ff!important;text-align:center!important}
+#welcomeOverlay .rk-admin-gate-mark{width:76px;height:76px;margin:0 auto 15px;display:grid;place-items:center;overflow:hidden;border-radius:22px;background:linear-gradient(145deg,#fff1c8,#d6a34e)!important;box-shadow:0 12px 32px rgba(214,163,78,.28)!important}
+#welcomeOverlay .rk-admin-gate-mark img{display:block;width:100%;height:100%;padding:8px;object-fit:contain}
+#welcomeOverlay .rk-gate-eyebrow{margin:0 0 8px!important;color:#f1cf8c!important;font-size:10px!important;font-weight:900!important;letter-spacing:.19em!important}
+#welcomeOverlay #rkAdminGateTitle{margin:0!important;color:#fff!important;font-size:clamp(24px,5vw,29px)!important;font-weight:850!important;letter-spacing:-.035em!important}
+#welcomeOverlay .rk-gate-subtitle{max-width:330px;margin:9px auto 22px!important;color:#c2d0e0!important;font-size:13px!important;line-height:1.7!important}
+#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:52px!important;padding:12px 16px!important;border:1px solid rgba(148,184,224,.24)!important;border-radius:13px!important;font-size:14px!important;font-weight:800!important;box-shadow:0 8px 20px rgba(0,0,0,.18)!important}
+#welcomeOverlay .rk-gate-google{margin:0 0 18px!important;background:#fff!important;color:#182230!important;border:1px solid #d7dce3!important}
+#welcomeOverlay .rk-gate-google:before{content:"G";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font-size:18px;font-weight:900}
+#welcomeOverlay .rk-gate-divider{display:flex;align-items:center;gap:12px;margin:2px 0 16px;color:#9aacc1;font-size:10px;font-weight:800;letter-spacing:.12em}
+#welcomeOverlay .rk-gate-divider:before,#welcomeOverlay .rk-gate-divider:after{content:"";height:1px;flex:1;background:rgba(160,185,220,.2)}
+#welcomeOverlay .rk-admin-local-option{padding:17px!important;border:1px solid rgba(130,175,255,.16)!important;border-radius:16px!important;background:rgba(5,13,25,.5)!important;text-align:left!important}
+#welcomeOverlay .rk-gate-local-title{margin:0 0 12px!important;text-align:left!important;color:#dce8f7!important;font-size:11px!important;font-weight:900!important;letter-spacing:.1em!important}
+#welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box;width:100%!important;min-height:50px!important;margin:0 0 11px!important;padding:12px 15px!important;text-align:center!important;letter-spacing:4px!important;font-size:17px!important;border:1px solid rgba(155,183,218,.25)!important;border-radius:12px!important;background:#f4f7fc!important;color:#15243a!important}
+#welcomeOverlay #rkLocalLoginBtn{min-height:48px!important;background:linear-gradient(135deg,#f0d18f,#bd8b3e)!important;color:#172033!important;border-color:rgba(255,225,163,.35)!important}
+#welcomeOverlay .rk-gate-hint{display:none!important}
+#welcomeOverlay .rk-admin-cancel{width:auto!important;min-height:38px!important;margin:17px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.25)!important;border-radius:10px!important;background:transparent!important;color:#c3d0df!important;font-size:12px!important}
+@media(max-width:480px){#welcomeOverlay{padding:12px!important}#welcomeOverlay .rk-admin-gate-card{padding:23px 18px 19px!important;border-radius:21px!important}#welcomeOverlay .rk-admin-gate-mark{width:66px;height:66px}#welcomeOverlay #rkAdminGateTitle{font-size:23px!important}}
+#adminPanel .admin-container.sidebar-collapsed #overlayShopName,
+#adminPanel .admin-container.sidebar-collapsed .sidebar-brand{display:none!important}
+#adminPanel #overlayShopName{font-size:0!important;line-height:0!important}
+</style>
 </head>
 <body>
 
@@ -1121,18 +1145,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
     <!-- Secret admin gate: revealed only by Alt+Shift+K or a deliberate long-press on the developer mark. -->
     <div id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="rkAdminGateTitle" style="display:none;position:fixed;inset:0;background:rgba(2,7,15,.88);backdrop-filter:blur(22px);justify-content:center;align-items:center;z-index:2147483000;padding:18px">
-      <div class="welcome-card rk-admin-gate-card" style="width:min(92vw,430px);text-align:center">
-        <div class="rk-admin-gate-mark"><i class="fa-solid fa-shield-halved"></i></div>
+      <div class="welcome-card rk-admin-gate-card" style="width:min(92vw,460px);text-align:center">
+        <div class="rk-admin-gate-mark"><img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस"></div>
         <p class="rk-gate-eyebrow">RADHE KRISHN TENT HOUSE</p>
-        <h2 id="rkAdminGateTitle">व्यवस्थापक लॉगिन</h2>
-        <p class="rk-gate-subtitle">सुरक्षित एडमिन पैनल में प्रवेश करने के लिए लॉगिन करें।</p>
+        <h2 id="rkAdminGateTitle">Admin Login</h2>
+        <p class="rk-gate-subtitle">सुरक्षित व्यवस्थापक पैनल में प्रवेश करें। केवल अधिकृत Admin ही लॉगिन कर सकता है।</p>
+        <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-google">Google से जारी रखें</button>
+        <div class="rk-gate-divider">या ADMIN PASSWORD</div>
         <div class="rk-admin-local-option">
-          <div class="rk-gate-local-title">सुरक्षित Admin Login</div>
+          <div class="rk-gate-local-title">Password से लॉगिन</div>
           <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
-          <div id="rkGoogleLoginGisButton" style="display:none;justify-content:center;margin-top:10px"></div>
-          <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-local" style="margin-top:10px;background:#fff;color:#182230;border:1px solid #d7dce3">Google से Admin Login</button>
-          <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">एक ही Admin Password से प्रवेश करें; डेटा Firebase सर्वर पर सुरक्षित रहेगा।</p>
+          <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">Admin Password से सुरक्षित प्रवेश करें।</p>
         </div>
         <details id="rkLoginDeveloperDetails" class="rk-login-developer-details" hidden>
           <summary>Developer Details / पूरा तकनीकी विवरण</summary>
@@ -1265,7 +1289,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         <div class="admin-container sidebar-collapsed">
             <div class="sidebar" id="appSidebar">
                 <div id="rkDigitalClock" class="no-print"><span id="rkClockTime">--:--:--</span> · <span id="rkClockDate">----</span></div>
-                <div class="sidebar-brand" onclick="returnToCustomerPortal()" style="cursor: pointer;"><span id="overlayShopName">👑 ADMIN PANEL</span></div>
+                <div class="sidebar-brand" onclick="returnToCustomerPortal()" style="cursor: pointer;"><span id="overlayShopName" aria-hidden="true"></span></div>
                 <ul class="menu-list">
                     <li class="menu-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> डैशबोर्ड</li>
                     <li class="menu-item" onclick="switchTab('master-ledger', this)"><i class="fa-solid fa-book"></i> मास्टर हिसाब-किताब</li>
@@ -4353,14 +4377,37 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0);if(sec)sec.style.display=mode==='UPI'&&amount>0?'block':'none';updateDynamicPaymentQR();
         }
 
-        function resolveDispatchBookingQuery(query){
-            const q=String(query||'').trim();
-            const matches=safeGetStorage('softwareBookings',[]).filter(row=>String(row.id)===q||String(row.bookingNo||'')===q||String(row.mob||'')===q);
+        function normalizeDispatchBookingLookup(value){
+            return String(value??'').trim().toLocaleLowerCase('en-IN').replace(/\s+/g,'');
+        }
+        function resolveDispatchBookingQuery(query,selectedId=''){
+            const q=String(query??'').trim();
+            const rows=safeGetStorage('softwareBookings',[]);
+            if(!Array.isArray(rows))return {booking:null,multiple:false};
+            if(selectedId){
+                const selected=rows.filter(row=>String(row?.id??'')===String(selectedId));
+                if(selected.length===1)return {booking:selected[0],multiple:false};
+            }
+            const key=normalizeDispatchBookingLookup(q),digits=q.replace(/\D/g,'');
+            if(!key&&!digits)return {booking:null,multiple:false};
+            const matches=rows.filter(row=>{
+                const identifiers=[row?.id,row?.bookingNo,row?.bookingNumber,row?.bookingId,row?.booking_id];
+                if(identifiers.some(value=>value!==undefined&&value!==null&&normalizeDispatchBookingLookup(value)===key))return true;
+                if(digits.length>=10){
+                    const phones=[row?.mob,row?.mobile,row?.phone,row?.mobileNumber];
+                    return phones.some(value=>{
+                        const phone=String(value??'').replace(/\D/g,'');
+                        return phone.length>=10&&(phone===digits||phone.slice(-10)===digits.slice(-10));
+                    });
+                }
+                return false;
+            });
             return {booking:matches.length===1?matches[0]:null,multiple:matches.length>1};
         }
 
         async function addItemToPendingBookingDispatch() {
-            let searchId = document.getElementById('dispatchSearchId').value.trim();
+            const dispatchInput=document.getElementById('dispatchSearchId');
+            let searchId = dispatchInput.value.trim();
             let itemName = document.getElementById('adminAddStockSelect').value;
             const qtyRaw = document.getElementById('adminAddStockQty').value.trim();
             const qty = Number(qtyRaw);
@@ -4368,7 +4415,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!qtyRaw || !Number.isInteger(qty) || qty < 1) { showActionMessage('Dispatch करने से पहले सामान की मात्रा 1 या उससे अधिक पूर्ण संख्या में दर्ज करें।', 'error'); return; }
 
             let bookings = safeGetStorage('softwareBookings', []);
-            const resolved=resolveDispatchBookingQuery(searchId); let b=resolved.booking;
+            const selectedId=dispatchInput?.dataset?.selectedBookingQuery===normalizeDispatchBookingLookup(searchId)?dispatchInput.dataset.selectedBookingId:'';
+            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking;
             if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
             if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
             if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
@@ -4387,7 +4435,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function addThirdPartyItemToDispatch() {
-            let searchId = document.getElementById('dispatchSearchId').value.trim();
+            const dispatchInput=document.getElementById('dispatchSearchId');
+            let searchId = dispatchInput.value.trim();
             let itemVal = document.getElementById('tpDispatchItemDropdown').value;
             const qtyRaw = document.getElementById('tpDispatchQty').value.trim();
             const qty = Number(qtyRaw);
@@ -4400,7 +4449,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
             let [itemName, charge] = itemVal.split('|');
             let bookings = safeGetStorage('softwareBookings', []);
-            const resolved=resolveDispatchBookingQuery(searchId); let b=resolved.booking;
+            const selectedId=dispatchInput?.dataset?.selectedBookingQuery===normalizeDispatchBookingLookup(searchId)?dispatchInput.dataset.selectedBookingId:'';
+            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking;
             if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
             if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
             if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
@@ -4416,12 +4466,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function searchDispatchBooking() {
-            let q = document.getElementById('dispatchSearchId').value.trim();
-            if(!q) { showActionMessage("आईडी दर्ज करें", "error"); return; }
-            let bookings = safeGetStorage('softwareBookings', []);
-            let found = bookings.find(b => b.id.toString() === q || String(b.bookingNo||'') === q || b.mob === q);
-            if(found) showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name})`, "success");
-            else showActionMessage("कोई बुकिंग नहीं मिली", "error");
+            const input=document.getElementById('dispatchSearchId');
+            const q=String(input?.value||'').trim();
+            if(!q){showActionMessage("आईडी या मोबाइल नंबर दर्ज करें","error");return;}
+            const resolved=resolveDispatchBookingQuery(q);
+            if(resolved.multiple){
+                delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;
+                showActionMessage("एक से अधिक बुकिंग मिली हैं। कृपया Booking ID डालें।","warning");return;
+            }
+            const found=resolved.booking;
+            if(found){
+                input.dataset.selectedBookingId=String(found.id??'');
+                input.dataset.selectedBookingQuery=normalizeDispatchBookingLookup(q);
+                showActionMessage(\`बुकिंग मिल गई: #\${getBookingDisplayNumber(found)} (\${found.name||'ग्राहक'})\`,"success");
+            }else{
+                delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;
+                showActionMessage("कोई बुकिंग नहीं मिली। Booking ID, Booking Number या मोबाइल नंबर जाँचें।","error");
+            }
         }
 
         // Offline-capable English-to-Hindi phonetic transliteration for stock names.
@@ -4467,10 +4528,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
             const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
-            if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
+            const editIndex=document.getElementById('stockEditIndex')?.value??'';
+            const minimumQty=editIndex===''?1:0;
+            if(!name||!Number.isSafeInteger(qty)||qty<minimumQty||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
-            const editIndex=document.getElementById('stockEditIndex')?.value??'';
             if(editIndex!==''){
                 const index=Number(editIndex),item=stock[index];
                 if(!Number.isInteger(index)||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
