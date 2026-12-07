@@ -3990,7 +3990,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const payStatus=advance<=0?'नहीं दिया':b.advancePaymentVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
                 const verifyAction=advance>0&&!b.advancePaymentVerified?`<button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)" class="action-btn">UTR सत्यापित</button><button type="button" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)" class="action-btn danger-action">अस्वीकार</button>`:'';
                 const decisionActions=['Confirmed','Rejected'].includes(String(b.status||''))?'<button type="button" class="action-btn" disabled aria-disabled="true">कन्फर्म</button><button type="button" class="action-btn danger-action" disabled aria-disabled="true">रिजेक्ट</button>':'<button type="button" onclick="approveBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+')" class="action-btn">कन्फर्म</button><button type="button" onclick="rejectBooking('+JSON.stringify(String(b.id)).replace(/"/g,'&quot;')+')" class="action-btn danger-action">रिजेक्ट</button>';
-                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions">${decisionActions}<button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                return `<tr><td>#${escapeHtml(b.bookingNo||b.id)}</td><td><b>${escapeHtml(b.name)}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${advance.toFixed(2)}</td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${payStatus} ${verifyAction}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${Math.max(0,total-paid).toFixed(2)}</td><td><b>${escapeHtml(b.status||'Pending')}</b></td><td class="table-actions">${decisionActions}<button type="button" onclick="editBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn">अपडेट</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')})" class="action-btn danger-action">रद्द करें</button></td></tr>`;
             }).join('');
         }
 
@@ -4016,17 +4016,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }finally{decisionLocks.delete(decisionKey);}
         }
         async function rejectBooking(id){
-            const decisionKey=String(id??'').trim();
-            const decisionLocks=globalThis.__rkBookingDecisionLocks||(globalThis.__rkBookingDecisionLocks=new Set());
-            if(decisionLocks.has(decisionKey)){showActionMessage('इस बुकिंग पर निर्णय पहले से प्रक्रिया में है।','warning');return;}
-            decisionLocks.add(decisionKey);
-            try{
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
             if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
-            }finally{decisionLocks.delete(decisionKey);}
         }
         async function deleteBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
