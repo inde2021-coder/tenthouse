@@ -1466,18 +1466,17 @@ test('the primary HTML document is explicitly closed after the final style overr
 });
 
 
-test('Google Identity Services button exchanges its credential through Firebase before Admin bootstrap', () => {
-  assert.ok(html.includes('https://accounts.google.com/gsi/client'));
-  assert.ok(html.includes('/api/public/google-client-id'));
-  assert.ok(html.includes('google.accounts.id.initialize'));
-  assert.ok(html.includes('google.accounts.id.renderButton'));
-  assert.ok(html.includes('GoogleAuthProvider.credential(response.credential)'));
-  assert.ok(html.includes('signInWithCredential(googleCredential)'));
-  assert.ok(backend.includes("app.get('/api/public/google-client-id'"));
-  assert.ok(backend.includes('process.env.GOOGLE_WEB_CLIENT_ID'));
-  assert.ok(html.includes("showAdminLoginDeveloperDetails(error,'google-identity-services-initialization',null)"));
-  assert.ok(html.includes("container.textContent='Google Sign-In तैयार नहीं हुआ: '+(error.message||'Initialization failed')"));
-  assert.ok(html.includes('fallbackButton.disabled=true'));
+test('admin login presents exactly one Google option with a branded hero background', () => {
+  assert.equal((html.match(/id="rkGoogleLoginBtn"/g)||[]).length,1,'only one Google login button should be rendered');
+  assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
+  assert.ok(html.includes('signInWithRedirect'),'the single web Google button must keep the Firebase redirect flow');
+  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"),'login overlay must use the existing customer hero artwork');
+  assert.ok(html.includes('id="radhe-krishna-logo.svg"')===false);
+  assert.ok(html.includes('<img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'),'login card must display the business logo');
+  assert.ok(html.includes('id="rkAdminGateTitle">Admin Login</h2>'));
+  assert.ok(!html.includes('rkGoogleLoginGisButton'),'duplicate Google Identity Services button container must be removed');
+  assert.ok(!html.includes('google.accounts.id.renderButton'),'a second provider-rendered button must not be generated');
+  assert.ok(!html.includes('https://accounts.google.com/gsi/client'),'unused GIS script must not load');
 });
 
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {
