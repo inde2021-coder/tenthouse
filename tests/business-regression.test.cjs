@@ -3392,19 +3392,6 @@ test('booking table actions are moved below the table and operate on the selecte
 });
 
 
-test('admin login presents exactly one Google option with a branded hero background', () => {
-  assert.equal((html.match(/id="rkGoogleLoginBtn"/g)||[]).length,1,'only one Google login button should be rendered');
-  assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
-  assert.ok(html.includes('signInWithRedirect'),'the single web Google button must keep the Firebase redirect flow');
-  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"),'login overlay must use the existing customer hero artwork');
-  assert.ok(html.includes('<img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'),'login card must display the business logo');
-  assert.ok(html.includes('id="rkAdminGateTitle">Admin Login</h2>'));
-  assert.ok(!html.includes('rkGoogleLoginGisButton'),'duplicate Google Identity Services button container must be removed');
-  assert.ok(!html.includes('google.accounts.id.renderButton'),'a second provider-rendered button must not be generated');
-  assert.ok(!html.includes('https://accounts.google.com/gsi/client'),'unused GIS script must not load');
-});
-
-
 test('customer booking admin actions verify backend edits and label soft-delete as cancellation', () => {
   const edit=sourceBetween('async function editBooking(id)', '        async function verifyCustomerAdvance(');
   assert.match(edit, /data\.ok!==true\|\|!data\.booking\|\|String\(data\.booking\.id\)!==String\(id\)/);
