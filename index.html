@@ -7098,6 +7098,54 @@ html,body,#customerFirstPortal,#adminPanel,
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+<script id="rk-full-software-keyboard-access-2026">
+(function(){
+ 'use strict';
+ const nativeInteractive='button,a,input,select,textarea,summary,[contenteditable="true"],[role="link"],[role="menuitem"]';
+ function enhance(root){
+  const nodes=[];
+  if(root instanceof Element&&root.matches('[onclick]'))nodes.push(root);
+  if(root.querySelectorAll)nodes.push(...root.querySelectorAll('[onclick]'));
+  nodes.forEach(el=>{
+   if(el.matches(nativeInteractive))return;
+   if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+   if(!el.hasAttribute('role'))el.setAttribute('role','button');
+   el.setAttribute('data-rk-keyboard-activate','true');
+  });
+  if(root.querySelectorAll)root.querySelectorAll('input:not([type="hidden"])').forEach(input=>{
+   if(input.hasAttribute('inputmode')||input.type==='password'||input.type==='email'||input.type==='tel'||input.type==='number')return;
+   const hint=[input.id,input.name,input.placeholder,input.getAttribute('aria-label')].join(' ').toLowerCase();
+   if(/mobile|phone|मोबाइल|फोन|whatsapp|contact/.test(hint))input.setAttribute('inputmode','tel');
+   else if(/qty|quantity|मात्रा|hsn|pin.?code|postal.?code/.test(hint))input.setAttribute('inputmode','numeric');
+   else if(/amount|rent|price|charge|advance|paid|balance|राशि|किराया|जमा/.test(hint))input.setAttribute('inputmode','decimal');
+  });
+ }
+ enhance(document);
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)enhance(node)})));
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('keydown',function(event){
+  if(event.isComposing||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='Escape'){
+   const gate=document.getElementById('welcomeOverlay');
+   if(gate&&getComputedStyle(gate).display!=='none'&&typeof window.closeWelcomeOverlay==='function'){
+    event.preventDefault();window.closeWelcomeOverlay();return;
+   }
+   const dialogs=[...document.querySelectorAll('[role="dialog"]:not([hidden]),.modal.show,.modal[style*="display: flex"],.modal[style*="display:flex"]')].filter(el=>el.getClientRects().length);
+   const top=dialogs[dialogs.length-1];
+   if(top){
+    const close=top.querySelector('[data-bs-dismiss="modal"],[aria-label*="close" i],.modal-close,.close,[onclick*="close" i]');
+    if(close){event.preventDefault();close.click();}
+   }
+   return;
+  }
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const el=event.target instanceof Element?event.target.closest('[data-rk-keyboard-activate="true"]'):null;
+  if(!el||el.matches('input,textarea,select,button,a,[contenteditable="true"]'))return;
+  event.preventDefault();el.click();
+ },true);
+})();
+</script>
+
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
@@ -7203,52 +7251,6 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<script id="rk-full-software-keyboard-access-2026">
-(function(){
- 'use strict';
- const nativeInteractive='button,a,input,select,textarea,summary,[contenteditable="true"],[role="link"],[role="menuitem"]';
- function enhance(root){
-  const nodes=[];
-  if(root instanceof Element&&root.matches('[onclick]'))nodes.push(root);
-  if(root.querySelectorAll)nodes.push(...root.querySelectorAll('[onclick]'));
-  nodes.forEach(el=>{
-   if(el.matches(nativeInteractive))return;
-   if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
-   if(!el.hasAttribute('role'))el.setAttribute('role','button');
-   el.setAttribute('data-rk-keyboard-activate','true');
-  });
-  if(root.querySelectorAll)root.querySelectorAll('input:not([type="hidden"])').forEach(input=>{
-   if(input.hasAttribute('inputmode')||input.type==='password'||input.type==='email'||input.type==='tel'||input.type==='number')return;
-   const hint=[input.id,input.name,input.placeholder,input.getAttribute('aria-label')].join(' ').toLowerCase();
-   if(/mobile|phone|मोबाइल|फोन|whatsapp|contact/.test(hint))input.setAttribute('inputmode','tel');
-   else if(/qty|quantity|मात्रा|hsn|pin.?code|postal.?code/.test(hint))input.setAttribute('inputmode','numeric');
-   else if(/amount|rent|price|charge|advance|paid|balance|राशि|किराया|जमा/.test(hint))input.setAttribute('inputmode','decimal');
-  });
- }
- enhance(document);
- const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)enhance(node)})));
- observer.observe(document.documentElement,{childList:true,subtree:true});
- document.addEventListener('keydown',function(event){
-  if(event.isComposing||event.altKey||event.ctrlKey||event.metaKey)return;
-  if(event.key==='Escape'){
-   const gate=document.getElementById('welcomeOverlay');
-   if(gate&&getComputedStyle(gate).display!=='none'&&typeof window.closeWelcomeOverlay==='function'){
-    event.preventDefault();window.closeWelcomeOverlay();return;
-   }
-   const dialogs=[...document.querySelectorAll('[role="dialog"]:not([hidden]),.modal.show,.modal[style*="display: flex"],.modal[style*="display:flex"]')].filter(el=>el.getClientRects().length);
-   const top=dialogs[dialogs.length-1];
-   if(top){
-    const close=top.querySelector('[data-bs-dismiss="modal"],[aria-label*="close" i],.modal-close,.close,[onclick*="close" i]');
-    if(close){event.preventDefault();close.click();}
-   }
-   return;
-  }
-  if(event.key!=='Enter'&&event.key!==' ')return;
-  const el=event.target instanceof Element?event.target.closest('[data-rk-keyboard-activate="true"]'):null;
-  if(!el||el.matches('input,textarea,select,button,a,[contenteditable="true"]'))return;
-  event.preventDefault();el.click();
- },true);
-})();
-</script>
+
 
 </body></html>
