@@ -25,7 +25,7 @@ async function reservePort() {
   return port;
 }
 
-async async function seedPaymentBooking(id,source='admin') {
+async function seedPaymentBooking(id,source='admin') {
   const response=await request('/__test/seed-payment-booking',{method:'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify({id,source})});
   assert.equal(response.status,201);
   return (await response.json()).booking;
