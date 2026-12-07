@@ -3484,10 +3484,15 @@ test('dispatch search and add use one normalized booking resolver and retain the
 });
 
 test('stock edits allow zero on-hand quantity while new stock still requires a positive quantity', () => {
+  const edit=sourceBetween('function editStockItem(index)', 'function hasOpenStockReturnReference');
+  const cancel=sourceBetween('function cancelStockEdit()', 'function hasOpenStockReturnReference');
   const save=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
+  assert.match(edit,/stockItemQty').min='0'/);
+  assert.match(cancel,/stockItemQty').min='1'/);
   assert.match(save,/const minimumQty=editIndex===''\?1:0/);
   assert.match(save,/qty<minimumQty/);
   assert.match(save,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(save,/स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ/);
 });
 
 test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
