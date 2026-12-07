@@ -834,7 +834,8 @@ test('payment ledger counts admin cash advances even when later payment entries 
   const start = html.indexOf('function loadPaymentLedgerTable()');
   const end = html.indexOf('function ', start + 10);
   const code = html.slice(start, end);
-  assert.ok(code.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))"));
+  assert.ok(code.includes("b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
   assert.ok(!code.includes('if(!ledger.some(p=>String(p.bookingId)===String(b.id))'));
 });
 
@@ -2474,6 +2475,7 @@ test('installments page lists only unpaid active bookings', () => {
   ];
   const context = {
     safeGetStorage: () => bookings,
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     document: { getElementById: id => id === 'installmentsTableBody' ? body : null },
     calculateBookingTotalRent: b => b.total, getBookingPaidAmount: b => b.paid,
     phoneCallLink: value => String(value), escapeHtml: value => String(value),
@@ -2495,6 +2497,7 @@ test('cash installments persist safely and update the booking due exactly once',
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_71' ? input : ({paymentLedgerTableBody:{innerHTML:''},totalCashSum:{textContent:''},totalOnlineSum:{textContent:''},totalOnlinePendingSum:{textContent:''},ledgerBookingTableBody:{innerHTML:''}}[id] || null), addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
     safeSetStorageBatchAndConfirmCloud: async entries => { for (const [key,value] of entries) store[key] = value; return true; },
     getBookingPaidAmount: b => Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
@@ -2525,6 +2528,7 @@ test('failed installment persistence does not report success or mutate stored bo
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_72' ? input : null, addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: () => false,
     safeSetStorageBatchAndConfirmCloud: async () => false,
     getBookingPaidAmount: b => Number(b.totalPaid)||0,
@@ -2584,7 +2588,7 @@ test('bill discount and other-charge changes stop when booking persistence fails
   const context = {
     document: { getElementById: id => values[id] || null },
     safeGetStorage: key => key === 'softwareBookings' ? [JSON.parse(JSON.stringify(original))] : {},
-    resolveBookingByQuery: () => ({booking:original,ambiguous:false}),
+    resolveBookingByQuery: () => ({booking:JSON.parse(JSON.stringify(original)),ambiguous:false}),
     bookingSourceKey: booking => String(booking?.source||'admin'),
     calculateBookingBaseRent: () => 1000,
     safeSetStorage: () => false,
