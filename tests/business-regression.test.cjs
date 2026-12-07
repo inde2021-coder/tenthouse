@@ -930,7 +930,7 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
   assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Rejected')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected')"));
 });
 
 test('all inline frontend JavaScript blocks parse without syntax errors', () => {
