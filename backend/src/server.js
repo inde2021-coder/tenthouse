@@ -391,7 +391,7 @@ async function appendAuditEvent({ action, entityType, entityId, phase = 'complet
 
 // Test-only booking fixture; never mounted in production.
 if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
-  app.post('/__test/seed-payment-booking', authAdmin, async (req,res) => {
+  app.post('/__test/seed-payment-booking', (req,res,next)=>authAdmin(req,res,next), async (req,res) => {
     const parsed=z.object({id:z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),source:z.enum(['admin','customer-portal','whatsapp']).default('admin')}).strict().safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
     const collection=parsed.data.source==='admin'?'tent_erp_data/bookings':'erpData/customerBookings';
