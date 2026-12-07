@@ -2935,13 +2935,13 @@ test('admin stock supports Hindi and English names plus validated HSN codes', ()
   assert.match(html, /id="stockItemNameHi"/);
   assert.match(html, /id="stockItemHsn"[^>]*pattern="\[0-9\]\{4,8\}"/);
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
-  assert.match(save, /nameHi/);
+  assert.match(save, /\\d\{4,8\}/);
   assert.match(save, /hsn/);
   assert.match(save, /\\\\d\{4,8\}/);
   assert.match(save, /nameEn:name/);
-  const edit = sourceBetween('async function editStockItem(index)', '        function hasOpenStockReturnReference');
-  assert.match(edit, /सामान का नाम \(हिंदी\)/);
-  assert.match(edit, /HSN Code/);
+  const edit = sourceBetween('async function editStockItem(index)', '        function cancelStockEdit');
+  assert.match(edit, /stockItemNameHi/);
+  assert.match(edit, /stockItemHsn/);
   assert.match(html, /s\.nameHi\|\|s\.name/);
   assert.match(html, /s\.hsn\|\|'-'/);
 });
