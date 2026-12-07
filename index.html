@@ -3952,7 +3952,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // Always send the ID stored on the selected booking record, never the
             // display booking number or an unverified click-handler value.
             const bookingId=String(b.id??'').trim();
-            if(!/^\\d{10,16}$/.test(bookingId)){
+            if(!/^\d{10,16}$/.test(bookingId)){
                 showActionMessage('बुकिंग की वास्तविक ID सही नहीं है; Confirm रोक दिया गया।','error');return;
             }
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
