@@ -1243,14 +1243,20 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
-test('customer booking status transitions are transaction-backed', () => {
+test('customer booking confirmation resolves and updates the matching record in one collection transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
   const route=backend.slice(start,end);
-  assert.ok(route.includes('storeTransitionRecord(path,'),'status transitions must not overwrite concurrent booking edits');
-  assert.ok(backend.includes('function findCustomerBookingEntry(collection, requestedId)'), 'booking lookup must preserve Firebase child keys when legacy rows lack id fields');
-  assert.ok(route.includes('findCustomerBookingEntry(collection,req.params.id)'), 'status updates must resolve Firebase key, record id, and public booking number');
+  const helperStart=backend.indexOf('async function storeTransitionCustomerBooking(');
+  const helperEnd=backend.indexOf('function auditBookingSummary(',helperStart);
+  const helper=backend.slice(helperStart,helperEnd);
+  assert.ok(helper.includes("adminDb.ref(collectionPath).transaction("), 'status transition must transact at the collection root');
+  assert.ok(helper.includes('findCustomerBookingEntry(current, requestedId)'), 'the transaction must resolve the real Firebase child key');
+  assert.ok(helper.includes('Array.isArray(current) ? current.slice() : { ...current }'), 'array-backed and object-backed collections must both be preserved');
+  assert.ok(helper.includes('next[key] = update(booking)'), 'the matched child key must be the key that receives the update');
+  assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'), 'Confirm/Reject must use the atomic collection transaction');
   assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
+  assert.ok(!route.includes('storeTransitionRecord(path,'));
   assert.ok(!route.includes('await storeSet(path,booking)'));
 });
 
@@ -3107,15 +3113,15 @@ test('backend blocks switching a finalized customer booking decision until an ad
   assert.notEqual(start, -1, 'customer booking decision route must exist');
   assert.notEqual(end, -1, 'customer booking decision route must end before WhatsApp send route');
   const route = backend.slice(start, end);
-  assert.match(route, /const finalDecisionStatuses = new Set\(\['Confirmed','Rejected'\]\)/);
-  assert.match(route, /decisionConflict/);
-  assert.match(route, /finalDecisionStatuses\.has\(String\(existing\.status\|\|''\)\)/);
-  assert.match(route, /finalDecisionStatuses\.has\(String\(current\.status\|\|''\)\)/);
-  assert.match(route, /Booking decision is already final/);
-  assert.match(backend, /status:'Pending',updatedAt:new Date\(\)\.toISOString\(\)/,
+  assert.ok(route.includes("const finalDecisionStatuses=new Set(['Confirmed','Rejected'])"),
+    'the route must define the final decision states');
+  assert.ok(route.includes('decisionConflict'));
+  assert.ok(route.includes("finalDecisionStatuses.has(String(current.status||''))"),
+    'the transition must reject switching away from an existing final decision');
+  assert.ok(route.includes('Booking decision is already final'));
+  assert.ok(backend.includes("status:'Pending',updatedAt:new Date().toISOString()"),
     'admin booking edits must reopen the decision by resetting status to Pending');
 });
-
 test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JWT verification', () => {
   const start = backend.indexOf("app.get('/api/cron/whatsapp-outbox/github-actions'");
   const end = backend.indexOf("app.get('/api/whatsapp/outbox'", start);
