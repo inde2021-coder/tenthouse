@@ -4016,11 +4016,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }finally{decisionLocks.delete(decisionKey);}
         }
         async function rejectBooking(id){
-            const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
+            const decisionKey=String(id??'').trim();
+            const decisionLocks=globalThis.__rkBookingDecisionLocks||(globalThis.__rkBookingDecisionLocks=new Set());
+            if(decisionLocks.has(decisionKey)){showActionMessage('इस बुकिंग पर निर्णय पहले से प्रक्रिया में है।','warning');return;}
+            decisionLocks.add(decisionKey);
+            try{
+            const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b){showActionMessage('चुनी गई बुकिंग सूची में नहीं मिली। सूची Refresh करके फिर प्रयास करें।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
             if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
+            }finally{decisionLocks.delete(decisionKey);}
         }
         async function deleteBooking(id){
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b)return;
@@ -4048,7 +4054,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(b.source==='customer-portal'){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');Object.assign(b,data.booking||patch);}
+                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id))throw new Error('Backend से सही booking update की पुष्टि नहीं मिली; सूची Refresh करें।');Object.assign(b,data.booking);}
                 catch(error){showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message,'error');return;}
             }else Object.assign(b,patch);
             b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
@@ -4709,7 +4715,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
                     <td>${escapeHtml(s.hsn||'-')}</td>
                     <td><code>${escapeHtml(s.barcode)}</code></td>
-                    <td class="table-actions"><button type="button" onclick="printSingleBarcode('${escapeJs(s.name)}', '${escapeJs(s.barcode)}')" class="action-btn" title="बारकोड प्रिंट"><i class="fa-solid fa-print"></i></button><button type="button" onclick="editStockItem(${i})" class="action-btn">अपडेट</button><button type="button" onclick="deleteStockItem(${i})" class="action-btn danger-action">डिलीट</button></td>
+                    <td class="table-actions"><button type="button" onclick="printSingleBarcode('${escapeJs(s.name)}', '${escapeJs(s.barcode)}')" class="action-btn" title="बारकोड प्रिंट"><i class="fa-solid fa-print"></i></button><button type="button" onclick="editStockItem(${i})" class="action-btn">अपडेट</button><button type="button" onclick="deleteStockItem(${i})" class="action-btn danger-action">रद्द करें</button></td>
                 </tr>
             `).join('');
         }
