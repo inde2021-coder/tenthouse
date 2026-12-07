@@ -1707,7 +1707,7 @@ test('stock form edit rejects fractional quantities and preserves the original r
   const row={name:'Chair',qty:10,singleRent:5,setRent:20,missingCharge:100};
   const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'2.5',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
   const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
-  const context={Number,Math,String,document,safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
+  const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
   await vm.runInNewContext(code+'\\nresult=saveStockItemReal(event);',context);
   assert.equal(writes,0);
   assert.equal(row.qty,10);
