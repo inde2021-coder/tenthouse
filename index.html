@@ -7146,6 +7146,35 @@ html,body,#customerFirstPortal,#adminPanel,
 })();
 </script>
 
+<style id="rk-customer-hero-crystal-glass-v1">
+/* Uploaded customer hero: keep the source image fully visible and crisp. */
+#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
+  opacity:1!important;
+  filter:saturate(1.08) contrast(1.04)!important;
+  image-rendering:auto!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+/* A very light glass sheen, not a blur or dark veil over the uploaded photo. */
+#customerFirstPortal .rk-customer-hero.has-custom-image::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  pointer-events:none!important;
+  border-radius:inherit!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.025) 42%,rgba(255,255,255,.055) 100%)!important;
+  backdrop-filter:saturate(1.06)!important;
+  -webkit-backdrop-filter:saturate(1.06)!important;
+}
+#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy,
+#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
+  position:relative!important;
+  z-index:2!important;
+}
+</style>
+
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
@@ -7253,33 +7282,6 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<style id="rk-customer-hero-crystal-glass-v1">
-/* Uploaded customer hero: keep the source image fully visible and crisp. */
-#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
-  opacity:1!important;
-  filter:saturate(1.08) contrast(1.04)!important;
-  image-rendering:auto!important;
-  object-fit:cover!important;
-  object-position:center!important;
-}
-/* A very light glass sheen, not a blur or dark veil over the uploaded photo. */
-#customerFirstPortal .rk-customer-hero.has-custom-image::after{
-  content:""!important;
-  display:block!important;
-  position:absolute!important;
-  inset:0!important;
-  z-index:1!important;
-  pointer-events:none!important;
-  border-radius:inherit!important;
-  background:linear-gradient(135deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.025) 42%,rgba(255,255,255,.055) 100%)!important;
-  backdrop-filter:saturate(1.06)!important;
-  -webkit-backdrop-filter:saturate(1.06)!important;
-}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy,
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
-  position:relative!important;
-  z-index:2!important;
-}
-</style>
+
 
 </body></html>
