@@ -1739,6 +1739,7 @@ test('stock form update accepts a valid HSN and commits the edited record to Fir
     safeSetStorageBatchAndConfirmCloud:async entries=>{committed=entries;return true;},
     cancelStockEdit(){},loadAllFirebaseData(){},showActionMessage(message){success=message;}};
   const event={preventDefault(){},target:{reset(){}}};
+  context.event=event;
   await vm.runInNewContext(code+String.fromCharCode(10)+'result=saveStockItemReal(event);',context);
   assert.ok(committed,'valid stock update must be committed');
   assert.equal(committed[0][0],'realStockDatabase');
