@@ -1254,6 +1254,9 @@ test('customer booking confirmation resolves and updates the matching Firebase c
   assert.ok(helper.includes('findCustomerBookingEntry(collectionSnapshot.val(), requestedId)'), 'the server read must resolve the real Firebase child key');
   assert.ok(helper.includes("adminDb.ref(collectionPath + '/' + key)"), 'the transaction must target the matched child record');
   assert.ok(helper.includes('await bookingRef.get()'), 'the exact child must be primed from Firebase before its transaction');
+  assert.ok(helper.includes('const transactionSeed = childSnapshot.val()'), 'the transaction must retain the verified server snapshot');
+  assert.ok(helper.includes('initialCacheFallbackAvailable'), 'the first empty local-cache callback must use the verified server snapshot exactly once');
+  assert.ok(helper.includes('transactionCurrent = transactionSeed'), 'a null initial cache must not become a false not-found result');
   assert.ok(helper.includes('await bookingRef.transaction(current =>'), 'status transition must transact on the individual booking child');
   assert.ok(!helper.includes("adminDb.ref(collectionPath).transaction("), 'must not transact on the entire collection');
   assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'), 'Confirm/Reject must use the atomic collection transaction');
