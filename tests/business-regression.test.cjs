@@ -1701,15 +1701,60 @@ test('income and expense table summary uses the shared validated totals calculat
 });
 
 
-test('stock item edit rejects fractional quantities and preserves the original record', () => {
-  const code=sourceBetween('async function editStockItem(index)', 'async function deleteStockItem');
-  let writes=0;
-  const row={name:'Chair',qty:10,singleRent:5,setRent:20,missingCharge:100};
-  const answers=['Chair','2.5','5','20','100'];
-  const context={Number,Math,String,prompt:()=>answers.shift(),safeGetStorage:()=>[row],safeSetStorage:()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{}};
-  vm.runInNewContext(code+'\nresult=editStockItem(0);',context);
-  assert.equal(writes,0);
-  assert.equal(row.qty,10);
+test('stock edit button opens the shared form instead of overriding it with prompts', () => {
+  const matches=html.split('function editStockItem(index)').length-1;
+  assert.equal(matches,1,'there must be exactly one stock edit handler');
+  const code=sourceBetween('async function editStockItem(index)', 'function cancelStockEdit');
+  const row={name:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,quality:'अच्छा'};
+  const fields={
+    stockEditIndex:{value:''},stockItemName:{value:'',focus(){}},
+    stockItemNameHi:{value:'',dataset:{}},stockItemHsn:{value:''},
+    stockItemQty:{value:''},stockItemSetRent:{value:''},stockItemSingleRent:{value:''},
+    stockItemMissing:{value:''},stockItemQuality:{value:''},
+    stockEntryHeading:{innerHTML:''},stockEntrySubmit:{textContent:''},
+    stockEntryCancel:{style:{}},stockEntryForm:{scrollIntoView(){}}
+  };
+  const context={Number,String,safeGetStorage:()=>[row],
+    document:{getElementById:id=>fields[id]}};
+  vm.runInNewContext(code+String.fromCharCode(10)+'result=editStockItem(0);',context);
+  assert.equal(fields.stockEditIndex.value,'0');
+  assert.equal(fields.stockItemName.value,'Chair');
+  assert.equal(fields.stockItemQty.value,10);
+  assert.equal(fields.stockEntrySubmit.textContent,'अपडेट सेव करें');
+});
+
+test('stock form update accepts a valid HSN and commits the edited record to Firebase batch', async () => {
+  const code=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
+  const row={name:'Chair',nameEn:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100};
+  const values={
+    stockItemName:{value:'Chair'},stockItemNameHi:{value:'कुर्सी',dataset:{manual:'true'}},
+    stockItemHsn:{value:'9402'},stockItemQty:{value:'12'},stockItemSetRent:{value:'22'},
+    stockItemSingleRent:{value:'6'},stockItemMissing:{value:'110'},stockItemQuality:{value:'अच्छा'},
+    stockEditIndex:{value:'0'}
+  };
+  let committed=null,success='';
+  const context={Number,String,Array,Map,Math,globalThis:{},
+    document:{getElementById:id=>values[id]},autoFillStockHindiName(){},
+    safeGetStorage:()=>[row],
+    safeSetStorageBatchAndConfirmCloud:async entries=>{committed=entries;return true;},
+    cancelStockEdit(){},loadAllFirebaseData(){},showActionMessage(message){success=message;}};
+  const event={preventDefault(){},target:{reset(){}}};
+  context.event=event;
+  await vm.runInNewContext(code+String.fromCharCode(10)+'result=saveStockItemReal(event);',context);
+  assert.ok(committed,'valid stock update must be committed');
+  assert.equal(committed[0][0],'realStockDatabase');
+  assert.equal(committed[0][1][0].qty,12);
+  assert.equal(committed[0][1][0].hsn,'9402');
+  assert.match(success,/Firebase में अपडेट हुई/);
+});
+
+test('admin table row hover is neutralized after all legacy styles', () => {
+  const marker=html.lastIndexOf('id="rk-disable-table-row-hover-v2"');
+  assert.ok(marker>0,'final hover override must be present after legacy styles');
+  const css=html.slice(marker,html.indexOf('</style>',marker));
+  assert.match(css,/filter:none!important/);
+  assert.match(css,/outline:0!important/);
+  assert.match(css,/background-image:none!important/);
 });
 
 test('purchase entry rejects fractional quantities before changing purchase or stock ledgers', () => {
@@ -2892,11 +2937,11 @@ test('admin stock supports Hindi and English names plus validated HSN codes', ()
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   assert.match(save, /nameHi/);
   assert.match(save, /hsn/);
-  assert.match(save, /\\\\d\{4,8\}/);
+  assert.match(save, /\\d\{4,8\}/);
   assert.match(save, /nameEn:name/);
-  const edit = sourceBetween('async function editStockItem(index)', '        function hasOpenStockReturnReference');
-  assert.match(edit, /सामान का नाम \(हिंदी\)/);
-  assert.match(edit, /HSN Code/);
+  const edit = sourceBetween('async function editStockItem(index)', '        function cancelStockEdit');
+  assert.match(edit, /stockItemNameHi/);
+  assert.match(edit, /stockItemHsn/);
   assert.match(html, /s\.nameHi\|\|s\.name/);
   assert.match(html, /s\.hsn\|\|'-'/);
 });
