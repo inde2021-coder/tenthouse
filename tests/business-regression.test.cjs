@@ -929,8 +929,8 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
 
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Confirmed')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Rejected')"));
 });
 
 test('all inline frontend JavaScript blocks parse without syntax errors', () => {
@@ -983,7 +983,7 @@ test('customer booking portal submits to the persistent public backend endpoint'
   assert.match(code, /\/api\/customer\/bookings/);
   assert.match(code, /getBackendApiUrl\(otpSettings\)/);
   assert.match(html, /async function syncCustomerBookingsFromBackend/);
-  assert.match(html, /updateRemoteCustomerBookingStatus\(id,'Confirmed'\)/);
+  assert.match(html, /updateRemoteCustomerBookingStatus\(bookingId,'Confirmed'\)/);
 });
 
 test('OCR uses a real OCR engine and does not fill fake stock values', () => {
