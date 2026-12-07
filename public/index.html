@@ -44,6 +44,63 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 #customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
 #customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
 #customerFirstPortal .rk-shop-tagline{display:block!important;width:100%!important;margin:4px 0 0!important;color:#f3d7a0!important;font-size:clamp(8px,1.7vw,12px)!important;font-weight:700!important;line-height:1.2!important;letter-spacing:-.2px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+
+/* id="rk-universal-button-motion-v1" */
+/* Consistent premium motion language for customer and admin actions. */
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn){
+  position:relative!important;isolation:isolate;overflow:hidden;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,filter .22s ease!important;
+  animation:rkButtonIdleGlow 5.8s ease-in-out infinite;
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn)::before{
+  content:"";position:absolute;inset:-2px;z-index:0;pointer-events:none;
+  background:linear-gradient(112deg,transparent 18%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.05) 62%,transparent 82%);
+  transform:translateX(-130%);animation:rkButtonShimmer 5.8s ease-in-out infinite;
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn):hover:not(:disabled){
+  transform:translateY(-2px) scale(1.015)!important;
+  filter:brightness(1.07) saturate(1.08);
+  box-shadow:0 8px 20px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn):active:not(:disabled){
+  transform:translateY(1px) scale(.975)!important;filter:brightness(.97);
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn):focus-visible{
+  outline:3px solid rgba(59,130,246,.55)!important;outline-offset:3px!important;
+}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn)>*{position:relative;z-index:1}
+.rk-motion-print::after,.rk-motion-send::after,.rk-motion-save::after,.rk-motion-edit::after,.rk-motion-delete::after,.rk-motion-add::after,.rk-motion-nav::after{
+  position:absolute;right:9px;top:50%;z-index:2;pointer-events:none;
+  font-size:14px;line-height:1;opacity:.78;transform:translateY(-50%);
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.16));
+}
+.rk-motion-print::after{content:"▤";font-size:17px;animation:rkPaperFeed 2.4s ease-in-out infinite}
+.rk-motion-send::after{content:"➤";animation:rkSendPulse 2.2s ease-in-out infinite}
+.rk-motion-save::after{content:"↓";animation:rkSaveBounce 2.2s ease-in-out infinite}
+.rk-motion-edit::after{content:"✎";animation:rkEditTilt 2.8s ease-in-out infinite}
+.rk-motion-delete::after{content:"×";animation:rkDeletePulse 2.6s ease-in-out infinite}
+.rk-motion-add::after{content:"+";animation:rkAddPop 2.4s ease-in-out infinite}
+.rk-motion-nav::after{content:"→";animation:rkNavNudge 2.4s ease-in-out infinite}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn):disabled,
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn)[aria-disabled="true"]{
+  animation:none!important;filter:saturate(.65);cursor:not-allowed!important
+}
+@keyframes rkButtonIdleGlow{0%,100%{box-shadow:0 2px 7px rgba(15,23,42,.08)}50%{box-shadow:0 4px 13px rgba(15,23,42,.15)}}
+@keyframes rkButtonShimmer{0%,68%,100%{transform:translateX(-130%)}82%{transform:translateX(130%)}}
+@keyframes rkPaperFeed{0%,15%{transform:translate(0,-58%);opacity:.35}45%{transform:translate(-2px,-35%);opacity:1}70%,100%{transform:translate(0,-58%);opacity:.72}}
+@keyframes rkSendPulse{0%,100%{transform:translate(0,-50%)}50%{transform:translate(3px,-50%)}}
+@keyframes rkSaveBounce{0%,100%{transform:translateY(-55%)}50%{transform:translateY(-25%)}}
+@keyframes rkEditTilt{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-50%) rotate(-12deg)}}
+@keyframes rkDeletePulse{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.22)}}
+@keyframes rkAddPop{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.3)}}
+@keyframes rkNavNudge{0%,100%{transform:translate(-2px,-50%)}50%{transform:translate(2px,-50%)}}
+@media(prefers-reduced-motion:reduce){
+ :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn),
+ :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn)::before,
+ .rk-motion-print::after,.rk-motion-send::after,.rk-motion-save::after,.rk-motion-edit::after,.rk-motion-delete::after,.rk-motion-add::after,.rk-motion-nav::after{animation:none!important;transition:none!important}
+}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -6078,7 +6135,37 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<script id="rk-universal-button-motion-v1">
+(function(){
+  if(window.__rkUniversalButtonMotionV1)return;
+  window.__rkUniversalButtonMotionV1=true;
+  const selector='button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn';
+  function decorate(root){
+    const nodes=[];
+    if(root&&root.matches&&root.matches(selector))nodes.push(root);
+    if(root&&root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
+    nodes.forEach(el=>{
+      if(el.dataset.rkMotionDecorated==="1")return;
+      const label=((el.innerText||el.value||el.getAttribute("aria-label")||el.title||"")+" "+(el.id||"")+" "+(el.className||"")).toLowerCase();
+      let kind="";
+      if(/print|प्रिंट|छाप|slip|bill/.test(label))kind="print";
+      else if(/send|whatsapp|share|भेज|सेंड/.test(label))kind="send";
+      else if(/save|download|export|सहेज|डाउनलोड/.test(label))kind="save";
+      else if(/edit|update|modify|सुधार|बदल/.test(label))kind="edit";
+      else if(/delete|remove|cancel|हटाएं|मिटाएं|रद्द/.test(label))kind="delete";
+      else if(/add|new|create|जोड़ें|नया/.test(label))kind="add";
+      else if(/back|next|open|close|return|dispatch|आगे|वापस/.test(label))kind="nav";
+      if(kind)el.classList.add("rk-motion-"+kind);
+      el.dataset.rkMotionDecorated="1";
+    });
+  }
+  function start(){decorate(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)decorate(n)}))).observe(document.documentElement,{childList:true,subtree:true});}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
