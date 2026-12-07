@@ -6890,6 +6890,98 @@ html,body,#customerFirstPortal,#adminPanel,
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script id="rk-shared-table-actions-v1-script">
+(function(){
+ if(window.__rkSharedTableActionsV1)return;
+ window.__rkSharedTableActionsV1=true;
+ let nextId=0;
+ const admin=()=>document.getElementById('adminPanel');
+ function isSkipped(table){return !!table.closest('#dispatch')||table.closest('[data-no-shared-row-actions]')!==null;}
+ function getToolbar(wrap,table){
+  if(wrap.dataset.rkActionToolbarId)return document.getElementById(wrap.dataset.rkActionToolbarId);
+  const id='rkSharedTableToolbar'+(++nextId);
+  const bar=document.createElement('div');bar.id=id;bar.className='rk-shared-table-toolbar no-print';
+  bar.innerHTML='<span class="rk-toolbar-title">पहले टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे</span>';
+  wrap.parentNode.insertBefore(bar,wrap.nextSibling);wrap.dataset.rkActionToolbarId=id;return bar;
+ }
+ function resetToolbar(table){
+  const wrap=table.closest('.table-responsive'),bar=wrap&&wrap.dataset.rkActionToolbarId&&document.getElementById(wrap.dataset.rkActionToolbarId);
+  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent='टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे';}
+  table.querySelectorAll('tr.rk-action-row-selected').forEach(row=>row.classList.remove('rk-action-row-selected'));
+ }
+ function markTable(table){
+  if(!table||isSkipped(table))return;
+  const wrap=table.closest('.table-responsive');if(!wrap)return;
+  table.classList.add('rk-action-selectable');
+  table.querySelectorAll('tbody tr').forEach(row=>{
+   row.tabIndex=0;
+   row.querySelectorAll('td').forEach(cell=>{
+    const controls=cell.querySelectorAll('button, a[onclick]');
+    if(!controls.length&&!cell.classList.contains('table-actions'))return;
+    cell.classList.add('rk-row-action-cell');
+    const remaining=cell.cloneNode(true);
+    remaining.querySelectorAll('button,a[onclick],.action-btn').forEach(n=>n.remove());
+    const hasText=(remaining.textContent||'').trim().length>0;
+    cell.classList.toggle('rk-row-action-empty',!hasText);
+   });
+  });
+  getToolbar(wrap,table);
+ }
+ function selectRow(table,row){
+  const wrap=table.closest('.table-responsive');if(!wrap)return;
+  const bar=getToolbar(wrap,table);
+  bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());
+  table.querySelectorAll('tr.rk-action-row-selected').forEach(r=>r.classList.remove('rk-action-row-selected'));
+  row.classList.add('rk-action-row-selected');
+  const label=(row.cells[0]?.textContent||'').trim().replace(/\s+/g,' ').slice(0,70);
+  const title=bar.querySelector('.rk-toolbar-title');
+  if(title)title.textContent=(label?'चुनी हुई Row: '+label:'चुनी हुई Row')+' — Actions';
+  row.querySelectorAll('td.rk-row-action-cell').forEach(cell=>{
+   cell.querySelectorAll('button,a[onclick],.action-btn').forEach(control=>{
+    control.style.setProperty('display','inline-flex','important');
+    bar.appendChild(control);
+   });
+  });
+ }
+ function install(){
+  const root=admin();if(!root)return;
+  root.querySelectorAll('.table-responsive table').forEach(table=>{
+   if(isSkipped(table))return;
+   markTable(table);
+   if(table.dataset.rkSharedActionsBound)return;
+   table.dataset.rkSharedActionsBound='1';
+   table.addEventListener('click',event=>{
+    if(event.target.closest('button,a,input,select,textarea,label'))return;
+    const row=event.target.closest('tbody tr');if(row&&table.contains(row))selectRow(table,row);
+   });
+   table.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    const row=event.target.closest('tbody tr');if(!row||!table.contains(row))return;
+    if(event.target!==row&&event.target.tagName!=='TD')return;
+    event.preventDefault();selectRow(table,row);
+   });
+   table.querySelectorAll('tbody tr').forEach(row=>row.tabIndex=0);
+  });
+ }
+ function start(){
+  install();
+  const root=admin();if(!root||root.dataset.rkSharedActionsObserver)return;
+  root.dataset.rkSharedActionsObserver='1';
+  const observer=new MutationObserver(records=>{
+   records.forEach(record=>{
+    if(record.type==='childList'&&record.target.tagName==='TBODY'&&
+       (Array.from(record.addedNodes).some(n=>n.nodeType===1&&n.tagName==='TR')||
+        Array.from(record.removedNodes).some(n=>n.nodeType===1&&n.tagName==='TR'))){
+      const table=record.target.closest('table');if(table)resetToolbar(table);
+    }
+   });
+   install();
+  });
+  observer.observe(root,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
@@ -6965,7 +7057,30 @@ html,body,#customerFirstPortal,#adminPanel,
   border-left-color:transparent!important;
 }
 
+
+/* id="rk-shared-table-actions-v1" */
+/* Row actions live only in the shared toolbar below their table. */
+#adminPanel td.rk-row-action-empty{display:none!important}
+#adminPanel td.rk-row-action-cell button,
+#adminPanel td.rk-row-action-cell a[onclick]{display:none!important}
+#adminPanel .rk-shared-table-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;margin:10px 0 18px;border:1px solid #cbd5e1;border-radius:13px;background:#f8fafc;box-shadow:0 3px 12px rgba(15,23,42,.06)}
+#adminPanel .rk-shared-table-toolbar .rk-toolbar-title{font-weight:800;color:#1e3a8a;margin-right:auto}
+#adminPanel .rk-shared-table-toolbar button,
+#adminPanel .rk-shared-table-toolbar a{display:inline-flex!important;min-height:38px}
+#adminPanel tr.rk-action-row-selected{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff!important}
+#adminPanel .rk-action-selectable tbody tr{cursor:pointer}
+@media(max-width:600px){
+ #adminPanel .rk-shared-table-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminPanel .rk-shared-table-toolbar .rk-toolbar-title{grid-column:1/-1}
+ #adminPanel .rk-shared-table-toolbar button{width:100%;margin:0}
+}
 </style>
+
+
+
+
+
+
 
 
 

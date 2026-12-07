@@ -3408,3 +3408,15 @@ test('legacy missing recovery chooses the only matching booking source and refus
   assert.deepEqual(Array.from(result), ['admin', 'customer-portal', null]);
   assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
+
+test('every admin table uses one shared action toolbar below the table', () => {
+  assert.ok(html.includes('/* id="rk-shared-table-actions-v1" */'));
+  assert.ok(html.includes('id="rk-shared-table-actions-v1-script"'));
+  assert.ok(html.includes('td.rk-row-action-empty{display:none!important}'));
+  assert.ok(html.includes('selectRow(table,row)'));
+  assert.ok(html.includes('bar.appendChild(control)'));
+  assert.ok(html.includes('insertBefore(bar,wrap.nextSibling)'));
+  assert.ok(html.includes('rk-action-row-selected'));
+  assert.ok(html.includes("closest('#dispatch')"));
+  assert.ok(html.indexOf('rk-shared-table-actions-v1-script') < html.indexOf('rk-final-admin-and-hero-overrides'));
+});
