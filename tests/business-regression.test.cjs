@@ -3449,13 +3449,14 @@ test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking num
   assert.ok(table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
   assert.ok(table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
-  assert.ok(resolver.includes('String(row.id)===q'));
-  assert.ok(resolver.includes("String(row.bookingNo||'')===q"));
-  assert.ok(resolver.includes("String(row.mob||'')===q"));
+  assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
+  assert.ok(resolver.includes('row?.bookingNo'));
+  assert.ok(resolver.includes('row?.mob'));
+  assert.ok(resolver.includes('row?.mobile'));
   const admin = sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor = sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId)'));
-  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId)'));
+  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
+  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
   assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
 });
 
