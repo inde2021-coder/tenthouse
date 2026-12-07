@@ -1112,6 +1112,25 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:380px){#adminPanel .main-content>.header{padding-right:135px!important}#adminPanel #rkDigitalClock{right:6px!important;top:max(6px,env(safe-area-inset-top))!important;font-size:9px!important;padding:6px!important}}
 </style>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style id="rk-table-row-hover-readability-fix">
+/* Keep table text readable while a row is hovered or selected on touch and desktop. */
+#adminPanel .table-responsive tbody tr:hover td,
+#adminPanel .table-responsive tbody tr:focus-within td,
+#customerFirstPortal .table-responsive tbody tr:hover td {
+  background: rgba(35, 55, 82, .94) !important;
+  color: #edf3ff !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+#adminPanel .table-responsive tbody tr:hover td *,
+#adminPanel .table-responsive tbody tr:focus-within td * {
+  color: inherit;
+}
+#adminPanel .table-responsive tbody tr:hover td.table-actions {
+  background: #172337 !important;
+}
+</style>
 </head>
 <body>
 
@@ -4054,7 +4073,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const hsn=prompt('HSN Code (4–8 अंक)',item.hsn||'');
             if(hsn===null)return;
             const nums=[qty,single,set,missing].map(Number);
-            if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(value=>!Number.isFinite(value)||value<0)||(hsn.trim()&&!/^\\d{4,8}$/.test(hsn.trim()))){
+            if(!name.trim()||!Number.isSafeInteger(nums[0])||nums[0]<0||nums.slice(1).some(value=>!Number.isFinite(value)||value<0)||(hsn.trim()&&!/^\d{4,8}$/.test(hsn.trim()))){
                 showActionMessage('नाम, HSN, पूर्ण संख्या में स्टॉक मात्रा, किराया और मिसिंग चार्ज सही भरें','error');
                 return;
             }
@@ -4470,7 +4489,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
             const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
-            if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
+            if(!name||!Number.isSafeInteger(qty)||qty<1||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             const editIndex=document.getElementById('stockEditIndex')?.value??'';
