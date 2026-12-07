@@ -1701,13 +1701,14 @@ test('income and expense table summary uses the shared validated totals calculat
 });
 
 
-test('stock item edit rejects fractional quantities and preserves the original record', () => {
-  const code=sourceBetween('async function editStockItem(index)', 'async function deleteStockItem');
+test('stock form edit rejects fractional quantities and preserves the original record', async () => {
+  const code=sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   let writes=0;
   const row={name:'Chair',qty:10,singleRent:5,setRent:20,missingCharge:100};
-  const answers=['Chair','2.5','5','20','100'];
-  const context={Number,Math,String,prompt:()=>answers.shift(),safeGetStorage:()=>[row],safeSetStorage:()=>{writes++;return true;},showActionMessage:()=>{},loadAllFirebaseData:()=>{}};
-  vm.runInNewContext(code+'\nresult=editStockItem(0);',context);
+  const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'2.5',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
+  const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
+  const context={Number,Math,String,document,safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
+  await vm.runInNewContext(code+'\\nresult=saveStockItemReal(event);',context);
   assert.equal(writes,0);
   assert.equal(row.qty,10);
 });
@@ -2815,7 +2816,8 @@ test('critical stock, booking, expense and payment writes wait for Firebase conf
   assert.match(booking, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(payment, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(verify, /await safeSetStorageBatchAndConfirmCloud/);
-  assert.match(html, /async function editStockItem[\s\S]*?await safeSetStorageBatchAndConfirmCloud/);
+  assert.match(html, /function editStockItem\\(index\\)[\\s\\S]*?stockEditIndex/);
+  assert.match(html, /async function saveStockItemReal[\\s\\S]*?await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /async function deleteStockItem[\s\S]*?await safeSetStorageBatchAndConfirmCloud/);
 });
 test('confirmed Firebase batch persistence restores local state when cloud confirmation fails', async () => {
@@ -2888,17 +2890,19 @@ test('barcode generation and CSV stock import require confirmed Firebase persist
 test('admin stock supports Hindi and English names plus validated HSN codes', () => {
   assert.match(html, /id="stockItemName"[^>]*placeholder="Chair"/);
   assert.match(html, /id="stockItemNameHi"/);
-  assert.match(html, /id="stockItemHsn"[^>]*pattern="\[0-9\]\{4,8\}"/);
+  assert.match(html, /id="stockItemHsn"[^>]*pattern="\\[0-9\\]\\{4,8\\}"/);
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   assert.match(save, /nameHi/);
   assert.match(save, /hsn/);
-  assert.match(save, /\\d\{4,8\}/);
+  assert.match(save, /\\d\\{4,8\\}/);
   assert.match(save, /nameEn:name/);
-  const edit = sourceBetween('async function editStockItem(index)', '        function hasOpenStockReturnReference');
-  assert.match(edit, /सामान का नाम \(हिंदी\)/);
-  assert.match(edit, /HSN Code/);
-  assert.match(html, /s\.nameHi\|\|s\.name/);
-  assert.match(html, /s\.hsn\|\|'-'/);
+  const edit = sourceBetween('function editStockItem(index)', '        function cancelStockEdit');
+  assert.match(edit, /stockItemNameHi/);
+  assert.match(edit, /stockItemHsn/);
+  assert.match(edit, /stockEditIndex/);
+  assert.equal((html.match(/(?:async )?function editStockItem\\(index\\)/g)||[]).length,1);
+  assert.match(html, /s\\.nameHi\\|\\|s\\.name/);
+  assert.match(html, /s\\.hsn\\|\\|'-'/);
 });
 
 test('backup restore and uploaded settings images wait for confirmed Firebase persistence', () => {
