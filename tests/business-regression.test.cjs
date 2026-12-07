@@ -3467,3 +3467,32 @@ test('Return rejects empty PARTIAL entries and prints the selected source bookin
   assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
   assert.ok(slip.includes('candidates.length>1'))
 });
+
+
+test('dispatch search and add use one normalized booking resolver and retain the selected booking identity', () => {
+  const resolver=sourceBetween('function normalizeDispatchBookingLookup(value)', 'async function addItemToPendingBookingDispatch()');
+  assert.match(resolver,/bookingNumber/);
+  assert.match(resolver,/booking_id/);
+  assert.match(resolver,/phones/);
+  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
+  assert.match(search,/resolveDispatchBookingQuery\(q\)/);
+  assert.match(search,/dataset\.selectedBookingId/);
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
+  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+});
+
+test('stock edits allow zero on-hand quantity while new stock still requires a positive quantity', () => {
+  const save=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
+  assert.match(save,/const minimumQty=editIndex===''\?1:0/);
+  assert.match(save,/qty<minimumQty/);
+  assert.match(save,/safeSetStorageBatchAndConfirmCloud/);
+});
+
+test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
+  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"));
+  assert.ok(html.includes('<img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'));
+  assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
+  assert.ok(!html.includes('👑 ADMIN PANEL'));
+});
