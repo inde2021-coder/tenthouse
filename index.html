@@ -4478,7 +4478,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(found){
                 input.dataset.selectedBookingId=String(found.id??'');
                 input.dataset.selectedBookingQuery=normalizeDispatchBookingLookup(q);
-                showActionMessage(\`बुकिंग मिल गई: #\${getBookingDisplayNumber(found)} (\${found.name||'ग्राहक'})\`,"success");
+                showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name||'ग्राहक'})`,"success");
             }else{
                 delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;
                 showActionMessage("कोई बुकिंग नहीं मिली। Booking ID, Booking Number या मोबाइल नंबर जाँचें।","error");
