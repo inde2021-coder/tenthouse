@@ -5000,8 +5000,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             </tr>`).join('');
         }
 
-        function openDueInstallment(id,source=''){
-            const amountInput=document.getElementById('inst_amt_'+String(id));source=source||amountInput?.dataset?.bookingSource||'';
+        function openDueInstallment(id){
+            const amountInput=document.getElementById('inst_amt_'+String(id)),source=amountInput?.dataset?.bookingSource||'';
             const resolved=resolveBookingByQuery(id,source,false),b=resolved.booking;
             if(resolved.ambiguous){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
@@ -5021,8 +5021,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             showActionMessage('Due Installment पेमेंट खुल गया। नया भुगतान दर्ज करके सेव करें। बाकी: ₹'+due.toFixed(2),'success');
         }
 
-        async function saveInstallment(id,source='') {
-            const amountInput = document.getElementById(`inst_amt_${String(id)}`);source=source||amountInput?.dataset?.bookingSource||'';
+        async function saveInstallment(id) {
+            const amountInput = document.getElementById(`inst_amt_${String(id)}`),source=amountInput?.dataset?.bookingSource||'';
             if (!amountInput) { showActionMessage('इस बुकिंग की जमा राशि वाला बॉक्स नहीं मिला। पेज रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             let amt = Number(amountInput.value);
             if (!Number.isFinite(amt) || amt <= 0) { showActionMessage('जमा करने के लिए रुपये की सही राशि भरें।', 'error'); amountInput.focus(); return; }
