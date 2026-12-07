@@ -4055,6 +4055,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
             document.getElementById('stockItemHsn').value=item.hsn||'';
             document.getElementById('stockItemQty').value=item.qty??0;
+            document.getElementById('stockItemQty').min='0';
             document.getElementById('stockItemSetRent').value=item.setRent??0;
             document.getElementById('stockItemSingleRent').value=item.singleRent??0;
             document.getElementById('stockItemMissing').value=item.missingCharge??item.missingUnitPrice??0;
@@ -4067,7 +4068,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function cancelStockEdit(){
             const form=document.getElementById('stockEntryForm');if(!form)return;
-            form.reset();document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
+            form.reset();document.getElementById('stockItemQty').min='1';document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
             document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें';
             document.getElementById('stockEntrySubmit').textContent='सेव करें';
             document.getElementById('stockEntryCancel').style.display='none';
@@ -4539,7 +4540,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const duplicate=stock.findIndex((row,i)=>i!==index&&String(row.name||'').trim().toLowerCase()===name.toLowerCase());
                 if(duplicate!==-1){showActionMessage('इस English नाम का सामान पहले से मौजूद है; नाम बदलने के बजाय उसी रिकॉर्ड को अपडेट करें','error');return;}
                 stock[index]={...item,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
-                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;
+                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}
                 cancelStockEdit();loadAllFirebaseData();showActionMessage('स्टॉक की सभी जानकारी एक साथ Firebase में अपडेट हुई','success');return;
             }
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
@@ -4557,7 +4558,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 stock.push({name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब'],barcode});
             }
             stock=mergeDuplicateStockRows(stock);
-            if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))return;event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
+            if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
         }
         function mergeDuplicateStockRows(rows){
             const merged=[],byName=new Map();
