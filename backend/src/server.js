@@ -13,6 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
+import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -403,9 +404,9 @@ const moneySchema = z.number().finite().positive().max(10_000_000);
 // database-admin action.
 async function ensureAdminGrant(uid) {
   const result = await adminDb.ref('erp_admins/' + uid).transaction(current =>
-    current === null ? true : current
+    grantIfUninitialized(current)
   );
-  return result.snapshot?.val() === true;
+  return isActiveAdminGrant(result.snapshot?.val());
 }
 
 const authAdmin = async (req, res, next) => {
