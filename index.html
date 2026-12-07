@@ -5008,6 +5008,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const due=Math.max(0,calculateBookingTotalRent(b)-getBookingPaidAmount(b));
             switchTab('bill', document.querySelector('.menu-item[onclick*="bill"]'));
             const search=document.getElementById('billSearchInput'); if(search) search.value=String(b.id);
+            const sourceSelect=document.getElementById('billBookingSource');if(sourceSelect)sourceSelect.value=bookingSourceKey(b);
+            const sourceField=document.getElementById('paymentBookingSource');if(sourceField)sourceField.value=bookingSourceKey(b);
             const pid=document.getElementById('paymentBookingId'); if(pid) pid.value=String(b.id);
             if(typeof searchBillingCustomer==='function') searchBillingCustomer();
             const old=document.getElementById('paymentAlreadyPaid'); if(old) old.value=getBookingPaidAmount(b);
