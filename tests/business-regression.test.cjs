@@ -3502,3 +3502,21 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
   assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
   assert.ok(!html.includes('👑 ADMIN PANEL'));
 });
+
+
+test('Admin dashboard has its own responsive hero artwork and business welcome banner', () => {
+  const dashboard=sourceBetween('<div id="dashboard" class="page-section active">', '<!-- Master Ledger -->');
+  assert.ok(dashboard.includes('class="rk-admin-hero"'));
+  assert.ok(dashboard.includes('src="./customer-hero.svg"'));
+  assert.ok(dashboard.includes('आपका बिज़नेस, अब एक ही जगह'));
+});
+
+test('whole app adds keyboard activation, focus visibility, Escape handling and mobile input modes', () => {
+  assert.ok(html.includes('id="rk-full-software-keyboard-access-2026"'));
+  assert.ok(html.includes("el.setAttribute('tabindex','0')"));
+  assert.ok(html.includes("el.setAttribute('role','button')"));
+  assert.ok(html.includes("event.key!=='Enter'&&event.key!==' '"));
+  assert.ok(html.includes("event.key==='Escape'"));
+  assert.ok(html.includes("input.setAttribute('inputmode','tel')"));
+  assert.ok(html.includes(':focus-visible'));
+});
