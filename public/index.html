@@ -2471,56 +2471,46 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){if(status)status.textContent=error.message;}
         }
 
-        async function updateRemoteCustomerBookingStatus(id,status,source='customer-portal'){
+        async function updateRemoteCustomerBookingStatus(id,status){
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api){showActionMessage('Backend API URL उपलब्ध नहीं है; बुकिंग की स्थिति नहीं बदली।','error');return false;}
             if(!navigator.onLine){showActionMessage('इंटरनेट बंद है; Backend पर बुकिंग Confirm नहीं हो सकती।','error');return false;}
-            let lastError=null;
-            for(let attempt=0;attempt<2;attempt++){
-                try{
-                    const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status,source}),cache:'no-store'});
-                    const data=await response.json().catch(()=>({}));
-                    if(!response.ok){
-                        const error=new Error(data.error||'Backend ने booking status update स्वीकार नहीं किया।');
-                        error.httpStatus=response.status;
-                        throw error;
-                    }
-                    if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status)||String(data.booking.source||'customer-portal')!==String(source))
-                        throw new Error('Backend से उसी Source + ID की booking status पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
-                    return true;
-                }catch(error){
-                    lastError=error;
-                    const statusCode=Number(error.httpStatus)||0;
-                    if(attempt===0&&(!statusCode||statusCode>=500))continue;
-                    if(statusCode===404||statusCode===409){try{await syncCustomerBookingsFromBackend({silent:true});}catch(reconcileError){console.warn('Booking list reconciliation after status conflict failed:',reconcileError);}}
-                    const detail=statusCode?'HTTP '+statusCode+': ':'';
-                    showActionMessage('Backend बुकिंग अपडेट विफल: '+detail+error.message,'error');
-                    return false;
+            try{
+                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/status',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({status}),cache:'no-store'});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok){
+                    const error=new Error(data.error||'Backend ने booking status update स्वीकार नहीं किया।');
+                    error.httpStatus=response.status;
+                    throw error;
                 }
+                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status))
+                    throw new Error('Backend से booking status की पुष्टि नहीं मिली; दोबारा Confirm करने से पहले सूची Refresh करें।');
+                return true;
+            }catch(error){
+                const statusCode=Number(error.httpStatus)||0;
+                const detail=statusCode?'HTTP '+statusCode+': ':'';
+                showActionMessage('Backend बुकिंग अपडेट विफल: '+detail+error.message,'error');
+                return false;
             }
-            showActionMessage('Backend बुकिंग अपडेट विफल: '+(lastError?.message||'Unknown error'),'error');
-            return false;
         }
         function savePendingCustomerWorkflow(booking,remove=false){
             if(!booking||booking.id==null)return;
             try{
                 const queue=safeGetStorage('rkPendingCustomerWorkflowSync',{});
-                const source=bookingSourceKey(booking),id=source+':'+String(booking.id);
-                const legacyKey=String(booking.id),legacy=queue[legacyKey];
-                if(remove){delete queue[id];if(legacy&&bookingSourceKey(legacy)===source)delete queue[legacyKey];}
-                else{queue[id]=booking;if(legacy&&bookingSourceKey(legacy)===source)delete queue[legacyKey];}
+                const id=String(booking.id);
+                if(remove)delete queue[id];else queue[id]=booking;
                 localStorage.setItem('rkPendingCustomerWorkflowSync',JSON.stringify(queue));
             }catch(error){console.error('Pending customer workflow queue failed:',error);}
         }
         async function syncCustomerBookingWorkflow(booking,queueOnFailure=true){
-            if(!booking||!['customer-portal','whatsapp'].includes(String(booking.source||'')))return true;
+            if(!booking||booking.source!=='customer-portal')return true;
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api){
                 if(queueOnFailure)savePendingCustomerWorkflow(booking);
-                showActionMessage('Customer/WhatsApp बुकिंग अपडेट के लिए Backend API URL सेट करें।','error');return false;
+                showActionMessage('Customer Portal अपडेट के लिए Backend API URL सेट करें।','error');return false;
             }
             const payload={
-                source:String(booking.source),status:booking.status,
+                status:booking.status,
                 items:(booking.items||[]).map(i=>({name:String(i.name||''),qty:Number(i.qty)||0,rentPrice:Math.max(0,Number(i.rentPrice)||0),missingCharge:Math.max(0,Number(i.missingCharge)||0),vendorRentRate:Math.max(0,Number(i.vendorRentRate)||0),source:i.source==='third-party'?'third-party':'admin',partyName:String(i.partyName||''),returnedQty:Math.max(0,Number(i.returnedQty)||0),missingQty:Math.max(0,Number(i.missingQty)||0),lastReturnDate:i.lastReturnDate||undefined})),
                 dispatchEntries:(booking.dispatchEntries||[]).map(e=>({itemIndex:Number(e.itemIndex)||0,itemName:String(e.itemName||''),qty:Number(e.qty)||0,date:e.date||booking.date,unitRent:Math.max(0,Number(e.unitRent)||0),vendorRentRate:Math.max(0,Number(e.vendorRentRate)||0),source:e.source==='third-party'?'third-party':'admin',partyName:String(e.partyName||''),createdAt:e.createdAt})),
                 returnEntries:(booking.returnEntries||[]).map(e=>({date:e.date||booking.actualReturnDate||booking.returnDate,mode:e.mode,items:(e.items||[]).map(i=>({itemIndex:Number(i.itemIndex)||0,qty:Math.max(0,Number(i.qty)||0)})),createdAt:e.createdAt})),
@@ -2532,15 +2522,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             };
             try{
                 const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
-                const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||'Booking workflow sync failed');error.httpStatus=response.status;throw error;}
-                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(booking.id)||String(data.booking.source||'customer-portal')!==String(booking.source))throw new Error('Backend ने उसी Source + ID की Booking पुष्टि नहीं की; Workflow Sync रोका गया।');
+                const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Booking workflow sync failed');
                 savePendingCustomerWorkflow(booking,true);
                 return true;
             }catch(error){
-                const statusCode=Number(error.httpStatus)||0;
-                if(statusCode===404||statusCode===409){try{await syncCustomerBookingsFromBackend({silent:true});}catch(reconcileError){console.warn('Booking list reconciliation after workflow conflict failed:',reconcileError);}}
-                else if(queueOnFailure)savePendingCustomerWorkflow(booking);
-                showActionMessage('बुकिंग अपडेट लोकल सेव हुआ, लेकिन '+(booking.source==='whatsapp'?'WhatsApp':'Customer Portal')+' Backend sync विफल: '+error.message,'error');return false;
+                if(queueOnFailure)savePendingCustomerWorkflow(booking);
+                showActionMessage('बुकिंग अपडेट लोकल सेव हुआ, लेकिन Customer Portal Backend sync विफल: '+error.message,'error');return false;
             }
         }
         async function flushPendingCustomerWorkflowSync(){
@@ -4063,7 +4050,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('बुकिंग की वास्तविक ID सही नहीं है; Confirm रोक दिया गया।','error');return;
             }
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
-            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))&&!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed',bookingSourceKey(b)))return;
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed'))return;
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
             }finally{decisionLocks.delete(decisionKey);}
@@ -4077,7 +4064,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b){showActionMessage('चुनी गई बुकिंग सूची में नहीं मिली। सूची Refresh करके फिर प्रयास करें।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
-            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',bookingSourceKey(b)))return;
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
             }finally{decisionLocks.delete(decisionKey);}
         }
@@ -4090,7 +4077,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',bookingSourceKey(b))){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled')){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
             b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
@@ -4104,10 +4091,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const ret=prompt('Return date (YYYY-MM-DD)',b.returnDate||'');if(ret===null)return;
             if(!name.trim()||!/^\+?[1-9]\d{9,14}$/.test(mob.trim())||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{4}-\d{2}-\d{2}$/.test(ret)||ret<date){showActionMessage('नाम, मोबाइल और तारीखें सही भरें','error');return;}
             const patch={name:name.trim(),mob:mob.trim(),address:address.trim(),date,returnDate:ret};
-            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){
+            if(b.source==='customer-portal'){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('Customer Booking edit के लिए Backend API URL सेट करें','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({...patch,source:bookingSourceKey(b)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id))throw new Error('Backend से सही booking update की पुष्टि नहीं मिली; सूची Refresh करें।');Object.assign(b,data.booking);}
+                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id)),{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(patch)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Backend update failed');if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id))throw new Error('Backend से सही booking update की पुष्टि नहीं मिली; सूची Refresh करें।');Object.assign(b,data.booking);}
                 catch(error){showActionMessage('बुकिंग Backend में अपडेट नहीं हुई: '+error.message,'error');return;}
             }else Object.assign(b,patch);
             b.status='Pending';delete b.confirmedAt;delete b.rejectedAt;if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadCustomerList();loadInstallmentsTable();loadAllFirebaseData();loadBookingsListTable();showActionMessage('बुकिंग अपडेट हुई; अब Confirm या Reject का नया निर्णय उपलब्ध है','success');
@@ -4118,7 +4105,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(b.source==='customer-portal'){
                 const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
                 if(!api){showActionMessage('UTR सत्यापन के लिए Backend API URL जरूरी है','error');return;}
-                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,source:bookingSourceKey(b)})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
+                try{const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(id))+'/advance',{method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');Object.assign(b,data.booking||{});}
                 catch(error){showActionMessage('UTR सत्यापन विफल: '+error.message,'error');return;}
             }else{b.advancePaymentVerified=verified;b.advancePaymentStatus=verified?'verified':'rejected';}
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage(verified?'Advance भुगतान Firebase में सत्यापित; जमा राशि में शामिल होगा':'Advance UTR Firebase में अस्वीकार हुआ','success');if(b.mob)sendWhatsAppMessage(b.id,verified?'payment-verified':'payment-rejected');
