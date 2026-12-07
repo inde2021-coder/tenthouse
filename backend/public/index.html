@@ -7248,6 +7248,21 @@ html,body,#customerFirstPortal,#adminPanel,
 #bookingTableBody tr:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
 </style>
 
+<style id="rk-table-row-hover-readability-fix">
+/* Keep table text readable while a row is hovered or selected on touch and desktop. */
+#adminPanel .table-responsive tbody tr:hover td,
+#adminPanel .table-responsive tbody tr:focus-within td,
+#customerFirstPortal .table-responsive tbody tr:hover td {
+  background: rgba(35, 55, 82, .94) !important;
+  color: #edf3ff !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+#adminPanel .table-responsive tbody tr:hover td *,
+#adminPanel .table-responsive tbody tr:focus-within td * { color: inherit; }
+#adminPanel .table-responsive tbody tr:hover td.table-actions { background: #172337 !important; }
+</style>
+
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
