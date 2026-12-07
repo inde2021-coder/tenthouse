@@ -392,6 +392,20 @@ const requireDurableStore = (_req, res, next) => {
   if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
   next();
 };
+// Test-only booking fixture; never mounted in production.
+if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
+  app.post('/__test/seed-payment-booking', authAdmin, async (req,res) => {
+    const parsed=z.object({id:z.string().min(1).max(100),source:z.enum(['admin','customer-portal','whatsapp']).default('admin')}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
+    const collection=parsed.data.source==='admin'?'tent_erp_data/bookings':'erpData/customerBookings';
+    const booking={id:parsed.data.id,source:parsed.data.source,status:'Returned',fullyReturnedAt:new Date().toISOString(),name:'Payment test booking',mob:'9876543210',advanceAmount:0,items:[],partPayments:[]};
+    try{
+      const created=await storeCreateIfAbsent(collection+'/'+String(parsed.data.id),booking);
+      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
+      return res.status(201).json({ok:true,booking});
+    }catch(error){return res.status(503).json({error:error.message});}
+  });
+}
 const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, message: { error: 'बहुत अधिक OTP अनुरोध; कुछ देर बाद प्रयास करें।' } });
 const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, message: { verified: false, error: 'बहुत अधिक OTP सत्यापन प्रयास; कुछ देर बाद नया OTP लें।' } });
 const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'WhatsApp संदेश सीमा पूरी हुई; एक मिनट बाद प्रयास करें।' } });
@@ -1751,9 +1765,14 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
-  const parsed = z.object({ bookingId:z.string().min(1).max(100), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
-  if(!parsed.success) return res.status(400).json({ error:'Booking ID, amount and UTR are required.' });
+  const parsed = z.object({ bookingId:z.string().min(1).max(100), bookingSource:z.enum(['admin','customer-portal','whatsapp']).default('admin'), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({ error:'Booking ID, source, amount and UTR are required.' });
   try {
+    const collection=parsed.data.bookingSource==='admin'?'tent_erp_data/bookings':'erpData/customerBookings';
+    const sourceMatches=row=>parsed.data.bookingSource==='admin'?(!row?.source||String(row.source)==='admin'):String(row?.source||(parsed.data.bookingSource==='customer-portal'?'customer-portal':''))===parsed.data.bookingSource;
+    const bookingMatches=(await storeList(collection)).filter(row=>row&&String(row.id)===String(parsed.data.bookingId)&&sourceMatches(row));
+    if(bookingMatches.length>1)return res.status(409).json({error:'Multiple bookings match this ID and source. Payment was not recorded.'});
+    if(bookingMatches.length!==1)return res.status(404).json({error:'Booking ID and source do not match an existing booking. Payment was not recorded.'});
     const id=crypto.randomUUID(), utrKey=phoneKey(parsed.data.utr.trim().toLowerCase());
     const utrIndexPath='erpPrivate/utrIndex/'+utrKey;
     const unique=await storeCreateIfAbsent(utrIndexPath,{id,createdAt:new Date().toISOString()});
@@ -1763,7 +1782,7 @@ app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,
       // create a new UTR or treating a successful first request as a duplicate.
       const indexed=await storeGet(utrIndexPath);
       const existing=indexed?.id?await storeGet('erpData/payments/'+indexed.id):null;
-      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
+      if(existing&&String(existing.bookingId)===String(parsed.data.bookingId)&&String(existing.bookingSource||'admin')===String(parsed.data.bookingSource)&&Number(existing.amount)===Number(parsed.data.amount)&&String(existing.method||'upi')===String(parsed.data.method)&&String(existing.phone||'')===String(parsed.data.phone||'')){
         return res.status(200).set('Cache-Control','no-store').json({ok:true,payment:existing,idempotent:true,message:'यह UTR पहले ही इसी बुकिंग के लिए सुरक्षित हो चुका है।'});
       }
       return res.status(409).json({error:'This UTR has already been submitted for a different payment.'});
