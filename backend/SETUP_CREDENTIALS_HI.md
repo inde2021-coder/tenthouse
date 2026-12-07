@@ -26,10 +26,16 @@ Preview environment के लिए भी अलग credentials तभी ब�
 ## 2A. Preview और Production Admin Login / OTP सुरक्षा
 
 - `ADMIN_LOCAL_PASSWORD` — Admin Login का password। Vercel में Preview और Production environment के लिए अलग से **Sensitive** variable के रूप में रखें। कम-से-कम 12 अक्षर का मजबूत, unique password रखें; इसे वेबसाइट, Firebase या GitHub में न लिखें।
+- `ADMIN_BOOTSTRAP_EMAIL` — Google Admin Login के लिए एक verified Google email allowlist। केवल इसी exact email (case-insensitive) को Google से Admin अधिकार मिलेगा; इसे Vercel में **Sensitive** environment variable के रूप में रखें, frontend या Git में नहीं.
 - `OTP_HMAC_SECRET` — OTP digest के लिए अलग random secret; कम-से-कम 32 अक्षर रखें। इसे Admin password या WhatsApp secret के साथ reuse न करें।
 - `ADMIN_API_TOKEN` — केवल local development/test में वैकल्पिक compatibility token है। Vercel Preview/Production में `NODE_ENV=production` होने पर backend इसे ignore करता है। इसे वेबसाइट Settings या browser local storage में दर्ज न करें।
 
-Admin Login flow: password HTTPS से backend को जाता है; backend Firebase Admin SDK से Firebase custom token बनाता है; browser Firebase custom-token sign-in करता है। Backend हर protected request पर Firebase ID token, custom sign-in provider, admin role और `erp_admins/{uid}` grant verify करता है।
+Admin Login के दो तरीके हैं:
+
+- **Local Password:** password HTTPS से backend को जाता है; backend Firebase Admin SDK से Firebase custom token बनाता है; browser Firebase custom-token sign-in करता है।
+- **Google:** Firebase Google provider से sign-in होता है। Backend verified email को `ADMIN_BOOTSTRAP_EMAIL` से मिलाता है; match होने पर Admin SDK केवल अनुपस्थित `erp_admins/{uid}` grant को provision करता है। पहले से revoked (`false`) grant को यह flow दोबारा enable नहीं करता। दूसरे Google accounts को Admin access नहीं मिलता।
+
+हर protected request पर backend Firebase ID token और `erp_admins/{uid}` grant verify करता है। Firebase Console में Google provider enabled और Production domain authorized होना आवश्यक है। Android WebView Credential Manager का `GOOGLE_WEB_CLIENT_ID` उसी Firebase project के Web OAuth client ID से match होना चाहिए.
 
 `PUBLIC_ORIGIN` में उसी Vercel environment का वास्तविक origin डालें जिसे जाँचना है। पुराने deployment/branch का hard-coded preview URL इस्तेमाल न करें। Production के लिए `https://tenthouse2026.vercel.app` रखें; Preview के लिए वर्तमान Preview deployment का origin रखें।
 
