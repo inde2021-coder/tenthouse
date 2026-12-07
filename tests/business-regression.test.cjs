@@ -826,7 +826,7 @@ test('customer-facing booking number prefers bookingNo and falls back to legacy 
 
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
-  assert.ok(code.includes("b.source === 'customer-portal'"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(String(b.source||''))"));
   assert.ok(code.includes("b.advancePaymentVerified === true"));
 });
 
@@ -834,7 +834,7 @@ test('payment ledger counts admin cash advances even when later payment entries 
   const start = html.indexOf('function loadPaymentLedgerTable()');
   const end = html.indexOf('function ', start + 10);
   const code = html.slice(start, end);
-  assert.ok(code.includes("b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
   assert.ok(!code.includes('if(!ledger.some(p=>String(p.bookingId)===String(b.id))'));
 });
 
@@ -1353,7 +1353,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(recover.includes('syncCustomerBookingWorkflow(b,false)'));
 });
 test('customer payment and installment changes await backend sync and retain retry state', () => {
-  assert.ok(html.includes("if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
+  assert.ok(html.includes("if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
   assert.ok(html.includes('async function savePaymentEntry()'));
   assert.ok(html.includes('async function verifyLedgerPayment(recordId,verified)'));
   assert.ok(html.includes('async function saveInstallment(id)'));
@@ -2584,6 +2584,8 @@ test('bill discount and other-charge changes stop when booking persistence fails
   const context = {
     document: { getElementById: id => values[id] || null },
     safeGetStorage: key => key === 'softwareBookings' ? [JSON.parse(JSON.stringify(original))] : {},
+    resolveBookingByQuery: () => ({booking:original,ambiguous:false}),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     calculateBookingBaseRent: () => 1000,
     safeSetStorage: () => false,
     safeSetStorageBatchAndConfirmCloud: async () => false,
