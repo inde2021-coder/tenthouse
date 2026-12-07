@@ -389,20 +389,6 @@ async function appendAuditEvent({ action, entityType, entityId, phase = 'complet
   return event;
 }
 
-// Test-only booking fixture; never mounted in production.
-if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
-  app.post('/__test/seed-payment-booking', (req,res,next)=>authAdmin(req,res,next), async (req,res) => {
-    const parsed=z.object({id:z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),source:z.enum(['admin','customer-portal','whatsapp']).default('admin')}).strict().safeParse(req.body);
-    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
-    const collection=parsed.data.source==='admin'?'tent_erp_data/bookings':'erpData/customerBookings';
-    const booking={id:parsed.data.id,source:parsed.data.source,status:'Returned',fullyReturnedAt:new Date().toISOString(),name:'Payment test booking',mob:'9876543210',advanceAmount:0,items:[],partPayments:[]};
-    try{
-      const created=await storeCreateIfAbsent(collection+'/'+String(parsed.data.id),booking);
-      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
-      return res.status(201).json({ok:true,booking});
-    }catch(error){return res.status(503).json({error:error.message});}
-  });
-}
 const requireDurableStore = (_req, res, next) => {
   if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
   next();
@@ -468,6 +454,26 @@ const authAdmin = async (req, res, next) => {
     return res.status(status).json({ error: status === 401 ? 'Invalid or expired Admin session.' : 'Admin authentication failed.' });
   }
 };
+// Test-only payment fixtures are never mounted in production.
+if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
+  app.post('/__test/seed-payment-booking', authAdmin, async (req,res) => {
+    const parsed=z.object({fixture:z.enum(['primary','concurrent','source'])}).strict().safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
+    const fixtures={
+      primary:{id:'1234567890123',source:'admin',key:'payment-primary'},
+      concurrent:{id:'concurrent-payment-review',source:'admin',key:'payment-concurrent'},
+      source:{id:'source-scope-payment',source:'customer-portal',key:'payment-source'}
+    };
+    const selected=fixtures[parsed.data.fixture];
+    const collection=selected.source==='admin'?'tent_erp_data/bookings':'erpData/customerBookings';
+    const booking={id:selected.id,source:selected.source,status:'Returned',fullyReturnedAt:new Date().toISOString(),name:'Payment test booking',mob:'9876543210',advanceAmount:0,items:[],partPayments:[]};
+    try{
+      const created=await storeCreateIfAbsent(collection+'/'+selected.key,booking);
+      if(!created)return res.status(409).json({error:'Test booking fixture already exists.'});
+      return res.status(201).json({ok:true,booking});
+    }catch(error){return res.status(503).json({error:error.message});}
+  });
+}
 const healthCheck = (_req, res) => res.json({ ok: true, service: 'rk-tent-house-erp-api', time: new Date().toISOString() });
 app.get('/health', healthCheck);
 app.get('/api/health', healthCheck);
