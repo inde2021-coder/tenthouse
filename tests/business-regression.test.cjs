@@ -21,7 +21,7 @@ test('booking display serials start at 1000 and allocate atomically without chan
   assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
   assert.match(backend, /const booking=\{id,bookingNo,/);
   assert.match(backend, /bookingNo:booking\.bookingNo\|\|null/);
-  assert.ok(backend.includes("String(row?.bookingNo||'')===String(req.params.id)"));
+  assert.ok(backend.includes("String(row.bookingNo||'')===String(req.params.id)"));
   assert.match(html, /allocate-display-numbers/);
   assert.match(html, /bookingNo:allocationData\.bookingNumbers\[i\]/);
   assert.match(html, /b\.bookingNo\|\|b\.id/);
@@ -894,7 +894,7 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(portal.includes('aria-label="व्यवस्थापक लॉगिन खोलें"'), 'Admin entry remains hidden behind the brand mark, not a visible login button');
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("app.get('/api/customer/bookings/:id/status'"));
-  assert.ok(backend.includes("!==mobile"), 'private booking status endpoint remains mobile-verified');
+  assert.ok(backend.includes('const matchingMobile=byId.filter(') && backend.includes('row.mob||\'\''), 'private booking status endpoint must match the supplied mobile against the selected booking');
 });
 
 test('customer navigation displays only the selected Home, Booking, or Tracker view', () => {
