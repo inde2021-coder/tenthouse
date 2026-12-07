@@ -25,8 +25,8 @@ async function reservePort() {
   return port;
 }
 
-async function seedPaymentBooking(id,source='admin') {
-  const response=await request('/__test/seed-payment-booking',{method:'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify({id,source})});
+async function seedPaymentBooking(fixture='primary') {
+  const response=await request('/__test/seed-payment-booking',{method:'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify({fixture})});
   assert.equal(response.status,201);
   return (await response.json()).booking;
 }
@@ -332,7 +332,7 @@ test('WhatsApp webhook verifies challenge and authenticates signed, idempotent e
 });
 
 test('payment UTR is admin-authenticated and exact retries return the original payment', async () => {
-  await seedPaymentBooking('1234567890123','admin');
+  await seedPaymentBooking('primary');
   const payload = {
     bookingId: '1234567890123',
     amount: 250,
@@ -390,7 +390,7 @@ test('payment UTR is admin-authenticated and exact retries return the original p
 });
 
 test('concurrent UPI review requests allow exactly one terminal decision', async () => {
-  await seedPaymentBooking('concurrent-payment-review','admin');
+  await seedPaymentBooking('concurrent');
   const saved = await request('/api/payments/record-utr', {
     method: 'POST',
     headers: { 'x-admin-token': adminToken },
@@ -570,7 +570,7 @@ test('UTR submission rejects unknown bookings and mismatched booking sources', a
   const headers={'x-admin-token':adminToken};
   const unknown=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'unknown-booking',bookingSource:'admin',amount:100,utr:'UNKNOWNUTR123',method:'upi'})});
   assert.equal(unknown.status,404);
-  await seedPaymentBooking('source-scope-payment','customer-portal');
+  await seedPaymentBooking('source');
   const mismatch=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'source-scope-payment',bookingSource:'whatsapp',amount:100,utr:'MISMATCHUTR123',method:'upi'})});
   assert.equal(mismatch.status,404);
   const valid=await request('/api/payments/record-utr',{method:'POST',headers,body:JSON.stringify({bookingId:'source-scope-payment',bookingSource:'customer-portal',amount:100,utr:'VALIDSCOPEUTR123',method:'upi'})});
