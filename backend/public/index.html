@@ -1673,14 +1673,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div id="bill" class="page-section">
                         <div class="glass-card-blue">
                             <div style="display: flex; gap: 8px;">
-                                <input type="text" id="billSearchInput" placeholder="बुकिंग आईडी दर्ज करें...">
+                                <input type="text" id="billSearchInput" placeholder="बुकिंग ID / Booking No. / Mobile दर्ज करें...">
+                                <select id="billBookingSource" aria-label="Booking Source"><option value="">Auto Source</option><option value="admin">Admin</option><option value="customer-portal">Customer Portal</option><option value="whatsapp">WhatsApp</option></select>
                                 <button type="button" onclick="searchBillingCustomer()" class="glass-btn-blue" style="width: auto; padding: 10px 18px;">बिल देखें</button>
                             </div>
                         </div>
                         <div class="glass-card-blue" style="margin-top:10px"><div class="form-grid"><div><label for="billDiscountInput">डिस्काउंट ₹</label><input id="billDiscountInput" type="number" min="0" step="0.01" placeholder="डिस्काउंट राशि"></div><div><label for="billOtherChargesInput">अन्य चार्ज ₹</label><input id="billOtherChargesInput" type="number" min="0" step="0.01" placeholder="अन्य चार्ज"></div><div style="display:flex;align-items:flex-end"><button type="button" class="glass-btn-blue" onclick="applyInvoiceAdjustments()">राशि अपडेट करें</button></div></div><small>डिस्काउंट और अन्य चार्ज बिल की कुल राशि में लागू होंगे। सेव करने से पहले राशि जाँचें।</small></div>
                         <div id="billingInvoicePreview" style="margin-top:15px;"></div>
                         <div class="glass-card-blue" style="margin-top:14px"><h3>💳 पेमेंट एंट्री / Payment Entry</h3>
-                        <div class="form-grid"><div><label>बुकिंग ID</label><input id="paymentBookingId" type="text" placeholder="Booking ID"></div><div><label>कुल बिल राशि ₹</label><input id="paymentTotalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto / total"></div><div><label>पहले जमा / Total Paid Amount (₹)</label><input id="paymentAlreadyPaid" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Cash ₹</label><input id="paymentCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Online ₹</label><input id="paymentOnlineAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>UTR / Transaction ID</label><input id="paymentUtr" type="text" placeholder="Online भुगतान के बाद UTR"></div></div>
+                        <div class="form-grid"><input id="paymentBookingSource" type="hidden" value=""><div><label>बुकिंग ID</label><input id="paymentBookingId" type="text" placeholder="Booking ID"></div><div><label>कुल बिल राशि ₹</label><input id="paymentTotalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto / total"></div><div><label>पहले जमा / Total Paid Amount (₹)</label><input id="paymentAlreadyPaid" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Cash ₹</label><input id="paymentCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Online ₹</label><input id="paymentOnlineAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>UTR / Transaction ID</label><input id="paymentUtr" type="text" placeholder="Online भुगतान के बाद UTR"></div></div>
                         <p>टोटल पेड अमाउंट / Total Paid Amount: <b id="paymentPaidSummary">₹0.00</b> · बाकी / Due Amount: <b id="paymentDueSummary">₹0.00</b></p>
                         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="glass-btn-blue" style="width:auto" onclick="generatePaymentQr()">Online QR बनाएं</button><button type="button" class="glass-btn-green" style="width:auto" onclick="savePaymentEntry()">पेमेंट सेव / UTR सबमिट</button></div>
                         <div id="paymentQrArea" style="display:none;background:white;color:#111;text-align:center;padding:12px;margin-top:12px;border-radius:12px"><canvas id="paymentQrCanvas"></canvas><p id="paymentQrCaption"></p><small>भुगतान ऐप में UPI भुगतान करें, फिर UTR भरकर सबमिट करें। QR स्कैन होना भुगतान की पुष्टि नहीं है।</small></div>
@@ -3661,7 +3662,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function getBookingPaidAmount(b) {
             if (!b) return 0;
             const recorded = Math.max(0, Number(b.totalPaid) || 0, Number(b.paidAmt) || 0);
-            const advanceEligible = b.source === 'customer-portal'
+            const advanceEligible = ['customer-portal','whatsapp'].includes(String(b.source||''))
                 ? (b.advancePaymentVerified === true ? Math.max(0, Number(b.advanceAmount) || 0) : 0)
                 : ((String(b.payMode || 'Cash').toLowerCase() === 'cash' || b.advancePaymentVerified === true) ? Math.max(0, Number(b.advanceAmount) || 0) : 0);
             const installments = Array.isArray(b.partPayments) ? b.partPayments.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0) : 0;
@@ -3686,7 +3687,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function getMissingChargeTotal(booking){
             if(!booking)return 0;
-            return safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(booking.id)&&!row.resolved&&(Number(row.qty)||0)>0).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
+            const bookings=safeGetStorage('softwareBookings',[]);return safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(booking.id)&&findMissingBooking(bookings,row)===booking&&!row.resolved&&(Number(row.qty)||0)>0).reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0);
         }
         // Allocate returns against the oldest matching dispatch entry first. Each dispatch batch
         // stops accruing rent on the date its quantity was actually returned.
@@ -5150,16 +5151,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <td>₹${totalRent.toFixed(2)}</td>
                 <td>₹${paid.toFixed(2)}</td>
                 <td style="color:#e53e3e;">₹${due.toFixed(2)}</td>
-                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
+                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" data-booking-source="${escapeHtml(bookingSourceKey(b))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
             </tr>`).join('');
         }
 
         function openDueInstallment(id){
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id));
+            const amountInput=document.getElementById('inst_amt_'+String(id)),source=amountInput?.dataset?.bookingSource||'';
+            const resolved=resolveBookingByQuery(id,source,false),b=resolved.booking;
+            if(resolved.ambiguous){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             const due=Math.max(0,calculateBookingTotalRent(b)-getBookingPaidAmount(b));
             switchTab('bill', document.querySelector('.menu-item[onclick*="bill"]'));
             const search=document.getElementById('billSearchInput'); if(search) search.value=String(b.id);
+            const sourceSelect=document.getElementById('billBookingSource');if(sourceSelect)sourceSelect.value=bookingSourceKey(b);
+            const sourceField=document.getElementById('paymentBookingSource');if(sourceField)sourceField.value=bookingSourceKey(b);
             const pid=document.getElementById('paymentBookingId'); if(pid) pid.value=String(b.id);
             if(typeof searchBillingCustomer==='function') searchBillingCustomer();
             const old=document.getElementById('paymentAlreadyPaid'); if(old) old.value=getBookingPaidAmount(b);
@@ -5172,12 +5177,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function saveInstallment(id) {
-            const amountInput = document.getElementById(`inst_amt_${String(id)}`);
+            const amountInput = document.getElementById(`inst_amt_${String(id)}`),source=amountInput?.dataset?.bookingSource||'';
             if (!amountInput) { showActionMessage('इस बुकिंग की जमा राशि वाला बॉक्स नहीं मिला। पेज रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             let amt = Number(amountInput.value);
             if (!Number.isFinite(amt) || amt <= 0) { showActionMessage('जमा करने के लिए रुपये की सही राशि भरें।', 'error'); amountInput.focus(); return; }
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => String(x.id) === String(id));
+            const candidates=bookings.filter(x=>String(x.id)===String(id)&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
+            let b=candidates.length===1?candidates[0]:null;
+            if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             if (!b) { showActionMessage('बुकिंग नहीं मिली। सूची रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             {
                 if(!b.partPayments) b.partPayments = [];
@@ -5206,7 +5213,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const money=n=>'₹'+(Math.round((Number(n)||0)*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
             let cashSum=0,onlineSum=0,pendingOnlineSum=0,rows=[];
             ledger.forEach(p=>{
-                const booking=bookings.find(x=>String(x.id)===String(p.bookingId)),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
+                const matches=bookings.filter(x=>String(x.id)===String(p.bookingId)&&bookingSourceKey(x)===String(p.bookingSource||'admin')),booking=matches.length===1?matches[0]:null,cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);
                 cashSum+=cash;
                 if(p.onlineStatus==='verified')onlineSum+=online;else if(p.onlineStatus==='pending-verification')pendingOnlineSum+=online;
                 if(cash>0)rows.push(`<tr class="rk-payment-cash-row"><td>#${escapeHtml(p.bookingId)}</td><td>${escapeHtml(booking?.name||p.customer||'-')}</td><td>${phoneCallLink(booking?.mob||p.mobile||'')}</td><td>${money(cash)}</td><td><span class="rk-payment-mode rk-payment-mode-cash">Cash</span></td><td>-</td><td>प्राप्त</td><td><button type="button" class="action-btn danger-action" data-delete-payment-booking="${escapeHtml(String(p.bookingId))}">बुकिंग हटाएँ</button></td></tr>`);
@@ -5219,10 +5226,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             bookings.forEach(b=>{
                 const amount=Math.max(0,Number(b.advanceAmount)||0);if(!amount)return;
                 const mode=String(b.payMode||'Cash').toLowerCase(),verified=b.advancePaymentVerified===true;
-                const advanceVerified=b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
+                const advanceVerified=['customer-portal','whatsapp'].includes(bookingSourceKey(b))?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true);
                 if(advanceVerified){if(mode==='cash')cashSum+=amount;else onlineSum+=amount;}else if(mode!=='cash')pendingOnlineSum+=amount;
                 const status=advanceVerified?'सत्यापित':(b.advancePaymentStatus==='rejected'?'अस्वीकृत':'सत्यापन बाकी');
-                const action=!advanceVerified&&b.source==='customer-portal'?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
+                const action=!advanceVerified&&['customer-portal','whatsapp'].includes(bookingSourceKey(b))?`<button type="button" class="action-btn" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},true)">सत्यापित</button><button type="button" class="action-btn danger-action" onclick="verifyCustomerAdvance(${JSON.stringify(String(b.id)).replace(/"/g,'&quot;')},false)">अस्वीकार</button>`:'';
                 rows.push(`<tr class="${mode==='cash'?'rk-payment-cash-row':'rk-payment-online-row'}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${mode==='cash'?'rk-payment-mode-cash':'rk-payment-mode-online'}">${escapeHtml(b.payMode||'Cash')} Advance</span></td><td>${escapeHtml(b.utrNumber||'-')}</td><td>${status}</td><td>${action}</td></tr>`);
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
@@ -5239,16 +5246,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function applyInvoiceAdjustments(quiet=false){
-            const q=(document.getElementById('billSearchInput')?.value||'').trim();
-            const bookings=safeGetStorage('softwareBookings',[]);const b=bookings.find(x=>String(x.id)===q||String(x.mob||'')===q);
-            if(!b){showActionMessage('पहले सही बुकिंग खोजें','error');return}
+            const q=(document.getElementById('billSearchInput')?.value||'').trim(),source=document.getElementById('billBookingSource')?.value||'';
+            const bookings=safeGetStorage('softwareBookings',[]),resolved=resolveBookingByQuery(q,source,true),b=resolved.booking;
+            if(resolved.ambiguous){showActionMessage('एक से अधिक बुकिंग मिली हैं। Booking Source चुनें।','error');return;}
+            if(!b){showActionMessage('पहले पूरी Return हुई सही बुकिंग खोजें','error');return}
             const discount=Number(document.getElementById('billDiscountInput')?.value)||0;
             const other=Number(document.getElementById('billOtherChargesInput')?.value)||0;
             if(discount<0||other<0){showActionMessage('डिस्काउंट और अन्य चार्ज नकारात्मक नहीं हो सकते','error');return}
             const base=calculateBookingBaseRent(b);if(discount>base+other){showActionMessage('डिस्काउंट मूल किराये से अधिक नहीं हो सकता','error');return}
             b.discountAmount=discount;b.otherCharges=other;
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
         // Bill adjustment fields recalculate and refresh the invoice automatically on change/blur.
@@ -5262,9 +5270,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function searchBillingCustomer() {
             let q = document.getElementById('billSearchInput').value.trim();
-            let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => (x.id.toString() === q || String(x.bookingNo||'') === q || x.mob === q) && x.status === 'Returned' && x.fullyReturnedAt);
+            const selectedSource=document.getElementById('billBookingSource')?.value||'';
+            const resolved=resolveBookingByQuery(q,selectedSource,true),b=resolved.booking;
             let preview = document.getElementById('billingInvoicePreview');
+            if(resolved.ambiguous){preview.textContent='एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।';return;}
+            if(b){const sourceField=document.getElementById('paymentBookingSource');if(sourceField)sourceField.value=bookingSourceKey(b);}
             let settings = safeGetStorage('softwareSettings', {});
             if(!b) { preview.innerHTML = "बिल के लिए केवल पूरी Return हुई बुकिंग उपलब्ध होगी। पहले Dispatch और Return पूरा करें।"; return; }
             const discountField=document.getElementById('billDiscountInput'), otherField=document.getElementById('billOtherChargesInput');
@@ -5272,7 +5282,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(otherField && document.activeElement!==otherField) otherField.value=Number(b.otherCharges)||0;
 
             let totalRent = calculateBookingTotalRent(b);
-            const missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(b.id)&&!row.resolved&&(Number(row.qty)||0)>0);
+            const allBookings=safeGetStorage('softwareBookings',[]),missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(b.id)&&findMissingBooking(allBookings,row)===b&&!row.resolved&&(Number(row.qty)||0)>0);
             const missingChargeTotal=getMissingChargeTotal(b);
             const invoiceRentRows=(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.length)
                 ?getDispatchEntryRentalSlices(b).map(slice=>{const e=slice.entry,item=b.items?.[Number(e.itemIndex)]||{};return {name:e.itemName||item.name||'सामान',qty:slice.qty,rate:Number(e.unitRent??item.rentPrice??500),date:e.date||b.date,endDate:slice.endDate};})
@@ -5296,7 +5306,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 ;
         }
 
-        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim();return safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===id||x.mob===id);}
+        function currentPaymentBooking(){const id=(document.getElementById('paymentBookingId')?.value||document.getElementById('billSearchInput')?.value||'').trim(),source=document.getElementById('paymentBookingSource')?.value||document.getElementById('billBookingSource')?.value||'';const result=resolveBookingByQuery(id,source,true);if(result.ambiguous)showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return result.booking;}
         function moneyToPaise(value){const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*100):NaN;} function paiseToRupees(value){return value/100;} function updatePaymentTotals(){const read=id=>{const el=document.getElementById(id);return el&&String(el.value).trim()!==''?Number(el.value):0;};const totalP=moneyToPaise(read('paymentTotalAmount')),oldP=moneyToPaise(read('paymentAlreadyPaid')),cashP=moneyToPaise(read('paymentCashAmount')),onlineP=moneyToPaise(read('paymentOnlineAmount'));const valid=[totalP,oldP,cashP,onlineP].every(Number.isSafeInteger);const paidP=oldP+cashP+onlineP,dueP=Math.max(0,totalP-paidP);const fmt=p=>Number.isSafeInteger(p)?paiseToRupees(p).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';if(document.getElementById('paymentPaidSummary'))document.getElementById('paymentPaidSummary').textContent='₹'+fmt(paidP);if(document.getElementById('paymentDueSummary'))document.getElementById('paymentDueSummary').textContent='₹'+fmt(dueP);return {total:paiseToRupees(totalP),old:paiseToRupees(oldP),cash:paiseToRupees(cashP),online:paiseToRupees(onlineP),paid:paiseToRupees(paidP),due:paiseToRupees(dueP),totalP,oldP,cashP,onlineP,paidP,dueP,valid};}
         ['paymentTotalAmount','paymentAlreadyPaid','paymentCashAmount','paymentOnlineAmount'].forEach(id=>document.addEventListener('input',e=>{if(e.target&&e.target.id===id)updatePaymentTotals()}));
         function generatePaymentQr(){const b=currentPaymentBooking(),settings=safeGetStorage('softwareSettings',{}),v=updatePaymentTotals(),amount=v.online;if(!b){showActionMessage('पहले सही Booking ID डालें','error');return}if(amount<=0){showActionMessage('Online amount शून्य से अधिक होना चाहिए','error');return}if(!settings.upiId){showActionMessage('Settings में UPI ID भरें','error');return}if(!window.QRious){showActionMessage('QR लाइब्रेरी लोड नहीं हुई','error');return}const uri='upi://pay?pa='+encodeURIComponent(settings.upiId)+'&pn='+encodeURIComponent(settings.businessName||'Radha Krishna Tent House')+'&am='+amount.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Booking '+b.id);new QRious({element:document.getElementById('paymentQrCanvas'),value:uri,size:240,level:'H'});document.getElementById('paymentQrCaption').textContent='बुकिंग #'+b.id+' · ₹'+amount.toFixed(2);document.getElementById('paymentQrArea').style.display='block';}
@@ -5352,7 +5362,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api+'/api/payments/'+encodeURIComponent(String(p.backendPaymentId))+'/verify',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({verified,note:verified?'Admin ने UTR सत्यापित किया':'Admin ने UTR अस्वीकार किया'})});
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Payment verification failed');
                 p.onlineStatus=verified?'verified':'rejected';p.verifiedAt=new Date().toISOString();
-                const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(p.bookingId));
+                const rows=safeGetStorage('softwareBookings',[]),matches=rows.filter(x=>String(x.id)===String(p.bookingId)&&bookingSourceKey(x)===String(p.bookingSource||'admin')),b=matches.length===1?matches[0]:null;
                 if(b){
                     if(verified)b.totalPaid=Math.max(getBookingPaidAmount(b),Math.round(((Number(p.previousPaid)||0)+(Number(p.cash)||0)+(Number(p.online)||0))*100)/100);
                     b.dueAmount=Math.max(0,Number(p.total||0)-getBookingPaidAmount(b));
@@ -5532,6 +5542,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(tbody)tbody.innerHTML=payments.length?payments.slice().reverse().map(x=>`<tr><td>${escapeHtml(String(x.date||'').slice(0,10))}</td><td>${escapeHtml(x.partyName||'')}</td><td>${escapeHtml(x.note||'वेंडर भुगतान')}</td><td>${money(x.amount)}</td><td>${escapeHtml(x.method||'Cash')}</td><td><button type="button" onclick="deleteThirdPartyPayment(${JSON.stringify(String(x.id)).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join(''):'<tr><td colspan="6">अभी कोई भुगतान नहीं</td></tr>';
         }
         function bookingSourceKey(booking){return String(booking?.source||'admin').trim().toLowerCase()||'admin';}
+        function resolveBookingByQuery(query,source='',returnedOnly=false){const q=String(query||'').trim();if(!q)return {booking:null,ambiguous:false,matches:[]};const wanted=String(source||'').trim().toLowerCase();const matches=safeGetStorage('softwareBookings',[]).filter(row=>(String(row.id)===q||String(row.bookingNo||'')===q||String(row.mob||'')===q)&&(!wanted||bookingSourceKey(row)===wanted)&&(!returnedOnly||(row.status==='Returned'&&!!row.fullyReturnedAt)));return {booking:matches.length===1?matches[0]:null,ambiguous:matches.length>1,matches};}
         function findMissingBooking(bookings,record){
             const candidates=(Array.isArray(bookings)?bookings:[]).filter(row=>String(row?.id)===String(record?.bookingId));
             const wantedSource=String(record?.bookingSource||'').trim().toLowerCase();
