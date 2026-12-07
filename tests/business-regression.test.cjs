@@ -1269,6 +1269,18 @@ test('uploaded customer hero images render crisp at full opacity', () => {
   assert.match(html, /filter:saturate\(1\.08\) contrast\(1\.04\)!important/);
 });
 
+test('booking table actions are moved below the table and operate on the selected row', () => {
+  const bookingList = sourceBetween('function loadBookingsListTable()', '        async function approveBooking(id)');
+  assert.match(bookingList, /data-booking-id/);
+  assert.match(bookingList, /selectBookingActionRow/);
+  assert.ok(html.includes('function runSelectedBookingAction(action)'));
+  assert.doesNotMatch(bookingList, /onclick=.*(?:approveBooking|rejectBooking|editBooking|deleteBooking|verifyCustomerAdvance)/);
+  assert.match(html, /id="bookingActionToolbar"/);
+  for (const id of ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingVerifyUtr','rkBookingRejectUtr']) {
+    assert.ok(html.includes('id="'+id+'"'));
+  }
+  assert.doesNotMatch(bookingList, /verifyAction|decisionActions/);
+});
 test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
