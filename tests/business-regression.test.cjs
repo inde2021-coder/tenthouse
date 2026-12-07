@@ -3378,3 +3378,17 @@ test('WhatsApp inbox status audit captures the previous state before mutation', 
   assert.ok(route.indexOf('const before={status:item.status}') < route.indexOf('item.status = parsed.data.status'));
   assert.match(route, /after:\{status:item\.status\}/);
 });
+
+
+test('booking table actions are moved below the table and operate on the selected row', () => {
+  const bookingList = sourceBetween('function loadBookingsListTable()', '        async function approveBooking(id)');
+  assert.match(bookingList, /data-booking-id/);
+  assert.match(bookingList, /selectBookingActionRow/);
+  assert.match(bookingList, /runSelectedBookingAction/);
+  assert.doesNotMatch(bookingList, /onclick=.*(?:approveBooking|rejectBooking|editBooking|deleteBooking|verifyCustomerAdvance)/);
+  assert.match(html, /id="bookingActionToolbar"/);
+  for (const id of ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingVerifyUtr','rkBookingRejectUtr']) {
+    assert.ok(html.includes('id="'+id+'"'));
+  }
+  assert.doesNotMatch(bookingList, /verifyAction|decisionActions/);
+});
