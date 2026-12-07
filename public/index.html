@@ -1136,6 +1136,22 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #adminPanel .admin-container.sidebar-collapsed .sidebar-brand{display:none!important}
 #adminPanel #overlayShopName{font-size:0!important;line-height:0!important}
 </style>
+<style id="rk-admin-hero-and-full-keyboard-access-2026">
+#adminPanel .rk-admin-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:190px;margin:0 0 16px;padding:22px 24px;overflow:hidden;border:1px solid rgba(166,198,244,.24);border-radius:22px;background:linear-gradient(105deg,rgba(8,19,36,.98) 0%,rgba(12,35,62,.94) 52%,rgba(22,65,94,.82) 100%);box-shadow:0 18px 46px rgba(0,0,0,.24)}
+#adminPanel .rk-admin-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 82% 18%,rgba(237,190,105,.24),transparent 36%),linear-gradient(90deg,rgba(5,13,25,.18),transparent)}
+#adminPanel .rk-admin-hero-copy{position:relative;z-index:2;max-width:560px}
+#adminPanel .rk-admin-hero-kicker{display:block;margin-bottom:9px;color:#f2ce8c;font-size:10px;font-weight:900;letter-spacing:.16em}
+#adminPanel .rk-admin-hero h2{margin:0 0 8px;color:#fff!important;font-size:clamp(21px,3vw,30px);font-weight:900;letter-spacing:-.035em}
+#adminPanel .rk-admin-hero p{margin:0;color:#d2e0f1;font-size:13px;line-height:1.65}
+#adminPanel .rk-admin-hero-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}
+#adminPanel .rk-admin-hero-chips span{padding:6px 10px;border:1px solid rgba(213,228,249,.22);border-radius:99px;background:rgba(255,255,255,.08);color:#e9f2ff;font-size:10px;font-weight:800}
+#adminPanel .rk-admin-hero-art{position:absolute;right:2%;top:50%;width:min(36%,300px);height:88%;transform:translateY(-50%);display:grid;place-items:center;pointer-events:none}
+#adminPanel .rk-admin-hero-art img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 24px rgba(0,0,0,.3))}
+:where(button,a,input,select,textarea,[tabindex],[role="button"]):focus-visible{outline:3px solid #f2bd62!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(242,189,98,.18)!important}
+[data-rk-keyboard-activate="true"]{cursor:pointer}
+@media(max-width:700px){#adminPanel .rk-admin-hero{min-height:178px;padding:18px 16px}#adminPanel .rk-admin-hero-art{right:-4%;width:43%;height:76%;opacity:.42}#adminPanel .rk-admin-hero-copy{max-width:78%}#adminPanel .rk-admin-hero p{font-size:12px}#adminPanel .rk-admin-hero-chips{gap:5px}#adminPanel .rk-admin-hero-chips span{font-size:9px;padding:5px 8px}}
+@media(max-width:420px){#adminPanel .rk-admin-hero{min-height:165px}#adminPanel .rk-admin-hero-art{right:-11%;width:50%;opacity:.30}#adminPanel .rk-admin-hero-copy{max-width:88%}}
+</style>
 </head>
 <body>
 
@@ -1319,6 +1335,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <div class="content-body">
                     <!-- Dashboard -->
                     <div id="dashboard" class="page-section active">
+                        <section class="rk-admin-hero" aria-label="Admin dashboard welcome">
+                          <div class="rk-admin-hero-copy">
+                            <span class="rk-admin-hero-kicker">RADHE KRISHN TENT HOUSE · ADMIN</span>
+                            <h2>आपका बिज़नेस, अब एक ही जगह</h2>
+                            <p>बुकिंग, डिस्पैच, रिटर्न और स्टॉक को आसानी से मैनेज करें।</p>
+                            <div class="rk-admin-hero-chips"><span>सुरक्षित रिकॉर्ड</span><span>लाइव स्टॉक</span><span>स्मार्ट मैनेजमेंट</span></div>
+                          </div>
+                          <div class="rk-admin-hero-art" aria-hidden="true"><img src="./customer-hero.svg" alt="" loading="eager"></div>
+                        </section>
                         <section class="rk-admin-kpi-grid" aria-label="मुख्य कारोबार सारांश">
                           <article class="rk-admin-kpi" data-tone="gold"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-calendar-check"></i></span><span class="rk-admin-kpi-copy"><small>कुल बुकिंग</small><strong id="rkKpiBookings">0</strong></span></article>
                           <article class="rk-admin-kpi" data-tone="purple"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span><span class="rk-admin-kpi-copy"><small>पेंडिंग बुकिंग</small><strong id="rkKpiPending">0</strong></span></article>
@@ -7177,5 +7202,53 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
+
+<script id="rk-full-software-keyboard-access-2026">
+(function(){
+ 'use strict';
+ const nativeInteractive='button,a,input,select,textarea,summary,[contenteditable="true"],[role="link"],[role="menuitem"]';
+ function enhance(root){
+  const nodes=[];
+  if(root instanceof Element&&root.matches('[onclick]'))nodes.push(root);
+  if(root.querySelectorAll)nodes.push(...root.querySelectorAll('[onclick]'));
+  nodes.forEach(el=>{
+   if(el.matches(nativeInteractive))return;
+   if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+   if(!el.hasAttribute('role'))el.setAttribute('role','button');
+   el.setAttribute('data-rk-keyboard-activate','true');
+  });
+  if(root.querySelectorAll)root.querySelectorAll('input:not([type="hidden"])').forEach(input=>{
+   if(input.hasAttribute('inputmode')||input.type==='password'||input.type==='email'||input.type==='tel'||input.type==='number')return;
+   const hint=[input.id,input.name,input.placeholder,input.getAttribute('aria-label')].join(' ').toLowerCase();
+   if(/mobile|phone|मोबाइल|फोन|whatsapp|contact/.test(hint))input.setAttribute('inputmode','tel');
+   else if(/qty|quantity|मात्रा|hsn|pin.?code|postal.?code/.test(hint))input.setAttribute('inputmode','numeric');
+   else if(/amount|rent|price|charge|advance|paid|balance|राशि|किराया|जमा/.test(hint))input.setAttribute('inputmode','decimal');
+  });
+ }
+ enhance(document);
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)enhance(node)})));
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('keydown',function(event){
+  if(event.isComposing||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='Escape'){
+   const gate=document.getElementById('welcomeOverlay');
+   if(gate&&getComputedStyle(gate).display!=='none'&&typeof window.closeWelcomeOverlay==='function'){
+    event.preventDefault();window.closeWelcomeOverlay();return;
+   }
+   const dialogs=[...document.querySelectorAll('[role="dialog"]:not([hidden]),.modal.show,.modal[style*="display: flex"],.modal[style*="display:flex"]')].filter(el=>el.getClientRects().length);
+   const top=dialogs[dialogs.length-1];
+   if(top){
+    const close=top.querySelector('[data-bs-dismiss="modal"],[aria-label*="close" i],.modal-close,.close,[onclick*="close" i]');
+    if(close){event.preventDefault();close.click();}
+   }
+   return;
+  }
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  const el=event.target instanceof Element?event.target.closest('[data-rk-keyboard-activate="true"]'):null;
+  if(!el||el.matches('input,textarea,select,button,a,[contenteditable="true"]'))return;
+  event.preventDefault();el.click();
+ },true);
+})();
+</script>
 
 </body></html>
