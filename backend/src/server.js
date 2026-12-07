@@ -295,16 +295,29 @@ async function storeTransitionCustomerBooking(requestedId, predicate, update) {
     }
     if (!childSnapshot.exists()) return { committed: false, outcome: 'missing', booking: null };
 
+    // The Admin SDK may invoke a transaction updater once with an empty
+    // local cache before it fetches the server value. Seed that first callback
+    // from the server read above; if the server subsequently reports null, do
+    // not reuse the seed (the record may have been deleted concurrently).
+    const transactionSeed = childSnapshot.val();
+    let initialCacheFallbackAvailable = true;
     let beforeStatus = 'unchanged';
     const result = await bookingRef.transaction(current => {
-      if (!current || typeof current !== 'object') {
+      let transactionCurrent = current;
+      if ((!transactionCurrent || typeof transactionCurrent !== 'object') && initialCacheFallbackAvailable) {
+        initialCacheFallbackAvailable = false;
+        transactionCurrent = transactionSeed;
+      } else {
+        initialCacheFallbackAvailable = false;
+      }
+      if (!transactionCurrent || typeof transactionCurrent !== 'object') {
         beforeStatus = 'missing';
         return;
       }
       beforeStatus = 'unchanged';
-      if (!predicate(current)) return;
+      if (!predicate(transactionCurrent)) return;
       beforeStatus = 'updated';
-      return update(current);
+      return update(transactionCurrent);
     });
     const booking = result.snapshot?.val() ?? null;
     return {
