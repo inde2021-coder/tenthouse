@@ -3467,3 +3467,22 @@ test('Return rejects empty PARTIAL entries and prints the selected source bookin
   assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
   assert.ok(slip.includes('candidates.length>1'))
 });
+
+test('billing, payment and missing charges resolve bookings by source without cross-source collisions', () => {
+  assert.ok(html.includes('function resolveBookingByQuery(query,source=\'\',returnedOnly=false)'));
+  assert.ok(html.includes('resolveBookingByQuery(q,selectedSource,true)'));
+  assert.ok(html.includes('resolveBookingByQuery(id,source,true)'));
+  assert.ok(html.includes('bookingSource:bookingSourceKey(b)'));
+  assert.ok(html.includes("bookingSourceKey(x)===String(p.bookingSource||'admin')"));
+  const missing=html.slice(html.indexOf('function getMissingChargeTotal('),html.indexOf('function getDispatchEntryRentalSlices('));
+  assert.ok(missing.includes('findMissingBooking(bookings,row)===booking'));
+  const invoice=html.slice(html.indexOf('async function applyInvoiceAdjustments('),html.indexOf('// Bill adjustment fields'));
+  assert.ok(invoice.includes('bookingSourceKey(x)===bookingSourceKey(b)'));
+  assert.ok(invoice.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))"));
+});
+
+test('billing source selector exposes Admin, Customer Portal and WhatsApp without guessing ambiguous matches', () => {
+  assert.ok(html.includes('id="billBookingSource"'));
+  assert.ok(html.includes('एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।'));
+  assert.ok(html.includes('id="paymentBookingSource"'));
+});
