@@ -5330,7 +5330,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
             const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x);
             if(!await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]]))return;
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             if(typeof searchBillingCustomer==='function'){const q=document.getElementById('billSearchInput');if(q)q.value=String(b.id);searchBillingCustomer();}
             const ca=document.getElementById('paymentCashAmount');if(ca)ca.value='';
             const on=document.getElementById('paymentOnlineAmount');if(on)on.value='';
