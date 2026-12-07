@@ -1265,32 +1265,29 @@ test('customer booking confirmation resolves and updates the matching Firebase c
   assert.ok(!route.includes('await storeSet(path,booking)'));
 });
 
-test('customer booking edit and advance verification use atomic transaction-backed updates', () => {
+test('customer booking edit and advance verification resolve legacy Firebase child keys atomically', () => {
   const advanceStart=backend.indexOf("app.patch('/api/customer/bookings/:id/advance'");
   const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'",advanceStart);
   const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'",editStart);
   const advance=backend.slice(advanceStart,editStart),edit=backend.slice(editStart,workflowStart);
-  assert.ok(advance.includes('storeTransitionRecord(path,'),'advance verification must be transaction-backed');
-  assert.ok(edit.includes('storeTransitionRecord(path,'),'booking edits must be transaction-backed');
-  const transitionStart=backend.indexOf('async function storeTransitionRecord(');
-  const transitionEnd=backend.indexOf('async function storeTransitionCustomerBooking(',transitionStart);
-  const transitionHelper=backend.slice(transitionStart,transitionEnd);
-  assert.ok(transitionHelper.includes('await firebaseRestGet(path, { timeoutMs: 12000 })'),'edit and advance must seed from a verified Firebase REST read');
-  assert.ok(transitionHelper.includes('initialCacheFallbackAvailable'),'a cold Admin SDK cache must not return a false not-found result');
-  assert.ok(transitionHelper.includes('transactionCurrent = transactionSeed'),'the first empty transaction callback must use the verified snapshot');
+  assert.ok(advance.includes('storeTransitionCustomerBooking(req.params.id,'),'advance verification must use the shared child-key resolver');
+  assert.ok(edit.includes('storeTransitionCustomerBooking(req.params.id,'),'booking edits must use the shared child-key resolver');
+  assert.ok(!advance.includes('storeTransitionRecord(path,'),'advance must not assume the Firebase child key equals the booking ID');
+  assert.ok(!edit.includes('storeTransitionRecord(path,'),'edit must not assume the Firebase child key equals the booking ID');
   assert.ok(advance.includes('Booking changed concurrently. Refresh and retry.'));
   assert.ok(edit.includes('Booking changed concurrently. Refresh and retry.'));
-  assert.ok(!advance.includes('await storeSet(path,booking)'));
-  assert.ok(!edit.includes('await storeSet(path,next)'));
+  assert.ok(advance.includes('transition.committed'));
+  assert.ok(edit.includes('transition.committed'));
 });
 
-test('customer booking workflow updates use atomic Firebase transactions to prevent lost concurrent changes', () => {
+test('customer booking workflow updates resolve legacy Firebase child keys atomically', () => {
   const routeStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   const routeEnd=backend.indexOf("app.get('/api/customer/bookings/:id/status'",routeStart);
   const route=backend.slice(routeStart,routeEnd);
-  assert.ok(route.includes('storeTransitionRecord(path,'),'workflow writes must use the transaction-backed record helper');
+  assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'),'workflow writes must use the shared child-key resolver');
+  assert.ok(!route.includes('storeTransitionRecord(path,'),'workflow writes must not assume the Firebase child key equals the booking ID');
   assert.ok(route.includes('Booking workflow changed concurrently. Refresh and retry.'),'stale concurrent writes must return a conflict');
-  assert.ok(!route.includes('await storeSet(path,booking)'),'workflow updates must not overwrite a newer booking snapshot');
+  assert.ok(route.includes('transition.committed'),'workflow updates must check transaction commit state');
 });
 
 test('backend rejects dispatch and return workflow quantities that cannot reconcile to the booking', () => {

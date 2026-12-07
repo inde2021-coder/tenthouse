@@ -1396,20 +1396,19 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
   const parsed=z.object({verified:z.boolean(),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,noAdvance=false;
-    const booking=await storeTransitionRecord(path,
+    let before=null,noAdvance=false;
+    const transition=await storeTransitionCustomerBooking(req.params.id,
       current=>{
-        notFound=false;noAdvance=false;
-        if(!current){notFound=true;return false;}
+        noAdvance=false;
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         before=auditBookingSummary(current);return true;
       },
       current=>({...current,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:parsed.data.verified?'verified':'rejected',
         advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
     );
-    if(!booking){
-      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+    const booking=transition.booking;
+    if(!booking)return res.status(404).json({error:'Customer booking not found.'});
+    if(!transition.committed){
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
@@ -1443,20 +1442,19 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,notFound=false,dateError=false;
-    const next=await storeTransitionRecord(path,
+    let before=null,dateError=false;
+    const transition=await storeTransitionCustomerBooking(req.params.id,
       current=>{
-        notFound=false;dateError=false;
-        if(!current){notFound=true;return false;}
+        dateError=false;
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
       current=>{const {confirmedAt,rejectedAt,...preserved}=current;return {...preserved,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
     );
-    if(!next){
-      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+    const next=transition.booking;
+    if(!next)return res.status(404).json({error:'Customer booking not found.'});
+    if(!transition.committed){
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
@@ -1578,12 +1576,10 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const path='erpData/customerBookings/'+req.params.id;
-    let before=null,validationError=null,notFound=false;
-    const updated=await storeTransitionRecord(path,
+    let before=null,validationError=null;
+    const transition=await storeTransitionCustomerBooking(req.params.id,
       current=>{
-        notFound=false;validationError=null;
-        if(!current){notFound=true;return false;}
+        validationError=null;
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
@@ -1591,8 +1587,9 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       },
       current=>({...current,...parsed.data,updatedAt:new Date().toISOString()})
     );
-    if(!updated){
-      if(notFound)return res.status(404).json({error:'Customer booking not found.'});
+    const updated=transition.booking;
+    if(!updated)return res.status(404).json({error:'Customer booking not found.'});
+    if(!transition.committed){
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
