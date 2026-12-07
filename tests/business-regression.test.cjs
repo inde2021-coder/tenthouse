@@ -3367,3 +3367,14 @@ test('legacy missing recovery chooses the only matching booking source and refus
   assert.deepEqual(Array.from(result), ['admin', 'customer-portal', null]);
   assert.notEqual('admin-55-0', 'customer-portal-55-0');
 });
+
+
+test('WhatsApp inbox status audit captures the previous state before mutation', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
+  const start = server.indexOf("app.post('/api/whatsapp/inbox/:id/status'");
+  const end = server.indexOf("\n});", start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.ok(route.indexOf('const before={status:item.status}') < route.indexOf('item.status = parsed.data.status'));
+  assert.match(route, /after:\{status:item\.status\}/);
+});
