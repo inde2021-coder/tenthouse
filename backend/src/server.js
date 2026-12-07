@@ -388,10 +388,6 @@ async function appendAuditEvent({ action, entityType, entityId, phase = 'complet
   return event;
 }
 
-const requireDurableStore = (_req, res, next) => {
-  if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
-  next();
-};
 // Test-only booking fixture; never mounted in production.
 if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
   app.post('/__test/seed-payment-booking', authAdmin, async (req,res) => {
@@ -406,6 +402,10 @@ if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
     }catch(error){return res.status(503).json({error:error.message});}
   });
 }
+const requireDurableStore = (_req, res, next) => {
+  if (!adminDb && isProd) return res.status(503).json({ error: 'Production database is not configured. Set FIREBASE_DATABASE_URL and either FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY before using data APIs.' });
+  next();
+};
 const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, message: { error: 'बहुत अधिक OTP अनुरोध; कुछ देर बाद प्रयास करें।' } });
 const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, message: { verified: false, error: 'बहुत अधिक OTP सत्यापन प्रयास; कुछ देर बाद नया OTP लें।' } });
 const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'WhatsApp संदेश सीमा पूरी हुई; एक मिनट बाद प्रयास करें।' } });
