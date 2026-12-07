@@ -1394,11 +1394,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <div id="bookingActionToolbar" class="rk-page-action-toolbar no-print" aria-label="चुनी हुई Booking के Actions">
                             <span id="bookingActionTitle" class="rk-toolbar-title">पहले टेबल में Booking चुनें</span>
                             <button type="button" id="rkBookingConfirm" class="glass-btn-green" onclick="runSelectedBookingAction('confirm')" disabled>कन्फर्म</button>
-                            <button type="button" id="rkBookingReject" class="glass-btn-danger" onclick="runSelectedBookingAction('reject')" disabled>रिजेक्ट</button>
+                            <button type="button" id="rkBookingReject" class="action-btn danger-action" onclick="runSelectedBookingAction('reject')" disabled>रिजेक्ट</button>
                             <button type="button" id="rkBookingEdit" class="glass-btn-blue" onclick="runSelectedBookingAction('edit')" disabled>अपडेट</button>
-                            <button type="button" id="rkBookingCancel" class="glass-btn-danger" onclick="runSelectedBookingAction('cancel')" disabled>रद्द करें</button>
+                            <button type="button" id="rkBookingCancel" class="action-btn danger-action" onclick="runSelectedBookingAction('cancel')" disabled>रद्द करें</button>
                             <button type="button" id="rkBookingVerifyUtr" class="glass-btn-green" onclick="runSelectedBookingAction('verify-utr')" hidden disabled>UTR सत्यापित</button>
-                            <button type="button" id="rkBookingRejectUtr" class="glass-btn-danger" onclick="runSelectedBookingAction('reject-utr')" hidden disabled>UTR अस्वीकार</button>
+                            <button type="button" id="rkBookingRejectUtr" class="action-btn danger-action" onclick="runSelectedBookingAction('reject-utr')" hidden disabled>UTR अस्वीकार</button>
                         </div>
                         <details class="glass-card-blue" style="margin-top:14px;padding:12px">
                             <summary style="cursor:pointer;font-weight:800">WhatsApp Inbox और Message Retry</summary>
@@ -3961,7 +3961,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     event.preventDefault();selectBookingActionRow(row);
                 });
             }
-            const selectedRow=selectedId?tbody.querySelector(`tr[data-booking-id="${CSS.escape(selectedId)}"]`):null;
+            const selectedRow=selectedId?Array.from(tbody.querySelectorAll('tr[data-booking-id]')).find(row=>row.dataset.bookingId===selectedId):null;
             if(selectedRow)selectBookingActionRow(selectedRow);
             else{
                 window.rkSelectedBookingActionId='';
