@@ -3458,3 +3458,12 @@ test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking num
   assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId)'));
   assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
 });
+
+test('Return rejects empty PARTIAL entries and prints the selected source booking by ID, booking number, or mobile', () => {
+  const ret = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.ok(ret.includes("mode==='PARTIAL'&&!inputs.some(input=>Number(input.value)>0)"));
+  const slip = sourceBetween('function printReturnSlip()', 'function calculateDashboardStockShortages');
+  assert.ok(slip.includes("String(x.bookingNo||'')===id"));
+  assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
+  assert.ok(slip.includes('candidates.length>1'))
+});
