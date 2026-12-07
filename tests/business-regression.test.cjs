@@ -1405,7 +1405,9 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
   assert.ok(html.includes("canvas.toDataURL('image/jpeg', quality)"));
-  assert.ok(html.includes('while (dataUrl.length > 1200000 && quality > 0.5)'));
+  assert.ok(html.includes("settings.customerHeroImages = combined"));
+  assert.ok(html.includes("for (const file of files) uploaded.push(await readAndCompress(file))"));
+  assert.ok(html.includes("files.length > 6"));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
@@ -2906,7 +2908,9 @@ test('backup restore and uploaded settings images wait for confirmed Firebase pe
   const image = sourceBetween('async function handleImageUpload(event, fieldName)', '        // Browser print may start');
   assert.match(restore, /reader\.onload=async/);
   assert.match(restore, /await safeSetStorageBatchAndConfirmCloud\(entries\)/);
-  assert.match(image, /img\.onload = async/);
+  assert.match(image, /img\.onload = \(\)/);
+  assert.match(image, /const files = input && input.files \? Array\.from\(input\.files\) : \[\]/);
+  assert.equal((html.match(/async function handleImageUpload\(event, fieldName\)/g) || []).length, 1);
   assert.match(image, /await safeSetStorageBatchAndConfirmCloud\(\[\['softwareSettings', settings\]\]\)/);
 });
 
