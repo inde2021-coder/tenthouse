@@ -826,7 +826,7 @@ test('customer-facing booking number prefers bookingNo and falls back to legacy 
 
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
-  assert.ok(code.includes("b.source === 'customer-portal'"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(String(b.source||''))"));
   assert.ok(code.includes("b.advancePaymentVerified === true"));
 });
 
@@ -834,7 +834,8 @@ test('payment ledger counts admin cash advances even when later payment entries 
   const start = html.indexOf('function loadPaymentLedgerTable()');
   const end = html.indexOf('function ', start + 10);
   const code = html.slice(start, end);
-  assert.ok(code.includes("b.source==='customer-portal'?b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
+  assert.ok(code.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))"));
+  assert.ok(code.includes("b.advancePaymentVerified===true:(mode==='cash'||b.advancePaymentVerified===true)"));
   assert.ok(!code.includes('if(!ledger.some(p=>String(p.bookingId)===String(b.id))'));
 });
 
@@ -1408,7 +1409,7 @@ test('customer workflow failures are queued and retried after reconnect or admin
   assert.ok(recover.includes('syncCustomerBookingWorkflow(b,false)'));
 });
 test('customer payment and installment changes await backend sync and retain retry state', () => {
-  assert.ok(html.includes("if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
+  assert.ok(html.includes("if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true)"));
   assert.ok(html.includes('async function savePaymentEntry()'));
   assert.ok(html.includes('async function verifyLedgerPayment(recordId,verified)'));
   assert.ok(html.includes('async function saveInstallment(id)'));
@@ -2529,6 +2530,7 @@ test('installments page lists only unpaid active bookings', () => {
   ];
   const context = {
     safeGetStorage: () => bookings,
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     document: { getElementById: id => id === 'installmentsTableBody' ? body : null },
     calculateBookingTotalRent: b => b.total, getBookingPaidAmount: b => b.paid,
     phoneCallLink: value => String(value), escapeHtml: value => String(value),
@@ -2550,6 +2552,7 @@ test('cash installments persist safely and update the booking due exactly once',
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_71' ? input : ({paymentLedgerTableBody:{innerHTML:''},totalCashSum:{textContent:''},totalOnlineSum:{textContent:''},totalOnlinePendingSum:{textContent:''},ledgerBookingTableBody:{innerHTML:''}}[id] || null), addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
     safeSetStorageBatchAndConfirmCloud: async entries => { for (const [key,value] of entries) store[key] = value; return true; },
     getBookingPaidAmount: b => Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
@@ -2581,6 +2584,7 @@ test('failed installment persistence does not report success or mutate stored bo
     Math, Number, String, Array, Date, JSON, console,
     document: { getElementById: id => id === 'inst_amt_72' ? input : null, addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: () => false,
     safeSetStorageBatchAndConfirmCloud: async () => false,
     getBookingPaidAmount: b => Number(b.totalPaid)||0,
@@ -2640,6 +2644,8 @@ test('bill discount and other-charge changes stop when booking persistence fails
   const context = {
     document: { getElementById: id => values[id] || null },
     safeGetStorage: key => key === 'softwareBookings' ? [JSON.parse(JSON.stringify(original))] : {},
+    resolveBookingByQuery: () => ({booking:JSON.parse(JSON.stringify(original)),ambiguous:false}),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
     calculateBookingBaseRent: () => 1000,
     safeSetStorage: () => false,
     safeSetStorageBatchAndConfirmCloud: async () => false,
@@ -3527,6 +3533,35 @@ test('Return rejects empty PARTIAL entries and prints the selected source bookin
   assert.ok(slip.includes("String(x.bookingNo||'')===id"));
   assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
   assert.ok(slip.includes('candidates.length>1'))
+});
+
+test('billing, payment and missing charges resolve bookings by source without cross-source collisions', () => {
+  assert.ok(html.includes('function resolveBookingByQuery(query,source=\'\',returnedOnly=false)'));
+  assert.ok(html.includes('resolveBookingByQuery(q,selectedSource,true)'));
+  assert.ok(html.includes('resolveBookingByQuery(id,source,true)'));
+  assert.ok(html.includes('bookingSource:bookingSourceKey(b)'));
+  assert.ok(html.includes("bookingSourceKey(x)===String(p.bookingSource||'admin')"));
+  const missing=html.slice(html.indexOf('function getMissingChargeTotal('),html.indexOf('function getDispatchEntryRentalSlices('));
+  assert.ok(missing.includes('findMissingBooking(bookings,row)===booking'));
+  const invoice=html.slice(html.indexOf('async function applyInvoiceAdjustments('),html.indexOf('// Bill adjustment fields'));
+  assert.ok(invoice.includes('bookingSourceKey(x)===bookingSourceKey(b)'));
+  assert.ok(invoice.includes("['customer-portal','whatsapp'].includes(bookingSourceKey(b))"));
+});
+
+test('billing source selector exposes Admin, Customer Portal and WhatsApp without guessing ambiguous matches', () => {
+  assert.ok(html.includes('id="billBookingSource"'));
+  assert.ok(html.includes('एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।'));
+  assert.ok(html.includes('id="paymentBookingSource"'));
+});
+
+test('online UTR backend requires an existing booking with a matching source', () => {
+  const start=backend.indexOf("app.post('/api/payments/record-utr'");
+  const end=backend.indexOf("app.get('/api/payments/pending'",start);
+  const route=backend.slice(start,end);
+  assert.ok(route.includes("bookingSource:z.enum(['admin','customer-portal','whatsapp'])"));
+  assert.ok(route.includes("storeList(collection)"));
+  assert.ok(route.includes("bookingMatches.length!==1"));
+  assert.ok(route.includes("bookingSource||'admin'"));
 });
 
 
