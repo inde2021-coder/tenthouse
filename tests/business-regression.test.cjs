@@ -3318,7 +3318,11 @@ test('local Admin custom-token UID matches the protected Firebase Rules grant', 
   assert.ok(loginStart >= 0 && loginEnd > loginStart, 'local Admin login route must exist');
   const login = backend.slice(loginStart, loginEnd);
   assert.match(login, /const uid = 'tenthouse-local-admin'/);
-  assert.match(login, /adminDb\.ref\('erp_admins\/' \+ uid\)\.set\(true\)/);
+  assert.match(login, /ensureAdminGrant\(uid\)/);
+  assert.doesNotMatch(login, /adminDb\.ref\('erp_admins\/' \+ uid\)\.set\(true\)/);
+  const grantPolicy = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'admin-grants.js'), 'utf8');
+  assert.match(grantPolicy, /current === null \? true : current/);
+  assert.match(grantPolicy, /value === true/);
   assert.match(login, /adminAuth\.createCustomToken\(uid, \{ role: 'admin', authMethod: 'local-password' \}\)/);
   assert.equal(rules.rules.tent_erp_data['.read'], "auth != null && root.child('erp_admins').child(auth.uid).val() === true");
   assert.equal(rules.rules.tent_erp_data['.write'], "auth != null && root.child('erp_admins').child(auth.uid).val() === true");
