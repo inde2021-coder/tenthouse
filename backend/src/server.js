@@ -13,6 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
+import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -398,6 +399,16 @@ const whatsappSendLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHea
 const adminLoginLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 20, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'बहुत अधिक असफल व्यवस्थापक लॉगिन प्रयास; 10 मिनट बाद पुनः प्रयास करें।' } });
 const phoneSchema = z.string().regex(/^\+?[1-9]\d{9,14}$/);
 const moneySchema = z.number().finite().positive().max(10_000_000);
+// Provision an admin UID only once. A false/revoked grant must never be
+// silently re-enabled by signing in again; re-authorization is an explicit
+// database-admin action.
+async function ensureAdminGrant(uid) {
+  const result = await adminDb.ref('erp_admins/' + uid).transaction(current =>
+    grantIfUninitialized(current)
+  );
+  return isActiveAdminGrant(result.snapshot?.val());
+}
+
 const authAdmin = async (req, res, next) => {
   try {
     const authorization = String(req.header('authorization') || '');
@@ -503,7 +514,9 @@ app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
       return res.status(401).set('Cache-Control', 'no-store').json({ error: 'Admin Password is incorrect.' });
     }
     const uid = 'tenthouse-local-admin';
-    await adminDb.ref('erp_admins/' + uid).set(true);
+    if (!(await ensureAdminGrant(uid))) {
+      return res.status(403).set('Cache-Control', 'no-store').json({ error: 'यह Local Admin UID पहले revoke किया गया है। इसे Firebase में स्पष्ट रूप से authorize करें।' });
+    }
     const customToken = await adminAuth.createCustomToken(uid, { role: 'admin', authMethod: 'local-password' });
     return res.set('Cache-Control', 'no-store').json({ ok: true, customToken });
   } catch (error) {
@@ -530,7 +543,9 @@ app.post('/api/admin/google-login', adminLoginLimiter, async (req, res) => {
     if (decoded.firebase?.sign_in_provider !== 'google.com' || decoded.email_verified !== true || !email || email !== allowedEmail) {
       return res.status(403).set('Cache-Control', 'no-store').json({ error: 'यह Google account Admin के लिए अधिकृत नहीं है।' });
     }
-    await adminDb.ref('erp_admins/' + decoded.uid).set(true);
+    if (!(await ensureAdminGrant(decoded.uid))) {
+      return res.status(403).set('Cache-Control', 'no-store').json({ error: 'यह Google Admin UID पहले revoke किया गया है। इसे Firebase में स्पष्ट रूप से authorize करें।' });
+    }
     const customToken = await adminAuth.createCustomToken(decoded.uid, { role: 'admin', authMethod: 'google' });
     return res.set('Cache-Control', 'no-store').json({ ok: true, customToken });
   } catch (error) {

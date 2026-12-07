@@ -52,6 +52,8 @@ jobs:
         run: npm run api:check
       - name: Run business regression tests
         run: npm test
+      - name: Run backend security unit tests
+        run: npm test --prefix backend
       - name: Validate package and manifest JSON
         run: |
           node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
@@ -60,7 +62,7 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
 
   firebase-emulator:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
