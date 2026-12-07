@@ -3405,3 +3405,14 @@ test('admin login presents exactly one Google option with a branded hero backgro
   assert.ok(!html.includes('google.accounts.id.renderButton'),'a second provider-rendered button must not be generated');
   assert.ok(!html.includes('https://accounts.google.com/gsi/client'),'unused GIS script must not load');
 });
+
+
+test('customer booking admin actions verify backend edits and label soft-delete as cancellation', () => {
+  const edit=sourceBetween('async function editBooking(id)', '        async function verifyCustomerAdvance(');
+  assert.match(edit, /data\.ok!==true\|\|!data\.booking\|\|String\(data\.booking\.id\)!==String\(id\)/);
+  assert.match(edit, /Object\.assign\(b,data\.booking\)/);
+  const reject=sourceBetween('async function rejectBooking(id)', '        async function deleteBooking(id)');
+  assert.match(reject, /चुनी गई बुकिंग सूची में नहीं मिली/);
+  assert.match(html, /id="rkBookingCancel"[^>]*>रद्द करें/);
+  assert.match(html, /बुकिंग #\$\{id\} को रद्द करें\? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे/);
+});
