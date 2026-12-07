@@ -102,7 +102,7 @@ test('reference compositions target the shipped portal artwork and real layout n
   assert.match(html, /class="[^"]*rk-booking-tracker/);
   assert.match(html, /class="rk-reference-nav"/);
   assert.match(css, /url\('\.\/customer-hero\.svg'\)/);
-  assert.doesNotMatch(css, /bartan-hero\.svg/);
+  assert.doesNotMatch(css, /customer-hero\.svg/);
   assert.match(css, /html\.rk-ref2 #customerFirstPortal \.rk-customer-shell\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
 });
 
