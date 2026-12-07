@@ -1243,6 +1243,24 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+test('customer booking admin actions confirm edit response and label soft-delete as cancellation', () => {
+  const editStart=html.indexOf('async function editBooking(id)');
+  const editEnd=html.indexOf('async function verifyCustomerAdvance(',editStart);
+  const edit=html.slice(editStart,editEnd);
+  assert.ok(edit.includes('data.ok!==true||!data.booking||String(data.booking.id)!==String(id)'), 'edit must verify the backend returned the selected booking');
+  assert.ok(edit.includes('Object.assign(b,data.booking)'), 'local state must use the confirmed backend booking');
+  assert.ok(html.includes('class="action-btn danger-action">रद्द करें</button>'), 'the action must be labelled Cancel because it preserves the record');
+  assert.ok(html.includes('बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे।'), 'the confirmation must explain that cancellation retains financial history');
+  const rejectStart=html.indexOf('async function rejectBooking(id)');
+  const rejectEnd=html.indexOf('async function deleteBooking(id)',rejectStart);
+  assert.ok(html.slice(rejectStart,rejectEnd).includes('चुनी गई बुकिंग सूची में नहीं मिली'), 'missing selected bookings must show an actionable error');
+  const statusStart=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
+  const statusEnd=backend.indexOf("app.post('/api/whatsapp/send'",statusStart);
+  const statusRoute=backend.slice(statusStart,statusEnd);
+  assert.ok(statusRoute.includes("z.enum(['Confirmed','Rejected','Cancelled'])"), 'backend must accept the cancellation status');
+  assert.ok(statusRoute.includes('storeTransitionCustomerBooking(req.params.id,'), 'all status actions must resolve the real Firebase child key');
+});
+
 test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
