@@ -929,7 +929,7 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
 
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Confirmed')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed')"));
   assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected')"));
 });
 
@@ -983,7 +983,7 @@ test('customer booking portal submits to the persistent public backend endpoint'
   assert.match(code, /\/api\/customer\/bookings/);
   assert.match(code, /getBackendApiUrl\(otpSettings\)/);
   assert.match(html, /async function syncCustomerBookingsFromBackend/);
-  assert.match(html, /updateRemoteCustomerBookingStatus\(id,'Confirmed'\)/);
+  assert.match(html, /updateRemoteCustomerBookingStatus\(bookingId,'Confirmed'\)/);
 });
 
 test('OCR uses a real OCR engine and does not fill fake stock values', () => {
@@ -1243,17 +1243,19 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
-test('customer booking confirmation resolves and updates the matching record in one collection transaction', () => {
+test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
   const route=backend.slice(start,end);
   const helperStart=backend.indexOf('async function storeTransitionCustomerBooking(');
   const helperEnd=backend.indexOf('function auditBookingSummary(',helperStart);
   const helper=backend.slice(helperStart,helperEnd);
-  assert.ok(helper.includes("adminDb.ref(collectionPath).transaction("), 'status transition must transact at the collection root');
-  assert.ok(helper.includes('findCustomerBookingEntry(current, requestedId)'), 'the transaction must resolve the real Firebase child key');
-  assert.ok(helper.includes('Array.isArray(current) ? current.slice() : { ...current }'), 'array-backed and object-backed collections must both be preserved');
-  assert.ok(helper.includes('next[key] = update(booking)'), 'the matched child key must be the key that receives the update');
+  assert.ok(helper.includes("adminDb.ref(collectionPath).get()"), 'status transition must first read the collection from Firebase');
+  assert.ok(helper.includes('findCustomerBookingEntry(collectionSnapshot.val(), requestedId)'), 'the server read must resolve the real Firebase child key');
+  assert.ok(helper.includes("adminDb.ref(collectionPath + '/' + key)"), 'the transaction must target the matched child record');
+  assert.ok(helper.includes('await bookingRef.get()'), 'the exact child must be primed from Firebase before its transaction');
+  assert.ok(helper.includes('await bookingRef.transaction(current =>'), 'status transition must transact on the individual booking child');
+  assert.ok(!helper.includes("adminDb.ref(collectionPath).transaction("), 'must not transact on the entire collection');
   assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'), 'Confirm/Reject must use the atomic collection transaction');
   assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
   assert.ok(!route.includes('storeTransitionRecord(path,'));

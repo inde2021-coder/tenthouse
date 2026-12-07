@@ -272,26 +272,41 @@ async function storeTransitionRecord(path, predicate, update) {
 async function storeTransitionCustomerBooking(requestedId, predicate, update) {
   const collectionPath = 'erpData/customerBookings';
   if (adminDb) {
-    let beforeStatus = 'missing';
-    const result = await adminDb.ref(collectionPath).transaction(current => {
-      beforeStatus = 'missing';
-      const match = findCustomerBookingEntry(current, requestedId);
-      if (!match) return;
-      const [key, booking] = match;
-      if (!booking || typeof booking !== 'object') return;
+    // Resolve the real RTDB child key with a server read first. Starting a
+    // transaction at the collection root can invoke its updater with an empty
+    // local cache (null); returning undefined then aborts before RTDB is read,
+    // which incorrectly turns an existing booking into a 404.
+    const collectionSnapshot = await adminDb.ref(collectionPath).get();
+    const match = findCustomerBookingEntry(collectionSnapshot.val(), requestedId);
+    if (!match) return { committed: false, outcome: 'missing', booking: null };
+    const [key, initialBooking] = match;
+    if (!initialBooking || typeof initialBooking !== 'object') {
+      return { committed: false, outcome: 'missing', booking: null };
+    }
+
+    // Prime the exact child reference before its transaction and transact only
+    // that record. This preserves numeric/array child keys without rewriting
+    // the entire customerBookings collection.
+    const bookingRef = adminDb.ref(collectionPath + '/' + key);
+    const childSnapshot = await bookingRef.get();
+    if (!childSnapshot.exists()) return { committed: false, outcome: 'missing', booking: null };
+
+    let beforeStatus = 'unchanged';
+    const result = await bookingRef.transaction(current => {
+      if (!current || typeof current !== 'object') {
+        beforeStatus = 'missing';
+        return;
+      }
       beforeStatus = 'unchanged';
-      if (!predicate(booking)) return;
+      if (!predicate(current)) return;
       beforeStatus = 'updated';
-      const next = Array.isArray(current) ? current.slice() : { ...current };
-      next[key] = update(booking);
-      return next;
+      return update(current);
     });
-    const latestCollection = result.snapshot?.val() ?? null;
-    const latestMatch = findCustomerBookingEntry(latestCollection, requestedId);
+    const booking = result.snapshot?.val() ?? null;
     return {
       committed: result.committed,
-      outcome: beforeStatus,
-      booking: latestMatch?.[1] || null
+      outcome: booking ? beforeStatus : 'missing',
+      booking: booking && typeof booking === 'object' ? booking : null
     };
   }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
