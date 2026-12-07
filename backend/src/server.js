@@ -256,9 +256,22 @@ async function storeCreateIfAbsent(path, value) {
 
 async function storeTransitionRecord(path, predicate, update) {
   if (adminDb) {
+    // Prime the transaction from the authenticated REST read. On Vercel's
+    // short-lived instances the Admin SDK may first invoke the updater with
+    // an empty local cache even though the record exists in RTDB.
+    const transactionSeed = await firebaseRestGet(path, { timeoutMs: 12000 });
+    if (!transactionSeed || typeof transactionSeed !== 'object') return null;
+    let initialCacheFallbackAvailable = true;
     const result = await adminDb.ref(path).transaction(current => {
-      if (!predicate(current)) return;
-      return update(current);
+      let transactionCurrent = current;
+      if ((!transactionCurrent || typeof transactionCurrent !== 'object') && initialCacheFallbackAvailable) {
+        initialCacheFallbackAvailable = false;
+        transactionCurrent = transactionSeed;
+      } else {
+        initialCacheFallbackAvailable = false;
+      }
+      if (!transactionCurrent || typeof transactionCurrent !== 'object' || !predicate(transactionCurrent)) return;
+      return update(transactionCurrent);
     });
     return result.committed ? result.snapshot.val() : null;
   }
@@ -278,28 +291,32 @@ async function storeTransitionCustomerBooking(requestedId, predicate, update) {
     // causing a false "not found" even though the direct record path exists.
     const directRef = adminDb.ref(collectionPath + '/' + String(requestedId));
     let bookingRef = directRef;
-    let childSnapshot = await directRef.get();
+    // Use the same authenticated REST reader as the public booking lookup;
+    // do not depend on an unprimed Admin SDK listener cache in serverless.
+    let childValue = await firebaseRestGet(collectionPath + '/' + String(requestedId), { timeoutMs: 12000 });
+    let childExists = !!(childValue && typeof childValue === 'object');
 
     // Compatibility fallback for legacy records whose Firebase child key is
     // different from booking.id, or when the caller supplied a display number.
-    if (!childSnapshot.exists()) {
-      const collectionSnapshot = await adminDb.ref(collectionPath).get();
-      const match = findCustomerBookingEntry(collectionSnapshot.val(), requestedId);
+    if (!childExists) {
+      const collectionValue = await firebaseRestGet(collectionPath, { timeoutMs: 12000 });
+      const match = findCustomerBookingEntry(collectionValue, requestedId);
       if (!match) return { committed: false, outcome: 'missing', booking: null };
       const [key, initialBooking] = match;
       if (!initialBooking || typeof initialBooking !== 'object') {
         return { committed: false, outcome: 'missing', booking: null };
       }
       bookingRef = adminDb.ref(collectionPath + '/' + key);
-      childSnapshot = await bookingRef.get();
+      childValue = await firebaseRestGet(collectionPath + '/' + key, { timeoutMs: 12000 });
+      childExists = !!(childValue && typeof childValue === 'object');
     }
-    if (!childSnapshot.exists()) return { committed: false, outcome: 'missing', booking: null };
+    if (!childExists) return { committed: false, outcome: 'missing', booking: null };
 
     // The Admin SDK may invoke a transaction updater once with an empty
     // local cache before it fetches the server value. Seed that first callback
     // from the server read above; if the server subsequently reports null, do
     // not reuse the seed (the record may have been deleted concurrently).
-    const transactionSeed = childSnapshot.val();
+    const transactionSeed = childValue;
     let initialCacheFallbackAvailable = true;
     let beforeStatus = 'unchanged';
     const result = await bookingRef.transaction(current => {
