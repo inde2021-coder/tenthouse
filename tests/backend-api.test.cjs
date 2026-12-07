@@ -486,7 +486,7 @@ test('admin booking edits reject impossible calendar dates before attempting sto
   const edited = await request('/api/customer/bookings/123456789012', {
     method: 'PUT',
     headers: { 'x-admin-token': adminToken },
-    body: JSON.stringify({ date: '2026-02-30' })
+    body: JSON.stringify({ date: '2026-02-30', source: 'customer-portal' })
   });
   assert.equal(edited.status, 400);
   assert.match((await edited.json()).error, /वास्तविक कैलेंडर तारीख/);
