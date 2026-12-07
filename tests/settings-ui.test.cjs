@@ -180,7 +180,7 @@ test('five customer reference compositions retain benefits while Quick Access st
     assert.match(html, /class="rk-reference-benefits"/);
     assert.doesNotMatch(html, /<aside[^>]*class="rk-reference-quick"/);
     assert.match(html, /rk-reference-quick/);
-    assert.match(html, /#customerFirstPortal \.rk-reference-benefits,#customerFirstPortal \.rk-reference-process[^}]*display:none!important/);
+    assert.doesNotMatch(html, /#customerFirstPortal \.rk-reference-benefits,#customerFirstPortal \.rk-reference-process[^}]*display:none!important/, 'customer reference benefits and process must remain visible');
     assert.match(html, /rkBookingTrackResult/);
     assert.match(html, /saveCustomerBooking\(event\)/);
     assert.match(html, /togglePaymentFields\(\)/);
