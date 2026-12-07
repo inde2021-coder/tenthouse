@@ -500,7 +500,7 @@ if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
 // Test-only customer booking fixture; it is never mounted in production.
 if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
   app.post('/__test/seed-customer-booking', authAdmin, async (req,res) => {
-    const parsed=z.object({id:z.string().regex(/^\\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal'),recordKey:z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional()}).strict().safeParse(req.body);
+    const parsed=z.object({id:z.string().regex(/^\d{10,16}$/),source:z.enum(['customer-portal','whatsapp']).default('customer-portal'),recordKey:z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional()}).strict().safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:'Invalid test booking fixture.'});
     const booking={id:parsed.data.id,source:parsed.data.source,name:'Test booking',mob:'9876543210',status:'Pending Approval',advanceAmount:500,items:[],dispatchEntries:[],returnEntries:[],partPayments:[]};
     try{
