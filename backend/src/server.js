@@ -272,23 +272,27 @@ async function storeTransitionRecord(path, predicate, update) {
 async function storeTransitionCustomerBooking(requestedId, predicate, update) {
   const collectionPath = 'erpData/customerBookings';
   if (adminDb) {
-    // Resolve the real RTDB child key with a server read first. Starting a
-    // transaction at the collection root can invoke its updater with an empty
-    // local cache (null); returning undefined then aborts before RTDB is read,
-    // which incorrectly turns an existing booking into a 404.
-    const collectionSnapshot = await adminDb.ref(collectionPath).get();
-    const match = findCustomerBookingEntry(collectionSnapshot.val(), requestedId);
-    if (!match) return { committed: false, outcome: 'missing', booking: null };
-    const [key, initialBooking] = match;
-    if (!initialBooking || typeof initialBooking !== 'object') {
-      return { committed: false, outcome: 'missing', booking: null };
-    }
+    // Customer booking IDs are also the Firebase child keys. Read that exact
+    // child first: a collection-level REST/SDK read can represent numeric keys
+    // as an array (or return a shape that does not preserve the original key),
+    // causing a false "not found" even though the direct record path exists.
+    const directRef = adminDb.ref(collectionPath + '/' + String(requestedId));
+    let bookingRef = directRef;
+    let childSnapshot = await directRef.get();
 
-    // Prime the exact child reference before its transaction and transact only
-    // that record. This preserves numeric/array child keys without rewriting
-    // the entire customerBookings collection.
-    const bookingRef = adminDb.ref(collectionPath + '/' + key);
-    const childSnapshot = await bookingRef.get();
+    // Compatibility fallback for legacy records whose Firebase child key is
+    // different from booking.id, or when the caller supplied a display number.
+    if (!childSnapshot.exists()) {
+      const collectionSnapshot = await adminDb.ref(collectionPath).get();
+      const match = findCustomerBookingEntry(collectionSnapshot.val(), requestedId);
+      if (!match) return { committed: false, outcome: 'missing', booking: null };
+      const [key, initialBooking] = match;
+      if (!initialBooking || typeof initialBooking !== 'object') {
+        return { committed: false, outcome: 'missing', booking: null };
+      }
+      bookingRef = adminDb.ref(collectionPath + '/' + key);
+      childSnapshot = await bookingRef.get();
+    }
     if (!childSnapshot.exists()) return { committed: false, outcome: 'missing', booking: null };
 
     let beforeStatus = 'unchanged';
@@ -1651,9 +1655,8 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   const parsed=z.object({status:z.enum(['Confirmed','Rejected','Cancelled']),reason:z.string().trim().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking status.'});
   try{
-    // Resolve and update the booking inside one transaction on the collection root.
-    // This keeps the actual Firebase child key (including numeric array keys) tied
-    // to the matched record and avoids false 404s from reconstructing a child path.
+    // Resolve the actual booking record by its Firebase child ID first, then
+    // use the legacy collection scan only when a noncanonical child key is used.
     let before=null,decisionConflict=false;
     const transition=await storeTransitionCustomerBooking(req.params.id,
       current=>{
