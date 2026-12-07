@@ -1243,6 +1243,13 @@ test('calendar date validation rejects impossible dates and accepts leap days', 
   assert.deepEqual(Array.from(context.result),[true,false,true,false,false]);
 });
 
+
+test('uploaded customer hero images render crisp at full opacity', () => {
+  assert.ok(html.includes('id="rk-customer-hero-crystal-glass-v1"'));
+  assert.match(html, /#customerFirstPortal \.rk-customer-hero #rkCustomerHeroBackground\{\s*opacity:1!important/);
+  assert.match(html, /filter:saturate\(1\.08\) contrast\(1\.04\)!important/);
+});
+
 test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
