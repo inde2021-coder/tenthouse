@@ -6135,10 +6135,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-
-
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -7238,6 +7235,34 @@ html,body,#customerFirstPortal,#adminPanel,
 #adminPanel .table-responsive tbody tr:hover td.table-actions { background: #172337 !important; }
 </style>
 
+<script id="rk-universal-button-motion-v1">
+(function(){
+  if(window.__rkUniversalButtonMotionV1)return;
+  window.__rkUniversalButtonMotionV1=true;
+  const selector='button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn';
+  function decorate(root){
+    const nodes=[];
+    if(root&&root.matches&&root.matches(selector))nodes.push(root);
+    if(root&&root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
+    nodes.forEach(el=>{
+      if(el.dataset.rkMotionDecorated==="1")return;
+      const label=((el.innerText||el.value||el.getAttribute("aria-label")||el.title||"")+" "+(el.id||"")+" "+(el.className||"")).toLowerCase();
+      let kind="";
+      if(/print|प्रिंट|छाप|slip|bill/.test(label))kind="print";
+      else if(/send|whatsapp|share|भेज|सेंड/.test(label))kind="send";
+      else if(/save|download|export|सहेज|डाउनलोड/.test(label))kind="save";
+      else if(/edit|update|modify|सुधार|बदल/.test(label))kind="edit";
+      else if(/delete|remove|cancel|हटाएं|मिटाएं|रद्द/.test(label))kind="delete";
+      else if(/add|new|create|जोड़ें|नया/.test(label))kind="add";
+      else if(/back|next|open|close|return|dispatch|आगे|वापस/.test(label))kind="nav";
+      if(kind)el.classList.add("rk-motion-"+kind);
+      el.dataset.rkMotionDecorated="1";
+    });
+  }
+  function start(){decorate(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)decorate(n)}))).observe(document.documentElement,{childList:true,subtree:true});}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
@@ -7345,32 +7370,5 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<script id="rk-universal-button-motion-v1">
-(function(){
-  if(window.__rkUniversalButtonMotionV1)return;
-  window.__rkUniversalButtonMotionV1=true;
-  const selector='button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn';
-  function decorate(root){
-    const nodes=[];
-    if(root&&root.matches&&root.matches(selector))nodes.push(root);
-    if(root&&root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
-    nodes.forEach(el=>{
-      if(el.dataset.rkMotionDecorated==="1")return;
-      const label=((el.innerText||el.value||el.getAttribute("aria-label")||el.title||"")+" "+(el.id||"")+" "+(el.className||"")).toLowerCase();
-      let kind="";
-      if(/print|प्रिंट|छाप|slip|bill/.test(label))kind="print";
-      else if(/send|whatsapp|share|भेज|सेंड/.test(label))kind="send";
-      else if(/save|download|export|सहेज|डाउनलोड/.test(label))kind="save";
-      else if(/edit|update|modify|सुधार|बदल/.test(label))kind="edit";
-      else if(/delete|remove|cancel|हटाएं|मिटाएं|रद्द/.test(label))kind="delete";
-      else if(/add|new|create|जोड़ें|नया/.test(label))kind="add";
-      else if(/back|next|open|close|return|dispatch|आगे|वापस/.test(label))kind="nav";
-      if(kind)el.classList.add("rk-motion-"+kind);
-      el.dataset.rkMotionDecorated="1";
-    });
-  }
-  function start(){decorate(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)decorate(n)}))).observe(document.documentElement,{childList:true,subtree:true});}
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-})();
-</script>
+
 </body></html>
