@@ -2892,7 +2892,7 @@ test('admin stock supports Hindi and English names plus validated HSN codes', ()
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   assert.match(save, /nameHi/);
   assert.match(save, /hsn/);
-  assert.match(save, /\\\\d\{4,8\}/);
+  assert.match(save, /\\d\{4,8\}/);
   assert.match(save, /nameEn:name/);
   const edit = sourceBetween('async function editStockItem(index)', '        function hasOpenStockReturnReference');
   assert.match(edit, /सामान का नाम \(हिंदी\)/);
