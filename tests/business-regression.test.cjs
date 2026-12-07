@@ -1708,7 +1708,8 @@ test('stock form edit rejects fractional quantities and preserves the original r
   const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'2.5',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
   const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
   const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
-  vm.runInNewContext(code,context);\n  await context.saveStockItemReal(context.event);
+  vm.runInNewContext(code,context);
+  await context.saveStockItemReal(context.event);
   assert.equal(writes,0);
   assert.equal(row.qty,10);
 });
@@ -2828,7 +2829,7 @@ test('critical stock, booking, expense and payment writes wait for Firebase conf
   assert.match(booking, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(payment, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(verify, /await safeSetStorageBatchAndConfirmCloud/);
-  assert.match(html, /function editStockItem\\(index\\)[\\s\\S]*?stockEditIndex/);
+  assert.match(html, /function editStockItem\(index\)[\s\S]*?stockEditIndex/);
   assert.match(html, /async function saveStockItemReal[\\s\\S]*?await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /async function deleteStockItem[\s\S]*?await safeSetStorageBatchAndConfirmCloud/);
 });
@@ -2902,17 +2903,17 @@ test('barcode generation and CSV stock import require confirmed Firebase persist
 test('admin stock supports Hindi and English names plus validated HSN codes', () => {
   assert.match(html, /id="stockItemName"[^>]*placeholder="Chair"/);
   assert.match(html, /id="stockItemNameHi"/);
-  assert.match(html, /id="stockItemHsn"[^>]*pattern="\\[0-9\\]\\{4,8\\}"/);
+  assert.match(html, /id="stockItemHsn"[^>]*pattern="\[0-9\]\{4,8\}"/);
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   assert.match(save, /nameHi/);
   assert.match(save, /hsn/);
-  assert.match(save, /\\d\\{4,8\\}/);
+  assert.match(save, /\\d\{4,8\}/);
   assert.match(save, /nameEn:name/);
   const edit = sourceBetween('function editStockItem(index)', '        function cancelStockEdit');
   assert.match(edit, /stockItemNameHi/);
   assert.match(edit, /stockItemHsn/);
   assert.match(edit, /stockEditIndex/);
-  assert.equal((html.match(/function editStockItem\\(index\\)/g)||[]).length,1);
+  assert.equal((html.match(/function editStockItem\(index\)/g)||[]).length,1);
   assert.match(html, /s\.nameHi\|\|s\.name/);
   assert.match(html, /s\.hsn\|\|'-'/);
 });
