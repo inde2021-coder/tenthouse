@@ -1250,11 +1250,11 @@ test('customer booking confirmation resolves and updates the matching Firebase c
   const helperStart=backend.indexOf('async function storeTransitionCustomerBooking(');
   const helperEnd=backend.indexOf('function auditBookingSummary(',helperStart);
   const helper=backend.slice(helperStart,helperEnd);
-  assert.ok(helper.includes("adminDb.ref(collectionPath).get()"), 'status transition must first read the collection from Firebase');
-  assert.ok(helper.includes('findCustomerBookingEntry(collectionSnapshot.val(), requestedId)'), 'the server read must resolve the real Firebase child key');
+  assert.ok(helper.includes("firebaseRestGet(collectionPath, { timeoutMs: 12000 })"), 'legacy child resolution must use the authenticated REST read');
+  assert.ok(helper.includes('findCustomerBookingEntry(collectionValue, requestedId)'), 'the server read must resolve the real Firebase child key');
   assert.ok(helper.includes("adminDb.ref(collectionPath + '/' + key)"), 'the transaction must target the matched child record');
-  assert.ok(helper.includes('await bookingRef.get()'), 'the exact child must be primed from Firebase before its transaction');
-  assert.ok(helper.includes('const transactionSeed = childSnapshot.val()'), 'the transaction must retain the verified server snapshot');
+  assert.ok(helper.includes("firebaseRestGet(collectionPath + '/' + key, { timeoutMs: 12000 })"), 'the exact child must be read through the same REST path as the working lookup');
+  assert.ok(helper.includes('const transactionSeed = childValue'), 'the transaction must retain the verified server snapshot');
   assert.ok(helper.includes('initialCacheFallbackAvailable'), 'the first empty local-cache callback must use the verified server snapshot exactly once');
   assert.ok(helper.includes('transactionCurrent = transactionSeed'), 'a null initial cache must not become a false not-found result');
   assert.ok(helper.includes('await bookingRef.transaction(current =>'), 'status transition must transact on the individual booking child');
@@ -1272,6 +1272,12 @@ test('customer booking edit and advance verification use atomic transaction-back
   const advance=backend.slice(advanceStart,editStart),edit=backend.slice(editStart,workflowStart);
   assert.ok(advance.includes('storeTransitionRecord(path,'),'advance verification must be transaction-backed');
   assert.ok(edit.includes('storeTransitionRecord(path,'),'booking edits must be transaction-backed');
+  const transitionStart=backend.indexOf('async function storeTransitionRecord(');
+  const transitionEnd=backend.indexOf('async function storeTransitionCustomerBooking(',transitionStart);
+  const transitionHelper=backend.slice(transitionStart,transitionEnd);
+  assert.ok(transitionHelper.includes('await firebaseRestGet(path, { timeoutMs: 12000 })'),'edit and advance must seed from a verified Firebase REST read');
+  assert.ok(transitionHelper.includes('initialCacheFallbackAvailable'),'a cold Admin SDK cache must not return a false not-found result');
+  assert.ok(transitionHelper.includes('transactionCurrent = transactionSeed'),'the first empty transaction callback must use the verified snapshot');
   assert.ok(advance.includes('Booking changed concurrently. Refresh and retry.'));
   assert.ok(edit.includes('Booking changed concurrently. Refresh and retry.'));
   assert.ok(!advance.includes('await storeSet(path,booking)'));
