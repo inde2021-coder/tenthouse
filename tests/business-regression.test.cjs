@@ -3449,13 +3449,14 @@ test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking num
   assert.ok(table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
   assert.ok(table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
-  assert.ok(resolver.includes('String(row.id)===q'));
-  assert.ok(resolver.includes("String(row.bookingNo||'')===q"));
-  assert.ok(resolver.includes("String(row.mob||'')===q"));
+  assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
+  assert.ok(resolver.includes('row?.bookingNo'));
+  assert.ok(resolver.includes('row?.mob'));
+  assert.ok(resolver.includes('row?.mobile'));
   const admin = sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor = sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId)'));
-  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId)'));
+  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
+  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
   assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
 });
 
@@ -3466,4 +3467,38 @@ test('Return rejects empty PARTIAL entries and prints the selected source bookin
   assert.ok(slip.includes("String(x.bookingNo||'')===id"));
   assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
   assert.ok(slip.includes('candidates.length>1'))
+});
+
+
+test('dispatch search and add use one normalized booking resolver and retain the selected booking identity', () => {
+  const resolver=sourceBetween('function normalizeDispatchBookingLookup(value)', 'async function addItemToPendingBookingDispatch()');
+  assert.match(resolver,/bookingNumber/);
+  assert.match(resolver,/booking_id/);
+  assert.match(resolver,/phones/);
+  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
+  assert.match(search,/resolveDispatchBookingQuery\(q\)/);
+  assert.match(search,/dataset\.selectedBookingId/);
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
+  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+});
+
+test('stock edits allow zero on-hand quantity while new stock still requires a positive quantity', () => {
+  const edit=sourceBetween('function editStockItem(index)', 'function hasOpenStockReturnReference');
+  const cancel=sourceBetween('function cancelStockEdit()', 'function hasOpenStockReturnReference');
+  const save=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
+  assert.ok(edit.includes("document.getElementById('stockItemQty').min='0'"));
+  assert.ok(cancel.includes("document.getElementById('stockItemQty').min='1'"));
+  assert.match(save,/const minimumQty=editIndex===''\?1:0/);
+  assert.match(save,/qty<minimumQty/);
+  assert.match(save,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(save,/स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ/);
+});
+
+test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
+  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"));
+  assert.ok(html.includes('<img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'));
+  assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
+  assert.ok(!html.includes('👑 ADMIN PANEL'));
 });
