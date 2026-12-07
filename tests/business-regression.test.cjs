@@ -3370,7 +3370,7 @@ test('legacy missing recovery chooses the only matching booking source and refus
 
 
 test('WhatsApp inbox status audit captures the previous state before mutation', () => {
-  const server = fs.readFileSync(path.join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   const start = server.indexOf("app.post('/api/whatsapp/inbox/:id/status'");
   const end = server.indexOf("\n});", start);
   assert.ok(start >= 0 && end > start);
