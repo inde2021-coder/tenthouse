@@ -3126,7 +3126,7 @@ test('initial rental stock merge preserves legacy Firebase rows, existing quanti
 
 test('customer advance verification sends the matching WhatsApp payment alert after cloud confirmation', () => {
   const start = html.indexOf('async function verifyCustomerAdvance(');
-  const end = html.indexOf('\n        async function editStockItem', start);
+  const end = html.indexOf('\n        function editStockItem', start);
   assert.notEqual(start, -1, 'customer advance verification handler must exist');
   assert.ok(end > start, 'customer advance verification handler boundary must exist');
   const handler = html.slice(start, end);
