@@ -1713,6 +1713,18 @@ test('stock form edit rejects fractional quantities and preserves the original r
   assert.equal(row.qty,10);
 });
 
+test('stock form edit can set existing on-hand quantity to zero', async () => {
+  const code=sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
+  let writes=0;
+  const row={name:'Chair',qty:10,singleRent:5,setRent:20,missingCharge:100};
+  const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'0',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
+  const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
+  const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
+  await vm.runInNewContext(code+'\\nresult=saveStockItemReal(event);',context);
+  assert.equal(writes,1);
+  assert.equal(row.qty,0);
+});
+
 test('purchase entry rejects fractional quantities before changing purchase or stock ledgers', () => {
   const code=sourceBetween('async function savePurchaseEntry(event)', 'function loadPurchaseTable()');
   const values={purItemName:'Chair',purItemQty:'1.5',purItemPrice:'100',purSingleRent:'5',purSetRent:'20',purMissingCharge:'100',purDate:'2026-11-26',purSupplier:'Supplier'};
