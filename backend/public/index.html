@@ -4996,12 +4996,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <td>₹${totalRent.toFixed(2)}</td>
                 <td>₹${paid.toFixed(2)}</td>
                 <td style="color:#e53e3e;">₹${due.toFixed(2)}</td>
-                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
+                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" data-booking-source="${escapeHtml(bookingSourceKey(b))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
             </tr>`).join('');
         }
 
-        function openDueInstallment(id){
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id));
+        function openDueInstallment(id,source=''){
+            const amountInput=document.getElementById('inst_amt_'+String(id));source=source||amountInput?.dataset?.bookingSource||'';
+            const resolved=resolveBookingByQuery(id,source,false),b=resolved.booking;
+            if(resolved.ambiguous){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             const due=Math.max(0,calculateBookingTotalRent(b)-getBookingPaidAmount(b));
             switchTab('bill', document.querySelector('.menu-item[onclick*="bill"]'));
@@ -5017,13 +5019,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             showActionMessage('Due Installment पेमेंट खुल गया। नया भुगतान दर्ज करके सेव करें। बाकी: ₹'+due.toFixed(2),'success');
         }
 
-        async function saveInstallment(id) {
-            const amountInput = document.getElementById(`inst_amt_${String(id)}`);
+        async function saveInstallment(id,source='') {
+            const amountInput = document.getElementById(`inst_amt_${String(id)}`);source=source||amountInput?.dataset?.bookingSource||'';
             if (!amountInput) { showActionMessage('इस बुकिंग की जमा राशि वाला बॉक्स नहीं मिला। पेज रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             let amt = Number(amountInput.value);
             if (!Number.isFinite(amt) || amt <= 0) { showActionMessage('जमा करने के लिए रुपये की सही राशि भरें।', 'error'); amountInput.focus(); return; }
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => String(x.id) === String(id));
+            const candidates=bookings.filter(x=>String(x.id)===String(id)&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
+            let b=candidates.length===1?candidates[0]:null;
+            if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             if (!b) { showActionMessage('बुकिंग नहीं मिली। सूची रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             {
                 if(!b.partPayments) b.partPayments = [];
@@ -5037,7 +5041,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.lastInstallmentPayment = { amount: amt, date: new Date().toISOString(), source: 'installments-page' };
                 b.dueAmount = Math.max(0, Math.round((total - b.totalPaid) * 100) / 100);
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('किस्त सेव नहीं हुई; Firebase पुष्टि नहीं मिली। बकाया रिकॉर्ड नहीं बदला।','error');return;}
-                if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+                if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
                 amountInput.value = '';
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
                 if (typeof loadAllFirebaseData === 'function') loadAllFirebaseData();
@@ -5094,8 +5098,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(discount<0||other<0){showActionMessage('डिस्काउंट और अन्य चार्ज नकारात्मक नहीं हो सकते','error');return}
             const base=calculateBookingBaseRent(b);if(discount>base+other){showActionMessage('डिस्काउंट मूल किराये से अधिक नहीं हो सकता','error');return}
             b.discountAmount=discount;b.otherCharges=other;
-            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
         // Bill adjustment fields recalculate and refresh the invoice automatically on change/blur.
@@ -5179,7 +5183,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             b.totalPaid=verifiedPaid;b.dueAmount=rec.due;
             const rows=safeGetStorage('softwareBookings',[]).map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x);
             if(!await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]]))return;
-            if(b.source==='customer-portal'){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             if(typeof searchBillingCustomer==='function'){const q=document.getElementById('billSearchInput');if(q)q.value=String(b.id);searchBillingCustomer();}
             const ca=document.getElementById('paymentCashAmount');if(ca)ca.value='';
             const on=document.getElementById('paymentOnlineAmount');if(on)on.value='';
