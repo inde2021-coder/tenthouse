@@ -1702,7 +1702,7 @@ test('income and expense table summary uses the shared validated totals calculat
 
 
 test('stock edit button opens the shared form instead of overriding it with prompts', () => {
-  const matches=[...html.matchAll(/(?:async )?function editStockItem\\(index\\)/g)];
+  const matches=[...html.matchAll(/(?:async )?function editStockItem\(index\)/g)];
   assert.equal(matches.length,1,'there must be exactly one stock edit handler');
   const code=sourceBetween('async function editStockItem(index)', 'function cancelStockEdit');
   const row={name:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,quality:'अच्छा'};
@@ -1718,7 +1718,7 @@ test('stock edit button opens the shared form instead of overriding it with prom
     form:{scrollIntoView(){}},};
   fields.stockEntryForm={scrollIntoView(){}};
   context.document.getElementById=id=>id==='stockEntryForm'?fields.stockEntryForm:fields[id];
-  vm.runInNewContext(code+'\\nresult=editStockItem(0);',context);
+  vm.runInNewContext(code+'\nresult=editStockItem(0);',context);
   assert.equal(fields.stockEditIndex.value,'0');
   assert.equal(fields.stockItemName.value,'Chair');
   assert.equal(fields.stockItemQty.value,10);
@@ -1740,7 +1740,7 @@ test('stock form update accepts a valid HSN and commits the edited record to Fir
     safeSetStorageBatchAndConfirmCloud:async entries=>{committed=entries;return true;},
     cancelStockEdit(){},loadAllFirebaseData(){},showActionMessage(message){success=message;}};
   const event={preventDefault(){},target:{reset(){}}};
-  await vm.runInNewContext(code+'\\nresult=saveStockItemReal(event);',context);
+  await vm.runInNewContext(code+'\nresult=saveStockItemReal(event);',context);
   assert.ok(committed,'valid stock update must be committed');
   assert.equal(committed[0][0],'realStockDatabase');
   assert.equal(committed[0][1][0].qty,12);
