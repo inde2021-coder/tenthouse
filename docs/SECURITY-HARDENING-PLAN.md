@@ -3,9 +3,9 @@
 This plan is intentionally staged to avoid breaking live booking, dispatch, return, billing, or stock workflows.
 
 ## Immediate repository and account controls
-- Change this repository from Public to Private after owner confirmation. Public source code can be copied even when runtime APIs are protected.
+- Keep this repository Public as explicitly requested by the owner. Treat all source code and committed configuration as publicly readable; never commit credentials, private customer data, or operational secrets. Public visibility does not itself grant access to protected runtime data.
 - Enable GitHub secret scanning and push protection where available.
-- Protect `main`: require pull requests, passing CI/security checks, and prevent force pushes/deletion.
+- Protect `main`: **currently disabled** (GitHub branch API reports `protected: false` and required checks are off). Configure required pull requests, passing CI/security checks, and block force pushes/deletion in GitHub Settings > Rules > Rulesets or Branch protection. The current integration cannot write this setting.
 - Require MFA/passkeys for GitHub, Vercel, and Firebase owner accounts.
 - Review collaborators and remove unknown or unnecessary access.
 - Rotate any credential that has ever been committed or shared; deleting a file from the latest commit does not revoke an exposed secret.
@@ -37,6 +37,6 @@ No system can guarantee that nobody will ever misuse code or data. The goal is l
 - The Vercel project currently has no custom firewall configuration; the platform default firewall remains in effect.
 - Enabling the OWASP Core Ruleset returned a plan restriction (payment required). Do not attempt to bypass this restriction. Revisit WAF managed rules after the project is on a supported plan; begin in log mode before any blocking action.
 - Production environment-variable metadata shows secrets configured as Vercel `sensitive` values and the public OAuth client identifier as `encrypted`; values were not decrypted or copied. Vercel reported no security issues for the listed variables.
-- GitHub has no repository rulesets visible. Branch-protection status could not be read with the current integration permissions; an owner should configure required pull requests, required CI checks, and no force-push/deletion in repository settings.
+- GitHub has no repository rulesets visible. Branch protection was verified as disabled on `main` (`protected: false`; required status checks enforcement off). An owner must enable required pull requests, required CI checks, and no force-push/deletion in repository settings; the current integration has no write action for this setting.
 - The repository does not currently contain `backend/package-lock.json`. Add and review a committed lockfile so dependency installation is reproducible; do not rely on floating semver ranges alone.
 - CI must run both the existing business regression suite and the backend's own `node --test` suite.
