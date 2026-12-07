@@ -1721,7 +1721,8 @@ test('stock form edit can set existing on-hand quantity to zero', async () => {
   const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'0',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
   const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
   const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
-  await vm.runInNewContext(code+'\\nresult=saveStockItemReal(event);',context);
+  vm.runInNewContext(code,context);
+  await context.saveStockItemReal(context.event);
   assert.equal(writes,1);
   assert.equal(row.qty,0);
 });
@@ -2830,7 +2831,7 @@ test('critical stock, booking, expense and payment writes wait for Firebase conf
   assert.match(payment, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(verify, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /function editStockItem\(index\)[\s\S]*?stockEditIndex/);
-  assert.match(html, /async function saveStockItemReal[\\s\\S]*?await safeSetStorageBatchAndConfirmCloud/);
+  assert.match(html, /async function saveStockItemReal[\s\S]*?await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /async function deleteStockItem[\s\S]*?await safeSetStorageBatchAndConfirmCloud/);
 });
 test('confirmed Firebase batch persistence restores local state when cloud confirmation fails', async () => {
