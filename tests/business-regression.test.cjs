@@ -1716,15 +1716,15 @@ test('stock form edit rejects fractional quantities and preserves the original r
 
 test('stock form edit can set existing on-hand quantity to zero', async () => {
   const code=sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
-  let writes=0;
+  let writes=0,savedRows=[];
   const row={name:'Chair',qty:10,singleRent:5,setRent:20,missingCharge:100};
   const values={stockItemName:'Chair',stockItemNameHi:'कुर्सी',stockItemHsn:'1234',stockItemQty:'0',stockItemSetRent:'20',stockItemSingleRent:'5',stockItemMissing:'100',stockItemQuality:'अच्छा',stockEditIndex:'0'};
   const document={getElementById:id=>({value:values[id]??'',dataset:{manual:'true'}})};
-  const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async()=>{writes++;return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
+  const context={Number,Math,String,document,event:{preventDefault(){}},safeGetStorage:()=>[row],safeSetStorageBatchAndConfirmCloud:async entries=>{writes++;savedRows=entries[0][1];return true;},showActionMessage:()=>{},cancelStockEdit:()=>{},loadAllFirebaseData:()=>{}};
   vm.runInNewContext(code,context);
   await context.saveStockItemReal(context.event);
   assert.equal(writes,1);
-  assert.equal(row.qty,0);
+  assert.equal(savedRows[0].qty,0);
 });
 
 test('purchase entry rejects fractional quantities before changing purchase or stock ledgers', () => {
