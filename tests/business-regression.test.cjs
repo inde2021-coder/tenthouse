@@ -3442,3 +3442,28 @@ test('booking confirm/reject actions are single-flight per booking and backend s
   assert.ok(route.indexOf("else if(parsed.data.status==='Rejected')") > route.indexOf('if(!transition.committed)'),
     'rejection notification must only run after a newly committed transition');
 });
+
+test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking number, or mobile safely', () => {
+  const table = sourceBetween('function loadDispatchTable()', 'async function completeDispatch(id)');
+  assert.ok(table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
+  assert.ok(table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
+  assert.ok(table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
+  const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
+  assert.ok(resolver.includes('String(row.id)===q'));
+  assert.ok(resolver.includes("String(row.bookingNo||'')===q"));
+  assert.ok(resolver.includes("String(row.mob||'')===q"));
+  const admin = sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
+  const vendor = sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
+  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId)'));
+  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId)'));
+  assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
+});
+
+test('Return rejects empty PARTIAL entries and prints the selected source booking by ID, booking number, or mobile', () => {
+  const ret = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.ok(ret.includes("mode==='PARTIAL'&&!inputs.some(input=>Number(input.value)>0)"));
+  const slip = sourceBetween('function printReturnSlip()', 'function calculateDashboardStockShortages');
+  assert.ok(slip.includes("String(x.bookingNo||'')===id"));
+  assert.ok(slip.includes("bookingSourceKey(x)===selectedSource"));
+  assert.ok(slip.includes('candidates.length>1'))
+});

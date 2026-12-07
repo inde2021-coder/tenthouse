@@ -4079,9 +4079,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
                         <td>
-                            <button type="button" onclick="completeDispatch(${b.id})" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
-                            <button type="button" onclick="printDispatchSlip(${b.id})" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
-                            <button type="button" onclick="sendWhatsAppMessage(${b.id}, 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                            <button type="button" onclick="completeDispatch('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
+                            <button type="button" onclick="printDispatchSlip('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
+                            <button type="button" onclick="sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
                         </td>
                     </tr>
                 `).join('');
@@ -4353,6 +4353,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0);if(sec)sec.style.display=mode==='UPI'&&amount>0?'block':'none';updateDynamicPaymentQR();
         }
 
+        function resolveDispatchBookingQuery(query){
+            const q=String(query||'').trim();
+            const matches=safeGetStorage('softwareBookings',[]).filter(row=>String(row.id)===q||String(row.bookingNo||'')===q||String(row.mob||'')===q);
+            return {booking:matches.length===1?matches[0]:null,multiple:matches.length>1};
+        }
+
         async function addItemToPendingBookingDispatch() {
             let searchId = document.getElementById('dispatchSearchId').value.trim();
             let itemName = document.getElementById('adminAddStockSelect').value;
@@ -4362,7 +4368,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!qtyRaw || !Number.isInteger(qty) || qty < 1) { showActionMessage('Dispatch करने से पहले सामान की मात्रा 1 या उससे अधिक पूर्ण संख्या में दर्ज करें।', 'error'); return; }
 
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => x.id.toString() === searchId);
+            const resolved=resolveDispatchBookingQuery(searchId); let b=resolved.booking;
+            if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
+            if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
+            if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
             if(b) {
                 if(!b.items) b.items = [];
                 const stockItem=safeGetStorage('realStockDatabase', []).find(x=>x.name===itemName)||{};
@@ -4391,7 +4400,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
             let [itemName, charge] = itemVal.split('|');
             let bookings = safeGetStorage('softwareBookings', []);
-            let b = bookings.find(x => x.id.toString() === searchId);
+            const resolved=resolveDispatchBookingQuery(searchId); let b=resolved.booking;
+            if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
+            if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
+            if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
             if(b) {
                 if(!b.items) b.items = [];
                 b.items.push({ name:itemName,qty,rentPrice:Number(charge)||600,vendorRentRate:Math.max(0,Number(vendorRow.costPrice)||0),vendorMissingCost:Math.max(0,Number(vendorRow.missingCost??vendorRow.vendorMissingCost)||0),missingCharge:Math.max(0,Number(vendorRow.missingCharge)||0),source:'third-party',partyName:selectedParty });
@@ -5213,9 +5225,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function printReturnSlip(){
-            const id=activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim();
-            const b=safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===String(id)||x.mob===String(id));
-            if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें','error');return;}
+            const id=String(activeReturnBookingId??(document.getElementById('returnBarcodeInput')?.value||'').trim());
+            const selectedSource=String(activeReturnBookingId!=null?activeReturnBookingSource:(document.getElementById('returnBookingSource')?.value||'')).trim().toLowerCase();
+            const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===id||String(x.bookingNo||'')===id||String(x.mob)===id)&&(!selectedSource||bookingSourceKey(x)===selectedSource));
+            if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनकर Return Slip प्रिंट करें।','warning');return;}
+            const b=candidates[0];
+            if(!b){showActionMessage('रिटर्न स्लिप के लिए booking लोड करें और Booking ID / Source जाँचें','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('इस बुकिंग का वास्तविक Dispatch इतिहास उपलब्ध नहीं है। सही Dispatch रिकॉर्ड के बाद ही Return Slip प्रिंट करें।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
@@ -5485,6 +5500,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(modeRaw===null)return;
             const mode=String(modeRaw).trim().toUpperCase();
             if(!['FINAL','PARTIAL'].includes(mode)){showActionMessage('कृपया FINAL या PARTIAL लिखें','error');return;}
+            if(mode==='PARTIAL'&&!inputs.some(input=>Number(input.value)>0)){showActionMessage('Partial Return में कम से कम एक सामान की सकारात्मक वापसी मात्रा दर्ज करें','error');return;}
             // Validate aggregate return quantities per physical stock row before changing any row.
             const returnRequirements=new Map();
             for(const input of inputs){
