@@ -6,7 +6,7 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#090d16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>राधा कृष्णा टेंट हाउस - Enterprise Cloud ERP</title>
+    <title>राधे कृष्ण टेंट हाउस - Enterprise Cloud ERP</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&family=Kalam:wght@400;700&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style id="rk-table-actions-and-payment-contrast-fix">
@@ -1310,7 +1310,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <button type="button" class="rk-customer-brand-mark" aria-label="व्यवस्थापक लॉगिन खोलें" title="गुप्त व्यवस्थापक प्रवेश" onclick="openCustomerLogin(event)"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></button>
                 <div class="rk-customer-brand-copy">
                     
-                    <h1 id="portalShopTitle"><span id="displayShopName">राधा कृष्णा टेंट हाउस</span></h1>
+                    <h1 id="portalShopTitle"><span id="displayShopName">राधे कृष्ण टेंट हाउस</span></h1>
                     <p class="rk-shop-tagline">यादगार समारोह की शानदार शुरुआत</p>
                     
                 </div>
@@ -4518,7 +4518,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const area=document.getElementById('printableSlipArea');area.dataset.printRestore='dispatch';area.style.display='block';
             area.innerHTML=`
               <div class="rk-slip rk-dispatch-slip rk-print-document" style="background:#fff;color:#111;font-family:Arial,'Noto Sans Devanagari',sans-serif">
-                <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधा कृष्णा टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
+                <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
                 <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Dispatch No.:</b> DSP-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Date:</b> ${new Date().toLocaleDateString('en-GB')}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>DISPATCH SLIP / सामान रवाना पर्ची</h2></td></tr></table>
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>स्रोत / वेंडर</th><th>वास्तविक भेजी मात्रा</th><th>Dispatch तारीख</th><th>प्राप्त मात्रा</th></tr></thead><tbody>${rows.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.source||'एडमिन स्टॉक')}</td><td>${e.qty}</td><td>${escapeHtml(e.date)}</td><td>________</td></tr>`).join('')}</tbody></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>प्राप्तकर्ता हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'dispatchStamp','DISPATCH',new Date().toLocaleDateString('en-GB'))}<b>अधिकृत हस्ताक्षर</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
@@ -4539,14 +4539,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
             const b=candidates[0];
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
-            let message=`नमस्ते ${b.name}, आपकी बुकिंग #${getBookingDisplayNumber(b)} (${b.eventType}) के लिए अपडेट है। राधा कृष्णा टेंट हाउस।`;
+            let message=`नमस्ते ${b.name}, आपकी बुकिंग #${getBookingDisplayNumber(b)} (${b.eventType}) के लिए अपडेट है। राधे कृष्ण टेंट हाउस।`;
             if(type==='dispatch'){
               const lastDate=b.lastDispatchDate||b.date;
               const rows=(b.dispatchEntries||[]).filter(e=>String(e.date||'')===String(lastDate||''));
               if(rows.length)message+=` इस Dispatch में भेजा गया सामान: ${rows.map(e=>(e.itemName||'सामान')+' × '+(Number(e.qty)||0)).join(', ')}। Dispatch तारीख: ${lastDate}।`;
               message+=' सामान वापस करने तक यही Booking ID सुरक्षित रखें। अतिरिक्त सामान इसी बुकिंग पर लिया जा सकता है।';
             }
-            if(type==='bill'||type==='reminder'){const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),due=Math.max(0,total-paid),advanceVerified=(['customer-portal','whatsapp'].includes(bookingSourceKey(b))?b.advancePaymentVerified===true:(String(b.payMode||'Cash').toLowerCase()==='cash'||b.advancePaymentVerified===true))?Math.max(0,Number(b.advanceAmount)||0):0,installments=(Array.isArray(b.partPayments)?b.partPayments:[]).reduce((sum,p)=>sum+Math.max(0,Number(p.amount)||0),0);if(type==='reminder'){if(due<=0.009){showActionMessage('इस बुकिंग का कोई बकाया नहीं है; Reminder नहीं भेजा गया।','warning');return;}message=`नमस्ते ${b.name||'ग्राहक'}, राधा कृष्णा टेंट हाउस की बुकिंग #${getBookingDisplayNumber(b)} का भुगतान रिमाइंडर। कुल बिल ₹${total.toFixed(2)}, सत्यापित एडवांस ₹${advanceVerified.toFixed(2)}, जमा किश्तें ₹${installments.toFixed(2)}, कुल जमा ₹${paid.toFixed(2)}, बाकी बकाया ₹${due.toFixed(2)}। कृपया भुगतान की सुविधा के लिए हमसे संपर्क करें। धन्यवाद।`;}else{message+=` कुल देय ₹${total.toFixed(2)}, जमा ₹${paid.toFixed(2)}, बाकी ₹${due.toFixed(2)}।`;}}
+            if(type==='bill'||type==='reminder'){const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),due=Math.max(0,total-paid),advanceVerified=(['customer-portal','whatsapp'].includes(bookingSourceKey(b))?b.advancePaymentVerified===true:(String(b.payMode||'Cash').toLowerCase()==='cash'||b.advancePaymentVerified===true))?Math.max(0,Number(b.advanceAmount)||0):0,installments=(Array.isArray(b.partPayments)?b.partPayments:[]).reduce((sum,p)=>sum+Math.max(0,Number(p.amount)||0),0);if(type==='reminder'){if(due<=0.009){showActionMessage('इस बुकिंग का कोई बकाया नहीं है; Reminder नहीं भेजा गया।','warning');return;}message=`नमस्ते ${b.name||'ग्राहक'}, राधे कृष्ण टेंट हाउस की बुकिंग #${getBookingDisplayNumber(b)} का भुगतान रिमाइंडर। कुल बिल ₹${total.toFixed(2)}, सत्यापित एडवांस ₹${advanceVerified.toFixed(2)}, जमा किश्तें ₹${installments.toFixed(2)}, कुल जमा ₹${paid.toFixed(2)}, बाकी बकाया ₹${due.toFixed(2)}। कृपया भुगतान की सुविधा के लिए हमसे संपर्क करें। धन्यवाद।`;}else{message+=` कुल देय ₹${total.toFixed(2)}, जमा ₹${paid.toFixed(2)}, बाकी ₹${due.toFixed(2)}।`;}}
             if(type==='return'){const rows=(b.items||[]).map(item=>(item.name||'सामान')+' × वापस '+Math.max(0,Number(item.returnedQty)||0)).join(', ');message+=` सामान की वापसी दर्ज की गई। वापसी विवरण: ${rows||'विवरण उपलब्ध नहीं'}। वापसी तारीख: ${b.actualReturnDate||new Date().toLocaleDateString('en-GB')}।`;}
             if(['payment','payment-verified','payment-rejected'].includes(type)){
               const ledger=safeGetStorage('rkPaymentLedger',[]),latest=ledger.filter(p=>String(p.bookingId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
@@ -5584,7 +5584,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const stampHtml=invoiceFullyPaid?rkPrintStampHtml(settings,'paidStamp','PAID',invoiceToday):'';
             preview.innerHTML = `
               <div class="rk-print-document rk-rental-invoice" style="background:#fff;color:#111;padding:16px;border:1px solid #333;font-family:Arial,'Noto Sans Devanagari',sans-serif">
-                <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधा कृष्णा टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
+                <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Invoice No.:</b> INV-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="padding:8px;border:1px solid #333"><b>Date:</b> ${invoiceToday}</td></tr><tr><td colspan="2" style="padding:8px;border:1px solid #333;text-align:center"><h2>RENTAL INVOICE / किराया बिल</h2></td></tr></table>
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>HSN</th><th>Qty</th><th>Rate ₹</th><th>Days</th><th>Amount ₹</th></tr></thead><tbody>${invoiceRentRows.map((e,i)=>{const days=calculateRentalDays(e.date,e.endDate),item=(b.items||[]).find(x=>String(x.name)===String(e.name))||{};return `<tr><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(item.hsnCode||item.hsn||'-')}</td><td>${e.qty}</td><td>${Number(e.rate).toFixed(2)}</td><td>${days}</td><td>${(e.qty*e.rate*days).toFixed(2)}</td></tr>`;}).join('')}</tbody></table>
                 ${missingChargeRows.length?`<section style="margin-top:8px"><b>मिसिंग सामान शुल्क विवरण (स्वतः लागू)</b><table style="width:100%;border-collapse:collapse" border="1"><thead><tr><th>सामान</th><th>Missing Qty</th><th>प्रति पीस ₹</th><th>कुल ₹</th></tr></thead><tbody>${missingChargeRows.map(row=>`<tr><td>${escapeHtml(row.item)}</td><td>${Number(row.qty)||0}</td><td>${(Number(row.unitCharge)||0).toFixed(2)}</td><td>${(Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))).toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`:''}
@@ -5688,7 +5688,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
             area.innerHTML=`<div class="rk-slip rk-return-slip rk-print-document" style="font-family:Arial,'Noto Sans Devanagari',sans-serif;color:#111;background:#fff">
-              <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधा कृष्णा टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
+              <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
               <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Return No.:</b> RET-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Return Date:</b> ${escapeHtml(returnPrintDate)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>RETURN RECEIVED SLIP / सामान वापसी पर्ची</h2></td></tr></table>
               <p><b>Dispatch Date:</b> ${escapeHtml(b.date||'-')}</p>
               <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>भेजी मात्रा</th><th>वापस मिली</th><th>मिसिंग मात्रा</th><th>स्थिति / Quality</th></tr></thead><tbody>${(b.items||[]).map((item,index)=>{const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(item.qty)||0;return `<tr><td>${index+1}</td><td>${escapeHtml(item.name)}</td><td>${sent}</td><td>${Number(item.returnedQty)||0}</td><td>${Number(item.missingQty)||0}</td><td>${escapeHtml(item.returnQuality||item.quality||'-')}</td></tr>`;}).join('')}</tbody></table>
@@ -6010,7 +6010,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         let editingBusinessDocumentId = null;
         function renderBusinessCard(){
             const s=safeGetStorage('softwareSettings',{});
-            const fields={cardBusinessName:s.businessName||'राधा कृष्णा टेंट हाउस',cardOwnerName:s.businessCardOwner||'',cardPhone:s.contactNo||'',cardEmail:s.businessCardEmail||'',cardAddress:s.businessCardAddress||'',cardGstin:s.businessGstin||'',cardUpi:s.upiId||'',cardTagline:s.businessCardTagline||'आपके हर आयोजन का भरोसेमंद साथी'};
+            const fields={cardBusinessName:s.businessName||'राधे कृष्ण टेंट हाउस',cardOwnerName:s.businessCardOwner||'',cardPhone:s.contactNo||'',cardEmail:s.businessCardEmail||'',cardAddress:s.businessCardAddress||'',cardGstin:s.businessGstin||'',cardUpi:s.upiId||'',cardTagline:s.businessCardTagline||'आपके हर आयोजन का भरोसेमंद साथी'};
             Object.entries(fields).forEach(([id,value])=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=value;});
             const preview=document.getElementById('businessCardPreview');if(!preview)return;
             preview.innerHTML=`<div style="max-width:560px;aspect-ratio:1.75;margin:auto;padding:24px;border-radius:20px;background:linear-gradient(135deg,#0b1730,#173d67 58%,#0e7490);color:#fff;box-shadow:0 16px 38px #0f172a44;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between;gap:14px"><div><div style="font-size:12px;letter-spacing:2px;color:#a5f3fc">RADHE KRISHN</div><h2 style="margin:8px 0;color:#fff">${escapeHtml(fields.cardBusinessName)}</h2><div style="color:#dbeafe">${escapeHtml(fields.cardTagline)}</div></div><div style="font-size:34px">♛</div></div><div><b>${escapeHtml(fields.cardOwnerName||'Owner')}</b><div>${escapeHtml(fields.cardPhone)}</div><div>${escapeHtml(fields.cardEmail)}</div><div>${escapeHtml(fields.cardAddress)}</div><div style="margin-top:8px;font-size:12px;color:#a5f3fc">UPI: ${escapeHtml(fields.cardUpi)} ${fields.cardGstin?' · GSTIN: '+escapeHtml(fields.cardGstin):''}</div></div></div>`;
@@ -6084,7 +6084,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const title=type==='quotation'?'QUOTATION / कोटेशन':'TAX INVOICE / टैक्स इनवॉइस';
             const rows=currentDocumentItems.map(item=>type==='tax-invoice'?`<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.hsn||'-')}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>${Number((item.gstRate??tax.rate)||0)}%</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`:`<tr><td>${escapeHtml(item.name)}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`).join('');
             const taxRows=type==='tax-invoice'?(tax.taxType==='intra'?`<tr><td colspan="5">CGST</td><td>₹${tax.cgst.toFixed(2)}</td></tr><tr><td colspan="5">SGST</td><td>₹${tax.sgst.toFixed(2)}</td></tr>`:`<tr><td colspan="5">IGST</td><td>₹${tax.igst.toFixed(2)}</td></tr>`):'';
-            preview.innerHTML=`<article class="rk-slip" style="background:#fff;color:#111;padding:20px;border-radius:12px"><header style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px"><h2>${escapeHtml(s.businessName||'राधा कृष्णा टेंट हाउस')}</h2><p>${escapeHtml(s.businessCardAddress||'')} · ${escapeHtml(s.contactNo||'')}</p><h3>${title}</h3></header><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p><b>Document:</b> ${escapeHtml(number)}<br><b>Date:</b> ${escapeHtml(document.getElementById('docDate')?.value||'-')}</p><p><b>Customer:</b> ${escapeHtml(document.getElementById('docCustomerName')?.value||'-')}<br><b>Mobile:</b> ${escapeHtml(document.getElementById('docCustomerPhone')?.value||'-')}<br><b>Address:</b> ${escapeHtml(document.getElementById('docCustomerAddress')?.value||'-')}</p></div>${type==='tax-invoice'?`<p><b>Seller GSTIN:</b> ${escapeHtml(s.businessGstin||'Not provided')} · <b>Customer GSTIN:</b> ${escapeHtml(document.getElementById('docCustomerGstin')?.value||'Not provided')}</p>`:''}<table class="rk-document-preview-table" style="width:100%;border-collapse:collapse;table-layout:fixed" border="1"><thead><tr><th>Item / सामान</th>${type==='tax-invoice'?'<th>HSN/SAC</th>':''}<th>Qty</th><th>Rate</th>${type==='tax-invoice'?'<th>GST%</th>':''}<th>Amount</th></tr></thead><tbody>${rows||(type==='tax-invoice'?'<tr><td colspan="6">कोई सामान नहीं</td></tr>':'<tr><td colspan="4">कोई सामान नहीं</td></tr>')}</tbody><tfoot><tr><td colspan="${type==='tax-invoice'?5:3}">Subtotal / उप-योग</td><td>₹${tax.subtotal.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Discount / छूट</td><td>₹${tax.discount.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Other Charges / अन्य</td><td>₹${tax.other.toFixed(2)}</td></tr>${taxRows}<tr><th colspan="${type==='tax-invoice'?5:3}">Grand Total / कुल राशि</th><th>₹${tax.total.toFixed(2)}</th></tr></tfoot></table>${type==='quotation'?`<p>Valid Until / मान्य तिथि: ${escapeHtml(document.getElementById('docValidUntil')?.value||'-')}</p>`:''}<p style="white-space:pre-wrap">${escapeHtml(s.termsConditions||'धन्यवाद! Thank you for your business.')}</p></article>`;
+            preview.innerHTML=`<article class="rk-slip" style="background:#fff;color:#111;padding:20px;border-radius:12px"><header style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px"><h2>${escapeHtml(s.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>${escapeHtml(s.businessCardAddress||'')} · ${escapeHtml(s.contactNo||'')}</p><h3>${title}</h3></header><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p><b>Document:</b> ${escapeHtml(number)}<br><b>Date:</b> ${escapeHtml(document.getElementById('docDate')?.value||'-')}</p><p><b>Customer:</b> ${escapeHtml(document.getElementById('docCustomerName')?.value||'-')}<br><b>Mobile:</b> ${escapeHtml(document.getElementById('docCustomerPhone')?.value||'-')}<br><b>Address:</b> ${escapeHtml(document.getElementById('docCustomerAddress')?.value||'-')}</p></div>${type==='tax-invoice'?`<p><b>Seller GSTIN:</b> ${escapeHtml(s.businessGstin||'Not provided')} · <b>Customer GSTIN:</b> ${escapeHtml(document.getElementById('docCustomerGstin')?.value||'Not provided')}</p>`:''}<table class="rk-document-preview-table" style="width:100%;border-collapse:collapse;table-layout:fixed" border="1"><thead><tr><th>Item / सामान</th>${type==='tax-invoice'?'<th>HSN/SAC</th>':''}<th>Qty</th><th>Rate</th>${type==='tax-invoice'?'<th>GST%</th>':''}<th>Amount</th></tr></thead><tbody>${rows||(type==='tax-invoice'?'<tr><td colspan="6">कोई सामान नहीं</td></tr>':'<tr><td colspan="4">कोई सामान नहीं</td></tr>')}</tbody><tfoot><tr><td colspan="${type==='tax-invoice'?5:3}">Subtotal / उप-योग</td><td>₹${tax.subtotal.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Discount / छूट</td><td>₹${tax.discount.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Other Charges / अन्य</td><td>₹${tax.other.toFixed(2)}</td></tr>${taxRows}<tr><th colspan="${type==='tax-invoice'?5:3}">Grand Total / कुल राशि</th><th>₹${tax.total.toFixed(2)}</th></tr></tfoot></table>${type==='quotation'?`<p>Valid Until / मान्य तिथि: ${escapeHtml(document.getElementById('docValidUntil')?.value||'-')}</p>`:''}<p style="white-space:pre-wrap">${escapeHtml(s.termsConditions||'धन्यवाद! Thank you for your business.')}</p></article>`;
         }
         async function saveBusinessDocument(){
             const type=document.getElementById('docType')?.value||'quotation',name=(document.getElementById('docCustomerName')?.value||'').trim(),date=document.getElementById('docDate')?.value||'';
@@ -7902,43 +7902,67 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 }
 </style>
 
-<style id="rk-customer-peacock-flute-ornament-v1">
-/* Devotional Customer Panel wordmark: peacock feather + bansuri integrated on one line. */
-#customerFirstPortal .rk-customer-brand-copy{position:relative!important;min-width:0!important;overflow:visible!important}
+<style id="rk-customer-peacock-flute-ornament-v2">
+/* Premium Radhe Krishna devotional wordmark: balanced ornaments and a single-line name. */
+#customerFirstPortal .rk-customer-brand-copy{
+  position:relative!important;isolation:isolate!important;min-width:0!important;flex:1 1 auto!important;
+  overflow:visible!important;padding:7px 5px 5px!important;border-top:1px solid rgba(244,205,119,.68)!important;
+  border-bottom:1px solid rgba(244,205,119,.42)!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,218,130,.16),transparent 72%)!important;
+}
+#customerFirstPortal .rk-customer-brand-copy:before,
+#customerFirstPortal .rk-customer-brand-copy:after{
+  content:"✦  ❧  ✦"!important;position:absolute!important;top:-8px!important;
+  color:#f5d58c!important;font:10px Georgia,serif!important;letter-spacing:5px!important;
+  text-shadow:0 1px 5px rgba(255,204,105,.7)!important;pointer-events:none!important;
+}
+#customerFirstPortal .rk-customer-brand-copy:before{left:5px!important}
+#customerFirstPortal .rk-customer-brand-copy:after{right:5px!important;content:"✦  ❧  ✦"!important}
 #customerFirstPortal #portalShopTitle{
-  display:flex!important;align-items:center!important;justify-content:center!important;gap:clamp(3px,1.2cqi,9px)!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:3px 0 6px!important;
-  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
-  background:linear-gradient(90deg,transparent,rgba(245,203,103,.72),rgba(255,239,184,.9),rgba(245,203,103,.72),transparent) center bottom/100% 1px no-repeat!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:clamp(2px,1cqi,7px)!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:3px 0 5px!important;white-space:nowrap!important;overflow:visible!important;
+  background:linear-gradient(90deg,transparent,rgba(246,208,127,.65),rgba(255,245,210,.9),rgba(246,208,127,.65),transparent) center bottom/100% 1px no-repeat!important;
 }
 #customerFirstPortal #portalShopTitle:before{
-  content:""!important;display:inline-block!important;flex:0 0 clamp(19px,8cqi,38px)!important;width:clamp(19px,8cqi,38px)!important;height:clamp(25px,10cqi,46px)!important;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 58C14 39 19 18 44 5c14 12 16 29 2 43-10 10-24 8-38 10Z' fill='%230d8068' stroke='%23f4cf70' stroke-width='2'/%3E%3Cellipse cx='43' cy='25' rx='9' ry='14' transform='rotate(35 43 25)' fill='%230e5e9b' stroke='%23f4cf70' stroke-width='2'/%3E%3Cellipse cx='43' cy='25' rx='4.5' ry='8' transform='rotate(35 43 25)' fill='%2314b8a6'/%3E%3Ccircle cx='43' cy='25' r='2.3' fill='%23f8e7a1'/%3E%3Cpath d='M8 59Q27 43 49 7' fill='none' stroke='%23f7d98a' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat!important;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.65))!important;transform:rotate(-8deg)!important;
+  content:""!important;display:block!important;flex:0 0 clamp(22px,8.2cqi,39px)!important;
+  width:clamp(22px,8.2cqi,39px)!important;height:clamp(27px,10cqi,47px)!important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 88'%3E%3Cpath d='M8 83C14 58 17 23 53 5c18 18 17 43-2 62C37 80 21 78 8 83Z' fill='%230c765f' stroke='%23e9bd62' stroke-width='2.5'/%3E%3Cpath d='M12 78Q35 43 54 8' fill='none' stroke='%23f8dfa0' stroke-width='2'/%3E%3Cellipse cx='48' cy='31' rx='12' ry='20' transform='rotate(28 48 31)' fill='%231d5792' stroke='%23f6d98b' stroke-width='2.5'/%3E%3Cellipse cx='48' cy='31' rx='7' ry='13' transform='rotate(28 48 31)' fill='%230fa6a0'/%3E%3Cellipse cx='48' cy='31' rx='3.5' ry='7' transform='rotate(28 48 31)' fill='%231a376d'/%3E%3Ccircle cx='48' cy='31' r='2' fill='%23fff0b7'/%3E%3Cpath d='M18 72Q28 55 39 43' stroke='%23f1c96e' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") center/contain no-repeat!important;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))!important;transform:rotate(-7deg)!important;
 }
 #customerFirstPortal #portalShopTitle:after{
-  content:""!important;display:inline-block!important;flex:0 0 clamp(27px,11cqi,52px)!important;width:clamp(27px,11cqi,52px)!important;height:clamp(10px,3.8cqi,19px)!important;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32'%3E%3Cpath d='M8 16H92' stroke='%23c98b28' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M10 13H90' stroke='%23fff0b0' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M8 10L3 16l5 6M92 10l5 6-5 6' fill='none' stroke='%23f7d98a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='31' cy='16' r='2.5' fill='%233b2510'/%3E%3Ccircle cx='44' cy='16' r='2.5' fill='%233b2510'/%3E%3Ccircle cx='57' cy='16' r='2.5' fill='%233b2510'/%3E%3Ccircle cx='70' cy='16' r='2.5' fill='%233b2510'/%3E%3C/svg%3E") center/contain no-repeat!important;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.65))!important;
+  content:""!important;display:block!important;flex:0 0 clamp(28px,10.5cqi,49px)!important;
+  width:clamp(28px,10.5cqi,49px)!important;height:clamp(12px,4.1cqi,19px)!important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 38'%3E%3Cpath d='M8 19Q60 13 112 19' fill='none' stroke='%23f6d78e' stroke-width='2'/%3E%3Cpath d='M9 15L111 15' stroke='%23a86d25' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M9 12L111 12' stroke='%23fff0bd' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M7 8L2 15l5 7M113 8l5 7-5 7' fill='none' stroke='%23f5d58a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cg fill='%233c2815'%3E%3Ccircle cx='29' cy='15' r='2.6'/%3E%3Ccircle cx='45' cy='15' r='2.6'/%3E%3Ccircle cx='61' cy='15' r='2.6'/%3E%3Ccircle cx='77' cy='15' r='2.6'/%3E%3Ccircle cx='93' cy='15' r='2.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat!important;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))!important;
 }
 #customerFirstPortal #portalShopTitle #displayShopName{
   display:inline!important;flex:0 1 auto!important;width:auto!important;max-width:100%!important;min-width:0!important;
-  font-size:clamp(13px,6.5cqi,29px)!important;line-height:1.35!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
-  background:linear-gradient(180deg,#fff8d6 0%,#ffe58b 34%,#d79b32 72%,#fff0b5 100%)!important;
-  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:#ffe7a0!important;
-  text-shadow:0 2px 2px rgba(0,0,0,.82),0 0 8px rgba(255,218,125,.48)!important;
+  font-family:'Yatra One','Tiro Devanagari Hindi',serif!important;
+  font-size:clamp(13px,6.15cqi,29px)!important;font-weight:400!important;line-height:1.35!important;
+  letter-spacing:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+  background:linear-gradient(180deg,#fffce8 0%,#ffe9a1 27%,#e5ae4d 63%,#fff3c4 86%,#c58a32 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
+  color:#ffe7a0!important;text-shadow:0 2px 2px rgba(0,0,0,.86),0 0 7px rgba(255,218,125,.55)!important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))!important;
 }
-#customerFirstPortal .rk-customer-brand-copy:after{
-  content:"❧  ✦  ❧"!important;display:block!important;margin:1px auto 0!important;text-align:center!important;
-  color:#eac36c!important;font-family:Georgia,serif!important;font-size:clamp(9px,2.8cqi,13px)!important;
-  line-height:1!important;letter-spacing:.22em!important;text-shadow:0 1px 5px rgba(236,181,75,.55)!important;pointer-events:none!important;
+#customerFirstPortal .rk-shop-tagline{
+  display:block!important;text-align:center!important;margin:3px 0 0!important;
+  font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
+  font-size:clamp(12px,3.8cqi,17px)!important;font-weight:700!important;line-height:1.35!important;
+  color:#fff0c8!important;text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 8px rgba(239,190,90,.25)!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
 @media(max-width:420px){
-  #customerFirstPortal #portalShopTitle{gap:2px!important;padding-bottom:5px!important}
-  #customerFirstPortal #portalShopTitle:before{flex-basis:17px!important;width:17px!important;height:23px!important}
-  #customerFirstPortal #portalShopTitle:after{flex-basis:23px!important;width:23px!important;height:9px!important}
-  #customerFirstPortal #portalShopTitle #displayShopName{font-size:clamp(12px,6.2cqi,22px)!important}
+  #customerFirstPortal .rk-customer-brand-copy{padding:6px 2px 4px!important}
+  #customerFirstPortal #portalShopTitle{gap:2px!important}
+  #customerFirstPortal #portalShopTitle:before{flex-basis:19px!important;width:19px!important;height:25px!important}
+  #customerFirstPortal #portalShopTitle:after{flex-basis:24px!important;width:24px!important;height:10px!important}
+  #customerFirstPortal #portalShopTitle #displayShopName{font-size:clamp(12px,6.05cqi,23px)!important}
+  #customerFirstPortal .rk-shop-tagline{font-size:12px!important}
 }
-@media(prefers-reduced-motion:reduce){#customerFirstPortal #portalShopTitle:before,#customerFirstPortal #portalShopTitle:after{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+  #customerFirstPortal #portalShopTitle:before,#customerFirstPortal #portalShopTitle:after{transition:none!important}
+}
 </style>
 </body></html>
