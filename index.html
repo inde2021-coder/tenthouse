@@ -6514,6 +6514,56 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 })();
 </script>
 
+<script id="rk-remove-empty-trailing-table-columns">
+(function(){
+  const isBlankCell = cell => {
+    if (!cell) return true;
+    if (cell.querySelector('button,a,input,select,textarea,img,svg,[role="button"],[data-action]')) return false;
+    return !String(cell.textContent || '').replace(/\\u00a0/g,' ').trim();
+  };
+  function cleanTable(table){
+    if (!table || table.dataset.rkBlankColumnsChecked === '1') return;
+    const headRows = Array.from(table.tHead?.rows || []);
+    if (!headRows.length) return;
+    const bodyRows = Array.from(table.tBodies || []).flatMap(body => Array.from(body.rows));
+    if (!bodyRows.length) return;
+    let changed = false;
+    for (let pass=0; pass<2; pass++){
+      const head = headRows[headRows.length-1];
+      const lastIndex = head.cells.length-1;
+      if (lastIndex < 0) break;
+      const label = String(head.cells[lastIndex]?.textContent || '').trim().toLowerCase();
+      if (label && !/^(action|एक्शन|कार्य)$/.test(label)) break;
+      const dataRows = bodyRows.filter(row => !(row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1));
+      if (!dataRows.length) break;
+      if (!dataRows.every(row => isBlankCell(row.cells[lastIndex]))) break;
+      headRows.forEach(row => { if (row.cells.length > lastIndex) row.deleteCell(lastIndex); });
+      bodyRows.forEach(row => {
+        if (row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1) {
+          row.cells[0].colSpan = Math.max(1, Number(row.cells[0].colSpan)-1);
+        } else if (row.cells.length > lastIndex) row.deleteCell(lastIndex);
+      });
+      changed = true;
+    }
+    if (changed) table.dataset.rkBlankColumnsChecked = '1';
+  }
+  function cleanAll(root){
+    (root || document).querySelectorAll('table').forEach(table => {
+      if (table.closest('table') === null || table.closest('table') === table) cleanTable(table);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => cleanAll(document), {once:true});
+  else cleanAll(document);
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      const table = record.target.nodeType === 1 ? record.target.closest('table') : record.target.parentElement?.closest('table');
+      if (table) { table.dataset.rkBlankColumnsChecked = '0'; cleanTable(table); }
+      record.addedNodes?.forEach(node => { if (node.nodeType === 1) cleanAll(node); });
+    }
+  });
+  observer.observe(document.documentElement, {childList:true,subtree:true});
+})();
+</script>
 <style>
  /* Advanced compact tables + clear payment-state colors */
  .table-responsive{border:1px solid #cbd5e1;border-radius:14px;box-shadow:inset 2px 2px 5px rgba(148,163,184,.35),inset -2px -2px 5px rgba(255,255,255,.75);}
@@ -7307,13 +7357,23 @@ html,body,#customerFirstPortal,#adminPanel,
   table.querySelectorAll('tbody tr').forEach(row=>{
    row.tabIndex=0;
    row.querySelectorAll('td').forEach(cell=>{
-    const controls=cell.querySelectorAll('button, a[onclick]');
+    const controls=Array.from(cell.querySelectorAll('button, a[onclick]'));
     if(!controls.length&&!cell.classList.contains('table-actions'))return;
-    cell.classList.add('rk-row-action-cell');
     const remaining=cell.cloneNode(true);
     remaining.querySelectorAll('button,a[onclick],.action-btn').forEach(n=>n.remove());
     const hasText=(remaining.textContent||'').trim().length>0;
-    cell.classList.toggle('rk-row-action-empty',!hasText);
+    if(controls.length){
+     if(!Array.isArray(row.__rkActionControls))row.__rkActionControls=[];
+     controls.forEach(control=>{
+      control.style.removeProperty('display');
+      row.__rkActionControls.push(control);
+     });
+    }
+    if(!hasText)cell.remove();
+    else{
+     cell.classList.add('rk-row-action-cell');
+     cell.classList.remove('rk-row-action-empty');
+    }
    });
   });
   getToolbar(wrap,table);
@@ -7327,6 +7387,11 @@ html,body,#customerFirstPortal,#adminPanel,
   const label=(row.cells[0]?.textContent||'').trim().replace(/\s+/g,' ').slice(0,70);
   const title=bar.querySelector('.rk-toolbar-title');
   if(title)title.textContent=(label?'चुनी हुई Row: '+label:'चुनी हुई Row')+' — Actions';
+  const storedControls=Array.isArray(row.__rkActionControls)?row.__rkActionControls:[];
+  storedControls.forEach(control=>{
+   control.style.setProperty('display','inline-flex','important');
+   bar.appendChild(control);
+  });
   row.querySelectorAll('td.rk-row-action-cell').forEach(cell=>{
    cell.querySelectorAll('button,a[onclick],.action-btn').forEach(control=>{
     control.style.setProperty('display','inline-flex','important');
@@ -7592,6 +7657,7 @@ html,body,#customerFirstPortal,#adminPanel,
  #adminPanel .rk-shared-table-toolbar button{width:100%;margin:0}
 }
 </style>
+
 
 
 
