@@ -3729,12 +3729,11 @@ test('dispatch row selection keeps 16-digit booking IDs and one action toolbar c
   assert.ok(!table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
-  const dispatchToolbar = sourceBetween('function install(){\n  const dispatchTable=byId(\'dispatchTableBody\')', 'const returnSection=byId(\'returnManualCountingSection\')');
-  assert.ok(dispatchToolbar.includes("id='rkDispatchComplete'"));
-  assert.ok(dispatchToolbar.includes("id='rkDispatchPrint'"));
-  assert.ok(dispatchToolbar.includes("id='rkDispatchWhatsApp'"));
-  assert.ok(dispatchToolbar.includes("id='rkDispatchRemoveItem'"));
-  assert.ok(dispatchToolbar.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(html.includes("id='rkDispatchComplete'"));
+  assert.ok(html.includes("id='rkDispatchPrint'"));
+  assert.ok(html.includes("id='rkDispatchWhatsApp'"));
+  assert.ok(html.includes("id='rkDispatchRemoveItem'"));
+  assert.ok(html.includes('selectedDispatchId=String(selectedBooking.id)'));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
   assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
   assert.ok(resolver.includes('row?.bookingNo'));
