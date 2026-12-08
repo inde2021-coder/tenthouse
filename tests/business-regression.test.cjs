@@ -595,6 +595,21 @@ test('dispatch slip uses actual dispatch entries, not full booking quantities', 
   assert.match(code, /वास्तविक भेजी मात्रा/);
 });
 
+test('customer list shows correct customer identity and source-safe WhatsApp payment reminders', () => {
+  const list=sourceBetween('function loadCustomerList()', 'function applyCustomerTableSearch()');
+  assert.ok(list.includes('b.name||\'-\''));
+  assert.ok(list.includes('phoneCallLink(b.mob)'));
+  assert.ok(list.includes('b.address||\'-\''));
+  assert.ok(list.includes('calculateBookingTotalRent(b)'));
+  assert.ok(list.includes('getBookingPaidAmount(b)'));
+  assert.ok(list.includes('WhatsApp Reminder'));
+  const sender=sourceBetween('async function sendWhatsAppMessage', 'function loadStockDropdowns');
+  assert.ok(sender.includes('candidates.length>1'));
+  assert.ok(sender.includes("type==='reminder'"));
+  assert.ok(sender.includes('सत्यापित एडवांस'));
+  assert.ok(sender.includes('जमा किश्तें'));
+  assert.ok(sender.includes('बाकी बकाया'));
+});
 test('WhatsApp send calls backend endpoint and does not claim success before response', () => {
   const code = sourceBetween('async function sendWhatsAppMessage', 'function loadStockDropdowns');
   assert.match(code, /\/api\/whatsapp\/send/);
