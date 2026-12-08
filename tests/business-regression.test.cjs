@@ -95,7 +95,7 @@ test('offline pending sync and critical inventory batches refuse stale cloud ove
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.match(sync,/Pending sync stopped due to remote conflict/);
-  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline\)/);
+  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
   assert.match(batch,/Firebase conflict/);
   assert.doesNotMatch(batch,/await dbRef\.update\(updates\)/);
 });
@@ -949,9 +949,11 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
 test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
-  assert.match(html, /Critical inventory rollback failed/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline,options\)/);
+  assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(html, /if\(queuedBatchId\)/);
+  assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 4);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
@@ -3330,16 +3332,17 @@ test('three-way sync merges distinct record additions and disjoint fields but re
 
 test('same-tab Firebase writes use the baseline captured when each local edit occurred', () => {
   assert.match(html,/const expectedBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\);[\s\S]*?commitCloudSyncUpdates\(\{\[cloudKey\]:safeValue\},expectedBaseline\)/);
-  assert.match(html,/function mergeCloudValuesThreeWay\(base, local, remote\)/);
+  assert.match(html,/function mergeCloudValuesThreeWay\(base, local, remote, options = \{\}\)/);
   assert.match(html,/normalizeCloudSyncMergeValue\(key,baseline\[key\]\)/);
 });
 
-test('failed inventory batch rollback cannot replay the rejected payload later', () => {
+test('failed inventory batch remains locally queued and never replays rollback snapshots', () => {
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.ok(batch.indexOf('if(cloudBatchCommitted)') < batch.indexOf('for (const [key, previous] of snapshots)'));
-  assert.match(batch,/const oldValue = previous === null \? null : JSON\.parse\(previous\)/);
-  assert.match(batch,/syncToCloud\(key, oldValue\)/);
-  assert.doesNotMatch(batch,/syncToCloud\(key, value\)/);
+  assert.match(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(batch,/if\(queuedBatchId\)/);
+  assert.match(batch,/Firebase Sync Pending/);
+  assert.doesNotMatch(batch,/syncToCloud\\(key, oldValue\\)/);
+  assert.doesNotMatch(batch,/const oldValue = previous === null/);
 });
 
 test('offline inventory transitions remain one atomic queued batch until Firebase confirms the whole batch', () => {
