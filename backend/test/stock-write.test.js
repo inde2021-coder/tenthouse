@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   checkStockReservationAvailability,
-  checkStockReservationsAgainstInventory
+  checkStockReservationsAgainstInventory,
+  normalizeStockReservationItems
 } from '../src/stock-write.js';
 
 const stock = [{ name: 'Steel Plate', qty: 10 }];
@@ -77,4 +78,15 @@ test('stock quantity cannot be reduced below active reservation requirements', (
 test('inventory validation accepts stock that still covers all reservations', () => {
   const result = checkStockReservationsAgainstInventory(stock, [reservation]);
   assert.equal(result.ok, true);
+});
+
+test('returned and missing quantities are released from the reservation ledger', () => {
+  assert.deepEqual(normalizeStockReservationItems([
+    { name: 'Steel Plate', qty: 10, returnedQty: 4, missingQty: 1 },
+    { name: 'Plastic Glass', qty: 5, returnedQty: 5, missingQty: 0 },
+    { name: 'Vendor Table', qty: 3, returnedQty: 0, missingQty: 0, source: 'third-party' }
+  ]), [
+    { name: 'Steel Plate', qty: 5, source: 'admin' },
+    { name: 'Vendor Table', qty: 3, source: 'third-party' }
+  ]);
 });
