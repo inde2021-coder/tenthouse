@@ -1205,7 +1205,7 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(adminStart > end, 'admin dark controls must load after the premium design layer');
   assert.ok(finalStart > adminStart, 'final admin and hero overrides must load after all earlier styles');
   assert.ok(finalEnd > finalStart, 'final admin and hero override must be complete');
-  assert.ok(html.slice(finalStart, finalEnd).includes('font-family:\'Yatra One\''), 'customer display typography must be part of the final override layer');
+  assert.ok(html.slice(finalStart, finalEnd).includes('font-family:\'Amita\''), 'customer display typography must be part of the final override layer');
   assert.ok(html.slice(finalStart, finalEnd).includes('#rkCustomerConnectionDot.is-offline'), 'customer sync state colours must be part of the final override layer');
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
@@ -3809,13 +3809,13 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
 });
 
 
-test('customer shop name uses final one-line Yatra One Devanagari calligraphy styling', () => {
+test('customer shop name uses final one-line Marathi Devanagari calligraphy styling', () => {
   assert.match(html, /<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=.*Yatra\+One.*display=swap" rel="stylesheet">/);
   const start=html.lastIndexOf('<style id="rk-customer-shop-name-calligraphy-final">');
   const end=html.indexOf('</style>',start);
   assert.ok(start>=0&&end>start,'final customer calligraphy style must exist');
   const style=html.slice(start,end);
-  assert.match(style, /font-family:'Yatra One','Tiro Devanagari Hindi',serif!important/);
+  assert.match(style, /font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important/);
   assert.match(style, /font-size:clamp\(17px,8\.5cqi,35px\)!important/);
   assert.match(style, /white-space:nowrap!important/);
   assert.match(style, /text-overflow:clip!important/);
