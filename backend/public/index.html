@@ -6688,7 +6688,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -8275,6 +8278,140 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeGoogleIdentityServices,{once:true});
   else initializeGoogleIdentityServices();
+})();
+</script>
+<style id="rk-dispatch-itemized-v2">
+#dispatch .rk-booking-summary{margin:10px 0 14px;padding:14px;border:1px solid #bfdbfe;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#fff);display:none}
+#dispatch .rk-booking-summary h4{margin:0 0 8px;color:#1e40af}
+#dispatch .rk-booking-summary .rk-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#dispatch .rk-booking-summary .rk-summary-cell{padding:8px 10px;background:#fff;border:1px solid #dbeafe;border-radius:9px;min-width:0}
+#dispatch .rk-booking-summary small{display:block;color:#64748b;font-size:11px}
+#dispatch .rk-booking-summary strong{display:block;overflow-wrap:anywhere;color:#172554}
+#dispatch .rk-item-table-wrap{margin-top:12px}
+#dispatch .rk-item-table-wrap table{width:100%;border-collapse:collapse}
+#dispatch .rk-item-table-wrap th,#dispatch .rk-item-table-wrap td{padding:9px 8px;border:1px solid #dbe3ef;text-align:left}
+#dispatch .rk-item-table-wrap th{background:#eff6ff;color:#1e3a8a}
+#dispatch .rk-item-table-wrap .rk-remove-dispatch-item{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;border-radius:8px;padding:6px 9px;font-weight:700}
+#dispatch .rk-item-table-wrap tr:nth-child(even){background:#f8fafc}
+@media(max-width:600px){#dispatch .rk-item-table-wrap{overflow-x:auto}#dispatch .rk-item-table-wrap table{min-width:650px}}
+</style>
+<script id="rk-dispatch-itemized-v2">
+(function(){
+ 'use strict';
+ if(window.__rkDispatchItemizedV2)return;
+ window.__rkDispatchItemizedV2=true;
+ const $=id=>document.getElementById(id);
+ const esc=value=>typeof escapeHtml==='function'?escapeHtml(String(value??'')):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const getBookings=()=>{const rows=safeGetStorage('softwareBookings',[]);return Array.isArray(rows)?rows:[];};
+ const selectedId=()=>String($('dispatchSearchId')?.dataset?.selectedBookingId||'');
+ const selectedBooking=()=>getBookings().find(b=>String(b.id)===selectedId())||null;
+ function summaryHost(){
+  const search=document.querySelector('#dispatch .dispatch-search-top');if(!search)return null;
+  let el=$('rkDispatchBookingSummary');
+  if(!el){el=document.createElement('section');el.id='rkDispatchBookingSummary';el.className='rk-booking-summary';search.insertAdjacentElement('afterend',el);}
+  return el;
+ }
+ function ensureItemTable(){
+  const old=$('dispatchTableBody');if(!old)return null;
+  const wrap=old.closest('.table-responsive');if(!wrap)return null;
+  wrap.classList.add('rk-item-table-wrap');
+  const table=old.closest('table');
+  if(table){table.querySelector('thead').innerHTML='<tr><th>सामान</th><th>स्रोत</th><th>कुल मात्रा</th><th>Dispatch हुआ</th><th>बाकी</th><th>कार्रवाई</th></tr>';}
+  return old;
+ }
+ function renderSummary(b){
+  const host=summaryHost();if(!host)return;
+  if(!b){host.style.display='none';host.innerHTML='';return;}
+  host.style.display='block';
+  host.innerHTML='<h4>बुकिंग की जानकारी</h4><div class="rk-summary-grid">'+
+   '<div class="rk-summary-cell"><small>बुकिंग नंबर</small><strong>#'+esc(getBookingDisplayNumber(b))+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>ग्राहक</small><strong>'+esc(b.name||'-')+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>मोबाइल</small><strong>'+esc(b.mob||b.mobile||'-')+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>बुकिंग तारीख</small><strong>'+esc(b.date||'-')+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>कार्यक्रम / वापसी तारीख</small><strong>'+esc(b.returnDate||b.eventDate||'-')+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>पता</small><strong>'+esc(b.address||'-')+'</strong></div>'+
+   '<div class="rk-summary-cell"><small>स्थिति</small><strong>'+esc(b.status||'-')+'</strong></div></div>';
+ }
+ function renderItems(){
+  const body=ensureItemTable();if(!body)return;
+  const b=selectedBooking();
+  renderSummary(b);
+  if(!b){body.innerHTML='<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px">पहले ऊपर Booking ID या मोबाइल नंबर खोजें। सामान यहाँ अलग-अलग दिखाई देगा।</td></tr>';return;}
+  const items=Array.isArray(b.items)?b.items:[];
+  if(!items.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:18px">इस बुकिंग में अभी कोई सामान नहीं जोड़ा गया है। ऊपर से सामान जोड़ें।</td></tr>';return;}
+  body.innerHTML=items.map((item,index)=>{
+   const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0),0):0);
+   const total=Math.max(0,Number(item.qty)||0),remaining=Math.max(0,total-sent);
+   const source=item.source==='third-party'?'वेंडर: '+(item.partyName||'-'):'ओनर स्टॉक';
+   const remove=sent>0?'<span title="पहले से Dispatch हुआ है" style="color:#64748b">Dispatch हो चुका</span>':'<button type="button" class="rk-remove-dispatch-item" data-rk-remove-item="'+index+'">हटाएँ</button>';
+   return '<tr><td><strong>'+esc(item.name||'सामान')+'</strong></td><td>'+esc(source)+'</td><td>'+total+'</td><td>'+sent+'</td><td>'+remaining+'</td><td>'+remove+'</td></tr>';
+  }).join('');
+ }
+ window.loadDispatchTable=renderItems;
+ window.searchDispatchBooking=function(){
+  const input=$('dispatchSearchId'),q=String(input?.value||'').trim();
+  if(!q){showActionMessage('बुकिंग आईडी या मोबाइल नंबर दर्ज करें','error');return;}
+  const result=resolveDispatchBookingQuery(q);
+  if(result.multiple){delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;renderItems();showActionMessage('एक से अधिक बुकिंग मिली हैं। कृपया Booking ID डालें।','warning');return;}
+  if(!result.booking){delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;renderItems();showActionMessage('कोई बुकिंग नहीं मिली। Booking ID या मोबाइल नंबर जाँचें।','error');return;}
+  const b=result.booking;
+  if(!['Confirmed','Dispatched','Partially Returned'].includes(b.status)||b.fullyReturnedAt){delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;renderItems();showActionMessage('इस बुकिंग पर Dispatch उपलब्ध नहीं है। पहले Confirm स्थिति जाँचें।','error');return;}
+  input.dataset.selectedBookingId=String(b.id);
+  input.dataset.selectedBookingQuery=normalizeDispatchBookingLookup(q);
+  renderItems();
+  showActionMessage('बुकिंग मिल गई: #'+getBookingDisplayNumber(b)+' — सामान अलग-अलग सूची में दिख रहा है।','success');
+ };
+ document.addEventListener('click',async function(event){
+  const button=event.target.closest('[data-rk-remove-item]');if(!button)return;
+  const index=Number(button.getAttribute('data-rk-remove-item')),b=selectedBooking();
+  if(!b||!Number.isInteger(index)||index<0||index>=b.items.length)return;
+  const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0),0):0);
+  if(sent>0){showActionMessage('यह सामान पहले ही Dispatch हो चुका है; इसे हटाया नहीं जा सकता।','error');return;}
+  const name=String(b.items[index]?.name||'सामान');
+  if(!confirm('क्या "'+name+'" को इस बुकिंग से हटाना चाहते हैं?'))return;
+  const bookings=getBookings(),target=bookings.find(x=>String(x.id)===String(b.id));if(!target)return;
+  target.items.splice(index,1);
+  if(Array.isArray(target.dispatchEntries))target.dispatchEntries=target.dispatchEntries.map(entry=>({...entry,itemIndex:Number(entry.itemIndex)>index?Number(entry.itemIndex)-1:Number(entry.itemIndex)}));
+  const save=typeof safeSetStorageBatchAndConfirmCloud==='function'?safeSetStorageBatchAndConfirmCloud:safeSetStorageBatch;
+  if(!await save([['softwareBookings',bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; कोई बदलाव लागू नहीं माना गया।','error');return;}
+  renderItems();showActionMessage(name+' बुकिंग से हटा दिया गया।','success');
+ });
+ function ensureActions(){
+  const wrap=document.querySelector('#dispatch .table-responsive');if(!wrap)return;
+  let bar=$('dispatchActionToolbar');
+  if(!bar){bar=document.createElement('div');bar.id='dispatchActionToolbar';bar.className='rk-page-action-toolbar no-print';bar.innerHTML='<span class="rk-toolbar-title">चुनी हुई Booking के Actions</span><button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Slip Print करें</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>';wrap.insertAdjacentElement('afterend',bar);}
+  const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent=selectedBooking()?'Booking #'+getBookingDisplayNumber(selectedBooking())+' के Actions':'पहले Booking खोजें';
+  const complete=$('rkDispatchComplete'),print=$('rkDispatchPrint'),wa=$('rkDispatchWhatsApp');
+  if(complete)complete.onclick=()=>{const id=selectedId();if(id)completeDispatch(id);else showActionMessage('पहले Booking खोजें।','error');};
+  if(print)print.onclick=()=>{const id=selectedId();if(id)printDispatchSlip(id);else showActionMessage('पहले Booking खोजें।','error');};
+  if(wa)wa.onclick=()=>{const id=selectedId();if(id)sendWhatsAppMessage(id,'dispatch');else showActionMessage('पहले Booking खोजें।','error');};
+ }
+ window.printDispatchSlip=function(id){
+  const candidates=getBookings().filter(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob||'')===String(id));
+  if(candidates.length!==1){showActionMessage(candidates.length?'एक से अधिक बुकिंग मिली हैं। Booking ID से खोजें।':'बुकिंग नहीं मिली।','error');return;}
+  const b=candidates[0],settings=safeGetStorage('softwareSettings',{});
+  const entries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
+  if(!entries.length){showActionMessage('पहले सामान Dispatch करें। बिना Dispatch रिकॉर्ड के Slip प्रिंट नहीं होगी।','error');return;}
+  const rows=entries.map(entry=>{
+   const ix=Number(entry.itemIndex),item=Number.isInteger(ix)?b.items?.[ix]:null,qty=Number(entry.qty);
+   return {name:String(entry.itemName||item?.name||'सामान'),source:entry.source==='third-party'?'वेंडर: '+(entry.partyName||'-'):'ओनर स्टॉक',qty,date:String(entry.date||b.lastDispatchDate||'-')};
+  });
+  if(rows.some(row=>!Number.isSafeInteger(row.qty)||row.qty<1)){showActionMessage('Dispatch रिकॉर्ड में मात्रा गलत है; Slip नहीं बनी।','error');return;}
+  const area=$('printableSlipArea');if(!area){showActionMessage('Print Slip का क्षेत्र नहीं मिला।','error');return;}
+  const stamp=typeof rkPrintStampHtml==='function'?rkPrintStampHtml(settings,'dispatchStamp','DISPATCHED',new Date().toLocaleDateString('en-GB')):'<strong>DISPATCHED</strong>';
+  area.dataset.printRestore='dispatch';area.style.display='block';
+  area.innerHTML='<div class="rk-slip rk-dispatch-slip rk-print-document" style="background:#fff;color:#111;font-family:Arial,sans-serif;padding:10px">'+
+   '<table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>'+esc(settings.businessName||'राधे कृष्ण टेंट हाउस')+'</h2><p>पता: '+esc(settings.businessAddress||settings.address||'-')+'</p><p>मोबाइल: '+esc(settings.contactNo||'-')+'</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> '+esc(b.name||'-')+'<br><b>पता:</b> '+esc(b.address||'-')+'<br><b>मोबाइल:</b> '+esc(b.mob||'-')+'<br><b>Booking ID:</b> #'+esc(getBookingDisplayNumber(b))+'</td></tr></table>'+
+   '<table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Dispatch No.:</b> DSP-'+esc(getBookingDisplayNumber(b))+'</td><td style="border:1px solid #333;padding:8px"><b>Dispatch तारीख:</b> '+esc(b.lastDispatchDate||rows[rows.length-1].date)+'</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>DISPATCH SLIP / सामान रवाना पर्ची</h2></td></tr></table>'+
+   '<table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>क्रम</th><th>सामान</th><th>स्रोत</th><th>वास्तविक भेजी मात्रा</th><th>Dispatch तारीख</th><th>प्राप्त मात्रा</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+ (i+1)+'</td><td>'+esc(row.name)+'</td><td>'+esc(row.source)+'</td><td>'+row.qty+'</td><td>'+esc(row.date)+'</td><td>________</td></tr>').join('')+'</tbody></table>'+
+   '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:18px;min-height:125px"><div><b>प्राप्तकर्ता हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:150px">'+stamp+'<b>अधिकृत हस्ताक्षर</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>'+
+   (settings.termsConditions?'<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">'+esc(settings.termsConditions)+'</p></section>':'')+
+   '<div class="no-print" style="margin-top:18px;text-align:center"><button onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button onclick="document.getElementById(\'printableSlipArea\').style.display=\'none\'" class="action-btn">बंद करें</button></div></div>';
+ };
+ function boot(){summaryHost();ensureItemTable();ensureActions();renderItems();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ const observer=new MutationObserver(()=>{ensureActions();});
+ observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
