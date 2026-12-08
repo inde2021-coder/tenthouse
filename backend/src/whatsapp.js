@@ -76,6 +76,7 @@ export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().t
   const rank = { sent: 1, delivered: 2, read: 3 };
   const receiptKey = [status, String(receipt.timestamp || ''), ...(Array.isArray(receipt.errors) ? receipt.errors.map(error => error?.code || error?.title || '') : [])].join(':');
   if (current.lastProviderStatusKey === receiptKey) return { changed: false, item: current };
+  if (String(current.lastProviderStatusKey || '').startsWith('failed:') && status !== 'failed') return { changed: false, item: current };
   const currentRank = rank[String(current.status || '').toLowerCase()] || 0;
   if (status === 'failed') {
     if (currentRank >= rank.delivered) return { changed: false, item: current };
