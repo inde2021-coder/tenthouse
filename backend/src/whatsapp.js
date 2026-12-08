@@ -62,3 +62,11 @@ export function extractBearerToken(value) {
   const match = authorization.match(/^Bearer[ \t]+([^\s]+)$/i);
   return match ? match[1] : '';
 }
+
+export function shouldAdvanceWhatsAppDeliveryStatus(currentStatus, incomingStatus) {
+  const rank = { sent: 1, delivered: 2, read: 3 };
+  const current = String(currentStatus || '').toLowerCase();
+  const incoming = String(incomingStatus || '').toLowerCase();
+  if (incoming === 'failed') return !['delivered', 'read'].includes(current);
+  return Number(rank[incoming] || 0) > Number(rank[current] || 0);
+}
