@@ -44,8 +44,10 @@ test('Admin stock table safely displays the public quantity catalog while privat
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\([^)]*\)[\s\S]*?\/api\/admin\/erp-data/,
     'an authenticated read-only Admin API snapshot must recover the full stock rows');
-  assert.match(page, /hasPendingStock\(\)\)return rows/,
-    'pending offline stock edits must never be overwritten by the recovery read');
+  assert.match(page, /if\(pending\.hasPending&&pending\.queuedRows\.length\)return pending\.queuedRows/,
+    'non-empty pending offline stock edits must remain visible and must never be discarded');
+  assert.doesNotMatch(page, /if\(hasPendingStock\(\)\)return rows/,
+    'an empty pending marker must not block the authoritative recovery read');
   assert.match(page, /catalogFallback=!stock\.length[\s\S]*?publicCustomerStockCatalog/,
     'the Admin table should show the current public stock quantities when its private cache is empty');
   assert.match(page, /केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा/,
