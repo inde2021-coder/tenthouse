@@ -103,3 +103,19 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     ? { ok: false, code: 'stock_unavailable', conflicts, error: 'चुनी गई तारीखों में पर्याप्त सामान उपलब्ध नहीं है।' }
     : { ok: true, conflicts: [] };
 }
+
+export function getUndispatchedReservationItems(booking) {
+  const items = Array.isArray(booking?.items) ? booking.items : [];
+  const dispatchEntries = Array.isArray(booking?.dispatchEntries) ? booking.dispatchEntries : [];
+  return items.map((item, index) => {
+    const total = Math.max(0, Math.floor(Number(item?.qty) || 0));
+    const dispatched = dispatchEntries.reduce((sum, entry) => {
+      if (Number(entry?.itemIndex) !== index) return sum;
+      const expectedSource = item?.source === 'third-party' ? 'third-party' : 'admin';
+      const entrySource = entry?.source === 'third-party' ? 'third-party' : 'admin';
+      if (expectedSource !== entrySource) return sum;
+      return sum + Math.max(0, Math.floor(Number(entry?.qty) || 0));
+    }, 0);
+    return { ...item, qty: Math.max(0, total - dispatched) };
+  }).filter(item => item.qty > 0);
+}

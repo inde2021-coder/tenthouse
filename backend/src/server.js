@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -1586,7 +1586,7 @@ async function reserveCustomerBookingStock(booking, source) {
     seed[key] = {
       bookingId: String(row.id), source: row.__source, status: String(row.status),
       date: row.date, returnDate: row.returnDate,
-      items: (Array.isArray(row.items) ? row.items : []).map(item => ({
+      items: getUndispatchedReservationItems(row).map(item => ({
         name: String(item?.name || ''), qty: Number(item?.qty) || 0,
         source: item?.source === 'third-party' ? 'third-party' : 'admin'
       }))
@@ -1605,7 +1605,9 @@ async function reserveCustomerBookingStock(booking, source) {
     }
     ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
     for (const [entryKey, reservation] of Object.entries(seed)) {
-      if (!ledger[entryKey]) ledger[entryKey] = reservation;
+      // Refresh quantities/status from the latest booking snapshot. Dispatch
+      // already reduced on-hand stock, so only the undispatched balance remains reserved.
+      ledger[entryKey] = reservation;
     }
     for (const entryKey of Object.keys(ledger)) {
       if (entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
