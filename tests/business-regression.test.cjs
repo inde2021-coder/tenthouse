@@ -642,9 +642,12 @@ test('return slip preview offers print and close actions without changing return
   assert.match(html, /function closePrintableSlipPreview\(\)[\s\S]*?area\.innerHTML='';[\s\S]*?area\.style\.display='none';[\s\S]*?delete area\.dataset\.printRestore;/);
 });
 
-test('ERP menu contains 19 modules including Business Card, documents and Puja Mandir', () => {
+test('ERP menu contains 18 navigable modules; compact Puja controls live above Admin Panel', () => {
   const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"(?=[^>]*onclick="switchTab)/g)].length;
-  assert.equal(menuCount, 19);
+  assert.equal(menuCount, 18);
+  assert.ok(html.includes('id="rkPujaMandir"'));
+  assert.ok(html.indexOf('id="rkPujaMandir"') < html.indexOf('class="sidebar-panel-label"'));
+  assert.ok(!html.includes('id="puja-mandir"'));
   assert.ok(html.includes('id="business-card"'));
   assert.ok(html.includes('id="documents"'));
   assert.ok(html.includes("quotationDatabase: 'quotations'"));
@@ -2521,7 +2524,7 @@ test('server audit log is append-only and records booking and payment mutations'
 });
 
 
-test('all 19 Admin modules have a page section and their primary handlers', () => {
+test('all 18 navigable Admin modules have a page section and their primary handlers', () => {
   const modules = {
     dashboard: ['renderRoyalDashboardMetrics', 'calculateDashboardStockShortages'],
     'master-ledger': ['loadMasterLedgerData', 'loadPaymentLedgerTable'],
@@ -2540,10 +2543,9 @@ test('all 19 Admin modules have a page section and their primary handlers', () =
     bill: ['searchBillingCustomer', 'updatePaymentTotals', 'printInvoice'],
     'business-card': ['saveBusinessCard', 'printBusinessCard'],
     documents: ['saveBusinessDocument', 'printBusinessDocument'],
-    setting: ['saveSettings', 'saveAdvancedSettings'],
-    'puja-mandir': ['rkPujaPerform', 'rkPujaStart']
+    setting: ['saveSettings', 'saveAdvancedSettings']
   };
-  assert.equal((html.match(/class=["'][^"']*\bpage-section\b[^"']*["']/g) || []).length, 19);
+  assert.equal((html.match(/class=["'][^"']*\bpage-section\b[^"']*["']/g) || []).length, 18);
   for (const [moduleId, handlers] of Object.entries(modules)) {
     assert.ok(html.includes('id="' + moduleId + '"'), 'missing Admin module section: ' + moduleId);
     for (const handler of handlers) {
