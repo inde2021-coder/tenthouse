@@ -3624,7 +3624,7 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
   const portal = html.slice(start, end);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(portal, /class="rk-customer-connection-dot"/);
-  assert.match(portal, /id="displayShopName">राधा कृष्णा टेंट हाउस/);
+  assert.match(portal, /id="displayShopName">राधे कृष्ण टेंट हाउस/);
   assert.doesNotMatch(portal, /Online Local Mode|ऑनलाइन लोकल मोड/i);
   assert.match(html, /navigator\.onLine!==false/);
   assert.match(html, /rk-customer-connection-dot\.is-offline/);
@@ -3632,7 +3632,7 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
 });
 
 test('customer wordmark integrates a peacock feather and bansuri ornament on one line', () => {
-  const start = html.lastIndexOf('<style id="rk-customer-peacock-flute-ornament-v1">');
+  const start = html.lastIndexOf('<style id="rk-customer-peacock-flute-ornament-v2">');
   const end = html.indexOf('</style>', start);
   assert.ok(start >= 0 && end > start, 'devotional wordmark ornament styles must exist');
   const style = html.slice(start, end);
@@ -3641,7 +3641,7 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /viewBox='0 0 64 64'/, 'peacock feather SVG must be embedded');
   assert.match(style, /viewBox='0 0 100 32'/, 'bansuri SVG must be embedded');
   assert.match(style, /white-space:nowrap!important/);
-  assert.match(style, /font-size:clamp\(13px,6\.5cqi,29px\)!important/);
+  assert.match(style, /font-size:clamp\(12px,5\.9cqi,28px\)!important/);\n  assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
