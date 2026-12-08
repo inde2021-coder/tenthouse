@@ -4816,7 +4816,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const token=await user.getIdToken();
                 const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/stock/save',{
                     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
-                    body:JSON.stringify({action,identity,expectedItem,item}),cache:'no-store',credentials:'same-origin'
+                    body:JSON.stringify({
+                        action,identity,expectedItem,item,
+                        changedFields:action==='update'?['name','nameEn','nameHi','itemCode','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions'].filter(key=>JSON.stringify(expectedItem?.[key])!==JSON.stringify(item?.[key])):undefined
+                    }),cache:'no-store',credentials:'same-origin'
                 });
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok||data.ok!==true){
