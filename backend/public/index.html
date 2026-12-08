@@ -2477,7 +2477,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     return '<tr><td>'+escapeHtml(row.receivedAt||'-')+'</td><td>'+escapeHtml(row.name||'WhatsApp ग्राहक')+'<br>'+escapeHtml(row.from||'')+'</td><td style="white-space:pre-wrap">'+escapeHtml(row.message||row.messageType||'-')+'</td><td>'+detail+'<br><small>'+escapeHtml((row.missingFields||[]).join(', '))+'</small></td><td>'+escapeHtml(row.note||row.status||'-')+'</td><td><textarea id="'+replyId+'" rows="2" maxlength="1000" placeholder="ग्राहक को जवाब लिखें" style="min-width:180px;width:100%"></textarea><button type="button" class="action-btn" onclick="sendWhatsAppAdminReply(\''+escapeHtml(String(row.id||''))+'\',\''+replyId+'\')">Reply Send</button></td></tr>';
                 }).join(''):'<tr><td colspan="6">कोई WhatsApp संदेश नहीं मिला।</td></tr>';
                 if(status)status.textContent=rows.length+' Inbox messages लोड हुए।';
-            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
+            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="6">'+escapeHtml(error.message)+'</td></tr>';}
         }
         async function sendWhatsAppAdminReply(id,fieldId){
             const status=document.getElementById('rkWhatsAppAdminStatus'),field=document.getElementById(fieldId);
