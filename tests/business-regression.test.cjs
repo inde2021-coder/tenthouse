@@ -2787,6 +2787,16 @@ test('stock deletion is blocked while admin or vendor dispatch quantities remain
 });
 
 
+test('stock deletion seeds a cold RTDB transaction from the durable stock snapshot', () => {
+  const start = backend.indexOf("app.post('/api/admin/stock/delete'");
+  const end = backend.indexOf("\n});", start);
+  assert.ok(start >= 0 && end > start, 'stock delete route must exist');
+  const route = backend.slice(start, end);
+  assert.match(route, /const \[stockValue, reservationValue, adminBookings, portalBookings, missingValue\] = await Promise\.all/);
+  assert.match(route, /if \(\(base === null \|\| base === undefined\) && firstCallback\) base = stockValue \?\? \[\]/);
+  assert.match(route, /decision = applyStockItemDelete\(base, parsed\.data\)/);
+});
+
 test('Quotation and Tax Invoice document numbers are unique within their document series', () => {
   const code=sourceBetween('function isBusinessDocumentNumberTaken(', 'function businessDocumentTotals()');
   const context={String,Array,Date};
