@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems, removeUndefinedValues } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 
 const existing = {
   id: 'stock-1', barcode: 'ITM-1', name: 'Steel Plate', nameEn: 'Steel Plate',
@@ -194,4 +194,17 @@ test('removes undefined fields recursively before Firebase stock transactions', 
     { name: 'Steel Plate', nested: { keep: 1 } },
     { id: 'stock-2', tags: ['a', null, 'b'] }
   ]);
+});
+
+
+test('skips booking reservation scans for rental-rate-only stock edits', () => {
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'update', changedFields: ['setRent','singleRent'] }), false);
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'update', changedFields: ['missingCharge','quality'] }), false);
+});
+
+test('keeps reservation checks for stock quantity/name changes, creates and legacy clients', () => {
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'update', changedFields: ['qty'] }), true);
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'update', changedFields: ['name'] }), true);
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'create' }), true);
+  assert.equal(stockMutationNeedsReservationCheck({ action: 'update' }), true);
 });
