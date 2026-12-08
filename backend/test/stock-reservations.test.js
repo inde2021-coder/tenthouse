@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  peakReservedQuantity,
+  checkStockQuantityAgainstReservations,
+  checkStockReservationAvailability,
+  getUndispatchedReservationItems
+} from '../src/stock-write.js';
+
+const active = (bookingId, date, returnDate, qty, status = 'Confirmed', source = 'admin') => ({
+  bookingId, date, returnDate, status,
+  items: [{ name: 'Steel Plate', qty, source }]
+});
+
+test('peak reservation counts overlapping inclusive event and return dates', () => {
+  const rows = [
+    active('a', '2026-12-10', '2026-12-12', 6),
+    active('b', '2026-12-12', '2026-12-14', 5),
+    active('c', '2026-12-15', '2026-12-16', 20)
+  ];
+  assert.equal(peakReservedQuantity('Steel Plate', rows), 11);
+});
+
+test('peak reservation ignores rejected and third-party quantities', () => {
+  const rows = [
+    active('a', '2026-12-10', '2026-12-12', 6, 'Rejected'),
+    active('b', '2026-12-10', '2026-12-12', 5, 'Confirmed', 'third-party')
+  ];
+  assert.equal(peakReservedQuantity('Steel Plate', rows), 0);
+});
+
+test('stock quantity cannot be reduced below peak confirmed reservations', () => {
+  const rows = [
+    active('a', '2026-12-10', '2026-12-12', 6),
+    active('b', '2026-12-12', '2026-12-14', 5)
+  ];
+  assert.deepEqual(checkStockQuantityAgainstReservations('Steel Plate', 10, rows), {
+    ok: false, code: 'stock_below_reserved', reserved: 11, available: 10,
+    error: 'Steel Plate की 11 मात्रा पहले से Confirmed bookings में आरक्षित है। स्टॉक इससे कम नहीं किया जा सकता।'
+  });
+  assert.equal(checkStockQuantityAgainstReservations('Steel Plate', 11, rows).ok, true);
+});
+
+test('reservation availability blocks overlapping demand but allows non-overlapping dates', () => {
+  const stock = [{ name: 'Steel Plate', qty: 10 }];
+  const rows = [active('a', '2026-12-10', '2026-12-12', 7)];
+  const overlap = checkStockReservationAvailability(stock, rows, {
+    id: 'b', date: '2026-12-12', returnDate: '2026-12-13',
+    items: [{ name: 'Steel Plate', qty: 4 }]
+  });
+  assert.equal(overlap.ok, false);
+  assert.equal(overlap.conflicts[0].reserved, 7);
+  const separate = checkStockReservationAvailability(stock, rows, {
+    id: 'c', date: '2026-12-13', returnDate: '2026-12-14',
+    items: [{ name: 'Steel Plate', qty: 10 }]
+  });
+  assert.equal(separate.ok, true);
+});
+
+test('undispatched reservation quantity decreases only by matching dispatch source', () => {
+  const result = getUndispatchedReservationItems({
+    items: [{ name: 'Steel Plate', qty: 10, source: 'admin' }],
+    dispatchEntries: [
+      { itemIndex: 0, qty: 3, source: 'admin' },
+      { itemIndex: 0, qty: 2, source: 'third-party' }
+    ]
+  });
+  assert.equal(result[0].qty, 7);
+});
