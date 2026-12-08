@@ -1530,7 +1530,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             </div>
                             <div class="table-responsive">
                                 <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th><th>Admin Reply</th></tr></thead>
-                                <tbody id="rkWhatsAppInboxBody"><tr><td colspan="5">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
+                                <tbody id="rkWhatsAppInboxBody"><tr><td colspan="6">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
                             </div>
                             <h4 style="margin:12px 0 6px">Outgoing Messages</h4>
                             <div class="table-responsive">
@@ -2475,7 +2475,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const detail=[fields.eventType,fields.date,fields.returnDate,fields.guestCount?'मेहमान '+fields.guestCount:'',fields.address,items].filter(Boolean).map(escapeHtml).join(' · ');
                     const replyId='rkWhatsAppReply_'+String(row.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
                     return '<tr><td>'+escapeHtml(row.receivedAt||'-')+'</td><td>'+escapeHtml(row.name||'WhatsApp ग्राहक')+'<br>'+escapeHtml(row.from||'')+'</td><td style="white-space:pre-wrap">'+escapeHtml(row.message||row.messageType||'-')+'</td><td>'+detail+'<br><small>'+escapeHtml((row.missingFields||[]).join(', '))+'</small></td><td>'+escapeHtml(row.note||row.status||'-')+'</td><td><textarea id="'+replyId+'" rows="2" maxlength="1000" placeholder="ग्राहक को जवाब लिखें" style="min-width:180px;width:100%"></textarea><button type="button" class="action-btn" onclick="sendWhatsAppAdminReply(\''+escapeHtml(String(row.id||''))+'\',\''+replyId+'\')">Reply Send</button></td></tr>';
-                }).join(''):'<tr><td colspan="5">कोई WhatsApp संदेश नहीं मिला।</td></tr>';
+                }).join(''):'<tr><td colspan="6">कोई WhatsApp संदेश नहीं मिला।</td></tr>';
                 if(status)status.textContent=rows.length+' Inbox messages लोड हुए।';
             }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
         }
