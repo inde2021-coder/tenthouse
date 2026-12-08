@@ -5121,11 +5121,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const localNow=()=>normalizeStockRows(safeGetStorage('realStockDatabase',[]));
             let rows=localNow();
             if(rows.length)return rows;
-            const hasPendingStock=()=>{
-                const pending=safeGetStorage('rkPendingCloudSync',{}),batches=safeGetStorage('rkPendingCloudBatches',[]);
-                return Object.prototype.hasOwnProperty.call(pending,'stock')||batches.some(batch=>Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'));
+            const pendingState=()=>{
+                const pending=safeGetStorage('rkPendingCloudSync',{});
+                const batches=safeGetStorage('rkPendingCloudBatches',[]);
+                const hasPending=Object.prototype.hasOwnProperty.call(pending,'stock')||batches.some(batch=>Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'));
+                const queued=pending.stock!==undefined?normalizeStockRows(pending.stock):[];
+                const batchRows=[...batches].reverse().find(batch=>Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'));
+                const latestBatch=batchRows?normalizeStockRows(batchRows.updates.stock):[];
+                return {hasPending,queuedRows:queued.length?queued:latestBatch};
             };
-            if(hasPendingStock())return rows;
             const user=verifiedAdminUser || window.firebase?.auth?.().currentUser;
             if(!user)return rows;
             try{
@@ -5133,15 +5137,28 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/erp-data',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
                 const payload=await response.json().catch(()=>({}));
                 if(!response.ok||!payload.ok||!payload.data||!Object.prototype.hasOwnProperty.call(payload.data,'stock'))throw new Error(payload.error||'Admin stock snapshot उपलब्ध नहीं है (HTTP '+response.status+')');
-                rows=normalizeStockRows(payload.data.stock);
-                if(!rows.length)return localNow();
-                const latest=localNow();
-                if(latest.length||hasPendingStock())return latest;
-                localStorage.setItem('realStockDatabase',JSON.stringify(rows));
-                const baseline=safeGetStorage('rkCloudSyncBaseline',{});baseline.stock=payload.data.stock;
-                localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
-                return rows;
-            }catch(error){console.warn('Authoritative Admin stock snapshot recovery failed:',error);return localNow();}
+                const remoteRows=normalizeStockRows(payload.data.stock);
+                if(!remoteRows.length)return localNow();
+                rows=localNow();
+                if(rows.length)return rows;
+                const pending=pendingState();
+                // A queued local edit is never discarded. Prefer it when it contains
+                // actual rows; an empty stale queue must not block the remote snapshot.
+                if(pending.hasPending&&pending.queuedRows.length)return pending.queuedRows;
+                localStorage.setItem('realStockDatabase',JSON.stringify(remoteRows));
+                // Do not advance the cloud baseline while an offline write is pending.
+                // The normal Firebase listener will reconcile that queue against its baseline.
+                if(!pending.hasPending){
+                    const baseline=safeGetStorage('rkCloudSyncBaseline',{});
+                    baseline.stock=payload.data.stock;
+                    localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
+                }
+                return remoteRows;
+            }catch(error){
+                console.error('Authoritative Admin stock snapshot recovery failed:',error);
+                showActionMessage('Admin Stock Firebase से लोड नहीं हुआ: '+String(error?.message||error),'error');
+                return localNow();
+            }
         }
         async function loadRealStockList() {
             const renderRequest=(globalThis.__rkStockListRenderRequest||0)+1;

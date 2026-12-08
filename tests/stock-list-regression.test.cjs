@@ -44,8 +44,10 @@ test('Admin stock table safely displays the public quantity catalog while privat
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\([^)]*\)[\s\S]*?\/api\/admin\/erp-data/,
     'an authenticated read-only Admin API snapshot must recover the full stock rows');
-  assert.match(page, /hasPendingStock\(\)\)return rows/,
-    'pending offline stock edits must never be overwritten by the recovery read');
+  assert.match(page, /if\(pending\.hasPending&&pending\.queuedRows\.length\)return pending\.queuedRows/,
+    'non-empty pending offline stock edits must remain visible and must never be discarded');
+  assert.doesNotMatch(page, /if\(hasPendingStock\(\)\)return rows/,
+    'an empty pending marker must not block the authoritative recovery read');
   assert.match(page, /catalogFallback=!stock\.length[\s\S]*?publicCustomerStockCatalog/,
     'the Admin table should show the current public stock quantities when its private cache is empty');
   assert.match(page, /केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा/,
@@ -54,6 +56,23 @@ test('Admin stock table safely displays the public quantity catalog while privat
     'the table must refresh when the public catalog finishes loading');
 });
 
+
+test('Admin stock hydration fetches remote rows even when an empty stale stock sync is pending', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = page.indexOf('async function fetchAuthoritativeAdminStockSnapshotIfMissing');
+  const end = page.indexOf('async function loadRealStockList', start);
+  const loader = page.slice(start, end);
+  assert.match(loader, /const remoteRows=normalizeStockRows\(payload\.data\.stock\)/,
+    'the verified Admin snapshot must be normalized before local fallback');
+  assert.match(loader, /if\(pending\.hasPending&&pending\.queuedRows\.length\)return pending\.queuedRows/,
+    'non-empty pending stock edits must remain visible and must not be discarded');
+  assert.match(loader, /if\(!pending\.hasPending\)[\s\S]*?baseline\.stock=payload\.data\.stock/,
+    'the cloud baseline must not advance while a queued write is unresolved');
+  assert.doesNotMatch(loader, /if\(hasPendingStock\(\)\)return rows/,
+    'an empty stale pending marker must not block fetching the authoritative Admin snapshot');
+  assert.match(loader, /showActionMessage\('Admin Stock Firebase से लोड नहीं हुआ:/,
+    'a failed Admin snapshot read must be visible instead of silently showing the customer catalog');
+});
 
 test('Admin stock snapshot is fetched only after the backend verifies the Admin session', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
