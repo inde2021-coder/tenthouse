@@ -3692,7 +3692,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function getBookingPaidAmount(b) {
             if (!b) return 0;
             const recorded = Math.max(0, Number(b.totalPaid) || 0, Number(b.paidAmt) || 0);
-            const advanceEligible = getVerifiedAdvanceAmount(b);
+            const advanceEligible = ['customer-portal','whatsapp'].includes(String(b.source||''))
+                ? (b.advancePaymentVerified === true ? Math.max(0, Number(b.advanceAmount) || 0) : 0)
+                : ((String(b.payMode || 'Cash').toLowerCase() === 'cash' || b.advancePaymentVerified === true) ? Math.max(0, Number(b.advanceAmount) || 0) : 0);
             const installments = Array.isArray(b.partPayments) ? b.partPayments.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0) : 0;
             return Math.max(recorded, advanceEligible + installments);
         }
