@@ -3719,3 +3719,19 @@ test('Admin-origin bookings use the same server-side date-aware stock reservatio
   assert.match(approve, /updateRemoteAdminBookingStatus\(bookingId,'Confirmed'\)/);
   assert.match(reject, /updateRemoteAdminBookingStatus\(id,'Rejected'\)/);
 });
+
+
+test('WhatsApp bookings sync advance verification, dispatch, return and missing recovery to the backend', () => {
+  const advance = sourceBetween('async function verifyCustomerAdvance(id,verified)', 'async function editStockItem(index)');
+  const dispatch = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
+  const recovery = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
+  const legacyRecovery = sourceBetween('async function resolveMissingItem(', 'function exportFullBackup()');
+  const ret = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  const sourceCheck = /if\(\['customer-portal','whatsapp'\]\.includes\(String\(b\.source\|\|''\)\.trim\(\)\.toLowerCase\(\)\)\)/;
+  assert.match(advance, sourceCheck);
+  assert.match(dispatch, sourceCheck);
+  assert.match(recovery, sourceCheck);
+  assert.match(legacyRecovery, /if\(\['customer-portal','whatsapp'\]\.includes\(String\(booking\.source\|\|''\)\.trim\(\)\.toLowerCase\(\)\)\)/);
+  assert.match(ret, sourceCheck);
+  assert.match(backend, /source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
+});
