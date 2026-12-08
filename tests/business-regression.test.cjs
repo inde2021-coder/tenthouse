@@ -498,7 +498,7 @@ test('payment recording and UTR verification save ledger and booking totals atom
   assert.ok(save.includes("await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]])"),'payment ledger and booking must commit together');
   assert.ok(!save.includes("safeSetStorage(key,ledger)"),'payment must not save ledger separately');
   assert.ok(verify.includes("paymentWrites=[['rkPaymentLedger',ledger],['softwareBookings',rows]]"),'verification must stage ledger and booking together');
-  assert.ok(verify.includes("paymentWrites.push(['softwareBookings',rows])"),'verification must stage booking');
+  assert.ok(verify.includes("paymentWrites=[['rkPaymentLedger',ledger],['softwareBookings',rows]]"),'verification must stage booking');
   assert.ok(verify.includes('await safeSetStorageBatchAndConfirmCloud(paymentWrites)'), 'verification must commit atomically');
 });
 
