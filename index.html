@@ -4312,7 +4312,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const adminStock=safeGetStorage('realStockDatabase',[]),vendorStock=safeGetStorage('thirdPartyDatabase',[]);
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),adminStock:JSON.parse(JSON.stringify(adminStock)),vendorStock:JSON.parse(JSON.stringify(vendorStock))};
             const catalog=[
-                ...adminStock.filter(x=>String(x.qty??'').trim()!==''&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({row:x,source:'admin',label:(x.name||'सामान')+' · Admin · उपलब्ध '+Number(x.qty||0)})),
+                ...adminStock.filter(x=>String(x.qty??'').trim()!==''&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({row:x,source:'admin',label:(x.name||x.nameEn||x.item||'सामान')+' · Admin · उपलब्ध '+Number(x.qty||0)})),
                 ...vendorStock.filter(x=>String(x.qty??'').trim()!==''&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({row:x,source:'third-party',label:(x.item||x.name||'सामान')+' · Vendor '+(x.partyName||'')+' · उपलब्ध '+Number(x.qty||0)}))
             ];
             const dispatchDate = prompt('इस Dispatch की तारीख (YYYY-MM-DD)', new Date().toLocaleDateString('en-CA'));
@@ -4327,7 +4327,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const indexes=[...new Set(selection.split(',').map(x=>Number(x.trim())-1))];
                     if(indexes.some(index=>!Number.isInteger(index)||index<0||index>=catalog.length)){showActionMessage('सामान का चयन सूची के अनुसार सही करें','error');return;}
                     for(const index of indexes){
-                        const selected=catalog[index],row=selected.row,name=String(row.item||row.name||'').trim();
+                        const selected=catalog[index],row=selected.row,name=String(selected.source==='admin'?(row.name||row.nameEn||row.item):(row.item||row.name)||'').trim();
                         const rawQty=prompt(name+' की इस बार Dispatch मात्रा (उपलब्ध '+Number(row.qty||0)+')','1');
                         if(rawQty===null)return;
                         const qty=Number(rawQty);
@@ -4355,7 +4355,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const singleRateSelected=rateToggle?!!rateToggle.checked:null;
             for(const item of items){
                 if(item.source==='third-party')continue;
-                const stockRow=adminStock.find(row=>String(row.name||'')===String(item.name||''));
+                const stockRow=adminStock.find(row=>[row.name,row.nameEn,row.item].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));
                 if(!stockRow)continue;
                 const selectedRate=rateToggle?Number(singleRateSelected?stockRow.singleRent:stockRow.setRent):getItemRentRate(stockRow,item.qty);
                 if(Number.isFinite(selectedRate)&&selectedRate>0){
@@ -4384,7 +4384,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             for(const x of chosen){
                 const isThird=String(x.it.source||'').toLowerCase()==='third-party';
                 const list=isThird?thirdParty:stock;
-                const row=isThird?list.find(y=>(y.partyName||'')===(x.it.partyName||'')&&(y.item||y.name)===x.it.name):list.find(y=>y.name===x.it.name);
+                const row=isThird?list.find(y=>(y.partyName||'')===(x.it.partyName||'')&&(y.item||y.name)===x.it.name):list.find(y=>[y.name,y.nameEn,y.item].some(value=>String(value||'').trim().toLowerCase()===String(x.it.name||'').trim().toLowerCase()));
                 if(!row){showActionMessage('स्टॉक रिकॉर्ड नहीं मिला: '+(x.it.name||'अज्ञात सामान'),'error');return;}
                 const previous=requirementMap.get(row);
                 if(previous)previous.qty+=x.qty;else requirementMap.set(row,{row,qty:x.qty,name:x.it.name});
@@ -4483,14 +4483,31 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function loadStockDropdowns() {
-            const localStock=safeGetStorage('realStockDatabase',[]);
+            const rawStock=safeGetStorage('realStockDatabase',[]);
+            const localStock=Array.isArray(rawStock)?rawStock:normalizeStockRows(rawStock);
             const portalStock=Array.isArray(publicCustomerStockCatalog)?publicCustomerStockCatalog:[];
             [['portalStockSelect',portalStock],['adminAddStockSelect',localStock]].forEach(([id,stock])=>{
                 const sel=document.getElementById(id);if(!sel)return;
                 const selected=sel.value;
+                const rows=id==='adminAddStockSelect'
+                    ? stock.filter(item=>Number.isSafeInteger(Number(item?.qty))&&Number(item.qty)>0)
+                    : stock;
                 sel.innerHTML='<option value="" disabled selected>सामान चुनें</option>';
-                if(id==='portalStockSelect'&&!stock.length){sel.innerHTML='<option value="" disabled selected>अभी कोई सामान उपलब्ध नहीं है</option>';return;}
-                stock.forEach(item=>{const english=String(item.nameEn||item.name||'').trim(),hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;const stockQty=Math.max(0,Number(item.qty)||0);sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (उपलब्ध: ${stockQty})</option>`;});
+                if(id==='portalStockSelect'&&!stock.length){
+                    sel.innerHTML='<option value="" disabled selected>अभी कोई सामान उपलब्ध नहीं है</option>';
+                    return;
+                }
+                if(!rows.length){
+                    sel.innerHTML='<option value="" disabled selected>Owner Stock में उपलब्ध सामान नहीं है</option>';
+                    return;
+                }
+                rows.forEach(item=>{
+                    const english=String(item.nameEn||item.name||item.item||'').trim();
+                    if(!english)return;
+                    const hindi=String(item.nameHi||'').trim(),label=hindi&&hindi!==english?hindi+' ('+english+')':english;
+                    const stockQty=Math.max(0,Number(item.qty)||0);
+                    sel.innerHTML+=`<option value="${escapeHtml(english)}">${escapeHtml(label)} (उपलब्ध: ${stockQty})</option>`;
+                });
                 if([...sel.options].some(option=>option.value===selected))sel.value=selected;
             });
         }
@@ -4611,10 +4628,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
             if(b) {
                 if(!b.items) b.items = [];
-                const stockItem=safeGetStorage('realStockDatabase', []).find(x=>x.name===itemName)||{};
+                const stockRows=normalizeStockRows(safeGetStorage('realStockDatabase', []));
+                const normalizedName=value=>String(value||'').trim().toLowerCase();
+                const stockItem=stockRows.find(row=>[row.name,row.nameEn,row.item].some(value=>normalizedName(value)===normalizedName(itemName)));
+                if(!stockItem){showActionMessage('चुना गया सामान नवीनतम Owner Stock में नहीं मिला। Stock सूची रीफ्रेश करके फिर चुनें।','error');return;}
+                const available=Number(stockItem.qty);
+                if(!Number.isSafeInteger(available)||available<0){showActionMessage('इस सामान की उपलब्ध Stock मात्रा सही नहीं है।','error');return;}
+                if(qty>available){showActionMessage('पर्याप्त Owner Stock नहीं: '+(stockItem.name||stockItem.nameEn||itemName)+' (उपलब्ध '+available+')','error');return;}
+                const canonicalName=String(stockItem.name||stockItem.nameEn||stockItem.item||itemName).trim();
                 const singleRate=!!document.getElementById('dispatchSingleRateToggle')?.checked;
                 const chosenRate=singleRate?Math.max(0,Number(stockItem.singleRent)||0):getItemRentRate(stockItem,qty);
-                b.items.push({ name:itemName, qty, rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
+                b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।','error');return;}
                 loadDispatchTable();
                 showActionMessage("सामान आर्डर में जोड़ा गया", "success");
@@ -4909,6 +4933,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // An older async render must never replace a newer Firebase/local stock snapshot.
             if(renderRequest!==globalThis.__rkStockListRenderRequest)return;
             stock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
+            // Firebase stock may arrive after the first page render; refresh Dispatch selectors
+            // from the latest normalized local snapshot instead of leaving an empty/stale list.
+            loadStockDropdowns();
             let tbody = document.getElementById('stockTableBody');
             if(tbody) tbody.innerHTML = stock.length === 0 ? `<tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : stock.map((s, i) => `
                 <tr>
