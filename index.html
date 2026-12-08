@@ -2706,7 +2706,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Three-way merge: only combine changes when they touch different records/fields.
         // A stock quantity or booking field changed differently on both devices is a conflict.
-        function mergeCloudValuesThreeWay(base, local, remote) {
+        function mergeCloudValuesThreeWay(base, local, remote, options = {}) {
             const same=(a,b)=>stableCloudJson(a)===stableCloudJson(b);
             const arrays=Array.isArray(base)&&Array.isArray(local)&&Array.isArray(remote);
             const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -2746,7 +2746,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     // form may have read the collection before another device added a row.
                     if(!lh&&rh){merged.set(id,rv);continue;}
                     if(lh&&!rh){merged.set(id,lv);continue;}
-                    const both=bh?mergeCloudValuesThreeWay(bv,lv,rv):mergeCloudValuesThreeWay({},lv,rv);
+                    const both=bh?mergeCloudValuesThreeWay(bv,lv,rv,options):mergeCloudValuesThreeWay({},lv,rv,options);
                     if(!both.ok)return {ok:false};
                     merged.set(id,both.value);
                 }
@@ -2764,13 +2764,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     if(lh&&!rh){merged[key]=lv;continue;}
                     if(key==='updatedAt'&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv>rv?lv:rv;continue;}
                     if(key==='createdAt'&&typeof lv==='string'&&typeof rv==='string'){merged[key]=lv<rv?lv:rv;continue;}
-                    const nested=bh?mergeCloudValuesThreeWay(bv,lv,rv):mergeCloudValuesThreeWay({},lv,rv);
+                    const nested=bh?mergeCloudValuesThreeWay(bv,lv,rv,options):mergeCloudValuesThreeWay({},lv,rv,options);
                     if(!nested.ok)return {ok:false};
                     merged[key]=nested.value;
                 }
                 return {ok:true,value:merged};
             }
-            return {ok:false};
+            // Stock edits are explicit form submissions: when both devices changed
+            // the same field, the submitted form value wins. Unchanged form fields still
+            // retain the newer remote value through the three-way comparison above.
+            return options.preferLocalConflicts ? {ok:true,value:local} : {ok:false};
         }
         // A queued write is retried only after a conflict-free three-way merge.
         function reconcilePendingCloudSnapshot(cloudKey, remoteValue, pendingCloud, cloudBaseline) {
@@ -2784,7 +2787,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const merged=mergeCloudValuesThreeWay(
                 normalizeCloudSyncMergeValue(cloudKey,cloudBaseline[cloudKey]),
                 normalizeCloudSyncMergeValue(cloudKey,pendingValue),
-                normalizeCloudSyncMergeValue(cloudKey,remoteValue)
+                normalizeCloudSyncMergeValue(cloudKey,remoteValue),
+                cloudKey==='stock'?{preferLocalConflicts:true}:undefined
             );
             if(!merged.ok)return 'conflict';
             if(stableCloudJson(merged.value)===stableCloudJson(remoteValue)){
@@ -2817,7 +2821,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         const merged=mergeCloudValuesThreeWay(
                             normalizeCloudSyncMergeValue(key,baseline[key]),
                             normalizeCloudSyncMergeValue(key,updates[key]),
-                            normalizeCloudSyncMergeValue(key,remote)
+                            normalizeCloudSyncMergeValue(key,remote),
+                        key==='stock'?{preferLocalConflicts:true}:undefined
                         );
                         if(!merged.ok)return;
                         values={[key]:merged.value};
@@ -2836,7 +2841,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             const merged=mergeCloudValuesThreeWay(
                                 normalizeCloudSyncMergeValue(key,baseline[key]),
                                 normalizeCloudSyncMergeValue(key,updates[key]),
-                                normalizeCloudSyncMergeValue(key,remote)
+                                normalizeCloudSyncMergeValue(key,remote),
+                            key==='stock'?{preferLocalConflicts:true}:undefined
                             );
                             if(!merged.ok)return;
                             mergedValues[key]=merged.value;
@@ -4188,7 +4194,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function editStockItem(index){
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
             const form=document.getElementById('stockEntryForm');if(!form)return;
-            document.getElementById('stockEditIndex').value=String(index);
+            const identity=item.barcode?'barcode:'+item.barcode:item.id!==undefined&&item.id!==null?'id:'+item.id:'name:'+String(item.name||item.nameEn||'').trim().toLowerCase();
+            document.getElementById('stockEditIndex').value=identity;
             document.getElementById('stockItemName').value=item.name||item.nameEn||'';
             document.getElementById('stockItemNameHi').value=item.nameHi||'';
             document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
@@ -4675,8 +4682,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!Array.isArray(stock))stock=normalizeStockRows(stock);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             if(editIndex!==''){
-                const index=Number(editIndex),item=stock[index];
-                if(!Number.isInteger(index)||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
+                const [identityType,...identityParts]=editIndex.split(':');
+                const identityValue=identityParts.join(':');
+                const index=stock.findIndex(row=>identityType==='barcode'?String(row.barcode||'')===identityValue:identityType==='id'?String(row.id??'')===identityValue:String(row.name||row.nameEn||'').trim().toLowerCase()===identityValue);
+                const item=stock[index];
+                if(index<0||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
                 const duplicate=stock.findIndex((row,i)=>i!==index&&String(row.name||'').trim().toLowerCase()===name.toLowerCase());
                 if(duplicate!==-1){showActionMessage('इस English नाम का सामान पहले से मौजूद है; नाम बदलने के बजाय उसी रिकॉर्ड को अपडेट करें','error');return;}
                 stock[index]={...item,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
