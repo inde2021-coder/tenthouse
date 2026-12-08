@@ -6436,8 +6436,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -7793,24 +7792,7 @@ html,body,#customerFirstPortal,#adminPanel,
   /* Hide only the removed customer menu toggle; keep booking/tracking links visible. */
   #customerFirstPortal .rk-nav-menu-toggle{display:none!important}
   #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:flex!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important;pointer-events:auto!important}
-</style>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<style id="rk-customer-heading-nav-sync-final-20261208">
 /* Decorative Devanagari display typography for the customer brand. */
 #customerFirstPortal .rk-customer-brand{position:relative!important;padding-right:42px!important}
 #customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 220px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:5px!important}
@@ -7821,6 +7803,23 @@ html,body,#customerFirstPortal,#adminPanel,
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
 @media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
 </style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <style id="rk-customer-payment-conditional-final">
 #customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
 #customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
