@@ -4062,7 +4062,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 customerCart=[];renderCustomerCart();event.target.reset();
                 try{localStorage.removeItem(requestKey);}catch(_){} window.__rkPendingCustomerBookingRequest=null;
                 alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! Booking No.: #${booking.bookingNo||booking.id}`);
-                loadAllFirebaseData();
+                // The customer portal is already updated locally; defer admin-wide data loading until Admin opens the panel.
             }catch(error){showActionMessage('बुकिंग सर्वर पर नहीं पहुँची: '+error.message,'error');}
             finally { globalThis.__rkCustomerBookingInProgress=false; }
         }
@@ -5452,8 +5452,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('किस्त सेव नहीं हुई; Firebase पुष्टि नहीं मिली। बकाया रिकॉर्ड नहीं बदला।','error');return;}
                 if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('पेमेंट लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
                 amountInput.value = '';
+                // Refresh only the affected payment/customer views; a full ERP reload repeats these reads and unrelated module renders.
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
-                if (typeof loadAllFirebaseData === 'function') loadAllFirebaseData();
                 showActionMessage('किश्त जमा हो गई। कुल जमा ₹'+b.totalPaid.toFixed(2)+' | बाकी ₹'+b.dueAmount.toFixed(2), 'success');
             }
         }
