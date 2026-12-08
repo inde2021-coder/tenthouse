@@ -837,7 +837,7 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
         firstCallback = false;
         decision = applyStockItemDelete(base, parsed.data);
         if (!decision.ok) return;
-        return decision.items;
+        return removeUndefinedValues(decision.items);
       }, undefined, false);
       if (transaction.committed) {
         committed = true;
