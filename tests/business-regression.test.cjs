@@ -81,6 +81,17 @@ test('Firebase dataset sync uses compare-and-swap against the last cloud baselin
   assert.match(sync,/rkCloudSyncBaseline/);
   assert.match(sync,/cloudSyncWriteQueue\.then/);
 });
+test('Firebase writes to independent datasets run concurrently while same-dataset writes remain ordered', () => {
+  const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
+  assert.match(sync,/const cloudSyncWriteQueues=new Map\(\)/);
+  assert.match(sync,/if\(keys\.length===1\)/);
+  assert.match(sync,/cloudSyncWriteQueues\.get\(key\)/);
+  assert.match(sync,/cloudSyncWriteQueues\.set\(key,settled\)/);
+  assert.match(sync,/cloudSyncWriteQueue\.then\(run\)/);
+  assert.match(sync,/const latestBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\)/);
+  assert.match(sync,/for\(const key of keys\)latestBaseline\[key\]=values\[key\]/);
+});
+
 test('queued offline changes are retried after every Firebase snapshot, not only initial login', () => {
   const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {");
   const listenerEnd=html.indexOf("}, (error) => {",listenerStart);
