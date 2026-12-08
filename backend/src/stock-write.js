@@ -6,6 +6,18 @@ function stableValue(value) {
   return value;
 }
 
+// Match the browser's legacy Firebase object-map normalization exactly.
+export function normalizeStockRows(value) {
+  if (Array.isArray(value)) return value.map(row => row && typeof row === 'object' ? { ...row } : row);
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).map(([key, record]) => {
+    if (record && typeof record === 'object' && !Array.isArray(record)) {
+      return { ...record, id: record.id === undefined || record.id === null ? key : record.id, name: String(record.name || record.item || key) };
+    }
+    return { id: key, name: key, nameEn: key, qty: record };
+  });
+}
+
 export function stockIdentity(row, identity) {
   if (!row || typeof row !== 'object' || !identity) return false;
   const value = String(identity.value ?? '');
@@ -17,11 +29,7 @@ export function stockIdentity(row, identity) {
 }
 
 export function applyStockItemMutation(current, input, now = new Date().toISOString()) {
-  const rows = Array.isArray(current)
-    ? current.map(row => row && typeof row === 'object' ? { ...row } : row)
-    : current && typeof current === 'object'
-      ? Object.values(current).filter(row => row && typeof row === 'object').map(row => ({ ...row }))
-      : [];
+  const rows = normalizeStockRows(current).filter(row => row && typeof row === 'object');
   const item = input?.item;
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
     return { ok: false, code: 'invalid_item', error: 'Stock item details are invalid.' };
@@ -55,6 +63,17 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
   const created = { ...item, barcode, createdAt: now, updatedAt: now };
   rows.push(created);
   return { ok: true, items: rows, item: created };
+}
+
+export function applyStockItemDelete(current, input) {
+  const rows = normalizeStockRows(current).filter(row => row && typeof row === 'object');
+  const matches = rows.map((row, index) => ({ row, index })).filter(({ row }) => stockIdentity(row, input?.identity));
+  if (matches.length !== 1) return { ok: false, code: matches.length ? 'ambiguous_identity' : 'not_found', error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।' };
+  const { row, index } = matches[0];
+  if (!input?.expectedItem || JSON.stringify(stableValue(row)) !== JSON.stringify(stableValue(input.expectedItem))) {
+    return { ok: false, code: 'stale_record', error: 'यह स्टॉक किसी दूसरे डिवाइस से बदल चुका है। नवीनतम रिकॉर्ड लोड करके फिर हटाएँ।' };
+  }
+  return { ok: true, items: rows.filter((_, rowIndex) => rowIndex !== index), item: row };
 }
 
 export function checkStockReservationAvailability(stockValue, reservations, candidate) {
