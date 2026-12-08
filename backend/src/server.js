@@ -704,7 +704,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
     const reservationValue = await storeGet('erpPrivate/stockReservations');
     const reservations = reservationValue && typeof reservationValue === 'object' ? Object.values(reservationValue) : [];
-    const currentStock = await storeGet('tent_erp_data/stock');
+    let currentStock = await storeGet('tent_erp_data/stock');
     if (parsed.data.action === 'update') {
       const existing = (Array.isArray(currentStock) ? currentStock : Object.values(currentStock || {})).find(row => stockIdentity(row, parsed.data.identity));
       if (existing) {
