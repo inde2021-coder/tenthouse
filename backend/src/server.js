@@ -1265,6 +1265,26 @@ app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res)
     res.json({ requests });
   } catch (error) { res.status(503).json({ error: error.message }); }
 });
+app.post('/api/whatsapp/inbox/:id/reply', authAdmin, requireDurableStore, async (req, res) => {
+  const parsed = z.object({ message: z.string().trim().min(1).max(1000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Reply must contain 1–1000 characters.' });
+  if (!/^wa-[a-f0-9]{64}$/i.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Invalid WhatsApp conversation ID.' });
+  try {
+    const inboxPath = 'erpData/whatsappInbox/' + req.params.id;
+    const inbox = await storeGet(inboxPath);
+    if (!inbox || !/^\\d{10,15}$/.test(String(inbox.from || ''))) return res.status(404).json({ error: 'WhatsApp conversation or customer number not found.' });
+    const receivedAt = Date.parse(inbox.receivedAt || '');
+    if (!Number.isFinite(receivedAt) || Date.now() - receivedAt > 24 * 60 * 60 * 1000 || receivedAt > Date.now() + 5 * 60 * 1000) {
+      return res.status(409).json({ error: 'WhatsApp की 24 घंटे की customer-service window समाप्त है। Approved message template से संपर्क करें।' });
+    }
+    const queued = await queueWhatsAppMessage('admin-inbox-reply:' + req.params.id + ':' + crypto.randomUUID(), inbox.from, parsed.data.message);
+    const outboxPath = 'erpData/whatsappOutbox/' + queued.id;
+    const outbox = await storeGet(outboxPath);
+    if (outbox) await storeSet(outboxPath, { ...outbox, direction: 'admin-reply', inboxId: req.params.id, updatedAt: new Date().toISOString() });
+    await appendAuditEvent({ actor: req.actor, action: 'whatsapp_admin_reply_queued', entityType: 'whatsapp_message', entityId: queued.id, before: null, after: { inboxId: req.params.id, status: outbox?.status || 'queued' }, note: 'Admin replied to the customer from the WhatsApp Inbox' });
+    res.json({ ok: true, outboxId: queued.id, status: outbox?.status || 'queued' });
+  } catch (error) { res.status(503).json({ error: error.message }); }
+});
 app.post('/api/whatsapp/inbox/:id/status', authAdmin, requireDurableStore, async (req, res) => {
   const parsed = z.object({ status: z.enum(['pending-review','approved','rejected']), note: z.string().max(500).optional() }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Valid status is required.' });
