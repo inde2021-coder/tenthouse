@@ -25,6 +25,17 @@ test('Pooja feature markup, controls, settings, and handlers are fully removed',
   }
 });
 
+test('customer home panel keeps the full booking form visible', () => {
+  for (const html of sources) {
+    assert.match(html, /<form class="rk-customer-form"[^>]*aria-label="नई ग्राहक बुकिंग"/);
+    assert.match(html, /id="portalCustName"/);
+    assert.match(html, /id="portalCustMob"/);
+    assert.match(html, /id="portalCustAddress"/);
+    assert.match(html, /id="rk-customer-booking-options-visible"/);
+    assert.match(html, /#customerFirstPortal\\[data-customer-view="home"\\] \.rk-customer-form\\{display:grid!important\\}/);
+  }
+});
+
 test('all deployed HTML entry copies stay byte-identical', () => {
   assert.equal(sources[1], sources[0]);
   assert.equal(sources[2], sources[0]);
