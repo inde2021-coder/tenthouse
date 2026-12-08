@@ -4662,8 +4662,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
               }catch(error){
                 const detail=String(error?.message||error);
-                if(/code=200\\s*\\|\\s*subcode=5258005|subcode=5258005/i.test(detail)){
-                  const digits=String(b.mob||'').replace(/\\D/g,'');
+                if(/code=200\s*\|\s*subcode=5258005|subcode=5258005/i.test(detail)){
+                  const digits=String(b.mob||'').replace(/\D/g,'');
                   if(digits.length<10){showActionMessage('Meta WhatsApp API access blocked है और ग्राहक का मोबाइल नंबर भी सही नहीं है।','error');return;}
                   const waNumber=digits.length===10?'91'+digits:digits;
                   const opened=window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
@@ -4673,7 +4673,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('WhatsApp API विफल: '+detail,'error');return;
               }
             }
-            const digits=String(b.mob||'').replace(/\\D/g,'');
+            const digits=String(b.mob||'').replace(/\D/g,'');
             if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
             const waNumber=digits.length===10?'91'+digits:digits;
             window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
