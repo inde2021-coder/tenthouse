@@ -4609,7 +4609,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 loadStockDropdowns();
                 if(!normalizeStockRows(safeGetStorage('realStockDatabase',[])).length)loadRealStockList();
             }catch(error){
-                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0);loadStockDropdowns();return;}}catch(_){}
+                try{const cached=JSON.parse(localStorage.getItem('publicCustomerStockCache')||'null');if(Array.isArray(cached)){publicCustomerStockCatalog=cached.filter(item=>item&&Number(item.qty)>0);loadStockDropdowns();if(!normalizeStockRows(safeGetStorage('realStockDatabase',[])).length)loadRealStockList();return;}}catch(_){}
                 if(!Array.isArray(publicCustomerStockCatalog)||!publicCustomerStockCatalog.length)showActionMessage('ग्राहक सामान सूची सर्वर से नहीं मिली: '+error.message,'error');
             }
         }
