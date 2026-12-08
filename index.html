@@ -3682,12 +3682,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // One customer-facing booking number everywhere; keep the internal database ID for mutations and joins.
         function getBookingDisplayNumber(booking){return String(booking?.bookingNo||booking?.id||'');}
 
+        function getVerifiedAdvanceAmount(b) {
+            if (!b) return 0;
+            const eligible = ['customer-portal','whatsapp'].includes(bookingSourceKey(b))
+                ? b.advancePaymentVerified === true
+                : (String(b.payMode || 'Cash').toLowerCase() === 'cash' || b.advancePaymentVerified === true);
+            return eligible ? Math.max(0, Number(b.advanceAmount) || 0) : 0;
+        }
         function getBookingPaidAmount(b) {
             if (!b) return 0;
             const recorded = Math.max(0, Number(b.totalPaid) || 0, Number(b.paidAmt) || 0);
-            const advanceEligible = ['customer-portal','whatsapp'].includes(String(b.source||''))
-                ? (b.advancePaymentVerified === true ? Math.max(0, Number(b.advanceAmount) || 0) : 0)
-                : ((String(b.payMode || 'Cash').toLowerCase() === 'cash' || b.advancePaymentVerified === true) ? Math.max(0, Number(b.advanceAmount) || 0) : 0);
+            const advanceEligible = getVerifiedAdvanceAmount(b);
             const installments = Array.isArray(b.partPayments) ? b.partPayments.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0) : 0;
             return Math.max(recorded, advanceEligible + installments);
         }
@@ -5090,8 +5095,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function loadMasterLedgerData() {
             const bookings=safeGetStorage('softwareBookings',[]), body=document.getElementById('ledgerBookingTableBody'); if(!body)return;
-            const bookingRows=bookings.map(b=>{const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';return `<tr><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total}</td><td>₹${Number(b.advanceAmount)||0}</td><td>₹${paid}</td><td>₹${Math.max(0,total-paid)}</td><td>${escapeHtml(b.status||'Pending')}</td><td>बुकिंग</td></tr>`;});
-            const ledger=safeGetStorage('rkPaymentLedger',[]), paymentRows=[];ledger.forEach(p=>{const b=bookings.find(x=>String(x.id)===String(p.bookingId)),name=escapeHtml(b?.name||p.customer||'-'),mobile=phoneCallLink(b?.mob||p.mobile||''),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);if(cash>0)paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Cash भुगतान</td><td>—</td><td>₹${cash.toFixed(2)}</td><td>₹${cash.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.createdAt||'').slice(0,10)||'Recorded'}</td><td>Cash</td></tr>`);if(online>0){const display=getMasterLedgerOnlinePaymentDisplay(p);paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Online / UPI ₹${display.amount.toFixed(2)}</td><td>—</td><td>—</td><td>₹${display.received.toFixed(2)}</td><td>—</td><td>${escapeHtml(display.status)} · ${escapeHtml(p.utr||'-')}</td><td>Online</td></tr>`);}});
+            const bookingRows=bookings.map(b=>{const total=calculateBookingTotalRent(b),paid=getBookingPaidAmount(b),items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';return `<tr><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total}</td><td>₹${getVerifiedAdvanceAmount(b)}</td><td>₹${paid}</td><td>₹${Math.max(0,total-paid)}</td><td>${escapeHtml(b.status||'Pending')}</td><td>बुकिंग</td></tr>`;});
+            const ledger=safeGetStorage('rkPaymentLedger',[]), paymentRows=[];ledger.forEach(p=>{const b=bookings.find(x=>String(x.id)===String(p.bookingId)&&bookingSourceKey(x)===String(p.bookingSource||'admin')),name=escapeHtml(b?.name||p.customer||'-'),mobile=phoneCallLink(b?.mob||p.mobile||''),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);if(cash>0)paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Cash भुगतान</td><td>—</td><td>₹${cash.toFixed(2)}</td><td>₹${cash.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.createdAt||'').slice(0,10)||'Recorded'}</td><td>Cash</td></tr>`);if(online>0){const display=getMasterLedgerOnlinePaymentDisplay(p);paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Online / UPI ₹${display.amount.toFixed(2)}</td><td>—</td><td>—</td><td>₹${display.received.toFixed(2)}</td><td>—</td><td>${escapeHtml(display.status)} · ${escapeHtml(p.utr||'-')}</td><td>Online</td></tr>`);}});
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach(p=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
                 const isCash=String(p.method||'').toLowerCase()==='cash';
