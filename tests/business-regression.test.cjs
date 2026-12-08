@@ -1800,9 +1800,6 @@ test('stock edit button opens the shared form instead of overriding it with prom
   const fields={
     stockEditIndex:{value:''},stockItemName:{value:'',focus(){}},
     stockItemNameHi:{value:'',dataset:{}},stockItemCode:{value:''},stockItemQty:{value:''},stockItemSetRent:{value:''},stockItemSingleRent:{value:''},stockItemMissing:{value:''},stockItemQuality:{value:''},
-    stockItemHsn:{value:''}, /* legacy test fixture compatibility */
-    stockItemQty:{value:''},stockItemSetRent:{value:''},stockItemSingleRent:{value:''},
-    stockItemMissing:{value:''},stockItemQuality:{value:''},
     stockEntryHeading:{innerHTML:''},stockEntrySubmit:{textContent:''},
     stockEntryCancel:{style:{}},stockEntryForm:{scrollIntoView(){}}
   };
