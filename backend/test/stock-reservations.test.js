@@ -6,6 +6,7 @@ import {
   checkStockReservationAvailability,
   getUndispatchedReservationItems,
   mergeStockReservationLedger,
+  mergeStockReservationSources,
   applyStockItemMutation
 } from '../src/stock-write.js';
 
@@ -131,4 +132,26 @@ test('updating a legacy stock row without an id never writes undefined to Fireba
   assert.equal(result.ok, true);
   assert.equal(Object.hasOwn(result.item, 'id'), false);
   assert.equal(JSON.stringify(result.items).includes('undefined'), false);
+});
+
+test('stock reservation checks merge active booking snapshots over stale ledger entries', () => {
+  const stale = { bookingId: 'portal-a', source: 'customer-portal', status: 'Confirmed',
+    date: '2026-12-10', returnDate: '2026-12-12', items: [{ name: 'Steel Plate', qty: 2 }] };
+  const portal = [
+    { id: 'portal-a', source: 'customer-portal', status: 'Confirmed', date: '2026-12-10', returnDate: '2026-12-12',
+      items: [{ name: 'Steel Plate', qty: 7 }] },
+    { id: 'portal-cancelled', source: 'customer-portal', status: 'Cancelled', date: '2026-12-10', returnDate: '2026-12-12',
+      items: [{ name: 'Steel Plate', qty: 9 }] }
+  ];
+  const admin = [
+    { id: 'admin-b', status: 'Dispatched', date: '2026-12-11', returnDate: '2026-12-13',
+      items: [{ name: 'Steel Plate', qty: 10 }], dispatchEntries: [{ itemIndex: 0, qty: 4, source: 'admin' }] }
+  ];
+  const merged = mergeStockReservationSources({ 'customer-portal:portal-a': stale }, portal, admin);
+  assert.equal(merged.length, 2);
+  const portalReservation = merged.find(row => row.bookingId === 'portal-a');
+  const adminReservation = merged.find(row => row.bookingId === 'admin-b');
+  assert.equal(portalReservation.items[0].qty, 7, 'fresh booking snapshot must replace stale ledger quantity');
+  assert.equal(adminReservation.items[0].qty, 6, 'dispatched quantity must be excluded from pending reservation');
+  assert.equal(peakReservedQuantity('Steel Plate', merged), 13);
 });

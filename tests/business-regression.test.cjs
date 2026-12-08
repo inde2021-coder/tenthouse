@@ -2792,6 +2792,19 @@ test('dashboard and customer tracker derive dispatch and return counts from save
 });
 
 
+test('stock save and delete validate reservations reconstructed from active booking records', () => {
+  const saveStart = backend.indexOf("app.post('/api/admin/stock/save'");
+  const deleteStart = backend.indexOf("app.post('/api/admin/stock/delete'");
+  const providerStart = backend.indexOf("app.get('/api/diagnostics/providers'");
+  const saveRoute = backend.slice(saveStart, deleteStart);
+  const deleteRoute = backend.slice(deleteStart, providerStart);
+  assert.match(saveRoute, /storeList\('erpData\/customerBookings'\)/);
+  assert.match(saveRoute, /storeList\('tent_erp_data\/bookings'\)/);
+  assert.match(saveRoute, /mergeStockReservationSources\(reservationValue, portalBookings, adminBookings\)/);
+  assert.match(deleteRoute, /mergeStockReservationSources\(reservationValue, portalBookings, adminBookings\)/);
+  assert.match(deleteRoute, /peakReservedQuantity\(itemName, reservations\)/);
+});
+
 test('stock deletion is blocked while admin or vendor dispatch quantities remain unreturned', () => {
   const helper=sourceBetween('function hasOpenStockReturnReference(', 'function deleteStockItem(index)');
   assert.match(helper,/entry\.itemIndex\)===index/);

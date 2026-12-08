@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -702,9 +702,14 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
   try {
     releaseStockLock = await acquireStockReservationLock();
     if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
-    const reservationValue = await storeGet('erpPrivate/stockReservations');
-    const reservations = reservationValue && typeof reservationValue === 'object' ? Object.values(reservationValue) : [];
-    let currentStock = await storeGet('tent_erp_data/stock');
+    const [reservationValue, currentStockSnapshot, portalBookings, adminBookings] = await Promise.all([
+      storeGet('erpPrivate/stockReservations'),
+      storeGet('tent_erp_data/stock'),
+      storeList('erpData/customerBookings'),
+      storeList('tent_erp_data/bookings')
+    ]);
+    const reservations = mergeStockReservationSources(reservationValue, portalBookings, adminBookings);
+    let currentStock = currentStockSnapshot;
     if (parsed.data.action === 'update') {
       const existing = (Array.isArray(currentStock) ? currentStock : Object.values(currentStock || {})).find(row => stockIdentity(row, parsed.data.identity));
       if (existing) {
@@ -798,7 +803,7 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
       storeList('erpData/customerBookings'),
       storeGet('tent_erp_data/missingItems')
     ]);
-    const reservations = reservationValue && typeof reservationValue === 'object' ? Object.values(reservationValue) : [];
+    const reservations = mergeStockReservationSources(reservationValue, portalBookings, adminBookings);
     const currentRows = normalizeStockRows(stockValue);
     const target = currentRows.filter(row => stockIdentity(row, parsed.data.identity));
     if (target.length !== 1) return res.status(409).set('Cache-Control','no-store').json({ error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।', code: target.length ? 'ambiguous_identity' : 'not_found' });

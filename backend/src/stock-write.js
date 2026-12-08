@@ -175,6 +175,37 @@ export function getUndispatchedReservationItems(booking) {
   }).filter(item => item.qty > 0);
 }
 
+/**
+ * Rebuild the active reservation view from both the durable ledger and booking
+ * records. Booking snapshots override stale ledger entries for the same source
+ * and ID, so legacy confirmed bookings cannot be ignored by stock edits/deletes.
+ */
+export function mergeStockReservationSources(ledgerValue, portalBookings, adminBookings) {
+  const ledger = Array.isArray(ledgerValue) ? ledgerValue
+    : ledgerValue && typeof ledgerValue === 'object' ? Object.values(ledgerValue) : [];
+  const portalRows = Array.isArray(portalBookings) ? portalBookings : [];
+  const adminRows = Array.isArray(adminBookings) ? adminBookings : [];
+  const bookingReservations = [
+    ...portalRows.map(row => ({ ...row, source: String(row?.source || 'customer-portal') })),
+    ...adminRows.map(row => ({ ...row, source: 'admin' }))
+  ].filter(row => row && row.id !== undefined && ACTIVE_RESERVATION_STATUSES.has(String(row.status || '')))
+    .map(row => ({
+      bookingId: String(row.id), source: row.source, status: String(row.status),
+      date: row.date, returnDate: row.returnDate,
+      items: getUndispatchedReservationItems(row).map(item => ({
+        name: String(item?.name || ''), qty: Number(item?.qty) || 0,
+        source: item?.source === 'third-party' ? 'third-party' : 'admin'
+      }))
+    }));
+  const merged = new Map();
+  for (const reservation of [...ledger, ...bookingReservations]) {
+    if (!reservation || reservation.bookingId === undefined || reservation.bookingId === null) continue;
+    const key = String(reservation.source || '') + ':' + String(reservation.bookingId);
+    merged.set(key, reservation);
+  }
+  return [...merged.values()];
+}
+
 
 const ACTIVE_RESERVATION_STATUSES = new Set(['Confirmed', 'Dispatched', 'Partially Returned']);
 function isValidReservationDate(value) {
