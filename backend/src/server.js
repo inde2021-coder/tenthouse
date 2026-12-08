@@ -1885,6 +1885,10 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
+    if (updated.status === 'Returned' || updated.status === 'Rejected' || updated.status === 'Cancelled') {
+      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
+    }
     let auditWarning=false;
     try {
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
