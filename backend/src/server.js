@@ -946,6 +946,9 @@ async function deliverWhatsAppOutboxItem(id) {
         const sentRecord = await storeGet(path);
         const applied = applyWhatsAppDeliveryStatus(sentRecord, { ...earlyReceipt, id: providerMessageId }, new Date().toISOString());
         if (applied.changed) await storeSet(path, applied.item);
+        if (['retry','dead-letter'].includes(String(applied.item?.status || ''))) {
+          return { sent:false, terminal:applied.item.status === 'dead-letter', attempts:Number(applied.item.attempts || 0), error:applied.item.lastError || 'Meta reported message delivery failure.' };
+        }
       }
     }
     return { sent:true, providerMessageId };
