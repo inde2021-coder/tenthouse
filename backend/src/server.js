@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -736,7 +736,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
         firstStockCallback = false;
         decision = applyStockItemMutation(base, parsed.data);
         if (!decision.ok) return;
-        return decision.items;
+        return removeUndefinedValues(decision.items);
       }, undefined, false);
       if (transaction.committed) {
         saved = transaction.snapshot?.val() ?? null;
