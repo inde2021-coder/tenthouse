@@ -939,7 +939,7 @@ async function deliverWhatsAppOutboxItem(id) {
         ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
         : await sendWhatsAppText(item.to, item.body);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
-    await storeSet(path, { ...item, status:'sent', providerMessageId, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
+    await storeSet(path, { ...item, status:'sent', providerMessageId, lastProviderStatusKey:null, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
     if (providerMessageId) {
       const earlyReceipt = await storeGet('erpData/whatsappDelivery/' + phoneKey(providerMessageId));
       if (earlyReceipt) {
