@@ -4396,7 +4396,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const getItemRentRate = (stock, quantity) => { const single=Number(stock?.singleRent)||0, bulk=Number(stock?.setRent)||0; return Number(quantity)>=3 && bulk>0 ? bulk : (single>0 ? single : bulk); };
             let adminStock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(adminStock))adminStock=normalizeStockRows(adminStock);
-            if(!adminStock.length)adminStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
+            const needsAdminInventory=items.some(item=>item?.source!=='third-party'&&Number(item?.qty)>0);
+            if(!adminStock.length&&needsAdminInventory&&typeof fetchAuthoritativeAdminStockSnapshotIfMissing==='function')adminStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
             const vendorStock=safeGetStorage('thirdPartyDatabase',[]);
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),adminStock:JSON.parse(JSON.stringify(adminStock)),vendorStock:JSON.parse(JSON.stringify(vendorStock))};
             const catalog=[
