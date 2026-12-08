@@ -851,7 +851,8 @@ test('ledger displays only eligible verified advances and resolves same-ID payme
     ];`,context);
   assert.deepEqual(JSON.parse(JSON.stringify(values)),[0,500,300,0]);
   const ledger=sourceBetween('function loadMasterLedgerData()', 'function exportLedgerToExcel()');
-  assert.ok(ledger.includes('getVerifiedAdvanceAmount(b)'));
+  assert.ok(ledger.includes("bookingSourceKey(b)"));
+  assert.ok(ledger.includes("b.advancePaymentVerified===true"));
   assert.ok(ledger.includes("bookingSourceKey(x)===String(p.bookingSource||'admin')"));
 });
 test('customer advances are only counted after admin verification', () => {
@@ -2649,6 +2650,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
     calculateBookingTotalRent: b => b.total, getBookingPaidAmount: b => b.paid,
     getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
     escapeHtml: value => String(value), phoneCallLink: value => String(value),
+    bookingSourceKey: b => String(b?.source||'admin'),
     Math, Number, String, Array
   };
   vm.runInNewContext(masterCode + '\nloadMasterLedgerData();', masterContext);
