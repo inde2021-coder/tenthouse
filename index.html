@@ -1208,6 +1208,40 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#adminPanel .rk-admin-hero{min-height:178px;padding:18px 16px}#adminPanel .rk-admin-hero-art{right:-4%;width:43%;height:76%;opacity:.42}#adminPanel .rk-admin-hero-copy{max-width:78%}#adminPanel .rk-admin-hero p{font-size:12px}#adminPanel .rk-admin-hero-chips{gap:5px}#adminPanel .rk-admin-hero-chips span{font-size:9px;padding:5px 8px}}
 @media(max-width:420px){#adminPanel .rk-admin-hero{min-height:165px}#adminPanel .rk-admin-hero-art{right:-11%;width:50%;opacity:.30}#adminPanel .rk-admin-hero-copy{max-width:88%}}
 </style>
+
+<style id="rk-button-motion-global-v1">
+@keyframes rkButtonBreathV1{0%,100%{box-shadow:0 3px 10px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.24)}50%{box-shadow:0 6px 16px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.42)}}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn){-webkit-tap-highlight-color:transparent;transition:transform .18s ease,filter .18s ease,box-shadow .22s ease!important}
+@media(prefers-reduced-motion:no-preference){
+:where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)){animation:rkButtonBreathV1 3.8s ease-in-out infinite}
+:where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):hover{transform:translateY(-2px);filter:brightness(1.07);animation:none}
+:where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):active{transform:translateY(1px) scale(.98);filter:brightness(.96);animation:none}
+}
+@media(prefers-reduced-motion:reduce){:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn){animation:none!important;transition:none!important}}
+/* Remove the unwanted instruction strip entirely while preserving selected-row actions. */
+.rk-shared-table-toolbar .rk-toolbar-title{display:none!important}
+.rk-shared-table-toolbar:empty{display:none!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important}
+/* Stable, readable table hover. */
+#adminPanel .table-responsive tbody tr:hover>td,#adminPanel .table-responsive tbody tr:focus-within>td,#customerFirstPortal .table-responsive tbody tr:hover>td{background:#29496d!important;background-image:none!important;color:#fff!important;filter:none!important;text-shadow:none!important}
+#adminPanel .table-responsive tbody tr:hover>td *,#adminPanel .table-responsive tbody tr:focus-within>td *,#customerFirstPortal .table-responsive tbody tr:hover>td *{color:inherit!important;text-shadow:none!important;filter:none!important}
+#adminPanel .table-responsive tbody tr:hover>td a,#customerFirstPortal .table-responsive tbody tr:hover>td a{color:#a5e8ff!important;text-decoration:underline}
+#adminPanel .table-responsive tbody tr:hover{transform:none!important;filter:none!important;box-shadow:inset 0 0 0 1px rgba(125,190,245,.55)!important}
+/* Keep the single Dashboard hero compact and balanced. */
+#adminPanel .rk-admin-hero{min-height:168px!important;padding:20px 24px!important;gap:12px!important}
+#adminPanel .rk-admin-hero-copy{max-width:62%!important}
+#adminPanel .rk-admin-hero-art{right:2%!important;width:min(34%,280px)!important;height:84%!important}
+#adminPanel .rk-admin-hero-art img{object-fit:contain!important}
+@media(max-width:700px){#adminPanel .rk-admin-hero{min-height:156px!important;padding:16px!important}#adminPanel .rk-admin-hero-copy{max-width:76%!important}#adminPanel .rk-admin-hero-art{right:-2%!important;width:40%!important;opacity:.52!important}}
+/* Redesigned admin login card: rental-utensil hero art stays behind a readable dark overlay. */
+#welcomeOverlay .rk-admin-gate-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;width:min(92vw,480px)!important;padding:30px 28px 24px!important;border:1px solid rgba(237,202,139,.3)!important;border-radius:26px!important;background:linear-gradient(105deg,rgba(7,15,30,.98) 0%,rgba(7,15,30,.94) 52%,rgba(7,15,30,.72) 100%),url('./bartan-hero.svg') 96% 48%/72% auto no-repeat,linear-gradient(145deg,#17243a,#09111e)!important;box-shadow:0 30px 90px rgba(0,0,0,.64),inset 0 1px 0 rgba(255,255,255,.12)!important}
+#welcomeOverlay .rk-admin-gate-mark{position:relative;z-index:1}
+#welcomeOverlay .rk-gate-eyebrow,#welcomeOverlay #rkAdminGateTitle,#welcomeOverlay .rk-gate-subtitle,#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-divider,#welcomeOverlay .rk-admin-local-option,#welcomeOverlay .rk-login-developer-details,#welcomeOverlay .rk-admin-cancel{position:relative;z-index:1}
+#welcomeOverlay .rk-admin-gate-mark{border:1px solid rgba(255,225,170,.35)!important;box-shadow:0 12px 34px rgba(0,0,0,.3),0 0 0 5px rgba(231,185,104,.08)!important}
+#welcomeOverlay .rk-gate-google{background:linear-gradient(135deg,#fff,#eaf1fb)!important;color:#17243a!important;border-color:rgba(255,255,255,.7)!important;box-shadow:0 10px 26px rgba(0,0,0,.25)!important}
+#welcomeOverlay .rk-gate-google:hover{filter:brightness(1.04)!important}
+#welcomeOverlay .rk-admin-local-option{background:rgba(8,17,32,.72)!important;border-color:rgba(237,202,139,.22)!important;backdrop-filter:blur(8px)}
+@media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:24px 18px 20px!important;background-size:auto,88% auto,auto!important;background-position:center,110% 38%,center!important}}
+</style>
 </head>
 <body>
 
@@ -7151,12 +7185,12 @@ html,body,#customerFirstPortal,#adminPanel,
   if(wrap.dataset.rkActionToolbarId)return document.getElementById(wrap.dataset.rkActionToolbarId);
   const id='rkSharedTableToolbar'+(++nextId);
   const bar=document.createElement('div');bar.id=id;bar.className='rk-shared-table-toolbar no-print';
-  bar.innerHTML='<span class="rk-toolbar-title">पहले टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे</span>';
+  bar.innerHTML='';
   wrap.parentNode.insertBefore(bar,wrap.nextSibling);wrap.dataset.rkActionToolbarId=id;return bar;
  }
  function resetToolbar(table){
   const wrap=table.closest('.table-responsive'),bar=wrap&&wrap.dataset.rkActionToolbarId&&document.getElementById(wrap.dataset.rkActionToolbarId);
-  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent='टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे';}
+  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());}
   table.querySelectorAll('tr.rk-action-row-selected').forEach(row=>row.classList.remove('rk-action-row-selected'));
  }
  function markTable(table){
