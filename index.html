@@ -5775,7 +5775,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
             searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
         }
-        // Bill adjustment fields recalculate and refresh only after the admin presses राशि अपडेट करें; avoid Firebase writes on every keystroke.
+        // Bill adjustment fields recalculate only after the admin presses राशि अपडेट करें; avoid Firebase writes on every keystroke.
         function calculateBookingBaseRent(b){
             const entries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
             const items=Array.isArray(b.items)?b.items:[];
