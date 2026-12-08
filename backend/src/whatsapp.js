@@ -62,3 +62,48 @@ export function extractBearerToken(value) {
   const match = authorization.match(/^Bearer[ \t]+([^\s]+)$/i);
   return match ? match[1] : '';
 }
+
+
+/**
+ * Apply a Meta delivery receipt without allowing an older receipt to move a
+ * message backwards (for example, a delayed "sent" receipt after "delivered").
+ */
+export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().toISOString()) {
+  if (!current || !receipt || !receipt.id || String(current.providerMessageId || '') !== String(receipt.id)) {
+    return { changed: false, item: current || null };
+  }
+  const status = String(receipt.status || '').toLowerCase();
+  const rank = { sent: 1, delivered: 2, read: 3 };
+  const receiptKey = [status, String(receipt.timestamp || ''), ...(Array.isArray(receipt.errors) ? receipt.errors.map(error => error?.code || error?.title || '') : [])].join(':');
+  if (current.lastProviderStatusKey === receiptKey) return { changed: false, item: current };
+  if (String(current.lastProviderStatusKey || '').startsWith('failed:') && status !== 'failed') return { changed: false, item: current };
+  const currentRank = rank[String(current.status || '').toLowerCase()] || 0;
+  if (status === 'failed') {
+    if (currentRank >= rank.delivered) return { changed: false, item: current };
+    const attempts = Number(current.attempts || 0) + 1;
+    const terminal = attempts >= 7;
+    const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
+    const errors = Array.isArray(receipt.errors) ? receipt.errors : [];
+    const lastError = errors.map(error => error?.title || error?.message || error?.code).filter(Boolean).join('; ').slice(0, 500) || 'Meta reported message delivery failure.';
+    return {
+      changed: true,
+      item: {
+        ...current, status: terminal ? 'dead-letter' : 'retry', attempts, lastProviderStatusKey: receiptKey,
+        nextAttemptAt: terminal ? null : new Date(Date.parse(now) + delayMs).toISOString(),
+        lastError, updatedAt: now, leaseUntil: null
+      }
+    };
+  }
+  if (!rank[status] || rank[status] <= currentRank) return { changed: false, item: current };
+  const timestamp = receipt.timestamp || now;
+  return {
+    changed: true,
+    item: {
+      ...current, status, lastProviderStatusKey: receiptKey,
+      ...(status === 'sent' ? { sentAt: timestamp } : {}),
+      ...(status === 'delivered' ? { deliveredAt: timestamp } : {}),
+      ...(status === 'read' ? { readAt: timestamp } : {}),
+      updatedAt: now, leaseUntil: null
+    }
+  };
+}

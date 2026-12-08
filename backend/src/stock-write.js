@@ -75,6 +75,8 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     const key = name.toLowerCase();
     requested.set(key, (requested.get(key) || 0) + qty);
   }
+  const candidateId = String(candidate?.id ?? candidate?.bookingId ?? '');
+  const candidateSource = String(candidate?.source || '');
   const conflicts = [];
   for (const [key, qty] of requested) {
     const row = stockRows.find(item => String(item?.name || item?.nameEn || item?.item || '').trim().toLowerCase() === key);
@@ -84,7 +86,7 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     }
     const total = Math.max(0, Math.floor(Number(row.qty) || 0));
     const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
-      if (!reservation || String(reservation.bookingId) === String(candidate.id)) return sum;
+      if (!reservation || (candidateId && String(reservation.bookingId) === candidateId && String(reservation.source || candidateSource) === candidateSource)) return sum;
       if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) return sum;
       const otherStart = String(reservation.date || '');
       const otherEnd = String(reservation.returnDate || reservation.date || '');
@@ -118,4 +120,78 @@ export function getUndispatchedReservationItems(booking) {
     }, 0);
     return { ...item, qty: Math.max(0, total - dispatched) };
   }).filter(item => item.qty > 0);
+}
+
+
+const ACTIVE_RESERVATION_STATUSES = new Set(['Confirmed', 'Dispatched', 'Partially Returned']);
+function isValidReservationDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
+  const [year, month, day] = String(value).split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+function nextUtcDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Returns the maximum quantity of one stock item reserved at the same time.
+ * Reservations are inclusive of both event and return dates.
+ */
+export function peakReservedQuantity(itemName, reservations) {
+  const wanted = String(itemName || '').trim().toLowerCase();
+  if (!wanted) return 0;
+  const events = new Map();
+  for (const reservation of Array.isArray(reservations) ? reservations : Object.values(reservations || {})) {
+    if (!reservation || (reservation.status && !ACTIVE_RESERVATION_STATUSES.has(String(reservation.status)))) continue;
+    const start = String(reservation.date || '');
+    const end = String(reservation.returnDate || start);
+    if (!isValidReservationDate(start) || !isValidReservationDate(end) || end < start) continue;
+    const qty = (Array.isArray(reservation.items) ? reservation.items : []).reduce((sum, item) => {
+      if (item?.source === 'third-party' || String(item?.name || '').trim().toLowerCase() !== wanted) return sum;
+      const value = Number(item.qty);
+      return sum + (Number.isSafeInteger(value) && value > 0 ? value : 0);
+    }, 0);
+    if (!qty) continue;
+    events.set(start, (events.get(start) || 0) + qty);
+    const afterEnd = nextUtcDate(end);
+    events.set(afterEnd, (events.get(afterEnd) || 0) - qty);
+  }
+  let active = 0, peak = 0;
+  for (const day of [...events.keys()].sort()) {
+    active += events.get(day);
+    peak = Math.max(peak, active);
+  }
+  return peak;
+}
+
+export function checkStockQuantityAgainstReservations(itemName, proposedQty, reservations) {
+  const qty = Number(proposedQty);
+  if (!String(itemName || '').trim() || !Number.isSafeInteger(qty) || qty < 0) {
+    return { ok: false, code: 'invalid_stock_quantity', reserved: 0, error: 'स्टॉक की मात्रा सही पूर्ण संख्या होनी चाहिए।' };
+  }
+  const reserved = peakReservedQuantity(itemName, reservations);
+  if (qty < reserved) {
+    return {
+      ok: false, code: 'stock_below_reserved', reserved, available: qty,
+      error: String(itemName) + ' की ' + reserved + ' मात्रा पहले से Confirmed bookings में आरक्षित है। स्टॉक इससे कम नहीं किया जा सकता।'
+    };
+  }
+  return { ok: true, reserved };
+}
+
+
+/**
+ * Merge a fresh booking snapshot into the reservation ledger without deleting
+ * entries committed concurrently after that snapshot was read.
+ */
+export function mergeStockReservationLedger(current, seed, reservationKey, candidate, stockValue) {
+  const ledger = current && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+  for (const [key, reservation] of Object.entries(seed || {})) ledger[key] = reservation;
+  const alreadyReserved = Object.prototype.hasOwnProperty.call(ledger, reservationKey);
+  const decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+  if (!decision.ok) return { ...decision, alreadyReserved, ledger: current || null };
+  ledger[reservationKey] = candidate;
+  return { ok: true, alreadyReserved, ledger, conflicts: [] };
 }
