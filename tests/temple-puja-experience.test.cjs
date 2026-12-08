@@ -58,7 +58,7 @@ test('temple bell uses layered decaying bell tones rather than a short sine beep
     assert.match(source, /\[523\.25,\.12\].*\[1046\.5,\.07\].*\[1568\.0,\.045\]/);
     assert.match(source, /rkPujaAnimateOffering\(k\)/);
     assert.match(source, /function rkPujaCrackSound/);
-    assert.match(source, /p\\.classList\\.remove\\(k\\+'-on'\\)/);
+    assert.ok(source.includes("p.classList.remove(k+'-on')"));
   }
 });
 
