@@ -75,6 +75,8 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     const key = name.toLowerCase();
     requested.set(key, (requested.get(key) || 0) + qty);
   }
+  const candidateId = String(candidate?.id ?? candidate?.bookingId ?? '');
+  const candidateSource = String(candidate?.source || '');
   const conflicts = [];
   for (const [key, qty] of requested) {
     const row = stockRows.find(item => String(item?.name || item?.nameEn || item?.item || '').trim().toLowerCase() === key);
@@ -84,7 +86,7 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     }
     const total = Math.max(0, Math.floor(Number(row.qty) || 0));
     const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
-      if (!reservation || (String(reservation.bookingId) === String(candidate.id) && String(reservation.source || candidate.source || '') === String(candidate.source || ''))) return sum;
+      if (!reservation || (candidateId && String(reservation.bookingId) === candidateId && String(reservation.source || candidateSource) === candidateSource)) return sum;
       if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) return sum;
       const otherStart = String(reservation.date || '');
       const otherEnd = String(reservation.returnDate || reservation.date || '');
