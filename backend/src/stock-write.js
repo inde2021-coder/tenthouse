@@ -56,3 +56,50 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
   rows.push(created);
   return { ok: true, items: rows, item: created };
 }
+
+export function checkStockReservationAvailability(stockValue, reservations, candidate) {
+  const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
+  const start = String(candidate?.date || '');
+  const end = String(candidate?.returnDate || candidate?.date || '');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(end) || end < start) {
+    return { ok: false, code: 'invalid_dates', conflicts: [], error: 'बुकिंग और वापसी की तारीख सही नहीं है।' };
+  }
+  const requested = new Map();
+  for (const item of Array.isArray(candidate?.items) ? candidate.items : []) {
+    if (item?.source === 'third-party') continue;
+    const name = String(item?.name || '').trim();
+    const qty = Number(item?.qty);
+    if (!name || !Number.isSafeInteger(qty) || qty < 1) {
+      return { ok: false, code: 'invalid_item', conflicts: [], error: 'बुकिंग में सामान या मात्रा सही नहीं है।' };
+    }
+    const key = name.toLowerCase();
+    requested.set(key, (requested.get(key) || 0) + qty);
+  }
+  const conflicts = [];
+  for (const [key, qty] of requested) {
+    const row = stockRows.find(item => String(item?.name || item?.nameEn || item?.item || '').trim().toLowerCase() === key);
+    if (!row) {
+      conflicts.push({ name: key, requested: qty, available: 0, reserved: 0 });
+      continue;
+    }
+    const total = Math.max(0, Math.floor(Number(row.qty) || 0));
+    const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
+      if (!reservation || String(reservation.bookingId) === String(candidate.id)) return sum;
+      if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) return sum;
+      const otherStart = String(reservation.date || '');
+      const otherEnd = String(reservation.returnDate || reservation.date || '');
+      if (!otherStart || !otherEnd || start > otherEnd || otherStart > end) return sum;
+      return sum + (Array.isArray(reservation.items) ? reservation.items : []).reduce((itemSum, reservedItem) => {
+        if (reservedItem?.source === 'third-party') return itemSum;
+        return String(reservedItem?.name || '').trim().toLowerCase() === key
+          ? itemSum + Math.max(0, Math.floor(Number(reservedItem.qty) || 0))
+          : itemSum;
+      }, 0);
+    }, 0);
+    const available = Math.max(0, total - reserved);
+    if (qty > available) conflicts.push({ name: String(row.name || row.nameEn || key), requested: qty, available, reserved });
+  }
+  return conflicts.length
+    ? { ok: false, code: 'stock_unavailable', conflicts, error: 'चुनी गई तारीखों में पर्याप्त सामान उपलब्ध नहीं है।' }
+    : { ok: true, conflicts: [] };
+}
