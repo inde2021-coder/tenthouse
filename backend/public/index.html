@@ -5027,7 +5027,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(JSON.stringify(stock)!==originalSnapshot){
                 Promise.resolve(safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))
                     .then(saved=>{
-                        if(!saved)showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; स्टॉक सूची दिखाई जा रही है। बाद में Sync करें।','error');
+                        if(!saved)showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची फिर भी दिखाई जा रही है। बाद में दोबारा सेव करें।','error');
                     })
                     .catch(error=>{
                         console.error('Stock barcode metadata sync failed:',error);
