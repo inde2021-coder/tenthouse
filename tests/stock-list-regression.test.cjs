@@ -92,3 +92,13 @@ test('Admin stock snapshot is fetched only after the backend verifies the Admin 
   assert.doesNotMatch(authHandler, /fetchAuthoritativeAdminStockSnapshotIfMissing/,
     'the auth-state callback must not race the Admin session exchange');
 });
+
+
+test('Admin stock rows open the existing edit form on double click', () => {
+  const pages = htmlPaths.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
+  assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
+  assert.match(pages[0], /<tr class="rk-stock-editable-row" style="cursor:pointer" ondblclick="editStockItem\(\$\{i\}\)" title="डबल क्लिक करके इस सामान को अपडेट करें">/,
+    'double-clicking a stock row should open the existing full stock edit form');
+  assert.match(pages[0], /function editStockItem\(index\)[\s\S]*?form\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\)/,
+    'the existing editor should smoothly bring the stock form into view');
+});
