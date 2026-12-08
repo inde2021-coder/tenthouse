@@ -40,6 +40,16 @@ export function stockIdentity(row, identity) {
   return false;
 }
 
+// Reservation scans and the global booking/stock lease are required only when a
+// mutation can change inventory availability. Rental-rate/metadata-only edits
+// cannot affect booking holds and should not wait for full booking collections.
+export function stockMutationNeedsReservationCheck(input) {
+  if (!input || input.action === 'create') return true;
+  if (input.action !== 'update') return true;
+  if (!Array.isArray(input.changedFields)) return true; // backward-compatible clients
+  return input.changedFields.includes('name') || input.changedFields.includes('qty');
+}
+
 export function applyStockItemMutation(current, input, now = new Date().toISOString()) {
   const rows = normalizeStockRows(current).filter(row => row && typeof row === 'object');
   const item = input?.item;
