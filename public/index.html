@@ -7412,41 +7412,36 @@ html,body,#customerFirstPortal,#adminPanel,
   const wrap=table.closest('.table-responsive');if(!wrap)return;
   table.classList.add('rk-action-selectable');
   const headerRows=Array.from(table.querySelectorAll('thead tr'));
-  const actionColumnIndexes=new Set();
+  const actionHeaderIndexes=new Set(),actionBodyIndexes=new Set();
   headerRows.forEach(headerRow=>{
    Array.from(headerRow.cells).forEach((cell,index)=>{
-    if(/^(?:action|एक्शन|क्रिया)$/i.test((cell.textContent||'').trim()))actionColumnIndexes.add(index);
+    if(/^(?:action|एक्शन|क्रिया)$/i.test((cell.textContent||'').trim())){
+     actionHeaderIndexes.add(index);actionBodyIndexes.add(index);
+    }
    });
   });
   table.querySelectorAll('tbody tr').forEach(row=>{
    row.tabIndex=0;
    Array.from(row.cells).forEach((cell,index)=>{
     const controls=Array.from(cell.querySelectorAll('button, a[onclick]'));
-    if(cell.classList.contains('table-actions'))actionColumnIndexes.add(index);
+    if(cell.classList.contains('table-actions'))actionBodyIndexes.add(index);
     if(!controls.length&&!cell.classList.contains('table-actions'))return;
     const remaining=cell.cloneNode(true);
     remaining.querySelectorAll('button,a[onclick],.action-btn').forEach(n=>n.remove());
     const hasText=(remaining.textContent||'').trim().length>0;
     if(controls.length){
      if(!Array.isArray(row.__rkActionControls))row.__rkActionControls=[];
-     controls.forEach(control=>{
-      control.style.removeProperty('display');
-      row.__rkActionControls.push(control);
-     });
+     controls.forEach(control=>{control.style.removeProperty('display');row.__rkActionControls.push(control);});
     }
-    if(actionColumnIndexes.has(index)||cell.classList.contains('table-actions'))actionColumnIndexes.add(index);
+    if(actionBodyIndexes.has(index)||cell.classList.contains('table-actions'))actionBodyIndexes.add(index);
     else if(!hasText)cell.remove();
-    else{
-     cell.classList.add('rk-row-action-cell');
-     cell.classList.remove('rk-row-action-empty');
-    }
+    else{cell.classList.add('rk-row-action-cell');cell.classList.remove('rk-row-action-empty');}
    });
   });
-  // Remove action cells and their headings together after moving buttons to the toolbar.
-  Array.from(actionColumnIndexes).sort((a,b)=>b-a).forEach(index=>{
-   table.querySelectorAll('tbody tr').forEach(row=>row.cells[index]?.remove());
-   headerRows.forEach(row=>row.cells[index]?.remove());
-  });
+  // Remove action cells and Action headings separately so a malformed row cannot
+  // accidentally remove a real data heading on a later table refresh.
+  Array.from(actionBodyIndexes).sort((a,b)=>b-a).forEach(index=>table.querySelectorAll('tbody tr').forEach(row=>row.cells[index]?.remove()));
+  Array.from(actionHeaderIndexes).sort((a,b)=>b-a).forEach(index=>headerRows.forEach(row=>row.cells[index]?.remove()));
   // Trim one or two legacy blank headings at the far right, with their matching cells.
   const lastHeader=headerRows[headerRows.length-1];
   if(lastHeader&&Array.from(lastHeader.cells).every(cell=>cell.colSpan===1)){
