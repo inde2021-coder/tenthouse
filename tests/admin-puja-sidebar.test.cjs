@@ -38,9 +38,9 @@ test('puja actions remain icon-only and accessible', () => {
 test('deity image upload persists through software settings and renders in the sidebar', () => {
   for (const html of sources) {
     assert.match(html, /id="settingPujaImageFile"/);
-    assert.match(html, /handleImageUpload\\(event, 'pujaImage'\\)/);
-    assert.match(html, /settings\\[fieldName\\] = dataUrl/);
-    assert.match(html, /rkPujaApplyImage\\(s\\.pujaImage\\)/);
+    assert.ok(html.includes("handleImageUpload(event, 'pujaImage')"));
+    assert.ok(html.includes("settings[fieldName] = dataUrl"));
+    assert.ok(html.includes("rkPujaApplyImage(s.pujaImage)"));
     assert.match(html, /id="rkPujaSettingsPreview"/);
   }
 });
