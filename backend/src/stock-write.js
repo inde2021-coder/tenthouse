@@ -1,3 +1,15 @@
+// Firebase Realtime Database rejects undefined at any depth. Sanitize the
+// complete stock snapshot before transaction writes, including untouched legacy rows.
+export function removeUndefinedValues(value) {
+  if (Array.isArray(value)) return value.map(entry => entry === undefined ? null : removeUndefinedValues(entry));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value)
+      .filter(([, entry]) => entry !== undefined)
+      .map(([key, entry]) => [key, removeUndefinedValues(entry)]));
+  }
+  return value;
+}
+
 function stableValue(value) {
   if (Array.isArray(value)) return value.map(stableValue);
   if (value && typeof value === 'object') {
