@@ -42,7 +42,7 @@ test('Stock list preserves legacy Firebase map item names and refreshes from lat
 
 test('Admin stock table safely displays the public quantity catalog while private stock hydrates', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\(\)[\s\S]*?\/api\/admin\/erp-data/,
+  assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\([^)]*\)[\s\S]*?\/api\/admin\/erp-data/,
     'an authenticated read-only Admin API snapshot must recover the full stock rows');
   assert.match(page, /hasPendingStock\(\)\)return rows/,
     'pending offline stock edits must never be overwritten by the recovery read');
