@@ -2443,7 +2443,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         let publicCustomerStockCatalog = null;
 
         async function getFirebaseAdminIdToken(){
-            const user=verifiedAdminUser || window.firebase?.auth?.().currentUser;
+            const user=window.firebase?.auth?.().currentUser;
             if(!user)throw new Error('पहले Local Admin Login पूरा करें; Firebase Admin session उपलब्ध नहीं है।');
             return await user.getIdToken();
         }
@@ -5073,7 +5073,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return Object.prototype.hasOwnProperty.call(pending,'stock')||batches.some(batch=>Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'));
             };
             if(hasPendingStock())return rows;
-            const user=window.firebase?.auth?.().currentUser;
+            const user=verifiedAdminUser || window.firebase?.auth?.().currentUser;
             if(!user)return rows;
             try{
                 const token=await user.getIdToken(),api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
