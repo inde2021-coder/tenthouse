@@ -717,9 +717,13 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     if (!quantityCheck.ok) return res.status(409).set('Cache-Control','no-store').json({ error: quantityCheck.error, code: quantityCheck.code, reserved: quantityCheck.reserved });
     let decision = null, firstStockCallback = true;
     const stockRef = adminDb.ref('tent_erp_data/stock');
+    // Seed the Admin SDK's first transaction callback from the authenticated
+    // REST snapshot read above. A fresh serverless instance can initially
+    // invoke the updater with an empty local cache; treating that as [] would
+    // abort a valid update before RTDB supplies the real stock value.
     const transaction = await stockRef.transaction(current => {
       let base = current;
-      if ((base === null || base === undefined) && firstStockCallback) base = [];
+      if ((base === null || base === undefined) && firstStockCallback) base = currentStock ?? [];
       firstStockCallback = false;
       decision = applyStockItemMutation(base, parsed.data);
       if (!decision.ok) return;
