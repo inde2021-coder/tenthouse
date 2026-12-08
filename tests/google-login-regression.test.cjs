@@ -19,7 +19,7 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /rkGoogleLoginBtn/);
   assert.match(page, /async function handleGoogleAdminLogin\(event\)/);
   assert.match(page, /signInWithRedirect/); // Android Credential Manager fallback only.
-  assert.match(page, /accounts\.google\.com\/gsi\/client/);
+  assert.ok(page.includes('accounts.google.com/gsi/client'), 'Google Identity Services SDK URL must be present');
   assert.match(page, /api\/public\/google-client-id/);
   assert.match(page, /google\.accounts\.id\.initialize/);
   assert.match(page, /google\.accounts\.id\.renderButton/);
