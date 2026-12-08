@@ -161,6 +161,59 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 .rk-puja-mini-actions button:nth-child(8){top:50%;left:5px;margin-top:-11px!important}
 .rk-puja-mini-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:520px){.rk-puja-mini{min-height:98px;height:98px;margin:5px 7px 7px}.rk-puja-mini-image-wrap{width:44px;height:54px;min-width:44px}.rk-puja-mini-image{width:38px;height:48px}.rk-puja-mini-actions button{width:21px;height:22px;min-height:22px}.rk-puja-mini-actions button:nth-child(1){margin-left:-10px!important}.rk-puja-mini-actions button:nth-child(4){margin-left:-10px!important}}
+
+/* Temple-like offering effects: layered objects, persistent offerings and natural motion. */
+.rk-puja-mini-image-wrap{overflow:visible}
+.rk-puja-petal{font-size:0!important;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 50% 12%,#ffbed2 0 28%,transparent 31%),radial-gradient(circle at 86% 40%,#ffe4a3 0 25%,transparent 29%),radial-gradient(circle at 70% 86%,#f49abb 0 27%,transparent 31%),radial-gradient(circle at 20% 80%,#fff0b5 0 25%,transparent 29%),radial-gradient(circle at 12% 35%,#f6a7c4 0 25%,transparent 29%),radial-gradient(circle at 50% 50%,#ffdb75 0 18%,#b86c45 21% 27%,transparent 30%)}
+.rk-puja-mini-image{transition:filter .5s,transform .6s}
+#rkPujaEffects{overflow:visible}
+.rk-puja-flower-crown{position:absolute;z-index:4;inset:-5px -8px -2px;pointer-events:none;opacity:0;transition:opacity .5s;background:
+ radial-gradient(circle at 14% 27%,#f9b9d1 0 4px,transparent 5px),
+ radial-gradient(circle at 25% 12%,#fff1ad 0 3px,transparent 4px),
+ radial-gradient(circle at 78% 14%,#f6a6bd 0 4px,transparent 5px),
+ radial-gradient(circle at 89% 34%,#ffe5a0 0 3px,transparent 4px),
+ radial-gradient(circle at 17% 78%,#fff0bd 0 3px,transparent 4px),
+ radial-gradient(circle at 83% 79%,#f7b1ca 0 4px,transparent 5px)}
+.rk-puja-mini.flowers-on .rk-puja-flower-crown{opacity:1}
+.rk-real-diya{position:absolute;z-index:6;bottom:-5px;left:50%;width:37px;height:17px;transform:translateX(-50%);border-radius:5px 5px 18px 18px;background:linear-gradient(180deg,#ffe7a1,#bd7627 35%,#6d3518 80%,#e5a44e);box-shadow:0 3px 9px #f7a52d88, inset 0 2px 3px #fff5b5;opacity:0;transition:opacity .4s}
+.rk-real-diya:before{content:"";position:absolute;left:16px;top:-6px;width:4px;height:9px;background:#f5dca4;border-radius:50%}
+.rk-real-diya .rk-flame{position:absolute;left:15px;top:-25px;width:8px;height:20px;border-radius:80% 15% 70% 30%;transform:rotate(5deg);background:radial-gradient(ellipse at 50% 72%,#fff9b8 0 18%,#ffd447 32%,#ff8b18 62%,#e44712 85%,transparent 100%);filter:drop-shadow(0 0 6px #ffb22e);transform-origin:50% 90%;animation:rkNaturalFlame .17s ease-in-out infinite alternate}
+.rk-puja-mini.diya-on .rk-real-diya{opacity:1}
+@keyframes rkNaturalFlame{0%{transform:rotate(-7deg) scale(.92,.94)}100%{transform:rotate(8deg) scale(1.06,1.12)}}
+.rk-real-coconut{position:absolute;z-index:7;bottom:-18px;left:50%;width:21px;height:27px;transform:translate(-50%,28px) rotate(-25deg);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 35% 25%,#b98b55,#714323 55%,#382316);box-shadow:inset -3px -2px 4px #160e08;opacity:0}
+.rk-puja-mini.coconut-on .rk-real-coconut{opacity:1;animation:rkCoconutPlace 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rkCoconutPlace{0%{transform:translate(-50%,32px) rotate(-35deg)}65%{transform:translate(-50%,-18px) rotate(12deg)}100%{transform:translate(-50%,0) rotate(0)}}
+.rk-real-coconut-half{position:absolute;z-index:8;bottom:-8px;width:13px;height:12px;border-radius:70% 70% 35% 35%;background:linear-gradient(145deg,#6d4326,#26170e);border:2px solid #d6c4a1;opacity:0}
+.rk-real-coconut-half.left{left:calc(50% - 14px)}.rk-real-coconut-half.right{left:calc(50% + 1px)}
+.rk-puja-mini.break-on .rk-real-coconut{opacity:0}.rk-puja-mini.break-on .rk-real-coconut-half.left{opacity:1;animation:rkCoconutLeft .8s ease-out forwards}
+.rk-puja-mini.break-on .rk-real-coconut-half.right{opacity:1;animation:rkCoconutRight .8s ease-out forwards}
+@keyframes rkCoconutLeft{to{transform:translate(-9px,-9px) rotate(-45deg)}}
+@keyframes rkCoconutRight{to{transform:translate(10px,-7px) rotate(45deg)}}
+.rk-real-incense{position:absolute;z-index:6;right:-7px;bottom:1px;width:3px;height:31px;border-radius:3px;background:linear-gradient(90deg,#9a4b26,#e7bd85,#7b351d);transform:rotate(12deg);opacity:0}
+.rk-real-incense:after{content:"";position:absolute;top:-3px;left:-1px;width:5px;height:5px;border-radius:50%;background:#ff6b25;box-shadow:0 0 7px 3px #ff9b38}
+.rk-puja-mini.incense-on .rk-real-incense{opacity:1}
+.rk-real-smoke{position:absolute;z-index:6;right:-12px;bottom:27px;width:15px;height:29px;border-right:2px solid #e9e2d5aa;border-radius:50%;opacity:0;filter:blur(.6px)}
+.rk-puja-mini.incense-on .rk-real-smoke{opacity:1;animation:rkSmokeRise 2.2s ease-in-out infinite}
+@keyframes rkSmokeRise{0%{transform:translate(0,8px) scale(.5);opacity:0}35%{opacity:.7}100%{transform:translate(-7px,-24px) scale(1.5);opacity:0}}
+.rk-real-aarti{position:absolute;z-index:9;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border:3px solid #dba64f;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 10px #ffbf55;background:radial-gradient(circle,#9a5b2b 0 23%,#f7d48a 25% 29%,transparent 31%)}
+.rk-real-aarti:before{content:"";position:absolute;inset:-5px;border:2px dotted #ffe6a4;border-radius:50%}
+.rk-puja-mini.aarti-on .rk-real-aarti{opacity:1;animation:rkAartiPlate 1.5s ease-in-out 4}
+@keyframes rkAartiPlate{0%{transform:rotate(0) translateX(0)}25%{transform:rotate(90deg) translateX(7px)}50%{transform:rotate(180deg) translateX(0)}75%{transform:rotate(270deg) translateX(-7px)}100%{transform:rotate(360deg) translateX(0)}}
+.rk-puja-mini.aarti-on .rk-puja-mini-image{filter:drop-shadow(0 0 14px #ffc85b)}
+.rk-puja-mini.pranam-on .rk-puja-mini-image{animation:rkPranamBow .8s ease-in-out 2}
+@keyframes rkPranamBow{50%{transform:translateY(5px) scale(.94) rotate(-4deg)}}
+.rk-puja-aarti-modal{position:fixed;z-index:99999;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#090615d9;backdrop-filter:blur(8px)}
+.rk-puja-aarti-modal.open{display:flex}
+.rk-puja-aarti-card{width:min(520px,96vw);max-height:90vh;overflow:auto;padding:18px;border:1px solid #d9b56f;border-radius:20px;background:linear-gradient(145deg,#30213e,#14182b);color:#fff3d5;box-shadow:0 20px 70px #0009}
+.rk-puja-aarti-card h3{text-align:center;color:#ffdfa0;margin:0 0 12px;font-size:19px}
+.rk-puja-aarti-card label{display:block;margin:10px 0 5px;color:#f5dba8;font-size:12px}
+.rk-puja-aarti-card select{width:100%;padding:11px;border-radius:10px;border:1px solid #d7b46e;background:#241d32;color:#fff4d8}
+.rk-puja-aarti-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#080610;margin-top:12px}
+.rk-puja-aarti-link{display:block;margin:12px auto;color:#ffdf9b;text-align:center;text-decoration:underline}
+.rk-puja-aarti-actions{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.rk-puja-aarti-actions button{padding:9px 15px;border-radius:20px;border:1px solid #e9c77c;background:#e9c77c;color:#38233a;font-weight:800}
+.rk-puja-aarti-note{font-size:11px;line-height:1.5;color:#d7c6ad;text-align:center}
+@media(prefers-reduced-motion:reduce){.rk-puja-mini *{animation:none!important}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -1463,13 +1516,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <button type="button" data-puja="diya" title="दिया जलाएँ" aria-label="दिया जलाएँ" onclick="rkPujaPerform('diya')">🪔</button>
                     <button type="button" data-puja="incense" title="अगरबत्ती लगाएँ" aria-label="अगरबत्ती लगाएँ" onclick="rkPujaPerform('incense')">🕯️</button>
                     <button type="button" data-puja="bell" title="घंटी बजाएँ" aria-label="घंटी बजाएँ" onclick="rkPujaPerform('bell')">🔔</button>
-                    <button type="button" data-puja="aarti" title="आरती करें" aria-label="आरती करें" onclick="rkPujaPerform('aarti')">🙏</button>
+                    <button type="button" data-puja="aarti" title="आरती करें और सुनें" aria-label="आरती करें और सुनें" onclick="rkPujaPerform('aarti')">🙏</button>
                     <button type="button" data-puja="pranam" title="प्रणाम करें" aria-label="प्रणाम करें" onclick="rkPujaPerform('pranam')">🪷</button>
                   </div>
                   <div id="rkPujaEffects" aria-hidden="true"></div>
                   <span id="rkPujaProgressText" hidden></span><span id="rkPujaProgressCount" hidden></span><span id="rkPujaProgressBar" hidden></span>
                   <span id="rkPujaStatus" class="rk-puja-mini-status" role="status" aria-live="polite">राधे राधे 🙏</span>
                 </section>
+                <div id="rkPujaAartiModal" class="rk-puja-aarti-modal" role="dialog" aria-modal="true" aria-labelledby="rkPujaAartiTitle">
+                  <div class="rk-puja-aarti-card">
+                    <h3 id="rkPujaAartiTitle">॥ श्री राधे-कृष्ण आरती ॥</h3>
+                    <label for="rkPujaAartiSelect">अपनी आरती चुनें</label>
+                    <select id="rkPujaAartiSelect" onchange="rkPujaSelectAarti(this.value)">
+                      <option value="kunj">आरती कुंजबिहारी की</option>
+                      <option value="banke">श्री बाँकेबिहारी तेरी आरती गाऊँ</option>
+                      <option value="jugal">आरती जुगल किशोर की कीजै</option>
+                      <option value="natvar">आरती कीजै श्रीनटवर जी की</option>
+                      <option value="kanhaiya">आरती श्रीकृष्ण कन्हैया की</option>
+                      <option value="giridhari">जय जय गिरिधारी प्रभु</option>
+                      <option value="yashoda">आरती करत यशोदा प्रभुदित</option>
+                      <option value="jagdish">ॐ जय जगदीश हरे (विष्णु आरती)</option>
+                    </select>
+                    <iframe id="rkPujaAartiPlayer" class="rk-puja-aarti-frame" src="https://www.youtube-nocookie.com/embed/8jcUitdjbVY?rel=0" title="आरती कुंजबिहारी की" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    <a id="rkPujaAartiSearchLink" class="rk-puja-aarti-link" href="https://www.youtube.com/watch?v=8jcUitdjbVY" target="_blank" rel="noopener">YouTube पर आरती खोलें</a>
+                    <p class="rk-puja-aarti-note">आरती का संगीत YouTube के आधिकारिक एम्बेड से चलेगा। अन्य आरतियों के लिए चुनी हुई आरती का YouTube खोज लिंक खुलेगा।</p>
+                    <div class="rk-puja-aarti-actions"><button type="button" onclick="rkPujaCloseAarti()">बंद करें</button></div>
+                  </div>
+                </div>
                 <div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel</div>
                 <ul class="menu-list">
                     <li class="menu-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> डैशबोर्ड</li>
@@ -3977,9 +4050,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function rkPujaKey(){return 'rkPujaProgress-'+new Date().toLocaleDateString('en-CA')}
         function rkPujaRender(){const n=rkPujaDone.length,b=document.getElementById('rkPujaProgressBar'),t=document.getElementById('rkPujaProgressText'),c=document.getElementById('rkPujaProgressCount');if(b)b.style.width=(n/8*100)+'%';if(t)t.textContent=n===8?'आज की पूजा पूर्ण हुई — राधे राधे 🙏':rkPujaStarted?'पूजा आस्था से जारी है':'पूजा अभी शुरू नहीं हुई';if(c)c.textContent=n+' / 8 चरण';document.querySelectorAll('#rkPujaActions [data-puja]').forEach(x=>{const d=rkPujaDone.includes(x.dataset.puja);x.classList.toggle('done',d);const k=x.querySelector('.tick');if(k)k.textContent=d?'✓':''})}
         function rkPujaLoad(){try{const x=JSON.parse(localStorage.getItem(rkPujaKey())||'[]');rkPujaDone=Array.isArray(x)?x.filter(k=>RK_PUJA_STEPS.includes(k)):[]}catch(_){rkPujaDone=[]}rkPujaRender()}
-        function rkPujaStart(){rkPujaStarted=true;rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='श्री राधे-कृष्ण की जय! प्रेम से पूजा आरंभ करें।';rkPujaBellSound(660,.18)}
-        function rkPujaPerform(k){if(!RK_PUJA_STEPS.includes(k))return;if(!rkPujaStarted)rkPujaStart();const p=document.getElementById('rkPujaMandir');if(p){p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on');p.classList.add(k+'-on');}if(k==='flowers'||k==='aarti')rkPujaPetals(k==='aarti'?22:12);if(k==='bell')rkPujaBellSound(880,.32);else if(k==='aarti')rkPujaBellSound(740,.24);else if(k==='break')rkPujaBellSound(420,.15);else if(k==='diya')rkPujaBellSound(540,.12);if(!rkPujaDone.includes(k))rkPujaDone.push(k);try{localStorage.setItem(rkPujaKey(),JSON.stringify(rkPujaDone))}catch(_){}rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent=RK_PUJA_LABELS[k]+' — राधे राधे 🙏'}
+        function rkPujaStart(){rkPujaStarted=true;rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='श्री राधे-कृष्ण की जय! प्रेम से पूजा आरंभ करें।';rkPujaBellReal()}
+        function rkPujaPerform(k){if(!RK_PUJA_STEPS.includes(k))return;if(!rkPujaStarted)rkPujaStart();rkPujaAnimateOffering(k);if(k==='aarti')rkPujaSelectAarti(document.getElementById('rkPujaAartiSelect')?.value||'kunj');if(!rkPujaDone.includes(k))rkPujaDone.push(k);try{localStorage.setItem(rkPujaKey(),JSON.stringify(rkPujaDone))}catch(_){}rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent=RK_PUJA_LABELS[k]+' — राधे राधे 🙏'}
         function rkPujaPetals(n){const e=document.getElementById('rkPujaEffects');for(let i=0;i<n;i++){const x=document.createElement('span');x.className='rk-puja-petal';x.textContent=['🌸','🌼','🌺','🪷'][i%4];x.style.left=(Math.random()*95)+'%';x.style.animationDelay=(Math.random()*.6)+'s';e.appendChild(x);setTimeout(()=>x.remove(),2500)}}
+        let rkPujaAudioContext=null;
+        function rkPujaBellReal(){if(!rkPujaSoundEnabled)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;rkPujaAudioContext=rkPujaAudioContext||new C();const ctx=rkPujaAudioContext;if(ctx.state==='suspended')ctx.resume();const now=ctx.currentTime;[[523.25,.12],[1046.5,.07],[1568.0,.045],[2093.0,.025]].forEach(([hz,vol],i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(hz,now);osc.detune.value=(i%2?3:-2);gain.gain.setValueAtTime(vol,now);gain.gain.exponentialRampToValueAtTime(.0001,now+2.4-i*.18);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+2.5-i*.18)})}catch(e){console.warn('Temple bell audio unavailable',e)}}
+        function rkPujaEnsureVisual(className,html){const wrap=document.querySelector('#rkPujaMandir .rk-puja-mini-image-wrap');if(!wrap)return null;let el=wrap.querySelector('.'+className);if(!el){wrap.insertAdjacentHTML('beforeend',html);el=wrap.querySelector('.'+className)}return el}
+        function rkPujaOpenAarti(){const modal=document.getElementById('rkPujaAartiModal');if(!modal)return;modal.classList.add('open');document.body.style.overflow='hidden';rkPujaSelectAarti(document.getElementById('rkPujaAartiSelect')?.value||'kunj')}
+        function rkPujaCloseAarti(){const modal=document.getElementById('rkPujaAartiModal');if(!modal)return;modal.classList.remove('open');document.body.style.overflow='';const frame=document.getElementById('rkPujaAartiPlayer');if(frame)frame.src='about:blank'}
+        const RK_PUJA_AARTI_LINKS={kunj:{title:'आरती कुंजबिहारी की',url:'https://www.youtube.com/watch?v=8jcUitdjbVY',video:'8jcUitdjbVY'},banke:{title:'श्री बाँकेबिहारी तेरी आरती गाऊँ',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Shri Banke Bihari Teri Aarti Gau')},jugal:{title:'आरती जुगल किशोर की कीजै',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Aarti Jugal Kishor Ki Kijai')},natvar:{title:'आरती कीजै श्रीनटवर जी की',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Aarti Kije Shri Natavara Ji Ki')},kanhaiya:{title:'आरती श्रीकृष्ण कन्हैया की',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Aarti Shri Krishna Kanhaiya Ki')},giridhari:{title:'जय जय गिरिधारी प्रभु',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Jai Jai Giridhari Prabhu Aarti')},yashoda:{title:'आरती करत यशोदा प्रभुदित',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Aarti Karata Yasoda Prabhudita')},jagdish:{title:'ॐ जय जगदीश हरे',url:'https://www.youtube.com/results?search_query='+encodeURIComponent('Om Jai Jagdish Hare Aarti')}}
+        function rkPujaSelectAarti(key){const item=RK_PUJA_AARTI_LINKS[key]||RK_PUJA_AARTI_LINKS.kunj,frame=document.getElementById('rkPujaAartiPlayer'),link=document.getElementById('rkPujaAartiSearchLink');if(!frame||!link)return;frame.src=item.video?'https://www.youtube-nocookie.com/embed/'+item.video+'?autoplay=1&rel=0':'about:blank';link.href=item.url;link.textContent=item.video?'YouTube पर आरती खोलें':'इस आरती को YouTube पर सुनें ↗';link.target='_blank';}
+        function rkPujaAnimateOffering(k){const p=document.getElementById('rkPujaMandir');if(!p)return;p.classList.remove('flowers-on','coconut-on','break-on','diya-on','incense-on','bell-on','aarti-on','pranam-on');p.classList.add(k+'-on');if(k==='flowers'){rkPujaEnsureVisual('rk-puja-flower-crown','<span class="rk-puja-flower-crown"></span>');rkPujaPetals(18)}if(k==='diya')rkPujaEnsureVisual('rk-real-diya','<div class="rk-real-diya"><span class="rk-flame"></span></div>');if(k==='coconut')rkPujaEnsureVisual('rk-real-coconut','<div class="rk-real-coconut"></div>');if(k==='break'){rkPujaEnsureVisual('rk-real-coconut-half','<div class="rk-real-coconut-half left"></div><div class="rk-real-coconut-half right"></div>')}if(k==='incense'){rkPujaEnsureVisual('rk-real-incense','<div class="rk-real-incense"></div><div class="rk-real-smoke"></div>')}if(k==='aarti'){rkPujaEnsureVisual('rk-real-aarti','<div class="rk-real-aarti"></div>');rkPujaOpenAarti()}if(k==='bell')rkPujaBellReal();if(k==='break')rkPujaBellReal();if(k==='diya')rkPujaBellReal();if(k==='pranam')rkPujaBellReal()}
+
         function rkPujaBellSound(f=720,d=.2){if(!rkPujaSoundEnabled)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=new A(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d);o.onended=()=>a.close()}catch(_){}}
         function rkPujaToggleSound(){rkPujaSoundEnabled=!rkPujaSoundEnabled;const b=document.getElementById('rkPujaSoundToggle');if(b)b.textContent=rkPujaSoundEnabled?'🔔 ध्वनि चालू':'🔕 ध्वनि बंद';if(rkPujaSoundEnabled)rkPujaBellSound()}
         function rkPujaReset(){if(!confirm('आज की पूजा की प्रगति रीसेट करके फिर से शुरू करें?'))return;rkPujaDone=[];rkPujaStarted=false;try{localStorage.removeItem(rkPujaKey())}catch(_){}const p=document.getElementById('rkPujaMandir');if(p)p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on');rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='पूजा फिर से शुरू करने के लिए तैयार है। राधे राधे 🙏'}
