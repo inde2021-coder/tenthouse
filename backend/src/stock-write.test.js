@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems, removeUndefinedValues } from './stock-write.js';
 
 const existing = {
   id: 'stock-1', barcode: 'ITM-1', name: 'Steel Plate', nameEn: 'Steel Plate',
@@ -182,4 +182,16 @@ test('accepts blank or four-digit internal item codes and rejects malformed valu
     assert.equal(result.ok, false);
     assert.equal(result.code, 'invalid_item_code');
   }
+});
+
+
+test('removes undefined fields recursively before Firebase stock transactions', () => {
+  const cleaned = removeUndefinedValues([
+    { id: undefined, name: 'Steel Plate', nested: { keep: 1, omit: undefined } },
+    { id: 'stock-2', tags: ['a', undefined, 'b'] }
+  ]);
+  assert.deepEqual(cleaned, [
+    { name: 'Steel Plate', nested: { keep: 1 } },
+    { id: 'stock-2', tags: ['a', null, 'b'] }
+  ]);
 });
