@@ -1556,6 +1556,8 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
 function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
 async function reserveCustomerBookingStock(booking, source) {
+  const ownStockItems = (Array.isArray(booking?.items) ? booking.items : []).filter(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
+  if (!ownStockItems.length) return { ok: true, created: false, skipped: true };
   if (!adminDb) throw new Error('Stock reservation database is unavailable.');
   const [stockValue, portalBookings, adminBookings] = await Promise.all([
     storeGet('tent_erp_data/stock'),
@@ -2006,7 +2008,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
     let stockReservation = null;
-    if (parsed.data.status === 'Confirmed') {
+    if (String(parsed.data.status) === 'Confirmed') {
       stockReservation = await reserveCustomerBookingStock(existing, parsed.data.source);
       if (!stockReservation.ok) {
         return res.status(409).set('Cache-Control','no-store').json({
