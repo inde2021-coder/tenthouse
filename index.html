@@ -4501,7 +4501,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (dispatchDate === null) return;
             if (!isValidCalendarDate(dispatchDate) || dispatchDate < (b.date || dispatchDate) || (b.returnDate && dispatchDate > b.returnDate)) { showActionMessage('Dispatch की तारीख बुकिंग की तारीखों के बीच सही भरें', 'error'); return; }
             const history = Array.isArray(b.dispatchEntries) ? b.dispatchEntries : [];
-            const catalogText=catalog.map((entry,index)=>(index+1)+'. '+entry.label).join('\\n');
+            const catalogText=catalog.map((entry,index)=>(index+1)+'. '+entry.label).join('\n');
             if(catalog.length){
                 const selection=prompt((items.length?'अतिरिक्त सामान जोड़ने के लिए नंबर चुनें (कॉमा से अलग करें); खाली छोड़ें तो मौजूदा सामान Dispatch करें:\\n':'ग्राहक ने सामान नहीं चुना। Admin/Vendor स्टॉक से सामान के नंबर चुनें (कॉमा से अलग करें):\\n')+catalogText,'');
                 if(selection===null)return;
@@ -7540,8 +7540,8 @@ html,body,#customerFirstPortal,#adminPanel,
   const choices=items.map((item,index)=>{
    const sent=(Array.isArray(booking.dispatchEntries)?booking.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);
    return (index+1)+'. '+String(item.name||'सामान')+' · मात्रा '+(Number(item.qty)||0)+' · भेजा '+sent;
-  }).join('\\n');
-  const answer=window.prompt('कौन-सा गलत सामान हटाना है? उसका नंबर लिखें:\\n'+choices,'');
+  }).join('\n');
+  const answer=window.prompt('कौन-सा गलत सामान हटाना है? उसका नंबर लिखें:\n'+choices,'');
   if(answer===null)return;
   const index=Number(answer)-1;
   if(!Number.isInteger(index)||index<0||index>=items.length){showActionMessage('सामान का सही नंबर चुनें','error');return;}
