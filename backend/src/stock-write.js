@@ -12,7 +12,7 @@ export function normalizeStockRows(value) {
   if (!value || typeof value !== 'object') return [];
   return Object.entries(value).map(([key, record]) => {
     if (record && typeof record === 'object' && !Array.isArray(record)) {
-      return { ...record, id: record.id === undefined || record.id === null ? key : record.id, name: String(record.name || record.item || key) };
+      return { ...record, id: record.id === undefined || record.id === null ? key : record.id, name: String(record.name || record.item || record.nameEn || key) };
     }
     return { id: key, name: key, nameEn: key, qty: record };
   });
