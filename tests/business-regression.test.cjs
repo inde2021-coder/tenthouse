@@ -2827,6 +2827,17 @@ test('stock deletion seeds a cold RTDB transaction from the durable stock snapsh
   assert.match(route, /decision = applyStockItemDelete\(base, parsed\.data\)/);
 });
 
+test('stock delete retries a transient RTDB abort once from a fresh durable snapshot', () => {
+  const start = backend.indexOf("app.post('/api/admin/stock/delete'");
+  const end = backend.indexOf("// Reports presence/configuration only", start);
+  assert.ok(start >= 0 && end > start, 'stock delete route must exist');
+  const route = backend.slice(start, end);
+  assert.match(route, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+  assert.match(route, /const retryDecision = applyStockItemDelete\(latest, parsed\.data\)/);
+  assert.match(route, /stock_delete_transaction_retry_exhausted/);
+  assert.match(route, /if \(!decision\?\.ok \|\| attempt > 0\) break/);
+});
+
 test('Quotation and Tax Invoice document numbers are unique within their document series', () => {
   const code=sourceBetween('function isBusinessDocumentNumberTaken(', 'function businessDocumentTotals()');
   const context={String,Array,Date};
