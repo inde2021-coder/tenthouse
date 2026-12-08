@@ -2700,7 +2700,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(cloudKey==='stock'&&!Array.isArray(value)&&typeof value==='object'){
                 const rows=Object.values(value);
                 const legacyRows=rows.length>0&&rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.prototype.hasOwnProperty.call(row,'qty'));
-                return legacyRows?normalizeCloudCollection(value):value;
+                return legacyRows?normalizeStockRows(value):value;
             }
             return normalizeCloudCollection(value);
         }
