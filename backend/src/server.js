@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -696,7 +696,25 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
   if (parsed.data.action === 'create' && (parsed.data.identity || parsed.data.expectedItem)) {
     return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
   }
+  let releaseStockLock = null;
   try {
+    releaseStockLock = await acquireStockReservationLock();
+    if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
+    const reservationValue = await storeGet('erpPrivate/stockReservations');
+    const reservations = reservationValue && typeof reservationValue === 'object' ? Object.values(reservationValue) : [];
+    const currentStock = await storeGet('tent_erp_data/stock');
+    if (parsed.data.action === 'update') {
+      const existing = (Array.isArray(currentStock) ? currentStock : Object.values(currentStock || {})).find(row => stockIdentity(row, parsed.data.identity));
+      if (existing) {
+        const oldName = String(existing.name || existing.nameEn || existing.item || '').trim();
+        const newName = String(parsed.data.item.name || '').trim();
+        if (oldName.toLowerCase() !== newName.toLowerCase() && peakReservedQuantity(oldName, reservations) > 0) {
+          return res.status(409).set('Cache-Control','no-store').json({ error: 'इस सामान की Confirmed Booking पहले से आरक्षित है। Booking पूरी होने तक सामान का नाम न बदलें।', code: 'stock_name_reserved' });
+        }
+      }
+    }
+    const quantityCheck = checkStockQuantityAgainstReservations(parsed.data.item.name, parsed.data.item.qty, reservations);
+    if (!quantityCheck.ok) return res.status(409).set('Cache-Control','no-store').json({ error: quantityCheck.error, code: quantityCheck.code, reserved: quantityCheck.reserved });
     let decision = null, firstStockCallback = true;
     const stockRef = adminDb.ref('tent_erp_data/stock');
     const transaction = await stockRef.transaction(current => {
@@ -734,6 +752,8 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
   } catch (error) {
     console.error('Admin stock save failed:', error.message);
     return res.status(503).json({ error: 'Stock Firebase में सुरक्षित नहीं हो सका। कृपया Sync स्थिति जाँचें।' });
+  } finally {
+    if (releaseStockLock) { try { await releaseStockLock(); } catch (lockError) { console.error('Stock lock release failed:', lockError.message); } }
   }
 });
 
@@ -920,6 +940,14 @@ async function deliverWhatsAppOutboxItem(id) {
         : await sendWhatsAppText(item.to, item.body);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
     await storeSet(path, { ...item, status:'sent', providerMessageId, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
+    if (providerMessageId) {
+      const earlyReceipt = await storeGet('erpData/whatsappDelivery/' + phoneKey(providerMessageId));
+      if (earlyReceipt) {
+        const sentRecord = await storeGet(path);
+        const applied = applyWhatsAppDeliveryStatus(sentRecord, { ...earlyReceipt, id: providerMessageId }, new Date().toISOString());
+        if (applied.changed) await storeSet(path, applied.item);
+      }
+    }
     return { sent:true, providerMessageId };
   } catch (error) {
     const attempts = Number(item.attempts || 0) + 1;
@@ -931,7 +959,7 @@ async function deliverWhatsAppOutboxItem(id) {
       lastError:String(error?.message || error).slice(0,500),
       updatedAt:new Date().toISOString(), leaseUntil:null
     });
-    return { sent:false, terminal, attempts };
+    return { sent:false, terminal, attempts, error:String(error?.message || error).slice(0,500) };
   }
 }
 
@@ -1125,31 +1153,31 @@ const receiveWhatsAppWebhook = async (req, res) => {
         // Persist provider delivery receipts so accepted, delivered, read and failed
         // messages can be distinguished in the admin audit trail.
         const statusId = phoneKey(status.id || crypto.randomUUID());
-        await storeSet('erpData/whatsappDelivery/' + statusId, {
-          messageId: status.id || '', status: status.status || 'unknown',
-          recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
-          errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
-          updatedAt: new Date().toISOString()
-        });
-        if (status.id && ['sent','delivered','read','failed'].includes(String(status.status || ''))) {
+        const deliveryPath = 'erpData/whatsappDelivery/' + statusId;
+        const previousDelivery = await storeGet(deliveryPath);
+        const deliveryRank = { sent: 1, delivered: 2, read: 3 };
+        const incomingStatus = String(status.status || 'unknown').toLowerCase();
+        const previousRank = deliveryRank[String(previousDelivery?.status || '').toLowerCase()] || 0;
+        if (!(previousRank > (deliveryRank[incomingStatus] || 0) && incomingStatus !== 'failed')) {
+          await storeSet(deliveryPath, {
+            messageId: status.id || '', status: incomingStatus,
+            recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
+            errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
+            updatedAt: new Date().toISOString()
+          });
+        }
+        if (status.id && ['sent','delivered','read','failed'].includes(incomingStatus)) {
           const queued = (await storeList('erpData/whatsappOutbox')).find(item => item?.providerMessageId === status.id);
           if (queued) {
-            if (status.status === 'failed') {
-              const attempts = Number(queued.attempts || 0) + 1;
-              const terminal = attempts >= 7;
-              const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
-              await storeSet('erpData/whatsappOutbox/' + queued.id, {
-                ...queued, status:terminal?'dead-letter':'retry', attempts,
-                nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
-                lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
-                updatedAt:new Date().toISOString()
-              });
-            } else {
-              await storeSet('erpData/whatsappOutbox/' + queued.id, {
-                ...queued, status:status.status, deliveredAt:status.timestamp || null,
-                updatedAt:new Date().toISOString()
-              });
-            }
+            const outboxPath = 'erpData/whatsappOutbox/' + queued.id;
+            await storeTransitionRecord(outboxPath,
+              current => {
+                if (String(current?.providerMessageId || '') !== String(status.id)) return false;
+                const applied = applyWhatsAppDeliveryStatus(current, status, new Date().toISOString());
+                return applied.changed;
+              },
+              current => applyWhatsAppDeliveryStatus(current, status, new Date().toISOString()).item
+            );
           }
         }
       }
@@ -1312,7 +1340,7 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
         attempts:Number(item.attempts||0), lastError:item.lastError||'',
         providerMessageId:item.providerMessageId||null,
         createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
-        sentAt:item.sentAt||null, nextAttemptAt:item.nextAttemptAt||null
+        sentAt:item.sentAt||null, deliveredAt:item.deliveredAt||null, readAt:item.readAt||null, direction:item.direction||'outgoing', nextAttemptAt:item.nextAttemptAt||null
       }));
     res.set('Cache-Control','no-store').json({messages});
   } catch(error) { res.status(503).json({error:error.message}); }
@@ -1347,7 +1375,13 @@ app.post('/api/whatsapp/inbox/:id/reply', authAdmin, requireDurableStore, async 
     const inboxPath = 'erpData/whatsappInbox/' + req.params.id;
     const inbox = await storeGet(inboxPath);
     if (!inbox || !/^\d{10,15}$/.test(String(inbox.from || ''))) return res.status(404).json({ error: 'WhatsApp conversation or customer number not found.' });
-    const receivedAt = Date.parse(inbox.receivedAt || '');
+    const conversationMessages = await storeList('erpData/whatsappInbox');
+    const latestInboundAt = conversationMessages
+      .filter(message => String(message?.from || '') === String(inbox.from))
+      .map(message => Date.parse(message?.receivedAt || ''))
+      .filter(Number.isFinite)
+      .reduce((latest, timestamp) => Math.max(latest, timestamp), Date.parse(inbox.receivedAt || ''));
+    const receivedAt = latestInboundAt;
     if (!Number.isFinite(receivedAt) || Date.now() - receivedAt > 24 * 60 * 60 * 1000 || receivedAt > Date.now() + 5 * 60 * 1000) {
       return res.status(409).json({ error: 'WhatsApp की 24 घंटे की customer-service window समाप्त है। Approved message template से संपर्क करें।' });
     }
@@ -1555,73 +1589,90 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 });
 const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
 function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
+
+// Serialize stock quantity edits and booking reservations through one short
+// Firebase lease. This prevents an inventory reduction racing a new booking hold.
+async function acquireStockReservationLock() {
+  if (!adminDb) throw new Error('Stock reservation database is unavailable.');
+  const path = 'erpPrivate/stockReservationMutationLock';
+  const owner = crypto.randomUUID();
+  const ref = adminDb.ref(path);
+  const result = await ref.transaction(current => {
+    if (current && Number(current.expiresAt) > Date.now()) return;
+    return { owner, expiresAt: Date.now() + 60_000 };
+  }, undefined, false);
+  if (!result.committed) return null;
+  return async () => {
+    await ref.transaction(current => current?.owner === owner ? null : undefined, undefined, false);
+  };
+}
 async function reserveCustomerBookingStock(booking, source) {
   const ownStockItems = (Array.isArray(booking?.items) ? booking.items : []).filter(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
   if (!ownStockItems.length) return { ok: true, created: false, skipped: true };
   if (!adminDb) throw new Error('Stock reservation database is unavailable.');
-  const [stockValue, portalBookings, adminBookings] = await Promise.all([
-    storeGet('tent_erp_data/stock'),
-    storeList('erpData/customerBookings'),
-    storeList('tent_erp_data/bookings')
-  ]);
-  const candidate = {
-    bookingId: String(booking.id), source, status: 'Confirmed',
-    date: booking.date, returnDate: booking.returnDate,
-    items: (Array.isArray(booking.items) ? booking.items : []).map(item => ({
-      name: String(item.name || ''), qty: Number(item.qty) || 0,
-      source: item.source === 'third-party' ? 'third-party' : 'admin'
-    }))
-  };
-  const allBookings = [
-    ...portalBookings.map(row => ({ ...row, __source: String(row?.source || 'customer-portal') })),
-    ...adminBookings.map(row => ({ ...row, __source: 'admin' }))
-  ];
-  const activeRows = allBookings.filter(row =>
-    row && row.id !== undefined && activeStockReservationStatuses.has(String(row.status || ''))
-  );
-  const seed = {};
-  for (const row of activeRows) {
-    const key = stockReservationKey(row.__source, row.id);
-    if (key === stockReservationKey(source, booking.id)) continue;
-    seed[key] = {
-      bookingId: String(row.id), source: row.__source, status: String(row.status),
-      date: row.date, returnDate: row.returnDate,
-      items: getUndispatchedReservationItems(row).map(item => ({
-        name: String(item?.name || ''), qty: Number(item?.qty) || 0,
-        source: item?.source === 'third-party' ? 'third-party' : 'admin'
+  const releaseLock = await acquireStockReservationLock();
+  if (!releaseLock) return { ok: false, code: 'stock_busy', error: 'अभी दूसरी Booking/Stock update चल रही है। कुछ सेकंड बाद फिर Confirm करें।' };
+  try {
+    const [stockValue, portalBookings, adminBookings] = await Promise.all([
+      storeGet('tent_erp_data/stock'),
+      storeList('erpData/customerBookings'),
+      storeList('tent_erp_data/bookings')
+    ]);
+    const candidate = {
+      bookingId: String(booking.id), source, status: 'Confirmed',
+      date: booking.date, returnDate: booking.returnDate,
+      items: (Array.isArray(booking.items) ? booking.items : []).map(item => ({
+        name: String(item.name || ''), qty: Number(item.qty) || 0,
+        source: item.source === 'third-party' ? 'third-party' : 'admin'
       }))
     };
+    const allBookings = [
+      ...portalBookings.map(row => ({ ...row, __source: String(row?.source || 'customer-portal') })),
+      ...adminBookings.map(row => ({ ...row, __source: 'admin' }))
+    ];
+    const activeRows = allBookings.filter(row =>
+      row && row.id !== undefined && activeStockReservationStatuses.has(String(row.status || ''))
+    );
+    const seed = {};
+    for (const row of activeRows) {
+      const entryKey = stockReservationKey(row.__source, row.id);
+      if (entryKey === stockReservationKey(source, booking.id)) continue;
+      seed[entryKey] = {
+        bookingId: String(row.id), source: row.__source, status: String(row.status),
+        date: row.date, returnDate: row.returnDate,
+        items: getUndispatchedReservationItems(row).map(item => ({
+          name: String(item?.name || ''), qty: Number(item?.qty) || 0,
+          source: item?.source === 'third-party' ? 'third-party' : 'admin'
+        }))
+      };
+    }
+    const key = stockReservationKey(source, booking.id);
+    let decision = null, alreadyReserved = false, fallbackAvailable = true;
+    const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
+      let ledger = current;
+      if ((!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) && fallbackAvailable) {
+        fallbackAvailable = false;
+        ledger = {};
+      } else {
+        fallbackAvailable = false;
+      }
+      ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
+      // Refresh known reservations, but never delete an entry absent from this
+      // pre-transaction snapshot: another booking may have committed it moments ago.
+      for (const [entryKey, reservation] of Object.entries(seed)) ledger[entryKey] = reservation;
+      alreadyReserved = !!ledger[key];
+      decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+      if (!decision.ok) return;
+      ledger[key] = candidate;
+      return ledger;
+    }, undefined, false);
+    if (!result.committed) {
+      return { ok: false, created: false, ...(decision || { code: 'reservation_conflict', error: 'Stock reservation changed concurrently. Refresh and retry.' }) };
+    }
+    return { ok: true, created: !alreadyReserved, reservation: candidate };
+  } finally {
+    await releaseLock().catch(error => console.error('Stock reservation lock release failed:', error.message));
   }
-  const activeKeys = new Set(Object.keys(seed));
-  const key = stockReservationKey(source, booking.id);
-  let decision = null, alreadyReserved = false, fallbackAvailable = true;
-  const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
-    let ledger = current;
-    if ((!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) && fallbackAvailable) {
-      fallbackAvailable = false;
-      ledger = seed;
-    } else {
-      fallbackAvailable = false;
-    }
-    ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
-    for (const [entryKey, reservation] of Object.entries(seed)) {
-      // Refresh quantities/status from the latest booking snapshot. Dispatch
-      // already reduced on-hand stock, so only the undispatched balance remains reserved.
-      ledger[entryKey] = reservation;
-    }
-    for (const entryKey of Object.keys(ledger)) {
-      if (entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
-    }
-    alreadyReserved = !!ledger[key];
-    decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
-    if (!decision.ok) return;
-    ledger[key] = candidate;
-    return ledger;
-  }, undefined, false);
-  if (!result.committed) {
-    return { ok: false, created: false, ...(decision || { code: 'reservation_conflict', error: 'Stock reservation changed concurrently. Refresh and retry.' }) };
-  }
-  return { ok: true, created: !alreadyReserved, reservation: candidate };
 }
 async function releaseCustomerBookingStockReservation(bookingId, source) {
   if (!adminDb) return false;
