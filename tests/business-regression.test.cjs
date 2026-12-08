@@ -3729,10 +3729,10 @@ test('dispatch row selection keeps 16-digit booking IDs and one action toolbar c
   assert.ok(!table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
-  assert.ok(html.includes("id='rkDispatchComplete'"));
-  assert.ok(html.includes("id='rkDispatchPrint'"));
-  assert.ok(html.includes("id='rkDispatchWhatsApp'"));
-  assert.ok(html.includes("id='rkDispatchRemoveItem'"));
+  assert.ok(html.includes("id="rkDispatchComplete""));
+  assert.ok(html.includes("id="rkDispatchPrint""));
+  assert.ok(html.includes("id="rkDispatchWhatsApp""));
+  assert.ok(html.includes("id="rkDispatchRemoveItem""));
   assert.ok(html.includes('selectedDispatchId=String(selectedBooking.id)'));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
   assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
