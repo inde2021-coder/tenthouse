@@ -3038,7 +3038,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
-        async function safeSetStorageBatchAndConfirmCloud(entries, options = {}) {
+        async function safeSetStorageBatchAndConfirmCloud(entries) {
+            const options=arguments[1]||{};
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
             const seenKeys = new Set();
