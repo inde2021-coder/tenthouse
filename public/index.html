@@ -4110,6 +4110,22 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
         }
 
+        async function updateRemoteAdminBookingStatus(id,status,reason=''){
+            const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
+            if(!api){showActionMessage('Backend API URL उपलब्ध नहीं है; Admin Booking नहीं बदली।','error');return false;}
+            if(!navigator.onLine){showActionMessage('इंटरनेट बंद है; Admin Booking की पुष्टि Backend पर नहीं हो सकती।','error');return false;}
+            try{
+                const response=await fetch(api+'/api/admin/bookings/'+encodeURIComponent(String(id))+'/status',{
+                    method:'PATCH',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),
+                    body:JSON.stringify({status,reason}),cache:'no-store',credentials:'same-origin'
+                });
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'Backend ने Admin Booking निर्णय स्वीकार नहीं किया (HTTP '+response.status+')।');
+                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(id)||String(data.booking.status)!==String(status))
+                    throw new Error('Backend से उसी Admin Booking ID और स्थिति की पुष्टि नहीं मिली।');
+                return true;
+            }catch(error){showActionMessage('Admin Booking अपडेट विफल: '+error.message,'error');return false;}
+        }
         async function approveBooking(id){
             const decisionKey=String(id??'').trim();
             const decisionLocks=globalThis.__rkBookingDecisionLocks||(globalThis.__rkBookingDecisionLocks=new Set());
@@ -4126,7 +4142,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('बुकिंग की वास्तविक ID सही नहीं है; Confirm रोक दिया गया।','error');return;
             }
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
-            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))&&!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed',bookingSourceKey(b)))return;
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){
+                if(!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed',bookingSourceKey(b)))return;
+            }else if(!await updateRemoteAdminBookingStatus(bookingId,'Confirmed'))return;
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
             }finally{decisionLocks.delete(decisionKey);}
@@ -4140,7 +4158,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('softwareBookings',[]),b=rows.find(x=>String(x.id)===String(id));if(!b){showActionMessage('चुनी गई बुकिंग सूची में नहीं मिली। सूची Refresh करके फिर प्रयास करें।','error');return;}
             if(['Confirmed','Rejected'].includes(String(b.status||''))){showActionMessage('बुकिंग अपडेट करने के बाद ही अगला निर्णय लिया जा सकता है।','warning');return;}
             if(!confirm(`बुकिंग #${id} रिजेक्ट करें?`))return;
-            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))&&!await updateRemoteCustomerBookingStatus(id,'Rejected',bookingSourceKey(b)))return;
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){
+                if(!await updateRemoteCustomerBookingStatus(id,'Rejected',bookingSourceKey(b)))return;
+            }else if(!await updateRemoteAdminBookingStatus(id,'Rejected'))return;
             b.status='Rejected';b.updatedAt=new Date().toISOString();if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में रिजेक्ट हुई','success');
             }finally{decisionLocks.delete(decisionKey);}
         }
@@ -4153,7 +4173,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage('Return पूरा हो चुका है। ऐतिहासिक स्टॉक/हिसाब सुरक्षित रखने के लिए इस बुकिंग को हटाया या रद्द नहीं किया जा सकता।','error');return;
             }
             if(!confirm(`बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे। यह बुकिंग सूची में Cancelled के रूप में रहेगी।`))return;
-            if(b.source==='customer-portal'&&!await updateRemoteCustomerBookingStatus(id,'Cancelled',bookingSourceKey(b))){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){
+                if(!await updateRemoteCustomerBookingStatus(id,'Cancelled',bookingSourceKey(b))){showActionMessage('Backend पर बुकिंग Cancel नहीं हुई; रिकॉर्ड नहीं बदला गया','error');return;}
+            }else if(!await updateRemoteAdminBookingStatus(id,'Cancelled'))return;
             b.status='Cancelled';b.cancelledAt=b.cancelledAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',rows]]))return;
             loadCustomerList();loadInstallmentsTable();loadPaymentLedgerTable();loadMasterLedgerData();loadAllFirebaseData();showActionMessage('बुकिंग Cancelled हुई; सभी भुगतान, Advance और Ledger रिकॉर्ड सुरक्षित रखे गए','success');
