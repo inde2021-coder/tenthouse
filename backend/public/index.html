@@ -2923,12 +2923,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             try{
                 const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                batches.push({id:crypto.randomUUID(),updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
+                const batchId=crypto.randomUUID();batches.push({id:batchId,updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
                 localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
                 localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
                 localStorage.setItem('rkPendingCloudBatches',JSON.stringify(batches));
                 updateRkSyncStatus();
-                return true;
+                return batchId;
             }catch(error){
                 for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(restoreError){console.error('Offline queue rollback failed:',key,restoreError);}}
                 console.error('Offline inventory batch queue failed:',error);
@@ -3119,7 +3119,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // commit Booking, Admin Stock, Vendor Stock and Missing Items.
             const updates = {};
             const cloudValues = new Map();
-            let cloudBatchCommitted=false;
+            let cloudBatchCommitted=false,queuedBatchId=null;
             try {
                 for (const [key, value] of entries) {
                     const cloudKey = CLOUD_KEY_MAP[key];
@@ -3132,17 +3132,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 if (!dbRef) dbRef = firebase.database().ref('tent_erp_data');
 
-                // Persist the retry queue before sending. If the browser closes while
-                // the request is in flight, the normal sync worker can safely retry.
-                const pending = safeGetStorage('rkPendingCloudSync', {});
-                const pendingBase=safeGetStorage('rkPendingCloudBase',{});
-                for (const [cloudKey, value] of cloudValues) {
-                    pending[cloudKey] = value;
-                    if(!Object.prototype.hasOwnProperty.call(pendingBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline,cloudKey))pendingBase[cloudKey]=expectedBaseline[cloudKey];
-                }
-                localStorage.setItem('rkPendingCloudSync', JSON.stringify(pending));
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                updateRkSyncStatus();
+                // Persist the entire retry batch before sending any cloud write. This
+                // preserves atomicity if the connection drops or the server rejects a stale baseline.
+                queuedBatchId=queuePendingCloudBatch(entries,expectedBaseline);
+                if(!queuedBatchId)throw new Error('Inventory batch could not be queued safely');
 
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
@@ -3161,6 +3154,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 }
                 localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
                 localStorage.setItem('rkPendingCloudBase',JSON.stringify(confirmedBase));
+                const remainingBatches=safeGetStorage('rkPendingCloudBatches',[]).filter(batch=>batch.id!==queuedBatchId);
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(remainingBatches));
                 if(localWasMerged)loadAllFirebaseData();
                 updateRkSyncStatus();
                 return true;
@@ -3171,8 +3166,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
                     return true;
                 }
-                // A rejected transaction did not apply the batch. Restore local snapshots;
-                // never send rollback snapshots after a confirmed Firebase commit.
+                // The atomic batch is already durably queued. Keep the user's local
+                // edits and retry the same complete batch after the next safe snapshot.
+                // Never sync rollback snapshots: they may be older than another device's data.
+                if(queuedBatchId){
+                    console.warn('Inventory batch remains locally queued after cloud failure:',error);
+                    updateRkSyncStatus();
+                    showActionMessage('बदलाव इस डिवाइस में सुरक्षित हैं; Firebase Sync Pending है। इंटरनेट/सर्वर उपलब्ध होते ही पूरा batch एक साथ दोबारा भेजा जाएगा।','warning');
+                    return true;
+                }
+                // Validation or queue persistence failed before any cloud request.
+                // Restore the local snapshot without emitting a compensating cloud write.
                 for (const [key, previous] of snapshots) {
                     try {
                         if (previous === null) localStorage.removeItem(key);
@@ -3181,16 +3185,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         console.error('Critical inventory rollback failed:', key, rollbackError);
                     }
                 }
-                for (const [key, previous] of snapshots) {
-                    try {
-                        const oldValue = previous === null ? null : JSON.parse(previous);
-                        syncToCloud(key, oldValue);
-                    } catch (rollbackError) {
-                        console.error('Inventory cloud rollback queue failed:', key, rollbackError);
-                    }
-                }
                 updateRkSyncStatus();
-                showActionMessage('Firebase में पूरा Inventory batch सेव नहीं हुआ। Booking, Admin Stock, Vendor Stock और Missing Items का स्थानीय बदलाव वापस किया गया।', 'error');
+                showActionMessage('Inventory batch सुरक्षित queue नहीं हो सका; पुराना स्थानीय डेटा रखा गया है।','error');
                 return false;
             }
         }
