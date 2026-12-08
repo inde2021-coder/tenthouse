@@ -7853,4 +7853,52 @@ html,body,#customerFirstPortal,#adminPanel,
 html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important}
 html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important}
 </style>
+<style id="rk-customer-shop-name-calligraphy-final">
+/* One authoritative Devanagari calligraphy treatment for the customer-facing shop name. */
+#customerFirstPortal .rk-customer-brand-copy{
+  container-type:inline-size!important;
+  min-width:0!important;
+  flex:1 1 220px!important;
+  overflow:hidden!important;
+}
+#customerFirstPortal #portalShopTitle,
+#customerFirstPortal #portalShopTitle #displayShopName{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:2px 0 5px!important;
+  font-family:'Yatra One','Tiro Devanagari Hindi',serif!important;
+  font-size:clamp(17px,8.5cqi,35px)!important;
+  font-weight:400!important;
+  line-height:1.35!important;
+  letter-spacing:-.015em!important;
+  color:#ffe7a0!important;
+  -webkit-text-fill-color:#ffe7a0!important;
+  text-shadow:0 2px 2px rgba(0,0,0,.82),0 0 6px rgba(255,218,125,.72),0 0 17px rgba(255,190,65,.4)!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+}
+#customerFirstPortal #portalShopTitle #displayShopName{
+  width:auto!important;
+  max-width:100%!important;
+}
+#customerFirstPortal .rk-shop-tagline{
+  font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
+  font-size:clamp(13px,4.2cqi,18px)!important;
+  font-weight:700!important;
+  line-height:1.4!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+@media(max-width:420px){
+  #customerFirstPortal #portalShopTitle,
+  #customerFirstPortal #portalShopTitle #displayShopName{
+    font-size:clamp(16px,8.2cqi,25px)!important;
+  }
+}
+</style>
 </body></html>

@@ -3795,6 +3795,19 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
 });
 
 
+test('customer shop name uses final one-line Yatra One Devanagari calligraphy styling', () => {
+  assert.match(html, /<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=.*Yatra\+One.*display=swap" rel="stylesheet">/);
+  const start=html.lastIndexOf('<style id="rk-customer-shop-name-calligraphy-final">');
+  const end=html.indexOf('</style>',start);
+  assert.ok(start>=0&&end>start,'final customer calligraphy style must exist');
+  const style=html.slice(start,end);
+  assert.match(style, /font-family:'Yatra One','Tiro Devanagari Hindi',serif!important/);
+  assert.match(style, /font-size:clamp\(17px,8\.5cqi,35px\)!important/);
+  assert.match(style, /white-space:nowrap!important/);
+  assert.match(style, /text-overflow:clip!important/);
+  assert.match(style, /container-type:inline-size!important/);
+});
+
 test('customer advance payment defaults to cash and reveals QR and UTR only for online mode', () => {
   const portal=sourceBetween('<!-- Customer Portal -->', '<!-- Admin Panel -->');
   const updater=sourceBetween('function updateDynamicPaymentQR()', 'function togglePaymentFields()');
