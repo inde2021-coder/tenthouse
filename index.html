@@ -164,6 +164,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 
 /* Temple-like offering effects: layered objects, persistent offerings and natural motion. */
 .rk-puja-mini-image-wrap{overflow:visible}
+.rk-puja-petal{font-size:0!important;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 50% 12%,#ffbed2 0 28%,transparent 31%),radial-gradient(circle at 86% 40%,#ffe4a3 0 25%,transparent 29%),radial-gradient(circle at 70% 86%,#f49abb 0 27%,transparent 31%),radial-gradient(circle at 20% 80%,#fff0b5 0 25%,transparent 29%),radial-gradient(circle at 12% 35%,#f6a7c4 0 25%,transparent 29%),radial-gradient(circle at 50% 50%,#ffdb75 0 18%,#b86c45 21% 27%,transparent 30%)}
 .rk-puja-mini-image{transition:filter .5s,transform .6s}
 #rkPujaEffects{overflow:visible}
 .rk-puja-flower-crown{position:absolute;z-index:4;inset:-5px -8px -2px;pointer-events:none;opacity:0;transition:opacity .5s;background:
@@ -184,7 +185,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 @keyframes rkCoconutPlace{0%{transform:translate(-50%,32px) rotate(-35deg)}65%{transform:translate(-50%,-18px) rotate(12deg)}100%{transform:translate(-50%,0) rotate(0)}}
 .rk-real-coconut-half{position:absolute;z-index:8;bottom:-8px;width:13px;height:12px;border-radius:70% 70% 35% 35%;background:linear-gradient(145deg,#6d4326,#26170e);border:2px solid #d6c4a1;opacity:0}
 .rk-real-coconut-half.left{left:calc(50% - 14px)}.rk-real-coconut-half.right{left:calc(50% + 1px)}
-.rk-puja-mini.break-on .rk-real-coconut-half.left{opacity:1;animation:rkCoconutLeft .8s ease-out forwards}
+.rk-puja-mini.break-on .rk-real-coconut{opacity:0}.rk-puja-mini.break-on .rk-real-coconut-half.left{opacity:1;animation:rkCoconutLeft .8s ease-out forwards}
 .rk-puja-mini.break-on .rk-real-coconut-half.right{opacity:1;animation:rkCoconutRight .8s ease-out forwards}
 @keyframes rkCoconutLeft{to{transform:translate(-9px,-9px) rotate(-45deg)}}
 @keyframes rkCoconutRight{to{transform:translate(10px,-7px) rotate(45deg)}}
@@ -4049,7 +4050,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function rkPujaKey(){return 'rkPujaProgress-'+new Date().toLocaleDateString('en-CA')}
         function rkPujaRender(){const n=rkPujaDone.length,b=document.getElementById('rkPujaProgressBar'),t=document.getElementById('rkPujaProgressText'),c=document.getElementById('rkPujaProgressCount');if(b)b.style.width=(n/8*100)+'%';if(t)t.textContent=n===8?'आज की पूजा पूर्ण हुई — राधे राधे 🙏':rkPujaStarted?'पूजा आस्था से जारी है':'पूजा अभी शुरू नहीं हुई';if(c)c.textContent=n+' / 8 चरण';document.querySelectorAll('#rkPujaActions [data-puja]').forEach(x=>{const d=rkPujaDone.includes(x.dataset.puja);x.classList.toggle('done',d);const k=x.querySelector('.tick');if(k)k.textContent=d?'✓':''})}
         function rkPujaLoad(){try{const x=JSON.parse(localStorage.getItem(rkPujaKey())||'[]');rkPujaDone=Array.isArray(x)?x.filter(k=>RK_PUJA_STEPS.includes(k)):[]}catch(_){rkPujaDone=[]}rkPujaRender()}
-        function rkPujaStart(){rkPujaStarted=true;rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='श्री राधे-कृष्ण की जय! प्रेम से पूजा आरंभ करें।';rkPujaBellSound(660,.18)}
+        function rkPujaStart(){rkPujaStarted=true;rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='श्री राधे-कृष्ण की जय! प्रेम से पूजा आरंभ करें।';rkPujaBellReal()}
         function rkPujaPerform(k){if(!RK_PUJA_STEPS.includes(k))return;if(!rkPujaStarted)rkPujaStart();rkPujaAnimateOffering(k);if(k==='aarti')rkPujaSelectAarti(document.getElementById('rkPujaAartiSelect')?.value||'kunj');if(!rkPujaDone.includes(k))rkPujaDone.push(k);try{localStorage.setItem(rkPujaKey(),JSON.stringify(rkPujaDone))}catch(_){}rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent=RK_PUJA_LABELS[k]+' — राधे राधे 🙏'}
         function rkPujaPetals(n){const e=document.getElementById('rkPujaEffects');for(let i=0;i<n;i++){const x=document.createElement('span');x.className='rk-puja-petal';x.textContent=['🌸','🌼','🌺','🪷'][i%4];x.style.left=(Math.random()*95)+'%';x.style.animationDelay=(Math.random()*.6)+'s';e.appendChild(x);setTimeout(()=>x.remove(),2500)}}
         let rkPujaAudioContext=null;
