@@ -33,7 +33,7 @@ test('aarti upload persists locally and overrides the built-in player', () => {
     assert.match(source, /localStorage\.getItem\('rkPujaUploadedAarti'/);
     assert.match(source, /audio\.play\(\)\.catch/);
     assert.match(source, /removePujaAartiUpload/);
-    assert.match(source, /youtube-nocookie\.com\/embed\/8jcUitdjbVY/);
+    assert.ok(source.includes('youtube-nocookie.com/embed/8jcUitdjbVY'));
   }
 });
 test('deity image setting remains available and updates the puja image', () => {
