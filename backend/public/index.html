@@ -6688,7 +6688,30 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-puja-motion-visibility-fix">
+/* Keep devotional animations visible even when the device requests reduced motion. */
+html body .rk-puja-mini .rk-puja-mini-image{animation:rkDeityGlow 4s ease-in-out infinite!important}
+html body .rk-puja-mini .rk-puja-mini-aura{animation:rkAuraPulse 3s ease-in-out infinite!important}
+html body .rk-puja-mini .rk-puja-mini-actions button{animation:rkPujaIconFloat 3.2s ease-in-out infinite!important}
+html body .rk-puja-mini.diya-on .rk-puja-mini-image{animation:rkDiyaFlicker .42s ease-in-out infinite alternate!important}
+html body .rk-puja-mini.aarti-on .rk-puja-mini-image{animation:rkAartiOrbit 1.4s ease-in-out 3,rkDeityGlow 4s 4.2s infinite!important}
+html body .rk-puja-mini.bell-on{animation:rkBellShake .13s ease-in-out 6!important}
+html body .rk-puja-mini.flowers-on .rk-puja-mini-image{animation:rkDeityGlow 1s ease-in-out 3!important}
+html body .rk-puja-mini.coconut-on .rk-puja-mini-actions [data-puja="coconut"]{animation:rkOffering .65s ease 2!important}
+html body .rk-puja-mini.break-on .rk-puja-mini-actions [data-puja="break"]{animation:rkCoconutBreak .55s ease 2!important}
+html body .rk-puja-mini.incense-on .rk-puja-mini-actions [data-puja="incense"]{animation:rkIncense .9s ease-in-out 3!important}
+html body .rk-puja-mini.pranam-on .rk-puja-mini-image{animation:rkPranam .9s ease-in-out 2!important}
+html body #rkPujaRoom .rk-puja-stage-stars{animation:rkPujaStars 5s ease-in-out infinite alternate!important}
+html body #rkPujaRoom .rk-puja-room-image{animation:rkPujaDarshan 4s ease-in-out infinite!important}
+html body #rkPujaRoom .rk-puja-diya span{animation:rkPujaFlame .55s ease-in-out infinite alternate!important}
+html body #rkPujaRoom .rk-puja-incense-smoke{animation:rkPujaSmoke 2s ease-out infinite!important}
+html body #rkPujaRoom .rk-puja-stage.aarti-on .rk-puja-aarti-thali{animation:rkPujaAartiCircle 1.1s ease-in-out 3!important}
+html body #rkPujaRoom .rk-puja-stage.bell-on .rk-puja-bell{animation:rkBellShake .13s ease-in-out 8!important}
+html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkPranam .9s ease-in-out 2!important}
+</style>
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
