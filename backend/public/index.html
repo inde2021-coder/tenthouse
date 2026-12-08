@@ -7761,6 +7761,9 @@ html,body,#customerFirstPortal,#adminPanel,
 }
 #customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
 #customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
+
+  /* Remove customer header navigation only; preserve Admin Panel menu controls. */
+  #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:none!important}
 </style>
 
 
@@ -7778,8 +7781,4 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<style id="rk-remove-customer-header-menu-v1">
-/* Remove only the customer-panel header navigation; preserve all admin menu controls. */
-#customerFirstPortal .rk-customer-brand .rk-reference-nav{display:none!important}
-</style>
 </body></html>
