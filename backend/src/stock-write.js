@@ -130,3 +130,11 @@ export function checkStockReservationsAgainstInventory(stockValue, reservations)
   }
   return { ok: true, conflicts: [] };
 }
+
+export function normalizeStockReservationItems(items) {
+  return (Array.isArray(items) ? items : []).map(item => ({
+    name: String(item?.name || '').trim(),
+    qty: Math.max(0, Math.floor(Number(item?.qty || 0) - Number(item?.returnedQty || 0) - Number(item?.missingQty || 0))),
+    source: item?.source === 'third-party' ? 'third-party' : 'admin'
+  })).filter(item => item.name && item.qty > 0);
+}
