@@ -6226,7 +6226,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-universal-button-motion-v3">
+/* One consistent motion system for every interactive button, including menus and touch controls. */
+@keyframes rkButtonPulseV3{0%,100%{box-shadow:0 3px 9px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.34)}50%{box-shadow:0 6px 15px rgba(15,23,42,.25),inset 0 1px 0 rgba(255,255,255,.48)}}
+@keyframes rkButtonFocusV3{0%{box-shadow:0 0 0 0 rgba(59,130,246,.0)}45%{box-shadow:0 0 0 4px rgba(59,130,246,.28)}100%{box-shadow:0 3px 9px rgba(15,23,42,.16)}}
+:where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn){
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s ease,box-shadow .25s ease!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ :where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)){
+  animation:rkButtonPulseV3 3.6s ease-in-out infinite!important;
+ }
+ :where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):hover{
+  transform:translateY(-2px) scale(1.015)!important;filter:brightness(1.07) saturate(1.06)!important;animation:none!important;
+ }
+ :where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):active{
+  transform:translateY(1px) scale(.97)!important;filter:brightness(.96)!important;animation:none!important;
+ }
+}
+:where(button:focus-visible,input[type="button"]:focus-visible,input[type="submit"]:focus-visible,input[type="reset"]:focus-visible,[role="button"]:focus-visible,a.btn:focus-visible,.btn:focus-visible,.action-btn:focus-visible,.menu-item:focus-visible,#menuToggleBtn:focus-visible){outline:3px solid rgba(59,130,246,.72)!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){
+ :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn){animation:none!important;transition:none!important}
+ :where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):active{filter:brightness(.9)!important;outline:2px solid currentColor!important;outline-offset:2px!important}
+}
+</style>
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
