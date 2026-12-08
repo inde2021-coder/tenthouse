@@ -32,7 +32,7 @@ test('customer home panel keeps the full booking form visible', () => {
     assert.match(html, /id="portalCustMob"/);
     assert.match(html, /id="portalCustAddress"/);
     assert.match(html, /id="rk-customer-booking-options-visible"/);
-    assert.match(html, /#customerFirstPortal\\[data-customer-view="home"\\] \.rk-customer-form\\{display:grid!important\\}/);
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important}'));
   }
 });
 
