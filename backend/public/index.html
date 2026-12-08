@@ -2464,7 +2464,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function loadWhatsAppInbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppInboxBody');
             if(!tbody)return;
-            if(item&&typeof item==='object')delete item.hsn; // Stock Item Code is not a GST HSN.
             try{
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
                 if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
@@ -4810,6 +4809,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     item={name,nameEn:name,nameHi,itemCode,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब'],barcode:'ITM-'+randomId};
                 }
             }
+            if(item&&typeof item==='object')delete item.hsn; // Stock Item Code is not a GST HSN.
             try{
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
                 if(!api)throw new Error('ERP Backend URL उपलब्ध नहीं है।');
