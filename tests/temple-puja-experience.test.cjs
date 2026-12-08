@@ -66,6 +66,7 @@ test('aarti selector lists traditional Krishna aartis and embeds a playable reco
       assert.ok(source.includes(phrase), phrase);
     }
     assert.match(source, /youtube-nocookie\.com\/embed\/8jcUitdjbVY/);
+    assert.match(source, /video:'mvmiFaxcCkU'/);
     assert.match(source, /autoplay=1/);
     assert.match(source, /rkPujaOpenAarti/);
   }
