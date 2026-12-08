@@ -6252,6 +6252,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  :where(button:not(:disabled),input[type="button"]:not(:disabled),input[type="submit"]:not(:disabled),input[type="reset"]:not(:disabled),[role="button"]:not([aria-disabled="true"]),a.btn,.btn:not(:disabled),.action-btn:not(:disabled),.menu-item:not(:disabled),#menuToggleBtn:not(:disabled)):active{filter:brightness(.9)!important;outline:2px solid currentColor!important;outline-offset:2px!important}
 }
 </style>
+
+<style id="rk-clean-shared-action-toolbar-and-row-hover-v1">
+/* The action toolbar should contain only the selected row's actions, never instructional filler text. */
+.rk-shared-table-toolbar .rk-toolbar-title{display:none!important}
+/* High-contrast, stable row hover: keep every cell and its contents readable. */
+#adminPanel .table-responsive tbody tr:hover>td,
+#adminPanel .table-responsive tbody tr:focus-within>td,
+#customerFirstPortal .table-responsive tbody tr:hover>td,
+#customerFirstPortal .table-responsive tbody tr:focus-within>td{
+ background:#29496d!important;
+ background-image:none!important;
+ color:#fff!important;
+ filter:none!important;
+ text-shadow:none!important;
+}
+#adminPanel .table-responsive tbody tr:hover>td *,
+#adminPanel .table-responsive tbody tr:focus-within>td *,
+#customerFirstPortal .table-responsive tbody tr:hover>td *,
+#customerFirstPortal .table-responsive tbody tr:focus-within>td *{
+ color:inherit!important;text-shadow:none!important;filter:none!important;
+}
+#adminPanel .table-responsive tbody tr:hover>td a,
+#customerFirstPortal .table-responsive tbody tr:hover>td a{color:#a5e8ff!important;text-decoration:underline}
+#adminPanel .table-responsive tbody tr:hover>td.table-actions{background:#203a58!important}
+#adminPanel .table-responsive tbody tr:hover,
+#customerFirstPortal .table-responsive tbody tr:hover{filter:none!important;transform:none!important;outline:0!important;box-shadow:inset 0 0 0 1px rgba(125,190,245,.55)!important}
+</style>
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
@@ -7177,12 +7204,12 @@ html,body,#customerFirstPortal,#adminPanel,
   if(wrap.dataset.rkActionToolbarId)return document.getElementById(wrap.dataset.rkActionToolbarId);
   const id='rkSharedTableToolbar'+(++nextId);
   const bar=document.createElement('div');bar.id=id;bar.className='rk-shared-table-toolbar no-print';
-  bar.innerHTML='<span class="rk-toolbar-title">पहले टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे</span>';
+  bar.innerHTML='';
   wrap.parentNode.insertBefore(bar,wrap.nextSibling);wrap.dataset.rkActionToolbarId=id;return bar;
  }
  function resetToolbar(table){
   const wrap=table.closest('.table-responsive'),bar=wrap&&wrap.dataset.rkActionToolbarId&&document.getElementById(wrap.dataset.rkActionToolbarId);
-  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent='टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे';}
+  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());}
   table.querySelectorAll('tr.rk-action-row-selected').forEach(row=>row.classList.remove('rk-action-row-selected'));
  }
  function markTable(table){
