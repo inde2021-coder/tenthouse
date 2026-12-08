@@ -5583,6 +5583,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function updateCustomerActionToolbar(){
             const rows=safeGetStorage('softwareBookings',[]),booking=(Array.isArray(rows)?rows:[]).find(b=>String(b.id)===String(selectedCustomerBookingId));
             const enabled=!!booking;
+            const whatsappButton=document.getElementById('customerWhatsAppAction');if(whatsappButton)whatsappButton.textContent='WhatsApp Reminder';
             ['customerPayAction','customerWhatsAppAction','customerDeleteAction'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!enabled;});
             const title=document.getElementById('customerActionTitle');
             if(title)title.textContent=enabled?'चुना गया: '+(booking.name||'ग्राहक')+' · बुकिंग #'+getBookingDisplayNumber(booking):'एक्शन के लिए पहले ग्राहक की पंक्ति चुनें';
@@ -8136,6 +8137,13 @@ html,body,#customerFirstPortal,#adminPanel,
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{display:block!important;position:absolute!important;top:12px!important;right:13px!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:30!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;margin:0!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 12px rgba(22,163,74,.85)!important;vertical-align:middle!important;pointer-events:none!important}
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
 @media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
+
+/* Admin Customer page responsive selection and action toolbar */
+#customer-list .customer-row-selected>td{outline:2px solid #2563eb!important;outline-offset:-2px;background:#e8f0ff!important;color:#142033!important}
+#customer-list .customer-table-tools input{min-height:42px;border-radius:10px}
+#customer-list .rk-page-action-toolbar button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
+#customer-list .customer-list-summary>span{border-radius:10px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+@media(max-width:760px){#customer-list .customer-table-tools{align-items:stretch!important}#customer-list .customer-table-tools input{width:100%;min-width:100%!important}#customer-list .rk-page-action-toolbar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.16)}#customer-list .rk-page-action-toolbar button{flex:1 1 140px}}
 </style>
 
 
@@ -8523,13 +8531,3 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-
-
-<style id="rk-admin-customer-page-fix">
-#customer-list .customer-row-selected>td{outline:2px solid #2563eb!important;outline-offset:-2px;background:#e8f0ff!important;color:#142033!important}
-#customer-list .customer-table-tools input{min-height:42px;border-radius:10px}
-#customer-list .rk-page-action-toolbar button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
-#customer-list .customer-list-summary>span{border-radius:10px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.08)}
-@media(max-width:760px){#customer-list .customer-table-tools{align-items:stretch!important}#customer-list .customer-table-tools input{width:100%;min-width:100%!important}#customer-list .rk-page-action-toolbar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.16)}#customer-list .rk-page-action-toolbar button{flex:1 1 140px}}
-</style>
-</body></html>
