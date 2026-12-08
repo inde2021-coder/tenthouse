@@ -4,7 +4,8 @@ import {
   peakReservedQuantity,
   checkStockQuantityAgainstReservations,
   checkStockReservationAvailability,
-  getUndispatchedReservationItems
+  getUndispatchedReservationItems,
+  mergeStockReservationLedger
 } from '../src/stock-write.js';
 
 const active = (bookingId, date, returnDate, qty, status = 'Confirmed', source = 'admin') => ({
@@ -66,4 +67,35 @@ test('undispatched reservation quantity decreases only by matching dispatch sour
     ]
   });
   assert.equal(result[0].qty, 7);
+});
+
+
+test('reservation ledger merge preserves a concurrent hold missing from a stale booking snapshot', () => {
+  const concurrentHold = active('booking-a', '2026-12-10', '2026-12-12', 6);
+  concurrentHold.source = 'customer-portal';
+  const currentLedger = { 'customer-portal:booking-a': concurrentHold };
+  const staleSeed = {};
+  const candidate = {
+    id: 'booking-b', source: 'admin', date: '2026-12-12', returnDate: '2026-12-13',
+    items: [{ name: 'Steel Plate', qty: 5, source: 'admin' }]
+  };
+  const result = mergeStockReservationLedger(currentLedger, staleSeed, 'admin:booking-b', candidate, [{ name: 'Steel Plate', qty: 10 }]);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'stock_unavailable');
+  assert.equal(result.conflicts[0].reserved, 6);
+  assert.equal(currentLedger['customer-portal:booking-a'].items[0].qty, 6);
+});
+
+test('reservation ledger merge keeps concurrent holds when adding a valid new reservation', () => {
+  const concurrentHold = active('booking-a', '2026-12-10', '2026-12-12', 4);
+  concurrentHold.source = 'customer-portal';
+  const currentLedger = { 'customer-portal:booking-a': concurrentHold };
+  const candidate = {
+    id: 'booking-b', source: 'admin', date: '2026-12-12', returnDate: '2026-12-13',
+    items: [{ name: 'Steel Plate', qty: 5, source: 'admin' }]
+  };
+  const result = mergeStockReservationLedger(currentLedger, {}, 'admin:booking-b', candidate, [{ name: 'Steel Plate', qty: 10 }]);
+  assert.equal(result.ok, true);
+  assert.equal(result.ledger['customer-portal:booking-a'].items[0].qty, 4);
+  assert.equal(result.ledger['admin:booking-b'].items[0].qty, 5);
 });
