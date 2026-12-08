@@ -2822,7 +2822,7 @@ test('shared table action toolbar removes action headings and trailing blank col
   const end = html.indexOf('</script>', start);
   assert.ok(start >= 0 && end > start, 'shared table action script must exist');
   const code = html.slice(start, end);
-  assert.ok(code.includes('actionColumnIndexes'));
+  assert.ok(code.includes('actionHeaderIndexes'));
   assert.ok(code.includes("table.closest('#booking-list,[data-no-shared-row-actions]')"));
   assert.ok(!code.includes("table.closest('#dispatch,#booking-list"));
   assert.ok(code.includes('headerRows.forEach(row=>row.cells[index]?.remove())'));
