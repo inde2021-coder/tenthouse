@@ -950,8 +950,10 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
-  assert.match(html, /Critical inventory rollback failed/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline,options\)/);
+  assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(html, /if\(queuedBatchId\)/);
+  assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 4);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
