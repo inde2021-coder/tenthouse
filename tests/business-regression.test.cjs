@@ -3729,7 +3729,7 @@ test('dispatch row selection keeps 16-digit booking IDs and one action toolbar c
   assert.ok(!table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
   assert.ok(!table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
-  const dispatchToolbar = sourceBetween('async function removePendingDispatchItem(id)', 'const returnSection=byId(\'returnManualCountingSection\')');
+  const dispatchToolbar = sourceBetween('function install(){\n  const dispatchTable=byId(\'dispatchTableBody\')', 'const returnSection=byId(\'returnManualCountingSection\')');
   assert.ok(dispatchToolbar.includes("id='rkDispatchComplete'"));
   assert.ok(dispatchToolbar.includes("id='rkDispatchPrint'"));
   assert.ok(dispatchToolbar.includes("id='rkDispatchWhatsApp'"));
