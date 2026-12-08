@@ -1394,7 +1394,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div id="dashboard" class="page-section active">
                         <section class="rk-admin-hero" aria-label="Admin dashboard welcome">
                           <div class="rk-admin-hero-copy">
-                            <span class="rk-admin-hero-kicker">RADHE KRISHN TENT HOUSE · ADMIN</span>
+                            <span class="rk-admin-hero-kicker">ADMIN PANEL</span>
                             <h2>आपका बिज़नेस, अब एक ही जगह</h2>
                             <p>बुकिंग, डिस्पैच, रिटर्न और स्टॉक को आसानी से मैनेज करें।</p>
                             <div class="rk-admin-hero-chips"><span>सुरक्षित रिकॉर्ड</span><span>लाइव स्टॉक</span><span>स्मार्ट मैनेजमेंट</span></div>
@@ -2080,7 +2080,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         baseline[cloudKey] = remoteValue;
                         const normalizedValue = localKey === 'softwareSettings'
                             ? sanitizeCloudSettings(remoteValue)
-                            : normalizeCloudCollection(remoteValue);
+                            : localKey === 'realStockDatabase' ? normalizeStockRows(remoteValue) : normalizeCloudCollection(remoteValue);
                         const localValue = localKey === 'softwareBookings'
                             ? mergeCustomerPortalBookings(normalizedValue,safeGetStorage('softwareBookings',[]))
                             : normalizedValue;
@@ -2162,7 +2162,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                             }
                                             localStorage.setItem(localKey,JSON.stringify(resolvedSettings));
                                         }else {
-                                        const normalized=normalizeCloudCollection(resolvedValue);
+                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(resolvedValue):normalizeCloudCollection(resolvedValue);
                                         const merged=localKey==='softwareBookings'
                                             ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
                                             :normalized;
@@ -2188,7 +2188,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                             }).catch(error=>console.warn('Firebase secret cleanup failed', error));
                                         }
                                     } else {
-                                        const normalized=normalizeCloudCollection(cloudData[cloudKey]);
+                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(cloudData[cloudKey]):normalizeCloudCollection(cloudData[cloudKey]);
                                         const merged=localKey==='softwareBookings'
                                             ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
                                             :normalized;
@@ -2632,6 +2632,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 return record;
             });
         }
+        // Stock has existed in both row-array and keyed { itemName: quantity/record } formats.
+        // Keep names when reading legacy Firebase maps instead of turning them into anonymous values.
+        function normalizeStockRows(value) {
+            if (Array.isArray(value)) return value;
+            if (!value || typeof value !== 'object') return [];
+            return Object.entries(value).map(([key, record]) => {
+                if (record && typeof record === 'object' && !Array.isArray(record)) {
+                    return { ...record, id: record.id === undefined || record.id === null ? key : record.id, name: String(record.name || record.item || key) };
+                }
+                return { id: key, name: key, nameEn: key, qty: record };
+            });
+        }
         // Keep customer-portal bookings alongside the admin ERP collection.
         // The portal collection is stored separately in Firebase and must never
         // be erased when the tent_erp_data snapshot refreshes softwareBookings.
@@ -2659,7 +2671,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return safe;
         }
         function sanitizeCloudValue(cloudKey, value) {
-            return cloudKey === 'settings' ? sanitizeCloudSettings(value) : normalizeCloudCollection(value);
+            if (cloudKey === 'settings') return sanitizeCloudSettings(value);
+            return cloudKey === 'stock' ? normalizeCloudSyncMergeValue('stock', value) : normalizeCloudCollection(value);
         }
         // Offline-first persistence: local data is authoritative on this device until a queued
         // dataset is acknowledged by Firebase. Never overwrite a pending local dataset with an older snapshot.
@@ -2687,7 +2700,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(cloudKey==='stock'&&!Array.isArray(value)&&typeof value==='object'){
                 const rows=Object.values(value);
                 const legacyRows=rows.length>0&&rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.prototype.hasOwnProperty.call(row,'qty'));
-                return legacyRows?normalizeCloudCollection(value):value;
+                return legacyRows?normalizeStockRows(value):value;
             }
             return normalizeCloudCollection(value);
         }
@@ -2860,7 +2873,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))next[secretKey]=existing[secretKey];
                 }
                 localStorage.setItem(localKey,JSON.stringify(next));
-            }else localStorage.setItem(localKey,JSON.stringify(normalizeCloudCollection(committedValue)));
+            }else localStorage.setItem(localKey,JSON.stringify(localKey==='realStockDatabase'?normalizeStockRows(committedValue):normalizeCloudCollection(committedValue)));
             return true;
         }
         // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
@@ -4659,6 +4672,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const minimumQty=editIndex===''?1:0;
             if(!name||!Number.isSafeInteger(qty)||qty<minimumQty||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock))stock=normalizeStockRows(stock);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             if(editIndex!==''){
                 const index=Number(editIndex),item=stock[index];
@@ -4798,15 +4812,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return RK_STOCK_HINDI_NAMES[english] || RK_STOCK_HINDI_NAMES[String(item?.name||'').trim()] || '';
         }
         async function loadRealStockList() {
-            const rawStock=safeGetStorage('realStockDatabase', []);
+            const renderRequest=(globalThis.__rkStockListRenderRequest||0)+1;
+            globalThis.__rkStockListRenderRequest=renderRequest;
+            const rawStock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
             const originalSnapshot=JSON.stringify(rawStock);
             let stock = mergeDuplicateStockRows(rawStock);
             stock.forEach(item=>{const hindi=getStockHindiName(item);if(hindi&&!String(item.nameHi||'').trim())item.nameHi=hindi;});
             const usedBarcodes=new Set(stock.map(item=>String(item.barcode||'').trim()).filter(Boolean));
             stock.forEach(item=>{if(!String(item.barcode||'').trim()||stock.filter(other=>other!==item&&String(other.barcode||'').trim()===String(item.barcode||'').trim()).length){let code='';do{code='ITM-'+Math.floor(100000+Math.random()*900000)}while(usedBarcodes.has(code));item.barcode=code;usedBarcodes.add(code);}});
             if(JSON.stringify(stock)!==originalSnapshot&&!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची अपडेट नहीं की गई।','error');return;}
+            // An older async render must never replace a newer Firebase/local stock snapshot.
+            if(renderRequest!==globalThis.__rkStockListRenderRequest)return;
+            stock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
             let tbody = document.getElementById('stockTableBody');
-            if(tbody) tbody.innerHTML = stock.length === 0 ? `<tr><td colspan="8" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : stock.map((s, i) => `
+            if(tbody) tbody.innerHTML = stock.length === 0 ? `<tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : stock.map((s, i) => `
                 <tr>
                     <td>${i+1}</td>
                     <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
