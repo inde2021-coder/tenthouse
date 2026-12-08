@@ -4394,7 +4394,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const items = Array.isArray(b.items) ? b.items.map(item=>({...item})) : [];
             // Local fallback keeps dispatch logic testable and preserves legacy rate behavior when no UI selector exists.
             const getItemRentRate = (stock, quantity) => { const single=Number(stock?.singleRent)||0, bulk=Number(stock?.setRent)||0; return Number(quantity)>=3 && bulk>0 ? bulk : (single>0 ? single : bulk); };
-            let adminStock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            let adminStock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(adminStock))adminStock=normalizeStockRows(adminStock);
             if(!adminStock.length)adminStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
             const vendorStock=safeGetStorage('thirdPartyDatabase',[]);
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),adminStock:JSON.parse(JSON.stringify(adminStock)),vendorStock:JSON.parse(JSON.stringify(vendorStock))};
@@ -5031,7 +5032,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!user)return rows;
             try{
                 const token=await user.getIdToken(),api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/erp-data',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/erp-data',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
                 const payload=await response.json().catch(()=>({}));
                 if(!response.ok||!payload.ok||!payload.data||!Object.prototype.hasOwnProperty.call(payload.data,'stock'))throw new Error(payload.error||'Admin stock snapshot उपलब्ध नहीं है (HTTP '+response.status+')');
                 rows=normalizeStockRows(payload.data.stock);
