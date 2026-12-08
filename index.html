@@ -8022,6 +8022,12 @@ html body [role="button"]:hover,html body [role="button"]:active{
 }
 </style>
 
+<style id="rk-customer-booking-options-visible">
+/* Keep the complete customer booking form visible on the home panel. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important}
+</style>
+
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
