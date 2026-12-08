@@ -2846,7 +2846,7 @@ test('stock deletion seeds a cold RTDB transaction from the durable stock snapsh
   assert.ok(start >= 0 && end > start, 'stock delete route must exist');
   const route = backend.slice(start, end);
   assert.match(route, /const \[stockValue, reservationValue, adminBookings, portalBookings, missingValue\] = await Promise\.all/);
-  assert.match(route, /if \(\(base === null \|\| base === undefined\) && firstCallback\) base = stockValue \?\? \[\]/);
+  assert.match(route, /if \(\(base === null \|\| base === undefined\) && firstCallback\) base = currentStock \?\? \[\]/);
   assert.match(route, /decision = applyStockItemDelete\(base, parsed\.data\)/);
 });
 
@@ -3664,7 +3664,7 @@ test('every admin table uses one shared action toolbar below the table', () => {
   assert.ok(html.includes('bar.appendChild(control)'));
   assert.ok(html.includes('insertBefore(bar,wrap.nextSibling)'));
   assert.ok(html.includes('rk-action-row-selected'));
-  assert.ok(html.includes("closest('#dispatch,#booking-list,[data-no-shared-row-actions]"));
+  assert.ok(html.includes("closest('#booking-list,[data-no-shared-row-actions]"));
   assert.ok(html.includes("classList.contains('rk-page-action-toolbar')"));
   assert.ok(html.indexOf('rk-shared-table-actions-v1-script') < html.indexOf('rk-final-admin-and-hero-overrides'));
 });
