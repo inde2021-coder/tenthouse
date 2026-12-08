@@ -4273,7 +4273,33 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return referenced||openMissing;
         }
 
-                async function deleteStockItem(index){const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;if(hasOpenStockReturnReference('admin',item.name)){showActionMessage('इस सामान का Dispatch/मिसिंग Return अभी खुला है; पहले Return या Missing Recovery पूरी करें। स्टॉक रिकॉर्ड सुरक्षित रखा गया।','error');return;}if(!confirm(`स्टॉक आइटम “${item.name}” हटाएँ?`))return;rows.splice(index,1);if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('स्टॉक आइटम Firebase से हटाया गया','success');}
+                async function deleteStockItem(index){
+            const rows=normalizeStockRows(safeGetStorage('realStockDatabase',[])),item=rows[index];if(!item)return;
+            const itemName=String(item.name||item.nameEn||item.item||'').trim();
+            if(hasOpenStockReturnReference('admin',itemName)){showActionMessage('इस सामान का Dispatch/मिसिंग Return अभी खुला है; पहले Return या Missing Recovery पूरी करें। स्टॉक रिकॉर्ड सुरक्षित रखा गया।','error');return;}
+            if(!confirm(`स्टॉक आइटम “${itemName}” हटाएँ?`))return;
+            if(!navigator.onLine){showActionMessage('Stock हटाने के लिए इंटरनेट और Admin Login आवश्यक है। कोई लोकल बदलाव नहीं किया गया।','error');return;}
+            const user=window.firebase?.apps?.length?firebase.auth().currentUser:null;
+            if(!user){showActionMessage('पहले Admin Login करें; Stock रिकॉर्ड नहीं हटाया गया।','error');return;}
+            const identity=item.barcode?{type:'barcode',value:String(item.barcode)}:item.id!==undefined&&item.id!==null?{type:'id',value:String(item.id)}:{type:'name',value:itemName.toLowerCase()};
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));if(!api)throw new Error('ERP Backend URL उपलब्ध नहीं है।');
+                const token=await user.getIdToken();
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/stock/delete',{
+                    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
+                    body:JSON.stringify({identity,expectedItem:item}),cache:'no-store',credentials:'same-origin'
+                });
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok||data.ok!==true)throw new Error(data.error||'Stock Firebase से हटाया नहीं गया (HTTP '+response.status+')।');
+                const saved=Array.isArray(data.items)?data.items:[];
+                localStorage.setItem('realStockDatabase',JSON.stringify(saved));
+                const baseline=safeGetStorage('rkCloudSyncBaseline',{});baseline.stock=saved;localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
+                const pending=safeGetStorage('rkPendingCloudSync',{});delete pending.stock;localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
+                const pendingBase=safeGetStorage('rkPendingCloudBase',{});delete pendingBase.stock;localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(safeGetStorage('rkPendingCloudBatches',[]).filter(batch=>!Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'))));
+                loadAllFirebaseData();showActionMessage('Stock आइटम Firebase से सुरक्षित रूप से हटाया गया।','success');
+            }catch(error){console.error('Secure stock delete failed:',error);showActionMessage('Stock नहीं हटाया गया: '+(error.message||'Server त्रुटि'),'error');}
+        }
 
         function loadDispatchTable() {
             let bookings = safeGetStorage('softwareBookings', []);
