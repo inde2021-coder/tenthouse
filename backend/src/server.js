@@ -13,6 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
+import { applyStockItemMutation } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -663,6 +664,79 @@ app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, a
     return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase data summary could not be read.' });
   }
 });
+// Stock edits go through a server-side RTDB transaction. The client sends the
+// exact row snapshot it edited; stale edits are rejected instead of replacing
+// another device's newer quantity or rental rates.
+app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, res) => {
+  const itemSchema = z.object({
+    id: z.union([z.string(), z.number()]).optional(),
+    barcode: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(120),
+    nameEn: z.string().trim().min(1).max(120),
+    nameHi: z.string().max(120).default(''),
+    hsn: z.string().max(8).default(''),
+    qty: z.number().int().min(0).max(1000000),
+    setRent: z.number().finite().min(0).max(1000000),
+    singleRent: z.number().finite().min(0).max(1000000),
+    missingCharge: z.number().finite().min(0).max(1000000),
+    missingUnitPrice: z.number().finite().min(0).max(1000000),
+    quality: z.enum(['अच्छा','सामान्य','मरम्मत योग्य','खराब']),
+    qualityOptions: z.array(z.string()).max(10).optional()
+  }).strict();
+  const parsed = z.object({
+    action: z.enum(['create','update']),
+    identity: z.object({ type: z.enum(['barcode','id','name']), value: z.string().min(1).max(120) }).optional(),
+    expectedItem: z.record(z.string(), z.unknown()).optional(),
+    item: itemSchema
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Stock विवरण सही नहीं हैं।', details: parsed.error.flatten() });
+  if (parsed.data.action === 'update' && (!parsed.data.identity || !parsed.data.expectedItem)) {
+    return res.status(400).json({ error: 'पुराना Stock snapshot और पहचान आवश्यक है।' });
+  }
+  if (parsed.data.action === 'create' && (parsed.data.identity || parsed.data.expectedItem)) {
+    return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
+  }
+  try {
+    let decision = null;
+    const saved = await storeTransitionRecord('tent_erp_data/stock',
+      current => {
+        decision = applyStockItemMutation(current, parsed.data);
+        return decision.ok;
+      },
+      current => {
+        decision = applyStockItemMutation(current, parsed.data);
+        return decision.items;
+      }
+    );
+    if (!saved) {
+      const latest = await storeGet('tent_erp_data/stock');
+      const finalDecision = applyStockItemMutation(latest, parsed.data);
+      return res.status(409).set('Cache-Control','no-store').json({
+        error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error,
+        code: finalDecision.code || 'concurrent_change'
+      });
+    }
+    const savedItem = parsed.data.action === 'update'
+      ? saved.find(row => row && String(row.barcode || row.id || row.name) === String(parsed.data.identity.value))
+      : saved.find(row => row && String(row.barcode || '') === parsed.data.item.barcode);
+    try {
+      await appendAuditEvent({
+        actor: req.actor, action: parsed.data.action === 'create' ? 'stock_item_created' : 'stock_item_updated',
+        entityType: 'stock_item', entityId: String(savedItem?.barcode || savedItem?.id || savedItem?.name || ''),
+        before: parsed.data.action === 'update' ? { qty: parsed.data.expectedItem.qty, name: parsed.data.expectedItem.name } : null,
+        after: { qty: savedItem?.qty, name: savedItem?.name, barcode: savedItem?.barcode },
+        note: 'Stock saved through optimistic-concurrency protected server transaction'
+      });
+    } catch (auditError) {
+      console.error('Stock committed but audit append failed:', auditError.message);
+    }
+    return res.set('Cache-Control','no-store').json({ ok: true, item: savedItem || null, items: saved });
+  } catch (error) {
+    console.error('Admin stock save failed:', error.message);
+    return res.status(503).json({ error: 'Stock Firebase में सुरक्षित नहीं हो सका। कृपया Sync स्थिति जाँचें।' });
+  }
+});
+
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
