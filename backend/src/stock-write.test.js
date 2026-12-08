@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyStockItemMutation, checkStockReservationAvailability } from './stock-write.js';
+import { applyStockItemMutation, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
 
 const existing = {
   id: 'stock-1', barcode: 'ITM-1', name: 'Steel Plate', nameEn: 'Steel Plate',
@@ -78,4 +78,23 @@ test('does not count third-party items against owned stock', () => {
     { id: 'new', date: '2026-12-11', returnDate: '2026-12-13', items: [{ name: 'Steel Plate', qty: 100, source: 'third-party' }] }
   );
   assert.equal(result.ok, true);
+});
+
+test('reservation subtracts only undispatched quantities after dispatch has reduced on-hand stock', () => {
+  const remaining = getUndispatchedReservationItems({
+    items: [{ name: 'Steel Plate', qty: 30, source: 'admin' }, { name: 'Vendor Chair', qty: 10, source: 'third-party' }],
+    dispatchEntries: [
+      { itemIndex: 0, itemName: 'Steel Plate', qty: 20, source: 'admin' },
+      { itemIndex: 1, itemName: 'Vendor Chair', qty: 10, source: 'third-party' }
+    ]
+  });
+  assert.deepEqual(remaining, [{ name: 'Steel Plate', qty: 10, source: 'admin' }]);
+});
+
+test('fully dispatched booking no longer reserves quantities a second time', () => {
+  const remaining = getUndispatchedReservationItems({
+    items: [{ name: 'Steel Plate', qty: 30 }],
+    dispatchEntries: [{ itemIndex: 0, itemName: 'Steel Plate', qty: 30, source: 'admin' }]
+  });
+  assert.deepEqual(remaining, []);
 });
