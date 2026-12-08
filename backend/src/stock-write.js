@@ -123,7 +123,7 @@ export function maximumReservedQuantity(itemName, reservations) {
     if (!reservation || reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) continue;
     const start = String(reservation.date || '');
     const end = String(reservation.returnDate || reservation.date || '');
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(end) || end < start) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) continue;
     const qty = (Array.isArray(reservation.items) ? reservation.items : []).reduce((sum, item) => {
       return item?.source === 'third-party' ? sum : String(item?.name || '').trim().toLowerCase() === key
         ? sum + Math.max(0, Math.floor(Number(item.qty) || 0))
