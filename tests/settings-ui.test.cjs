@@ -100,7 +100,8 @@ test('reference compositions target the shipped portal artwork and real layout n
   assert.match(html, /src="\.\/bartan-hero\.svg"/);
   assert.match(html, /<form\b[^>]*class="rk-customer-form"[^>]*onsubmit="saveCustomerBooking\(event\)"/);
   assert.match(html, /class="[^"]*rk-booking-tracker/);
-  assert.doesNotMatch(html, /<nav class="rk-reference-nav"/);\n  assert.doesNotMatch(html, /class="rk-nav-(?:home|book|track|developer)"/);
+  assert.doesNotMatch(html, /<nav class="rk-reference-nav"/);
+  assert.doesNotMatch(html, /class="rk-nav-(?:home|book|track|developer)"/);
   assert.match(css, /url\('\.\/bartan-hero\.svg'\)/);
   assert.doesNotMatch(css, /customer-hero\.svg/);
   assert.match(css, /html\.rk-ref2 #customerFirstPortal \.rk-customer-shell\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
