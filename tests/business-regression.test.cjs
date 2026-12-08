@@ -1801,29 +1801,38 @@ test('stock edit button opens the shared form instead of overriding it with prom
   assert.equal(fields.stockEntrySubmit.textContent,'अपडेट सेव करें');
 });
 
-test('stock form update accepts a valid HSN and commits the edited record to Firebase batch', async () => {
+test('stock form update uses authenticated optimistic-concurrency backend save', async () => {
   const code=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
-  const row={name:'Chair',nameEn:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100};
+  const row={name:'Chair',nameEn:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,barcode:'ITM-CHAIR'};
   const values={
     stockItemName:{value:'Chair'},stockItemNameHi:{value:'कुर्सी',dataset:{manual:'true'}},
     stockItemHsn:{value:'9402'},stockItemQty:{value:'12'},stockItemSetRent:{value:'22'},
     stockItemSingleRent:{value:'6'},stockItemMissing:{value:'110'},stockItemQuality:{value:'अच्छा'},
-    stockEditIndex:{value:'0'}
+    stockEditIndex:{value:'0',dataset:{identity:'barcode:ITM-CHAIR',expectedItem:JSON.stringify(row)}}
   };
-  let committed=null,success='';
-  const context={Number,String,Array,Map,Math,globalThis:{},
+  let request=null,success='';
+  const user={getIdToken:async()=> 'firebase-id-token'};
+  const context={Number,String,Array,Map,Math,JSON,console,globalThis:{},navigator:{onLine:true},
+    window:{firebase:{apps:[{}],auth:()=>({currentUser:user})}},firebase:{auth:()=>({currentUser:user})},
     document:{getElementById:id=>values[id]},autoFillStockHindiName(){},
-    safeGetStorage:()=>[row],
-    safeSetStorageBatchAndConfirmCloud:async entries=>{committed=entries;return true;},
-    cancelStockEdit(){},loadAllFirebaseData(){},showActionMessage(message){success=message;}};
+    safeGetStorage:key=>key==='realStockDatabase'?[row]:{},
+    getBackendApiUrl:()=> 'https://erp.example.test',
+    fetch:async(url,options)=>{request={url,options};return {ok:true,status:200,json:async()=>({ok:true,items:[{...row,qty:12,hsn:'9402'}]})};},
+    localStorage:{setItem(){}},cancelStockEdit(){},loadAllFirebaseData(){},
+    showActionMessage(message){success=message;}};
   const event={preventDefault(){},target:{reset(){}}};
   context.event=event;
   await vm.runInNewContext(code+String.fromCharCode(10)+'result=saveStockItemReal(event);',context);
-  assert.ok(committed,'valid stock update must be committed');
-  assert.equal(committed[0][0],'realStockDatabase');
-  assert.equal(committed[0][1][0].qty,12);
-  assert.equal(committed[0][1][0].hsn,'9402');
-  assert.match(success,/Firebase में अपडेट हुई/);
+  assert.ok(request,'valid stock edit must call the authenticated backend');
+  assert.match(request.url,/\/api\/admin\/stock\/save$/);
+  assert.equal(request.options.headers.Authorization,'Bearer firebase-id-token');
+  const payload=JSON.parse(request.options.body);
+  assert.equal(payload.action,'update');
+  assert.equal(payload.identity.value,'ITM-CHAIR');
+  assert.equal(payload.expectedItem.qty,10);
+  assert.equal(payload.item.qty,12);
+  assert.equal(payload.item.hsn,'9402');
+  assert.match(success,/Stock अपडेट सुरक्षित हुआ/);
 });
 
 test('admin table row hover is neutralized after all legacy styles', () => {
@@ -2941,7 +2950,7 @@ test('critical stock, booking, expense and payment writes wait for Firebase conf
   const verify = sourceBetween('async function verifyLedgerPayment', '        function ');
   assert.match(expense, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /rkPaymentLedger:\s*'paymentLedger'/);
-  assert.match(stock, /await safeSetStorageBatchAndConfirmCloud/);
+  assert.match(stock, /await fetch\(api\.replace/);\n  assert.match(stock, /\/api\/admin\/stock\/save/);
   assert.match(booking, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(payment, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(verify, /await safeSetStorageBatchAndConfirmCloud/);
@@ -3626,8 +3635,9 @@ test('stock edits allow zero on-hand quantity while new stock still requires a p
   assert.ok(cancel.includes("document.getElementById('stockItemQty').min='1'"));
   assert.match(save,/const minimumQty=editIndex===''\?1:0/);
   assert.match(save,/qty<minimumQty/);
-  assert.match(save,/safeSetStorageBatchAndConfirmCloud/);
-  assert.match(save,/स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ/);
+  assert.match(save,/\/api\/admin\/stock\/save/);
+  assert.match(save,/expectedItem/);
+  assert.match(save,/Stock किसी दूसरे डिवाइस से बदल चुका है/);
 });
 
 test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
