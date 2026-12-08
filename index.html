@@ -2966,8 +2966,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const previous=cloudSyncWriteQueues.get(key)||Promise.resolve();
                 operation=previous.then(run);
                 const settled=operation.catch(()=>{});
+                // Keep the resolved tail per dataset so later writes always chain behind it.
                 cloudSyncWriteQueues.set(key,settled);
-                settled.then(()=>{if(cloudSyncWriteQueues.get(key)===settled)cloudSyncWriteQueues.delete(key);});
             }else{
                 operation=cloudSyncWriteQueue.then(run);
                 cloudSyncWriteQueue=operation.catch(()=>{});
