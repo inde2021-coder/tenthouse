@@ -7354,13 +7354,23 @@ html,body,#customerFirstPortal,#adminPanel,
   table.querySelectorAll('tbody tr').forEach(row=>{
    row.tabIndex=0;
    row.querySelectorAll('td').forEach(cell=>{
-    const controls=cell.querySelectorAll('button, a[onclick]');
+    const controls=Array.from(cell.querySelectorAll('button, a[onclick]'));
     if(!controls.length&&!cell.classList.contains('table-actions'))return;
-    cell.classList.add('rk-row-action-cell');
     const remaining=cell.cloneNode(true);
     remaining.querySelectorAll('button,a[onclick],.action-btn').forEach(n=>n.remove());
     const hasText=(remaining.textContent||'').trim().length>0;
-    cell.classList.toggle('rk-row-action-empty',!hasText);
+    if(controls.length){
+     if(!Array.isArray(row.__rkActionControls))row.__rkActionControls=[];
+     controls.forEach(control=>{
+      control.style.removeProperty('display');
+      row.__rkActionControls.push(control);
+     });
+    }
+    if(!hasText)cell.remove();
+    else{
+     cell.classList.add('rk-row-action-cell');
+     cell.classList.remove('rk-row-action-empty');
+    }
    });
   });
   getToolbar(wrap,table);
@@ -7374,6 +7384,11 @@ html,body,#customerFirstPortal,#adminPanel,
   const label=(row.cells[0]?.textContent||'').trim().replace(/\s+/g,' ').slice(0,70);
   const title=bar.querySelector('.rk-toolbar-title');
   if(title)title.textContent=(label?'चुनी हुई Row: '+label:'चुनी हुई Row')+' — Actions';
+  const storedControls=Array.isArray(row.__rkActionControls)?row.__rkActionControls:[];
+  storedControls.forEach(control=>{
+   control.style.setProperty('display','inline-flex','important');
+   bar.appendChild(control);
+  });
   row.querySelectorAll('td.rk-row-action-cell').forEach(cell=>{
    cell.querySelectorAll('button,a[onclick],.action-btn').forEach(control=>{
     control.style.setProperty('display','inline-flex','important');
