@@ -3735,3 +3735,11 @@ test('WhatsApp bookings sync advance verification, dispatch, return and missing 
   assert.match(ret, sourceCheck);
   assert.match(backend, /source:z\.enum\(\['customer-portal','whatsapp'\]\)/);
 });
+
+
+test('hero image uploads do not silently discard newly selected images beyond the six-image limit', () => {
+  const heroUpload = sourceBetween('async function handleImageUpload(event, fieldName)', 'function saveSettings(event)');
+  assert.match(heroUpload, /if\s*\(combined\.length\s*>\s*6\)/);
+  assert.match(heroUpload, /पहले से .*Hero फोटो सेव हैं/);
+  assert.doesNotMatch(heroUpload, /filter\(\(src, index, all\) => all\.indexOf\(src\) === index\)\.slice\(0,\s*6\)/);
+});
