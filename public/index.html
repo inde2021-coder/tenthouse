@@ -5036,6 +5036,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             // An older async render must never replace a newer Firebase/local stock snapshot.
             if(renderRequest!==globalThis.__rkStockListRenderRequest)return;
+            // The batch helper updates localStorage synchronously before its first await.
+            // Read that latest local snapshot without waiting for the remote Firebase write.
+            stock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
             // Firebase stock may arrive after the first page render; refresh Dispatch selectors
             // from the latest normalized local snapshot instead of leaving an empty/stale list.
             loadStockDropdowns();
