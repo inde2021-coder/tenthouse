@@ -3010,7 +3010,7 @@ test('backup restore and uploaded settings images wait for confirmed Firebase pe
 
 
 test('customer Hero upload uses exactly one multi-file handler and persists the image carousel', () => {
-  const declarations = html.match(/(?:async\\s+)?function handleImageUpload\\s*\\(/g) || [];
+  const declarations = html.match(/function handleImageUpload\\s*\\(/g) || [];
   assert.equal(declarations.length, 1, 'a later legacy handler must not override the multi-image uploader');
   const upload = sourceBetween('async function handleImageUpload(event, fieldName)', '        // Browser print may start');
   assert.match(upload, /Array\\.from\\(input\\.files\\)/);
