@@ -42,7 +42,7 @@ test('Stock list preserves legacy Firebase map item names and refreshes from lat
 
 test('Admin stock table safely displays the public quantity catalog while private stock hydrates', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\(\)[\s\S]*?\/api\/admin\/erp-data/,
+  assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\([^)]*\)[\s\S]*?\/api\/admin\/erp-data/,
     'an authenticated read-only Admin API snapshot must recover the full stock rows');
   assert.match(page, /hasPendingStock\(\)\)return rows/,
     'pending offline stock edits must never be overwritten by the recovery read');
@@ -55,9 +55,21 @@ test('Admin stock table safely displays the public quantity catalog while privat
 });
 
 
-test('Admin stock hydration retries after Firebase auth restoration, not only during first render', () => {
+test('Admin stock snapshot is fetched only after the backend verifies the Admin session', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(page, /Post-auth Admin stock hydration failed/);
-  assert.match(page, /if \(!normalizeStockRows\(safeGetStorage\('realStockDatabase', \[\]\)\)\.length\) \{[\s\S]*?fetchAuthoritativeAdminStockSnapshotIfMissing\(\)[\s\S]*?if \(recoveredStock\.length\) loadRealStockList\(\)/,
-    'the verified Firebase auth callback must retry Admin stock hydration and rerender the editable rows');
+  const loginStart = page.indexOf('async function completeAdminLogin');
+  const loginEnd = page.indexOf('function normalizeCloudCollection', loginStart);
+  const login = page.slice(loginStart, loginEnd);
+  assert.match(login, /if\(!response\.ok\)[\s\S]*?fetchAuthoritativeAdminStockSnapshotIfMissing\(verifiedUser\)[\s\S]*?loadAllFirebaseData\(\)/,
+    'the private stock snapshot must be requested with the verified Admin user');
+  const stockStart = page.indexOf('async function loadRealStockList');
+  const stockEnd = page.indexOf('function ', stockStart + 20);
+  const loader = page.slice(stockStart, stockEnd);
+  assert.doesNotMatch(loader, /fetchAuthoritativeAdminStockSnapshotIfMissing/,
+    'an early page render must not request the private snapshot with an unverified Google token');
+  const authStart = page.indexOf("firebase.auth().onAuthStateChanged(async (user) =>");
+  const authEnd = page.indexOf("dbRef.on('value'", authStart);
+  const authHandler = page.slice(authStart, authEnd);
+  assert.doesNotMatch(authHandler, /fetchAuthoritativeAdminStockSnapshotIfMissing/,
+    'the auth-state callback must not race the Admin session exchange');
 });
