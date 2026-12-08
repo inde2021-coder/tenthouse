@@ -839,6 +839,21 @@ test('customer-facing booking number prefers bookingNo and falls back to legacy 
   assert.equal(getNumber({ id: 12 }), '12');
 });
 
+test('ledger displays only eligible verified advances and resolves same-ID payment rows by source', () => {
+  const helper=sourceBetween('function getVerifiedAdvanceAmount(b)', 'function getEffectiveMissingCharge(item)');
+  const context={Math,Number,String,bookingSourceKey:b=>String(b?.source||'admin')};
+  const values=vm.runInNewContext(helper+`
+    result=[
+      getVerifiedAdvanceAmount({source:'customer-portal',advanceAmount:500,advancePaymentVerified:false}),
+      getVerifiedAdvanceAmount({source:'customer-portal',advanceAmount:500,advancePaymentVerified:true}),
+      getVerifiedAdvanceAmount({source:'admin',payMode:'Cash',advanceAmount:300}),
+      getVerifiedAdvanceAmount({source:'admin',payMode:'UPI',advanceAmount:300,advancePaymentVerified:false})
+    ];`,context);
+  assert.deepEqual(JSON.parse(JSON.stringify(values)),[0,500,300,0]);
+  const ledger=sourceBetween('function loadMasterLedgerData()', 'function exportLedgerToExcel()');
+  assert.ok(ledger.includes('getVerifiedAdvanceAmount(b)'));
+  assert.ok(ledger.includes("bookingSourceKey(x)===String(p.bookingSource||'admin')"));
+});
 test('customer advances are only counted after admin verification', () => {
   const code = sourceBetween('function getBookingPaidAmount(b)', 'function getEffectiveMissingCharge(item)');
   assert.ok(code.includes("['customer-portal','whatsapp'].includes(String(b.source||''))"));
