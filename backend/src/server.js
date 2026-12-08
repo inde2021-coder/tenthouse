@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, shouldAdvanceWhatsAppDeliveryStatus } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, checkStockReservationsAgainstInventory } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, checkStockReservationsAgainstInventory, normalizeStockReservationItems } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -1579,7 +1579,8 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
 function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
 async function reserveCustomerBookingStock(booking, source) {
-  const ownStockItems = (Array.isArray(booking?.items) ? booking.items : []).filter(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
+  const normalizedItems = normalizeStockReservationItems(booking?.items);
+  const ownStockItems = normalizedItems.filter(item => item.source !== 'third-party');
   if (!ownStockItems.length) return { ok: true, created: false, skipped: true };
   if (!adminDb) throw new Error('Stock reservation database is unavailable.');
   const [stockValue, portalBookings, adminBookings] = await Promise.all([
@@ -1590,10 +1591,7 @@ async function reserveCustomerBookingStock(booking, source) {
   const candidate = {
     bookingId: String(booking.id), source, status: 'Confirmed',
     date: booking.date, returnDate: booking.returnDate,
-    items: (Array.isArray(booking.items) ? booking.items : []).map(item => ({
-      name: String(item.name || ''), qty: Number(item.qty) || 0,
-      source: item.source === 'third-party' ? 'third-party' : 'admin'
-    }))
+    items: normalizedItems
   };
   const allBookings = [
     ...portalBookings.map(row => ({ ...row, __source: String(row?.source || 'customer-portal') })),
@@ -1609,10 +1607,7 @@ async function reserveCustomerBookingStock(booking, source) {
     seed[key] = {
       bookingId: String(row.id), source: row.__source, status: String(row.status),
       date: row.date, returnDate: row.returnDate,
-      items: (Array.isArray(row.items) ? row.items : []).map(item => ({
-        name: String(item?.name || ''), qty: Number(item?.qty) || 0,
-        source: item?.source === 'third-party' ? 'third-party' : 'admin'
-      }))
+      items: normalizeStockReservationItems(row.items)
     };
   }
   const activeKeys = new Set(Object.keys(seed));
