@@ -1,0 +1,298 @@
+/* Design recovery layer — visual-only overrides, loaded after legacy inline styles.
+   Keeps existing IDs, event handlers, Firebase calls, data flow and print markup intact. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --rk-bg: #07111f;
+    --rk-panel: #101d31;
+    --rk-panel-2: #14243b;
+    --rk-panel-soft: #192b45;
+    --rk-line: rgba(148, 174, 211, .22);
+    --rk-text: #edf3fc;
+    --rk-muted: #aab9ce;
+    --rk-gold: #e9c477;
+    --rk-gold-soft: #f7e4b8;
+    --rk-blue: #4c8df5;
+    --rk-shadow: 0 14px 36px rgba(0,0,0,.24);
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--rk-bg) !important;
+    color: var(--rk-text);
+    font-family: "DM Sans", "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(42,91,155,.20), transparent 34%),
+      radial-gradient(ellipse at 92% 10%, rgba(155,112,45,.10), transparent 28%),
+      linear-gradient(145deg,#07111f 0%,#0a1729 54%,#07101d 100%) !important;
+  }
+  #customerFirstPortal, #adminPanel { color:var(--rk-text) !important; }
+  #customerFirstPortal *, #adminPanel * { box-sizing:border-box; }
+
+  /* Customer portal: one consistent premium visual system. */
+  #customerFirstPortal .customer-scroll-wrap {
+    width:min(100%,1540px) !important;
+    margin-inline:auto !important;
+    padding:clamp(10px,2vw,26px) !important;
+    gap:16px !important;
+  }
+  #customerFirstPortal .rk-customer-brand {
+    border:1px solid rgba(233,196,119,.42) !important;
+    border-radius:18px !important;
+    background:linear-gradient(110deg,#101d31 0%,#172b49 54%,#0d192b 100%) !important;
+    box-shadow:var(--rk-shadow),inset 0 1px rgba(255,255,255,.07) !important;
+  }
+  #customerFirstPortal #portalShopTitle,
+  #customerFirstPortal #portalShopTitle #displayShopName {
+    color:#f3d48f !important;
+    font-family:"Tiro Devanagari Hindi",serif !important;
+    font-weight:700 !important;
+    letter-spacing:0 !important;
+    text-shadow:0 2px 14px rgba(0,0,0,.3);
+  }
+  #customerFirstPortal .rk-customer-eyebrow,
+  #customerFirstPortal .rk-customer-subtitle { color:#c5d2e5 !important; }
+  #customerFirstPortal .rk-customer-hero {
+    border:1px solid rgba(233,196,119,.48) !important;
+    border-radius:20px !important;
+    box-shadow:0 18px 42px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.08) !important;
+    overflow:hidden !important;
+  }
+  #customerFirstPortal .rk-hero-copy h2 { letter-spacing:-.035em; }
+  #customerFirstPortal .rk-hero-copy h2 em { color:#f0ca78 !important; }
+  #customerFirstPortal .rk-customer-section,
+  #customerFirstPortal .rk-booking-tracker,
+  #customerFirstPortal .rk-reference-side-card {
+    border:1px solid var(--rk-line) !important;
+    border-radius:16px !important;
+    background:linear-gradient(150deg,rgba(22,39,63,.98),rgba(12,23,39,.98)) !important;
+    box-shadow:0 10px 26px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.055) !important;
+    color:var(--rk-text) !important;
+  }
+  #customerFirstPortal .rk-customer-section-title,
+  #customerFirstPortal .rk-tracker-title,
+  #customerFirstPortal .rk-reference-side-card h3 {
+    color:#f1d18d !important;
+    font-weight:800 !important;
+  }
+  #customerFirstPortal label { color:#d7e1ef !important; font-weight:700 !important; }
+  #customerFirstPortal input:not([type=checkbox]):not([type=radio]),
+  #customerFirstPortal select,
+  #customerFirstPortal textarea {
+    min-height:43px;
+    border:1px solid rgba(145,171,207,.35) !important;
+    border-radius:10px !important;
+    background:#f7f9fd !important;
+    color:#18263a !important;
+    box-shadow:inset 0 1px 2px rgba(8,20,38,.08) !important;
+  }
+  #customerFirstPortal input:focus,
+  #customerFirstPortal select:focus,
+  #customerFirstPortal textarea:focus {
+    border-color:#e9c477 !important;
+    outline:3px solid rgba(233,196,119,.18) !important;
+    outline-offset:1px;
+  }
+  #customerFirstPortal .rk-reference-nav a,
+  #customerFirstPortal .rk-customer-hero .rk-hero-cta {
+    border-radius:11px !important;
+    font-weight:800 !important;
+  }
+
+  /* Admin shell, navigation and content hierarchy. */
+  #adminPanel .admin-container { gap:0 !important; }
+  #adminPanel .sidebar {
+    background:linear-gradient(180deg,#0b1729 0%,#0d1b30 58%,#091421 100%) !important;
+    border-right:1px solid rgba(148,174,211,.20) !important;
+    box-shadow:8px 0 28px rgba(0,0,0,.16) !important;
+  }
+  #adminPanel .sidebar-brand,
+  #adminPanel .sidebar-panel-label {
+    color:#f0d49a !important;
+  }
+  #adminPanel .menu-item {
+    min-height:43px;
+    margin:3px 8px !important;
+    padding:10px 12px !important;
+    border:1px solid transparent !important;
+    border-radius:11px !important;
+    color:#c8d5e7 !important;
+    transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
+  }
+  #adminPanel .menu-item:hover {
+    background:rgba(87,139,211,.15) !important;
+    border-color:rgba(123,166,222,.22) !important;
+    color:#fff !important;
+    transform:translateX(2px);
+  }
+  #adminPanel .menu-item.active {
+    background:linear-gradient(100deg,rgba(202,157,78,.22),rgba(70,112,174,.18)) !important;
+    border-color:rgba(233,196,119,.38) !important;
+    color:#f7dfaa !important;
+    box-shadow:inset 3px 0 #e9c477 !important;
+  }
+  #adminPanel .main-content {
+    min-width:0 !important;
+    background:transparent !important;
+  }
+  #adminPanel .main-content > .header {
+    margin:0 0 16px !important;
+    padding:14px 18px !important;
+    border:1px solid var(--rk-line) !important;
+    border-radius:15px !important;
+    background:rgba(15,28,46,.92) !important;
+    box-shadow:0 8px 24px rgba(0,0,0,.16) !important;
+    backdrop-filter:blur(12px);
+  }
+  #adminPanel #pageTitle { color:#f2d69b !important; font-weight:850 !important; }
+  #adminPanel .page-section { min-width:0 !important; }
+  #adminPanel .rk-admin-hero {
+    border:1px solid rgba(233,196,119,.30) !important;
+    border-radius:18px !important;
+    box-shadow:var(--rk-shadow),inset 0 1px rgba(255,255,255,.07) !important;
+  }
+  #adminPanel .rk-admin-kpi {
+    border:1px solid var(--rk-line) !important;
+    border-radius:15px !important;
+    box-shadow:0 9px 22px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.06) !important;
+    transition:transform .18s ease,box-shadow .18s ease !important;
+  }
+  #adminPanel .rk-admin-kpi:hover { transform:translateY(-2px); box-shadow:0 14px 28px rgba(0,0,0,.23) !important; }
+  #adminPanel .glass-card-blue,
+  #adminPanel .glass-card-green,
+  #adminPanel .glass-card-purple,
+  #adminPanel .rk-settings-card,
+  #adminPanel .settings-section {
+    border:1px solid var(--rk-line) !important;
+    border-radius:15px !important;
+    box-shadow:0 9px 24px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.05) !important;
+  }
+  #adminPanel .rk-settings-card,
+  #adminPanel .settings-section { background:linear-gradient(150deg,#15263e,#0e1b2e) !important; }
+  #adminPanel h1,#adminPanel h2,#adminPanel h3 { letter-spacing:-.02em; }
+  #adminPanel .section-title,
+  #adminPanel .rk-settings-card-head { color:#f0d49a !important; }
+
+  /* Data tables: clear headers, calm rows, legible selected/hover states. */
+  #adminPanel .table-responsive,
+  #customerFirstPortal .table-responsive {
+    max-width:100% !important;
+    border:1px solid var(--rk-line) !important;
+    border-radius:13px !important;
+    background:rgba(10,20,35,.72) !important;
+    box-shadow:0 8px 22px rgba(0,0,0,.14) !important;
+  }
+  #adminPanel .table-responsive table,
+  #customerFirstPortal .table-responsive table {
+    border-collapse:separate !important;
+    border-spacing:0 !important;
+    color:#e9f0fa !important;
+  }
+  #adminPanel .table-responsive thead th,
+  #customerFirstPortal .table-responsive thead th {
+    position:sticky;
+    top:0;
+    z-index:2;
+    padding:11px 10px !important;
+    background:#1a2c45 !important;
+    color:#f2d69b !important;
+    border-bottom:1px solid rgba(233,196,119,.35) !important;
+    font-size:12px !important;
+    font-weight:850 !important;
+    white-space:nowrap;
+  }
+  #adminPanel .table-responsive tbody td,
+  #customerFirstPortal .table-responsive tbody td {
+    padding:10px !important;
+    border-bottom:1px solid rgba(148,174,211,.12) !important;
+    color:#e3ebf6 !important;
+    vertical-align:middle;
+  }
+  #adminPanel .table-responsive tbody tr:nth-child(even) td,
+  #customerFirstPortal .table-responsive tbody tr:nth-child(even) td {
+    background:rgba(255,255,255,.025) !important;
+  }
+  #adminPanel .table-responsive tbody tr:hover td,
+  #customerFirstPortal .table-responsive tbody tr:hover td {
+    background:rgba(65,112,173,.22) !important;
+    color:#fff !important;
+  }
+
+  /* Forms and controls use consistent spacing and readable contrast. */
+  #adminPanel .form-grid { gap:14px !important; }
+  #adminPanel label { color:#d2deed !important; font-weight:700 !important; }
+  #adminPanel input:not([type=checkbox]):not([type=radio]),
+  #adminPanel select,
+  #adminPanel textarea {
+    max-width:100%;
+    min-height:41px;
+    border:1px solid rgba(145,171,207,.30) !important;
+    border-radius:9px !important;
+    background:#f5f7fb !important;
+    color:#18263a !important;
+  }
+  #adminPanel input::placeholder,
+  #adminPanel textarea::placeholder { color:#738197 !important; opacity:1; }
+  #adminPanel input:focus,
+  #adminPanel select:focus,
+  #adminPanel textarea:focus {
+    border-color:#e9c477 !important;
+    outline:3px solid rgba(233,196,119,.16) !important;
+    outline-offset:1px;
+  }
+  #adminPanel button,
+  #adminPanel .action-btn,
+  #customerFirstPortal button {
+    border-radius:10px;
+    font-weight:750;
+    transition:transform .16s ease,filter .16s ease,box-shadow .16s ease !important;
+  }
+  #adminPanel button:hover:not(:disabled),
+  #adminPanel .action-btn:hover:not(:disabled),
+  #customerFirstPortal button:hover:not(:disabled) {
+    filter:brightness(1.07);
+  }
+  #adminPanel button:active:not(:disabled),
+  #customerFirstPortal button:active:not(:disabled) { transform:translateY(1px) scale(.985); }
+  #adminPanel button:disabled,
+  #customerFirstPortal button:disabled { opacity:.55 !important; cursor:not-allowed !important; }
+
+  /* Dialogs stay aligned with the same product identity. */
+  #welcomeOverlay .rk-admin-gate-card,
+  #adminPanel .modal-content,
+  #adminPanel .modal-dialog,
+  #adminPanel .rk-modal-card {
+    border:1px solid rgba(233,196,119,.30) !important;
+    border-radius:18px !important;
+    box-shadow:0 24px 70px rgba(0,0,0,.42) !important;
+  }
+  #welcomeOverlay .rk-gate-eyebrow { color:#f0d49a !important; }
+
+  /* Preserve clean print documents regardless of the screen theme. */
+  @media print {
+    html,body { background:#fff !important; color:#111 !important; }
+    #adminPanel,#customerFirstPortal { background:#fff !important; color:#111 !important; }
+  }
+
+  @media(max-width:900px) {
+    #adminPanel .main-content { padding:12px !important; }
+    #adminPanel .main-content > .header { padding:12px 14px !important; }
+    #adminPanel .table-responsive { overflow-x:auto !important; -webkit-overflow-scrolling:touch; }
+  }
+  @media(max-width:600px) {
+    #customerFirstPortal .customer-scroll-wrap { padding:8px !important; gap:10px !important; }
+    #customerFirstPortal .rk-customer-brand { padding:9px 11px !important; border-radius:13px !important; }
+    #customerFirstPortal .rk-customer-hero { border-radius:14px !important; }
+    #customerFirstPortal .rk-customer-section { padding:12px !important; }
+    #adminPanel .main-content { padding:8px !important; }
+    #adminPanel .main-content > .header { margin-bottom:10px !important; border-radius:12px !important; }
+    #adminPanel .rk-admin-kpi { min-width:0 !important; }
+    #adminPanel .table-responsive thead th,
+    #adminPanel .table-responsive tbody td { padding:8px 7px !important; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #adminPanel *,#customerFirstPortal * { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+  }
+}
