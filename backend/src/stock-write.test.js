@@ -164,3 +164,22 @@ test('rejects a price edit if that same price changed after the form was opened'
   assert.equal(result.code, 'stale_fields');
   assert.equal(latest.setRent, 16);
 });
+
+
+test('accepts blank or four-digit internal item codes and rejects malformed values', () => {
+  for (const itemCode of ['', '0001']) {
+    const result = applyStockItemMutation([], {
+      action: 'create',
+      item: { name: 'Steel Bowl', nameEn: 'Steel Bowl', barcode: 'ITM-' + itemCode, itemCode, qty: 1 }
+    });
+    assert.equal(result.ok, true);
+  }
+  for (const itemCode of ['1', '123', '12345', 'AB12', 1234, null]) {
+    const result = applyStockItemMutation([], {
+      action: 'create',
+      item: { name: 'Steel Bowl', nameEn: 'Steel Bowl', barcode: 'ITM-BAD', itemCode, qty: 1 }
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'invalid_item_code');
+  }
+});
