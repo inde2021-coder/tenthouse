@@ -717,27 +717,42 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     }
     const quantityCheck = checkStockQuantityAgainstReservations(parsed.data.item.name, parsed.data.item.qty, reservations);
     if (!quantityCheck.ok) return res.status(409).set('Cache-Control','no-store').json({ error: quantityCheck.error, code: quantityCheck.code, reserved: quantityCheck.reserved });
-    let decision = null, firstStockCallback = true;
+    let decision = null, saved = null;
     const stockRef = adminDb.ref('tent_erp_data/stock');
-    // Seed the Admin SDK's first transaction callback from the authenticated
-    // REST snapshot read above. A fresh serverless instance can initially
-    // invoke the updater with an empty local cache; treating that as [] would
-    // abort a valid update before RTDB supplies the real stock value.
-    const transaction = await stockRef.transaction(current => {
-      let base = current;
-      if ((base === null || base === undefined) && firstStockCallback) base = currentStock ?? [];
-      firstStockCallback = false;
-      decision = applyStockItemMutation(base, parsed.data);
-      if (!decision.ok) return;
-      return decision.items;
-    }, undefined, false);
-    const saved = transaction.committed ? transaction.snapshot?.val() : null;
+    // Seed each cold transaction attempt from a durable REST snapshot. If RTDB
+    // aborts without a field-level conflict, refresh once and retry while the
+    // stock mutation lock is still held. The mutation helper rechecks edited
+    // fields on every callback, so a real concurrent edit is never overwritten.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let firstStockCallback = true;
+      const transaction = await stockRef.transaction(current => {
+        let base = current;
+        if ((base === null || base === undefined) && firstStockCallback) base = currentStock ?? [];
+        firstStockCallback = false;
+        decision = applyStockItemMutation(base, parsed.data);
+        if (!decision.ok) return;
+        return decision.items;
+      }, undefined, false);
+      if (transaction.committed) {
+        saved = transaction.snapshot?.val() ?? null;
+        break;
+      }
+      if (!decision?.ok || attempt > 0) break;
+      const latest = await storeGet('tent_erp_data/stock');
+      const retryDecision = applyStockItemMutation(latest, parsed.data);
+      if (!retryDecision.ok) {
+        decision = retryDecision;
+        break;
+      }
+      currentStock = latest;
+      console.warn('Stock transaction did not commit on first attempt; retrying after fresh snapshot.');
+    }
     if (!saved) {
       const latest = await storeGet('tent_erp_data/stock');
       const finalDecision = applyStockItemMutation(latest, parsed.data);
       return res.status(409).set('Cache-Control','no-store').json({
-        error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error,
-        code: finalDecision.code || 'concurrent_change'
+        error: finalDecision.ok ? 'Stock update transaction did not commit after retry. Refresh and try again.' : finalDecision.error,
+        code: finalDecision.ok ? 'stock_transaction_retry_exhausted' : finalDecision.code || 'concurrent_change'
       });
     }
     const savedItem = parsed.data.action === 'update'
