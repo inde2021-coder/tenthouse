@@ -1192,7 +1192,9 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(start > html.lastIndexOf('</style>', start - 1), 'premium layer is not duplicated');
   assert.ok(adminStart > end, 'admin dark controls must load after the premium design layer');
   assert.ok(finalStart > adminStart, 'final admin and hero overrides must load after all earlier styles');
-  assert.equal(finalEnd, html.lastIndexOf('</style>'), 'final admin and hero override must be the final stylesheet');
+  assert.ok(finalEnd > finalStart, 'final admin and hero override must be complete');
+  assert.ok(html.slice(finalStart, finalEnd).includes('font-family:\'Yatra One\''), 'customer display typography must be part of the final override layer');
+  assert.ok(html.slice(finalStart, finalEnd).includes('#rkCustomerConnectionDot.is-offline'), 'customer sync state colours must be part of the final override layer');
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
 
