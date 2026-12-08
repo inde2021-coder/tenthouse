@@ -2817,6 +2817,27 @@ test('stock deletion is blocked while admin or vendor dispatch quantities remain
 });
 
 
+test('shared table action toolbar removes action headings and trailing blank columns', () => {
+  const start = html.indexOf('<script id="rk-shared-table-actions-v1-script">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'shared table action script must exist');
+  const code = html.slice(start, end);
+  assert.match(code, /actionColumnIndexes/);
+  assert.match(code, /headerRows\\.forEach\\(row=>row\\.cells\\[index\\]\\?\\.remove\\(\\)\\)/);
+  assert.match(code, /legacy blank headings at the far right/);
+});
+
+test('stock table columns align and row actions remain outside the table', () => {
+  const start = html.indexOf('<div id="stock" class="page-section">');
+  const end = html.indexOf('<!-- Third Party -->', start);
+  assert.ok(start >= 0 && end > start, 'stock section must exist');
+  const section = html.slice(start, end);
+  assert.doesNotMatch(section, /<th>एक्शन<\\/th>/);
+  const render = sourceBetween('function loadRealStockList()', 'function printSingleBarcode');
+  assert.match(render, /escapeHtml\\(s\\.quality\\|\\|'-'\\)/);
+  assert.match(render, /class="table-actions"/);
+});
+
 test('stock deletion seeds a cold RTDB transaction from the durable stock snapshot', () => {
   const start = backend.indexOf("app.post('/api/admin/stock/delete'");
   const end = backend.indexOf("\n});", start);
