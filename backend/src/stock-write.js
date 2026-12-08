@@ -178,3 +178,18 @@ export function checkStockQuantityAgainstReservations(itemName, proposedQty, res
   }
   return { ok: true, reserved };
 }
+
+
+/**
+ * Merge a fresh booking snapshot into the reservation ledger without deleting
+ * entries committed concurrently after that snapshot was read.
+ */
+export function mergeStockReservationLedger(current, seed, reservationKey, candidate, stockValue) {
+  const ledger = current && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+  for (const [key, reservation] of Object.entries(seed || {})) ledger[key] = reservation;
+  const alreadyReserved = Object.prototype.hasOwnProperty.call(ledger, reservationKey);
+  const decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+  if (!decision.ok) return { ...decision, alreadyReserved, ledger: current || null };
+  ledger[reservationKey] = candidate;
+  return { ok: true, alreadyReserved, ledger, conflicts: [] };
+}
