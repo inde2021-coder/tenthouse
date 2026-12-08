@@ -4591,7 +4591,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally { globalThis.__rkDispatchInProgress=false; }
         }
 
-        function printDispatchSlip(id, source = '') {
+        function printDispatchSlip(id) {
+            const source=arguments.length>1?arguments[1]:'';
             const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
             const settings=safeGetStorage('softwareSettings',{});
             if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
@@ -7607,7 +7608,8 @@ html,body,#customerFirstPortal,#adminPanel,
  const admin=()=>document.getElementById('adminPanel');
  function isSkipped(table){
   // Dispatch has its own action toolbar; do not create a duplicate shared toolbar.
-  if(table.closest('#dispatch,#booking-list,[data-no-shared-row-actions]'))return true;
+  if(table.closest('#booking-list,[data-no-shared-row-actions]'))return true;
+  if(table.closest('#dispatch'))return true;
   const wrap=table.closest('.table-responsive');
   return !!(wrap&&wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('rk-page-action-toolbar'));
  }
