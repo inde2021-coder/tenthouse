@@ -5,7 +5,8 @@ import {
   checkStockQuantityAgainstReservations,
   checkStockReservationAvailability,
   getUndispatchedReservationItems,
-  mergeStockReservationLedger
+  mergeStockReservationLedger,
+  applyStockItemMutation
 } from '../src/stock-write.js';
 
 const active = (bookingId, date, returnDate, qty, status = 'Confirmed', source = 'admin') => ({
@@ -116,4 +117,18 @@ test('legacy reservation without a status is conservatively treated as active', 
   const legacy = { bookingId: 'legacy-a', date: '2026-12-10', returnDate: '2026-12-12', items: [{ name: 'Steel Plate', qty: 8 }] };
   assert.equal(peakReservedQuantity('Steel Plate', [legacy]), 8);
   assert.equal(checkStockQuantityAgainstReservations('Steel Plate', 7, [legacy]).ok, false);
+});
+
+
+test('updating a legacy stock row without an id never writes undefined to Firebase', () => {
+  const legacy = { name: 'Steel Plate', nameEn: 'Steel Plate', qty: 20, barcode: 'legacy-plate-1', singleRent: 2, setRent: 20 };
+  const result = applyStockItemMutation([legacy], {
+    action: 'update',
+    identity: { type: 'barcode', value: 'legacy-plate-1' },
+    expectedItem: legacy,
+    item: { name: 'Steel Plate', nameEn: 'Steel Plate', qty: 20, singleRent: 3, setRent: 25 }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(Object.hasOwn(result.item, 'id'), false);
+  assert.equal(JSON.stringify(result.items).includes('undefined'), false);
 });
