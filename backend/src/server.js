@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -1553,6 +1553,84 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
     res.json({bookings});
   }catch(error){res.status(503).json({error:error.message});}
 });
+const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
+function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
+async function reserveCustomerBookingStock(booking, source) {
+  if (!adminDb) throw new Error('Stock reservation database is unavailable.');
+  const [stockValue, portalBookings, adminBookings] = await Promise.all([
+    storeGet('tent_erp_data/stock'),
+    storeList('erpData/customerBookings'),
+    storeList('tent_erp_data/bookings')
+  ]);
+  const candidate = {
+    bookingId: String(booking.id), source, status: 'Confirmed',
+    date: booking.date, returnDate: booking.returnDate,
+    items: (Array.isArray(booking.items) ? booking.items : []).map(item => ({
+      name: String(item.name || ''), qty: Number(item.qty) || 0,
+      source: item.source === 'third-party' ? 'third-party' : 'admin'
+    }))
+  };
+  const allBookings = [
+    ...portalBookings.map(row => ({ ...row, __source: String(row?.source || 'customer-portal') })),
+    ...adminBookings.map(row => ({ ...row, __source: 'admin' }))
+  ];
+  const activeRows = allBookings.filter(row =>
+    row && row.id !== undefined && activeStockReservationStatuses.has(String(row.status || ''))
+  );
+  const seed = {};
+  for (const row of activeRows) {
+    const key = stockReservationKey(row.__source, row.id);
+    if (key === stockReservationKey(source, booking.id)) continue;
+    seed[key] = {
+      bookingId: String(row.id), source: row.__source, status: String(row.status),
+      date: row.date, returnDate: row.returnDate,
+      items: (Array.isArray(row.items) ? row.items : []).map(item => ({
+        name: String(item?.name || ''), qty: Number(item?.qty) || 0,
+        source: item?.source === 'third-party' ? 'third-party' : 'admin'
+      }))
+    };
+  }
+  const activeKeys = new Set(Object.keys(seed));
+  const key = stockReservationKey(source, booking.id);
+  let decision = null, alreadyReserved = false, fallbackAvailable = true;
+  const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
+    let ledger = current;
+    if ((!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) && fallbackAvailable) {
+      fallbackAvailable = false;
+      ledger = seed;
+    } else {
+      fallbackAvailable = false;
+    }
+    ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
+    for (const [entryKey, reservation] of Object.entries(seed)) {
+      if (!ledger[entryKey]) ledger[entryKey] = reservation;
+    }
+    for (const entryKey of Object.keys(ledger)) {
+      if (entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
+    }
+    alreadyReserved = !!ledger[key];
+    decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+    if (!decision.ok) return;
+    ledger[key] = candidate;
+    return ledger;
+  }, undefined, false);
+  if (!result.committed) {
+    return { ok: false, created: false, ...(decision || { code: 'reservation_conflict', error: 'Stock reservation changed concurrently. Refresh and retry.' }) };
+  }
+  return { ok: true, created: !alreadyReserved, reservation: candidate };
+}
+async function releaseCustomerBookingStockReservation(bookingId, source) {
+  if (!adminDb) return false;
+  const key = stockReservationKey(source, bookingId);
+  const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
+    if (!current || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, key)) return;
+    const next = { ...current };
+    delete next[key];
+    return Object.keys(next).length ? next : null;
+  }, undefined, false);
+  return result.committed;
+}
+
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
