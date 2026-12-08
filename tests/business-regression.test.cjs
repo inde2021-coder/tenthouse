@@ -95,7 +95,7 @@ test('offline pending sync and critical inventory batches refuse stale cloud ove
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
   assert.match(sync,/Pending sync stopped due to remote conflict/);
-  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline\)/);
+  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
   assert.match(batch,/Firebase conflict/);
   assert.doesNotMatch(batch,/await dbRef\.update\(updates\)/);
 });
@@ -949,7 +949,7 @@ test('all inline frontend JavaScript blocks parse without syntax errors', () => 
 test('dispatch, return, and missing recovery require confirmed Firebase persistence', () => {
   assert.match(html, /async function safeSetStorageBatchAndConfirmCloud\(entries\)/);
   assert.match(html, /const updates = \{\}/);
-  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
+  assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline\)/);
   assert.match(html, /Critical inventory rollback failed/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 4);
@@ -3336,8 +3336,8 @@ test('same-tab Firebase writes use the baseline captured when each local edit oc
 
 test('failed inventory batch remains locally queued and never replays rollback snapshots', () => {
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.match(batch,/queuePendingCloudBatch\\(entries,expectedBaseline\\)/);
-  assert.match(batch,/if\\(queuedBatchId\\)/);
+  assert.match(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(batch,/if\(queuedBatchId\)/);
   assert.match(batch,/Firebase Sync Pending/);
   assert.doesNotMatch(batch,/syncToCloud\\(key, oldValue\\)/);
   assert.doesNotMatch(batch,/const oldValue = previous === null/);
