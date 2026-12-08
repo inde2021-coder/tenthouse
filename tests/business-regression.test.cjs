@@ -1796,10 +1796,11 @@ test('stock edit button opens the shared form instead of overriding it with prom
   const matches=html.split('function editStockItem(index)').length-1;
   assert.equal(matches,1,'there must be exactly one stock edit handler');
   const code=sourceBetween('async function editStockItem(index)', 'function cancelStockEdit');
-  const row={name:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,quality:'अच्छा'};
+  const row={name:'Chair',nameHi:'कुर्सी',itemCode:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,quality:'अच्छा'};
   const fields={
     stockEditIndex:{value:''},stockItemName:{value:'',focus(){}},
-    stockItemNameHi:{value:'',dataset:{}},stockItemHsn:{value:''},
+    stockItemNameHi:{value:'',dataset:{}},stockItemCode:{value:''},stockItemQty:{value:''},stockItemSetRent:{value:''},stockItemSingleRent:{value:''},stockItemMissing:{value:''},stockItemQuality:{value:''},
+    stockItemHsn:{value:''}, /* legacy test fixture compatibility */
     stockItemQty:{value:''},stockItemSetRent:{value:''},stockItemSingleRent:{value:''},
     stockItemMissing:{value:''},stockItemQuality:{value:''},
     stockEntryHeading:{innerHTML:''},stockEntrySubmit:{textContent:''},
@@ -1816,10 +1817,10 @@ test('stock edit button opens the shared form instead of overriding it with prom
 
 test('stock form update uses authenticated optimistic-concurrency backend save', async () => {
   const code=sourceBetween('async function saveStockItemReal(event)', 'function mergeDuplicateStockRows');
-  const row={name:'Chair',nameEn:'Chair',nameHi:'कुर्सी',hsn:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,barcode:'ITM-CHAIR'};
+  const row={name:'Chair',nameEn:'Chair',nameHi:'कुर्सी',itemCode:'9401',qty:10,singleRent:5,setRent:20,missingCharge:100,barcode:'ITM-CHAIR'};
   const values={
     stockItemName:{value:'Chair'},stockItemNameHi:{value:'कुर्सी',dataset:{manual:'true'}},
-    stockItemHsn:{value:'9402'},stockItemQty:{value:'12'},stockItemSetRent:{value:'22'},
+    stockItemCode:{value:'9402'},stockItemQty:{value:'12'},stockItemSetRent:{value:'22'},
     stockItemSingleRent:{value:'6'},stockItemMissing:{value:'110'},stockItemQuality:{value:'अच्छा'},
     stockEditIndex:{value:'0',dataset:{identity:'barcode:ITM-CHAIR',expectedItem:JSON.stringify(row)}}
   };
@@ -1830,7 +1831,7 @@ test('stock form update uses authenticated optimistic-concurrency backend save',
     document:{getElementById:id=>values[id]},autoFillStockHindiName(){},
     safeGetStorage:key=>key==='realStockDatabase'?[row]:key==='rkPendingCloudBatches'?[]:{},
     getBackendApiUrl:()=> 'https://erp.example.test',
-    fetch:async(url,options)=>{request={url,options};return {ok:true,status:200,json:async()=>({ok:true,items:[{...row,qty:12,hsn:'9402'}]})};},
+    fetch:async(url,options)=>{request={url,options};return {ok:true,status:200,json:async()=>({ok:true,items:[{...row,qty:12,itemCode:'9402'}]})};},
     localStorage:{setItem(){}},cancelStockEdit(){},loadAllFirebaseData(){},
     showActionMessage(message){success=message;}};
   const event={preventDefault(){},target:{reset(){}}};
@@ -1844,7 +1845,8 @@ test('stock form update uses authenticated optimistic-concurrency backend save',
   assert.equal(payload.identity.value,'ITM-CHAIR');
   assert.equal(payload.expectedItem.qty,10);
   assert.equal(payload.item.qty,12);
-  assert.equal(payload.item.hsn,'9402');
+  assert.equal(payload.item.itemCode,'9402');
+  assert.equal(Object.hasOwn(payload.item,'hsn'),false);
   assert.match(success,/Stock अपडेट सुरक्षित हुआ/);
 });
 
@@ -3038,20 +3040,21 @@ test('barcode generation and CSV stock import require confirmed Firebase persist
 
 
 
-test('admin stock supports Hindi and English names plus validated HSN codes', () => {
+test('admin stock supports Hindi and English names plus validated four-digit Item Codes', () => {
   assert.match(html, /id="stockItemName"[^>]*placeholder="Chair"/);
   assert.match(html, /id="stockItemNameHi"/);
-  assert.match(html, /id="stockItemHsn"[^>]*pattern="\[0-9\]\{4,8\}"/);
+  assert.match(html, /id="stockItemCode"[^>]*pattern="\[0-9\]\{4\}"/);
   const save = sourceBetween('async function saveStockItemReal(event)', '        function mergeDuplicateStockRows');
   assert.match(save, /nameHi/);
-  assert.match(save, /hsn/);
-  assert.match(save, /\\d\{4,8\}/);
+  assert.match(save, /itemCode/);
+  assert.match(save, /\\d\{4\}/);
   assert.match(save, /nameEn:name/);
+  assert.match(save, /delete item\.hsn/);
   const edit = sourceBetween('async function editStockItem(index)', '        function cancelStockEdit');
   assert.match(edit, /stockItemNameHi/);
-  assert.match(edit, /stockItemHsn/);
+  assert.match(edit, /stockItemCode/);
   assert.match(html, /s\.nameHi\|\|s\.name/);
-  assert.match(html, /s\.hsn\|\|'-'/);
+  assert.match(html, /s\.itemCode/);
 });
 
 test('backup restore and uploaded settings images wait for confirmed Firebase persistence', () => {
