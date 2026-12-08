@@ -1272,7 +1272,7 @@ app.post('/api/whatsapp/inbox/:id/reply', authAdmin, requireDurableStore, async 
   try {
     const inboxPath = 'erpData/whatsappInbox/' + req.params.id;
     const inbox = await storeGet(inboxPath);
-    if (!inbox || !/^\\d{10,15}$/.test(String(inbox.from || ''))) return res.status(404).json({ error: 'WhatsApp conversation or customer number not found.' });
+    if (!inbox || !/^\d{10,15}$/.test(String(inbox.from || ''))) return res.status(404).json({ error: 'WhatsApp conversation or customer number not found.' });
     const receivedAt = Date.parse(inbox.receivedAt || '');
     if (!Number.isFinite(receivedAt) || Date.now() - receivedAt > 24 * 60 * 60 * 1000 || receivedAt > Date.now() + 5 * 60 * 1000) {
       return res.status(409).json({ error: 'WhatsApp की 24 घंटे की customer-service window समाप्त है। Approved message template से संपर्क करें।' });
