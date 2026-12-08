@@ -7391,7 +7391,7 @@ html,body,#customerFirstPortal,#adminPanel,
  let nextId=0;
  const admin=()=>document.getElementById('adminPanel');
  function isSkipped(table){
-  if(table.closest('#dispatch,#booking-list,[data-no-shared-row-actions]'))return true;
+  if(table.closest('#booking-list,[data-no-shared-row-actions]'))return true;
   const wrap=table.closest('.table-responsive');
   return !!(wrap&&wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('rk-page-action-toolbar'));
  }
