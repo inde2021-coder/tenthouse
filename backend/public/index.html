@@ -4595,7 +4595,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally { globalThis.__rkDispatchInProgress=false; }
         }
 
-        function printDispatchSlip(id) {
+        function printDispatchSlip(id, source = '') {
             const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
             const settings=safeGetStorage('softwareSettings',{});
             if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
