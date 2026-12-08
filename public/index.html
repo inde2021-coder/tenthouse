@@ -3437,63 +3437,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         // Compress hero photos before local/cloud persistence to avoid storage quota failures.
-        async function handleImageUpload(event, fieldName) {
-            const input = event && event.target;
-            const file = input && input.files && input.files[0];
-            if (!file) return;
-            if (!/^image\/(png|jpeg|webp)$/i.test(file.type || '')) { showActionMessage('कृपया PNG, JPG या WEBP इमेज चुनें।','error'); return; }
-            if (file.size > 15 * 1024 * 1024) { showActionMessage('इमेज 15 MB से छोटी चुनें।','error'); return; }
-            const reader = new FileReader();
-            reader.onerror = () => showActionMessage('इमेज पढ़ी नहीं जा सकी। दूसरी इमेज चुनें।','error');
-            reader.onload = () => {
-                const img = new Image();
-                img.onerror = () => showActionMessage('इमेज खुल नहीं सकी। PNG या JPG इस्तेमाल करें।','error');
-                img.onload = async () => {
-                    try {
-                        const isHero = fieldName === 'customerHeroImage';
-                        const maxSide = isHero ? 1440 : 900;
-                        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
-                        canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        let dataUrl;
-                        if (isHero) {
-                            let quality = 0.76;
-                            dataUrl = canvas.toDataURL('image/jpeg', quality);
-                            while (dataUrl.length > 1200000 && quality > 0.5) {
-                                quality = Math.max(0.5, quality - 0.08);
-                                dataUrl = canvas.toDataURL('image/jpeg', quality);
-                            }
-                            if (dataUrl.length > 1200000) throw new Error('फोटो का आकार कम नहीं हो पाया। दूसरी छोटी फोटो चुनें।');
-                        } else {
-                            dataUrl = canvas.toDataURL('image/png');
-                        }
-                        const settings = safeGetStorage('softwareSettings', {});
-                        settings[fieldName] = dataUrl;
-                        if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज सेव नहीं हुई; पुरानी सेटिंग बरकरार रखी गई।');
-                        if (isHero) {
-                            applyCustomerHeroSettings();
-                            const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
-                            showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस में सेव हुई; Firebase sync बाकी है। अधिकृत Gmail लॉगिन और इंटरनेट पर sync होगा।' : 'Hero फोटो Firebase में सेव और sync हो गई।', cloudPending ? 'warning' : 'success');
-                        } else {
-                            showActionMessage('स्टाम्प इमेज सेव हो गई। प्रिंट से पहले Preview जाँचें।','success');
-                        }
-                    } catch (err) {
-                        console.error('Image upload failed:', fieldName, err);
-                        showActionMessage(err.message || 'इमेज सेव नहीं हुई। छोटी इमेज चुनें।','error');
-                    } finally {
-                        if (input) input.value = '';
-                    }
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
+        async 
         function rkDefaultStampSvg(kind,dateText){
             const label=String(kind||'RECEIVED').toUpperCase().replace(/[^A-Z ]/g,'').slice(0,14);
             const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><g fill="none" stroke="#1747b8" stroke-linecap="round"><rect x="7" y="7" width="306" height="206" rx="24" stroke-width="5"/><rect x="15" y="15" width="290" height="190" rx="19" stroke-width="1.8" stroke-dasharray="3 4"/><path d="M28 66H292M28 151H292" stroke-width="2"/></g><text x="160" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" letter-spacing="1" fill="#1747b8">RADHE KRISHN TENT HOUSE</text><text x="160" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(label.length>8?34:40)+'" font-weight="900" letter-spacing="2" fill="#1747b8">'+label+'</text><text x="35" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">DATE:</text><path d="M75 181H180" stroke="#1747b8" stroke-width="1.5"/><text x="195" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">SIGN:</text><path d="M235 181H286" stroke="#1747b8" stroke-width="1.5"/></svg>';
