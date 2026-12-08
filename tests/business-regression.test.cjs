@@ -3330,7 +3330,7 @@ test('three-way sync merges distinct record additions and disjoint fields but re
 
 test('same-tab Firebase writes use the baseline captured when each local edit occurred', () => {
   assert.match(html,/const expectedBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\);[\s\S]*?commitCloudSyncUpdates\(\{\[cloudKey\]:safeValue\},expectedBaseline\)/);
-  assert.match(html,/function mergeCloudValuesThreeWay\\(base, local, remote, options = \\{\\}\\)/);
+  assert.match(html,/function mergeCloudValuesThreeWay\(base, local, remote, options = \{\}\)/);
   assert.match(html,/normalizeCloudSyncMergeValue\(key,baseline\[key\]\)/);
 });
 
