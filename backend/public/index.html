@@ -4660,11 +4660,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
                 showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
-              }catch(error){showActionMessage('WhatsApp API विफल: '+error.message,'error');return;}
+              }catch(error){
+                const detail=String(error?.message||error);
+                if(/code=200\\s*\\|\\s*subcode=5258005|subcode=5258005/i.test(detail)){
+                  const digits=String(b.mob||'').replace(/\\D/g,'');
+                  if(digits.length<10){showActionMessage('Meta WhatsApp API access blocked है और ग्राहक का मोबाइल नंबर भी सही नहीं है।','error');return;}
+                  const waNumber=digits.length===10?'91'+digits:digits;
+                  const opened=window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
+                  showActionMessage(opened?'Meta API access blocked है। WhatsApp chat खुल गई है; संदेश भेजने के लिए WhatsApp में Send दबाएँ।':'Meta API access blocked है। Popup blocked हो सकता है; ग्राहक का WhatsApp chat manually खोलकर संदेश भेजें।','warning');
+                  return;
+                }
+                showActionMessage('WhatsApp API विफल: '+detail,'error');return;
+              }
             }
-            const digits=String(b.mob||'').replace(/\D/g,'');
+            const digits=String(b.mob||'').replace(/\\D/g,'');
             if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
-            window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`,'_blank','noopener');
+            const waNumber=digits.length===10?'91'+digits:digits;
+            window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
             } finally { globalThis.__rkWhatsAppSendLocks.delete(lockKey); }
         }
 
