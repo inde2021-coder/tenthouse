@@ -8291,6 +8291,8 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 #dispatch .rk-item-table-wrap .rk-remove-dispatch-item{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;border-radius:8px;padding:6px 9px;font-weight:700}
 #dispatch .rk-item-table-wrap tr:nth-child(even){background:#f8fafc}
 @media(max-width:600px){#dispatch .rk-item-table-wrap{overflow-x:auto}#dispatch .rk-item-table-wrap table{min-width:650px}}
+/* The legacy toolbar hid the final booking-action cell; keep item Remove controls visible. */
+#dispatchTableBody td:last-child{display:table-cell!important}
 </style>
 <script id="rk-dispatch-itemized-v2">
 (function(){
