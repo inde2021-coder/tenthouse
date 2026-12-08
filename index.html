@@ -3561,9 +3561,44 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Google Identity Services credential callback. Firebase validates the Google ID token;
         // the backend then restricts Admin bootstrap to ADMIN_BOOTSTRAP_EMAIL.
+        function signInWithNativeGoogleCredential(){
+            return new Promise((resolve,reject)=>{
+                if(!window.TenthouseNativeAuth||typeof window.TenthouseNativeAuth.signIn!=='function'){
+                    reject(new Error('Native Google sign-in उपलब्ध नहीं है।'));return;
+                }
+                let settled=false,timeoutId=null;
+                const cleanup=()=>{
+                    if(settled)return;
+                    settled=true;
+                    if(timeoutId!==null)clearTimeout(timeoutId);
+                    delete window.__rkNativeGoogleAuthSuccess;
+                    delete window.__rkNativeGoogleAuthFailure;
+                };
+                timeoutId=setTimeout(()=>{
+                    cleanup();
+                    reject(new Error('Android Google account selection का समय पूरा हुआ।'));
+                },90000);
+                window.__rkNativeGoogleAuthSuccess=async idToken=>{
+                    if(settled)return;
+                    cleanup();
+                    try{
+                        if(!idToken)throw new Error('Android से Google ID token खाली मिला।');
+                        const credential=firebase.auth.GoogleAuthProvider.credential(idToken);
+                        resolve(await firebase.auth().signInWithCredential(credential));
+                    }catch(error){reject(error);}
+                };
+                window.__rkNativeGoogleAuthFailure=message=>{
+                    if(settled)return;
+                    cleanup();
+                    reject(new Error(String(message||'Android Google Login विफल हुआ।')));
+                };
+                try{window.TenthouseNativeAuth.signIn();}
+                catch(error){cleanup();reject(error);}
+            });
+        }
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
-            let phase='google-client-initialization',httpStatus=null,nativePending=false;
+            let phase='google-client-initialization',httpStatus=null;
             const button=document.getElementById('rkGoogleLoginBtn');
             try{
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
@@ -3573,8 +3608,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 adminLoginInProgress=true;
                 if(window.TenthouseNativeAuth && typeof window.TenthouseNativeAuth.signIn==='function'){
                     phase='android-google-account-selection';
-                    nativePending=true;
-                    window.TenthouseNativeAuth.signIn();
+                    let nativeCredential=null;
+                    try{
+                        nativeCredential=await signInWithNativeGoogleCredential();
+                    }catch(nativeError){
+                        console.warn('Android Credential Manager failed; falling back to Firebase Web OAuth:',nativeError);
+                        phase='android-native-google-credential-fallback';
+                        const fallbackProvider=new firebase.auth.GoogleAuthProvider();
+                        fallbackProvider.setCustomParameters({prompt:'select_account'});
+                        await firebase.auth().signInWithRedirect(fallbackProvider);
+                        return true;
+                    }
+                    // Keep Admin authorization outside the native transport fallback:
+                    // an authenticated but unauthorized Google account must not trigger another sign-in loop.
+                    phase='admin-session-verification';
+                    await completeAdminLogin(nativeCredential.user||firebase.auth().currentUser);
                     return true;
                 }
                 // Use the full-page Firebase redirect flow on web. The popup flow
@@ -3593,8 +3641,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 showActionMessage(error.message||'Google Admin Login विफल।','error');
                 return false;
             }finally{
-                if(!nativePending)adminLoginInProgress=false;
-                if(!nativePending && button){button.disabled=false;button.textContent='Google से Admin Login';}
+                adminLoginInProgress=false;
+                if(button){button.disabled=false;button.textContent='Google से Admin Login';}
             }
         }
         window.__rkNativeGoogleAuthSuccess=async function(idToken){
