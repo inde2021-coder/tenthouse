@@ -2222,21 +2222,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         }
                         finally{adminSessionRestoreInProgress=false;}
                     }
-                    // Auth may restore after the first stock-table render. Retry the
-                    // private Admin snapshot only after the Admin session is verified,
-                    // so the table cannot remain stuck on the public read-only catalog.
-                    if (!normalizeStockRows(safeGetStorage('realStockDatabase', [])).length) {
-                        try {
-                            if (!globalThis.__rkStockSnapshotHydrationPromise) {
-                                globalThis.__rkStockSnapshotHydrationPromise = fetchAuthoritativeAdminStockSnapshotIfMissing()
-                                    .finally(() => { globalThis.__rkStockSnapshotHydrationPromise = null; });
-                            }
-                            const recoveredStock = await globalThis.__rkStockSnapshotHydrationPromise;
-                            if (recoveredStock.length) loadRealStockList();
-                        } catch (stockHydrationError) {
-                            console.warn('Post-auth Admin stock hydration failed:', stockHydrationError);
-                        }
-                    }
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
@@ -2458,7 +2443,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         let publicCustomerStockCatalog = null;
 
         async function getFirebaseAdminIdToken(){
-            const user=window.firebase?.auth?.().currentUser;
+            const user=verifiedAdminUser || window.firebase?.auth?.().currentUser;
             if(!user)throw new Error('पहले Local Admin Login पूरा करें; Firebase Admin session उपलब्ध नहीं है।');
             return await user.getIdToken();
         }
@@ -2738,6 +2723,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
             const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
             const panel=document.getElementById('adminPanel');if(panel)panel.style.display='block';
+            // Fetch the private stock snapshot only after the server has verified this Admin session.
+            // The earlier auth-state callback can fire first with the unprivileged Google provider token.
+            try {
+                await fetchAuthoritativeAdminStockSnapshotIfMissing(verifiedUser);
+            } catch (stockHydrationError) {
+                console.warn('Verified Admin stock hydration failed:', stockHydrationError);
+            }
             loadAllFirebaseData();
             await flushPendingCustomerWorkflowSync();
             const bookingSync=await syncCustomerBookingsFromBackend();
@@ -5072,7 +5064,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Recover authoritative private Admin stock only when local cache is empty.
         // Never replace pending offline edits or seed inventory from the public catalog.
-        async function fetchAuthoritativeAdminStockSnapshotIfMissing() {
+        async function fetchAuthoritativeAdminStockSnapshotIfMissing(verifiedAdminUser = window.firebase?.auth?.().currentUser) {
             const localNow=()=>normalizeStockRows(safeGetStorage('realStockDatabase',[]));
             let rows=localNow();
             if(rows.length)return rows;
@@ -5102,10 +5094,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const renderRequest=(globalThis.__rkStockListRenderRequest||0)+1;
             globalThis.__rkStockListRenderRequest=renderRequest;
             let rawStock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
-            if(!rawStock.length&&!globalThis.__rkStockSnapshotHydrationPromise&&window.firebase?.auth?.().currentUser){
-                globalThis.__rkStockSnapshotHydrationPromise=fetchAuthoritativeAdminStockSnapshotIfMissing().then(rows=>{if(rows.length)loadRealStockList();})
-                    .catch(error=>console.warn('Admin stock hydration failed:',error)).finally(()=>{globalThis.__rkStockSnapshotHydrationPromise=null;});
-            }
             const originalSnapshot=JSON.stringify(rawStock);
             let stock = mergeDuplicateStockRows(rawStock);
             stock.forEach(item=>{const hindi=getStockHindiName(item);if(hindi&&!String(item.nameHi||'').trim())item.nameHi=hindi;});
