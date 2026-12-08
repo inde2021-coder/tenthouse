@@ -39,3 +39,23 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'backend/vercel.json'), 'utf8'));
   assert.deepEqual(vercel, { rewrites: [] });
 });
+
+test('Android Credential Manager login has a bounded callback lifecycle and falls back to Firebase redirect', () => {
+  const pages = htmlPaths.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
+  assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
+  const page = pages[0];
+  assert.match(page, /function signInWithNativeGoogleCredential\(\)/);
+  assert.match(page, /Android Google account selection का समय पूरा हुआ।'[\s\S]*?90000\)/);
+  assert.match(page, /delete window\.__rkNativeGoogleAuthSuccess/);
+  assert.match(page, /delete window\.__rkNativeGoogleAuthFailure/);
+  assert.match(page, /android-native-google-credential-fallback/);
+  assert.match(page, /signInWithRedirect\(fallbackProvider\)/);
+  const start = page.indexOf('async function handleGoogleAdminLogin(event)');
+  const end = page.indexOf('window.__rkNativeGoogleAuthSuccess=async function(idToken)', start);
+  const login = page.slice(start, end);
+  const nativeFailure = login.indexOf('catch(nativeError)');
+  const fallback = login.indexOf("phase='android-native-google-credential-fallback'");
+  const adminVerification = login.indexOf('await completeAdminLogin(nativeCredential.user||firebase.auth().currentUser)');
+  assert.ok(nativeFailure >= 0 && fallback > nativeFailure && adminVerification > fallback,
+    'Admin authorization must run after native transport fallback handling, not inside its catch block');
+});
