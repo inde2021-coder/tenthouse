@@ -1669,18 +1669,18 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     } catch (auditError) {
       console.error('Customer booking saved but audit event append failed:', auditError.message);
     }
-    try {
-      await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
+    const notificationResults = await Promise.allSettled([
+      (async () => await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
         booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-'
-      ]);
-    } catch (notifyError) {
-      console.error('WhatsApp pending booking template failed:', notifyError.message);
+      ]))(),
+      (async () => await queueAdminBookingWhatsAppAlert(booking))()
+    ]);
+    if (notificationResults[0].status === 'rejected') {
+      console.error('WhatsApp pending booking template failed:', notificationResults[0].reason?.message || notificationResults[0].reason);
     }
-    try {
-      await queueAdminBookingWhatsAppAlert(booking);
-    } catch (notifyError) {
+    if (notificationResults[1].status === 'rejected') {
       // Notification failures must never undo or hide a booking that is already saved.
-      console.error('Admin new-booking WhatsApp alert failed:', notifyError.message);
+      console.error('Admin new-booking WhatsApp alert failed:', notificationResults[1].reason?.message || notificationResults[1].reason);
     }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
   }catch(error){res.status(503).json({error:error.message});}
