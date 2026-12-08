@@ -42,7 +42,7 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     if (matches.length !== 1) return { ok: false, code: matches.length ? 'ambiguous_identity' : 'not_found', error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।' };
     const { row: existing, index } = matches[0];
     if (Array.isArray(input.changedFields)) {
-      const allowed = new Set(['name','nameEn','nameHi','itemCode','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions']);
+      const allowed = new Set(['name','nameEn','nameHi','itemCode','hsn','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions']);
       if (input.changedFields.some(key => !allowed.has(key))) {
         return { ok: false, code: 'invalid_changed_fields', error: 'स्टॉक अपडेट के फ़ील्ड सही नहीं हैं।' };
       }
@@ -61,10 +61,15 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     if (rows.some((row, i) => i !== index && String(row?.name || row?.nameEn || row?.item || '').trim().toLowerCase() === name.toLowerCase())) {
       return { ok: false, code: 'duplicate_name', error: 'इस नाम का दूसरा स्टॉक रिकॉर्ड पहले से मौजूद है।' };
     }
-    const patch = Array.isArray(input.changedFields)
-      ? Object.fromEntries(input.changedFields.map(key => [key, item[key]]))
-      : item;
-    const updated = { ...existing, ...patch, barcode: existing.barcode || item.barcode, updatedAt: now };
+    const updated = { ...existing };
+    if (Array.isArray(input.changedFields)) {
+      for (const key of input.changedFields) {
+        if (item[key] === undefined) delete updated[key];
+        else updated[key] = item[key];
+      }
+    } else Object.assign(updated, item);
+    updated.barcode = existing.barcode || item.barcode;
+    updated.updatedAt = now;
     // Legacy stock rows may not have an id. Never write an explicit undefined
     // value to Firebase Realtime Database; retain a real id only when present.
     const resolvedId = existing.id ?? item.id;
