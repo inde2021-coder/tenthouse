@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#090d16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>राधा कृष्णा टेंट हाउस - Enterprise Cloud ERP</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style id="rk-table-actions-and-payment-contrast-fix">
 /* Keep every table action clickable and visible above decorative layers. */
@@ -24,26 +24,37 @@
 .rk-online-total h3 { color:#14532d!important; }
 button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 
-/* Customer panel: keep the Hindi shop name as the only visible title, on one line. */
+/* Customer brand heading: elegant Devanagari calligraphy, one line, always contained. */
 #customerFirstPortal #portalShopTitle{
   display:block!important;
   min-width:0!important;
+  width:100%!important;
   max-width:100%!important;
   margin:0!important;
   white-space:nowrap!important;
   overflow:hidden!important;
   text-overflow:ellipsis!important;
-  font-size:clamp(16px,4.2vw,27px)!important;
-  line-height:1.2!important;
+  font-family:'Tiro Devanagari Hindi',serif!important;
+  font-size:clamp(20px,5.1vw,32px)!important;
+  font-weight:700!important;
+  line-height:1.25!important;
   letter-spacing:0!important;
 }
 #customerFirstPortal #portalShopTitle #displayShopName{
   display:inline!important;
+  max-width:100%!important;
   white-space:nowrap!important;
 }
 #customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
 #customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
-#customerFirstPortal .rk-shop-tagline{display:block!important;width:100%!important;margin:4px 0 0!important;color:#f3d7a0!important;font-size:clamp(8px,1.7vw,12px)!important;font-weight:700!important;line-height:1.2!important;letter-spacing:-.2px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+#customerFirstPortal .rk-shop-tagline{
+  display:block!important;width:100%!important;margin:5px 0 0!important;
+  color:#f3d7a0!important;font-size:clamp(11px,2.7vw,15px)!important;
+  font-weight:800!important;line-height:1.25!important;letter-spacing:0!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+/* Keep a single sync indicator; the global status dot remains authoritative. */
+#customerFirstPortal #rkCustomerConnectionDot{display:none!important}
 
 /* id="rk-universal-button-motion-v1" */
 /* Consistent premium motion language for customer and admin actions. */
@@ -7750,6 +7761,9 @@ html,body,#customerFirstPortal,#adminPanel,
 }
 #customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
 #customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
+
+  /* Remove customer header navigation only; preserve Admin Panel menu controls. */
+  #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:none!important}
 </style>
 
 
