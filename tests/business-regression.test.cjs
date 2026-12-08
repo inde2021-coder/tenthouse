@@ -2950,7 +2950,8 @@ test('critical stock, booking, expense and payment writes wait for Firebase conf
   const verify = sourceBetween('async function verifyLedgerPayment', '        function ');
   assert.match(expense, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(html, /rkPaymentLedger:\s*'paymentLedger'/);
-  assert.match(stock, /await fetch\(api\.replace/);\n  assert.match(stock, /\/api\/admin\/stock\/save/);
+  assert.match(stock, /await fetch\(api\.replace/);
+  assert.match(stock, /\/api\/admin\/stock\/save/);
   assert.match(booking, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(payment, /await safeSetStorageBatchAndConfirmCloud/);
   assert.match(verify, /await safeSetStorageBatchAndConfirmCloud/);
