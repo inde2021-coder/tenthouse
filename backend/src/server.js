@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -717,7 +717,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
       });
     }
     const savedItem = parsed.data.action === 'update'
-      ? saved.find(row => row && String(row.barcode || row.id || row.name) === String(parsed.data.identity.value))
+      ? saved.find(row => stockIdentity(row, parsed.data.identity))
       : saved.find(row => row && String(row.barcode || '') === parsed.data.item.barcode);
     try {
       await appendAuditEvent({
