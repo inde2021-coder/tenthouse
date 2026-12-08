@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -752,6 +752,81 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
   } catch (error) {
     console.error('Admin stock save failed:', error.message);
     return res.status(503).json({ error: 'Stock Firebase में सुरक्षित नहीं हो सका। कृपया Sync स्थिति जाँचें।' });
+  } finally {
+    if (releaseStockLock) { try { await releaseStockLock(); } catch (lockError) { console.error('Stock lock release failed:', lockError.message); } }
+  }
+});
+
+// Stock deletion is a server-side transaction too. It checks the exact row
+// snapshot, active reservations and unfinished dispatch/return records before
+// removing anything from Firebase.
+app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, res) => {
+  const parsed = z.object({
+    identity: z.object({ type: z.enum(['barcode','id','name']), value: z.string().min(1).max(120) }),
+    expectedItem: z.record(z.string(), z.unknown())
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Stock पहचान और पुराना रिकॉर्ड आवश्यक है।' });
+  let releaseStockLock = null;
+  try {
+    releaseStockLock = await acquireStockReservationLock();
+    if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
+    const [stockValue, reservationValue, adminBookings, portalBookings, missingValue] = await Promise.all([
+      storeGet('tent_erp_data/stock'),
+      storeGet('erpPrivate/stockReservations'),
+      storeList('tent_erp_data/bookings'),
+      storeList('erpData/customerBookings'),
+      storeGet('tent_erp_data/missingItems')
+    ]);
+    const reservations = reservationValue && typeof reservationValue === 'object' ? Object.values(reservationValue) : [];
+    const currentRows = normalizeStockRows(stockValue);
+    const target = currentRows.filter(row => stockIdentity(row, parsed.data.identity));
+    if (target.length !== 1) return res.status(409).set('Cache-Control','no-store').json({ error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।', code: target.length ? 'ambiguous_identity' : 'not_found' });
+    const itemName = String(target[0].name || target[0].nameEn || target[0].item || '').trim().toLowerCase();
+    if (peakReservedQuantity(itemName, reservations) > 0) {
+      return res.status(409).set('Cache-Control','no-store').json({ error: 'इस सामान की Confirmed Booking/Stock Reservation अभी खुली है। Dispatch और Return पूरा होने के बाद ही हटाएँ।', code: 'stock_reserved' });
+    }
+    const bookings = [...adminBookings, ...portalBookings];
+    const openDispatch = bookings.some(booking => (Array.isArray(booking?.items) ? booking.items : []).some((entry, index) => {
+      if (String(entry?.source || 'admin') === 'third-party' || String(entry?.name || '').trim().toLowerCase() !== itemName) return false;
+      const dispatched = Array.isArray(booking.dispatchEntries)
+        ? booking.dispatchEntries.filter(row => Number(row.itemIndex) === index).reduce((sum, row) => sum + Math.max(0, Number(row.qty) || 0), 0)
+        : (['Dispatched','Partially Returned'].includes(String(booking.status)) ? Math.max(0, Number(entry.qty) || 0) : 0);
+      return dispatched > Math.max(0, Number(entry.returnedQty) || 0);
+    }));
+    const missingRows = Array.isArray(missingValue) ? missingValue : Object.values(missingValue || {});
+    const openMissing = missingRows.some(row => !row?.resolved && Number(row?.qty) > 0 && String(row?.source || 'admin') !== 'third-party' && String(row?.item || row?.name || '').trim().toLowerCase() === itemName);
+    if (openDispatch || openMissing) {
+      return res.status(409).set('Cache-Control','no-store').json({ error: 'इस सामान का Dispatch/मिसिंग Return अभी खुला है। पहले Return या Missing Recovery पूरी करें।', code: 'stock_return_open' });
+    }
+    let decision = null, firstCallback = true;
+    const transaction = await adminDb.ref('tent_erp_data/stock').transaction(current => {
+      let base = current;
+      if ((base === null || base === undefined) && firstCallback) base = [];
+      firstCallback = false;
+      decision = applyStockItemDelete(base, parsed.data);
+      if (!decision.ok) return;
+      return decision.items;
+    }, undefined, false);
+    const saved = transaction.committed ? transaction.snapshot?.val() : null;
+    if (!transaction.committed || saved === null) {
+      const latest = await storeGet('tent_erp_data/stock');
+      const finalDecision = applyStockItemDelete(latest, parsed.data);
+      return res.status(409).set('Cache-Control','no-store').json({ error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error, code: finalDecision.code || 'concurrent_change' });
+    }
+    try {
+      await appendAuditEvent({
+        actor: req.actor, action: 'stock_item_deleted', entityType: 'stock_item',
+        entityId: String(target[0].barcode || target[0].id || target[0].name || ''),
+        before: { name: target[0].name, qty: target[0].qty, barcode: target[0].barcode },
+        after: null, note: 'Stock deleted through reservation-checked Firebase transaction'
+      });
+    } catch (auditError) {
+      console.error('Stock delete committed but audit append failed:', auditError.message);
+    }
+    return res.set('Cache-Control','no-store').json({ ok: true, item: target[0], items: normalizeStockRows(saved) });
+  } catch (error) {
+    console.error('Admin stock delete failed:', error.message);
+    return res.status(503).json({ error: 'Stock Firebase से हटाया नहीं जा सका। कृपया Sync स्थिति जाँचें।' });
   } finally {
     if (releaseStockLock) { try { await releaseStockLock(); } catch (lockError) { console.error('Stock lock release failed:', lockError.message); } }
   }
