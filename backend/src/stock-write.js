@@ -84,7 +84,10 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     }
     const total = Math.max(0, Math.floor(Number(row.qty) || 0));
     const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
-      if (!reservation || String(reservation.bookingId) === String(candidate.id)) return sum;
+      if (!reservation || (
+        String(reservation.bookingId) === String(candidate.bookingId) &&
+        String(reservation.source || '') === String(candidate.source || '')
+      )) return sum;
       if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) return sum;
       const otherStart = String(reservation.date || '');
       const otherEnd = String(reservation.returnDate || reservation.date || '');
@@ -102,4 +105,54 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
   return conflicts.length
     ? { ok: false, code: 'stock_unavailable', conflicts, error: 'चुनी गई तारीखों में पर्याप्त सामान उपलब्ध नहीं है।' }
     : { ok: true, conflicts: [] };
+}
+
+
+function nextISODate(value) {
+  const date = new Date(value + 'T00:00:00.000Z');
+  if (!Number.isFinite(date.getTime())) return null;
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+export function maximumReservedQuantity(itemName, reservations) {
+  const key = String(itemName || '').trim().toLowerCase();
+  if (!key) return 0;
+  const events = [];
+  for (const reservation of Array.isArray(reservations) ? reservations : []) {
+    if (!reservation || reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) continue;
+    const start = String(reservation.date || '');
+    const end = String(reservation.returnDate || reservation.date || '');
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(end) || end < start) continue;
+    const qty = (Array.isArray(reservation.items) ? reservation.items : []).reduce((sum, item) => {
+      return String(item?.name || '').trim().toLowerCase() === key
+        ? sum + Math.max(0, Math.floor(Number(item.qty) || 0))
+        : sum;
+    }, 0);
+    if (!qty) continue;
+    events.push({ date: start, delta: qty });
+    events.push({ date: nextISODate(end) || end, delta: -qty });
+  }
+  events.sort((a, b) => a.date.localeCompare(b.date) || b.delta - a.delta);
+  let current = 0, maximum = 0;
+  for (const event of events) {
+    current += event.delta;
+    maximum = Math.max(maximum, current);
+  }
+  return maximum;
+}
+
+export function checkStockQuantityAgainstReservations(itemName, nextQuantity, reservations) {
+  const quantity = Number(nextQuantity);
+  if (!Number.isSafeInteger(quantity) || quantity < 0) {
+    return { ok: false, code: 'invalid_quantity', reserved: 0, error: 'स्टॉक की मात्रा सही नहीं है।' };
+  }
+  const reserved = maximumReservedQuantity(itemName, reservations);
+  if (quantity < reserved) {
+    return {
+      ok: false, code: 'stock_below_reserved', reserved, available: quantity,
+      error: String(itemName || 'सामान') + ' की ' + reserved + ' मात्रा पहले से Confirm bookings में आरक्षित है। मात्रा इससे कम नहीं कर सकते।'
+    };
+  }
+  return { ok: true, reserved, available: quantity - reserved };
 }
