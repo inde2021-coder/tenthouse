@@ -98,3 +98,23 @@ test('fully dispatched booking no longer reserves quantities a second time', () 
   });
   assert.deepEqual(remaining, []);
 });
+
+test('prevents reducing stock below confirmed overlapping reservations', () => {
+  const reservations = [
+    { bookingId: 'b1', status: 'Confirmed', date: '2026-12-10', returnDate: '2026-12-12', items: [{ name: 'Steel Plate', qty: 25 }] },
+    { bookingId: 'b2', status: 'Dispatched', date: '2026-12-11', returnDate: '2026-12-13', items: [{ name: 'Steel Plate', qty: 10 }] }
+  ];
+  const result = checkStockCapacityAgainstReservations([{ name: 'Steel Plate', qty: 30 }], reservations);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'reserved_stock');
+  assert.equal(result.conflicts[0].requested, 25);
+});
+
+test('allows stock quantity changes that still cover every overlapping reservation', () => {
+  const reservations = [
+    { bookingId: 'b1', status: 'Confirmed', date: '2026-12-10', returnDate: '2026-12-12', items: [{ name: 'Steel Plate', qty: 20 }] },
+    { bookingId: 'b2', status: 'Confirmed', date: '2026-12-13', returnDate: '2026-12-14', items: [{ name: 'Steel Plate', qty: 15 }] }
+  ];
+  const result = checkStockCapacityAgainstReservations([{ name: 'Steel Plate', qty: 25 }], reservations);
+  assert.equal(result.ok, true);
+});
