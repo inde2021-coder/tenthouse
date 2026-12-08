@@ -3790,9 +3790,24 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
   assert.ok(html.includes("url('./bartan-hero.svg') center/cover no-repeat"));
   assert.ok(html.includes('<img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'));
   assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
+  assert.ok(html.includes('<div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel</div>'));
   assert.ok(!html.includes('👑 ADMIN PANEL'));
 });
 
+
+test('customer advance payment defaults to cash and reveals QR and UTR only for online mode', () => {
+  const portal=sourceBetween('<!-- Customer Portal -->', '<!-- Admin Panel -->');
+  const updater=sourceBetween('function updateDynamicPaymentQR()', 'function togglePaymentFields()');
+  const toggler=sourceBetween('function togglePaymentFields()', 'function normalizeDispatchBookingLookup');
+  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><\/select>/);
+  assert.match(portal, /id="onlinePaymentSection" hidden aria-hidden="true"/);
+  assert.match(updater, /onlineSelected=document\.getElementById\('portalPayMode'\)\?\.value==='UPI'/);
+  assert.match(updater, /section\.hidden=!onlineSelected/);
+  assert.match(updater, /utr\.required=shouldRequireUtr/);
+  assert.match(toggler, /sec\.hidden=!onlineSelected/);
+  assert.match(toggler, /sec\.style\.display=onlineSelected\?'block':'none'/);
+  assert.match(html, /#onlinePaymentSection\[hidden\]\{display:none!important\}/);
+});
 
 test('Admin dashboard has its own responsive hero artwork and business welcome banner', () => {
   const dashboard=sourceBetween('<div id="dashboard" class="page-section active">', '<!-- Master Ledger -->');
