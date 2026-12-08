@@ -4276,7 +4276,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 async function deleteStockItem(index){
             const rows=normalizeStockRows(safeGetStorage('realStockDatabase',[])),item=rows[index];if(!item)return;
             const itemName=String(item.name||item.nameEn||item.item||'').trim();
-            if(hasOpenStockReturnReference('admin',itemName)){showActionMessage('इस सामान का Dispatch/मिसिंग Return अभी खुला है; पहले Return या Missing Recovery पूरी करें। स्टॉक रिकॉर्ड सुरक्षित रखा गया।','error');return;}
+            if(hasOpenStockReturnReference('admin',item.name)||hasOpenStockReturnReference('admin',itemName)){showActionMessage('इस सामान का Dispatch/मिसिंग Return अभी खुला है; पहले Return या Missing Recovery पूरी करें। स्टॉक रिकॉर्ड सुरक्षित रखा गया।','error');return;}
             if(!confirm(`स्टॉक आइटम “${itemName}” हटाएँ?`))return;
             if(!navigator.onLine){showActionMessage('Stock हटाने के लिए इंटरनेट और Admin Login आवश्यक है। कोई लोकल बदलाव नहीं किया गया।','error');return;}
             const user=window.firebase?.apps?.length?firebase.auth().currentUser:null;
@@ -4285,7 +4285,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));if(!api)throw new Error('ERP Backend URL उपलब्ध नहीं है।');
                 const token=await user.getIdToken();
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/stock/delete',{
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/stock/delete',{
                     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
                     body:JSON.stringify({identity,expectedItem:item}),cache:'no-store',credentials:'same-origin'
                 });
