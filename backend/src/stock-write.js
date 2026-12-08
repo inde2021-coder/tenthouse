@@ -119,3 +119,27 @@ export function getUndispatchedReservationItems(booking) {
     return { ...item, qty: Math.max(0, total - dispatched) };
   }).filter(item => item.qty > 0);
 }
+
+export function checkStockCapacityAgainstReservations(stockValue, reservations) {
+  const active = (Array.isArray(reservations) ? reservations : []).filter(reservation =>
+    reservation && ['Confirmed', 'Dispatched', 'Partially Returned'].includes(String(reservation.status || ''))
+  );
+  for (const reservation of active) {
+    const candidate = {
+      id: String(reservation.bookingId ?? reservation.id ?? ''),
+      date: reservation.date,
+      returnDate: reservation.returnDate,
+      items: Array.isArray(reservation.items) ? reservation.items : []
+    };
+    const result = checkStockReservationAvailability(stockValue, active, candidate);
+    if (!result.ok) {
+      return {
+        ok: false,
+        code: 'reserved_stock',
+        conflicts: result.conflicts || [],
+        error: 'यह मात्रा पहले से Confirmed बुकिंग में आरक्षित है। Stock घटाने से पहले संबंधित बुकिंग/आरक्षण जाँचें।'
+      };
+    }
+  }
+  return { ok: true, conflicts: [] };
+}
