@@ -4493,10 +4493,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     ? stock.filter(item=>Number.isSafeInteger(Number(item?.qty))&&Number(item.qty)>0)
                     : stock;
                 sel.innerHTML='<option value="" disabled selected>सामान चुनें</option>';
+                if(id==='portalStockSelect'&&!stock.length){
+                    sel.innerHTML='<option value="" disabled selected>अभी कोई सामान उपलब्ध नहीं है</option>';
+                    return;
+                }
                 if(!rows.length){
-                    sel.innerHTML=id==='portalStockSelect'
-                        ? '<option value="" disabled selected>अभी कोई सामान उपलब्ध नहीं है</option>'
-                        : '<option value="" disabled selected>Owner Stock में उपलब्ध सामान नहीं है</option>';
+                    sel.innerHTML='<option value="" disabled selected>Owner Stock में उपलब्ध सामान नहीं है</option>';
                     return;
                 }
                 rows.forEach(item=>{
