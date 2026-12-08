@@ -5570,8 +5570,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const ledger=safeGetStorage('rkPaymentLedger',[]), paymentRows=[];ledger.forEach(p=>{const b=bookings.find(x=>String(x.id)===String(p.bookingId)&&bookingSourceKey(x)===String(p.bookingSource||'admin')),name=escapeHtml(b?.name||p.customer||'-'),mobile=phoneCallLink(b?.mob||p.mobile||''),cash=Math.max(0,Number(p.cash)||0),online=Math.max(0,Number(p.online)||0);if(cash>0)paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Cash भुगतान</td><td>—</td><td>₹${cash.toFixed(2)}</td><td>₹${cash.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.createdAt||'').slice(0,10)||'Recorded'}</td><td>Cash</td></tr>`);if(online>0){const display=getMasterLedgerOnlinePaymentDisplay(p);paymentRows.push(`<tr><td>#${escapeHtml(p.bookingId)}</td><td><b>${name}</b></td><td>${mobile}</td><td>${escapeHtml(b?.address||'-')}</td><td>${escapeHtml(b?.eventType||'-')}</td><td>${escapeHtml(b?.date||'-')}</td><td>${escapeHtml(b?.returnDate||'-')}</td><td>Online / UPI ₹${display.amount.toFixed(2)}</td><td>—</td><td>—</td><td>₹${display.received.toFixed(2)}</td><td>—</td><td>${escapeHtml(display.status)} · ${escapeHtml(p.utr||'-')}</td><td>Online</td></tr>`);}});
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach(p=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
-                const isCash=String(p.method||'').toLowerCase()==='cash';
-                paymentRows.push(`<tr><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob||'')}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${isCash?'Cash किस्त':'Manual किस्त (method दर्ज नहीं)'}</td><td>—</td><td>${isCash?'₹'+amount.toFixed(2):'—'}</td><td>₹${amount.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
+                const method=String(p.method||'').toLowerCase(),isCash=method==='cash',isUpi=method==='upi';
+                paymentRows.push(`<tr><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob||'')}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${isCash?'Cash किस्त':(isUpi?'UPI किस्त':'Manual किस्त (method दर्ज नहीं)')}</td><td>—</td><td>${isCash?'₹'+amount.toFixed(2):'—'}</td><td>₹${amount.toFixed(2)}</td><td>—</td><td>${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
             }));
             body.innerHTML=bookingRows.concat(paymentRows).join('')||'<tr><td colspan="14" style="text-align:center;">कोई डेटा नहीं</td></tr>';
         }
@@ -5667,7 +5667,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <td>₹${totalRent.toFixed(2)}</td>
                 <td>₹${paid.toFixed(2)}</td>
                 <td style="color:#e53e3e;">₹${due.toFixed(2)}</td>
-                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" data-booking-source="${escapeHtml(bookingSourceKey(b))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">Cash किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
+                <td><div class="installment-action-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><input type="number" id="inst_amt_${escapeHtml(String(b.id))}" data-booking-source="${escapeHtml(bookingSourceKey(b))}" min="0.01" step="0.01" inputmode="decimal" aria-label="${escapeHtml(b.name||'ग्राहक')} की जमा राशि" placeholder="रुपये" style="width:clamp(72px,10vw,110px);max-width:100%;flex:0 1 100px;display:inline-block;margin:0"><select id="inst_method_${escapeHtml(String(b.id))}" aria-label="किस्त भुगतान का तरीका" style="width:90px;min-width:80px;margin:0"><option value="cash">Cash</option><option value="upi">UPI</option></select><button type="button" onclick="saveInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn" style="white-space:nowrap;color:var(--emerald-neon);">किस्त जमा करें</button><button type="button" class="action-btn" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})">Due Installment पेमेंट</button></div></td>
             </tr>`).join('');
         }
 
@@ -5709,7 +5709,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const total = Math.round(calculateBookingTotalRent(b) * 100) / 100;
                 const due = Math.max(0, Math.round((total - previousPaid) * 100) / 100);
                 if (amt > due + 0.001) { showActionMessage('किस्त बकाया राशि से अधिक नहीं हो सकती', 'error'); return; }
-                b.partPayments.push({ id: (globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2)), date: new Date().toLocaleDateString('en-CA'), amount: amt, method: 'cash', source: 'installments-page' });
+                const methodInput=document.getElementById('inst_method_'+String(id)),method=String(methodInput?.value||'').toLowerCase();
+                if(!['cash','upi'].includes(method)){showActionMessage('Cash या UPI भुगतान तरीका चुनें।','error');methodInput?.focus();return;}
+                b.partPayments.push({ id: (globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2)), date: new Date().toLocaleDateString('en-CA'), amount: amt, method, source: 'installments-page' });
                 b.totalPaid = Math.round((previousPaid + amt) * 100) / 100;
                 b.lastInstallmentPayment = { amount: amt, date: new Date().toISOString(), source: 'installments-page' };
                 b.dueAmount = Math.max(0, Math.round((total - b.totalPaid) * 100) / 100);
@@ -5750,10 +5752,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
-                const method=String(p.method||'').toLowerCase(),isCash=method==='cash';
-                if(isCash)cashSum+=amount;
-                const label=isCash?'Cash किस्त':'Manual किस्त · method दर्ज नहीं';
-                rows.push(`<tr class="rk-payment-cash-row"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode rk-payment-mode-cash">${label}</span></td><td>-</td><td>जमा · ${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
+                const method=String(p.method||'').toLowerCase(),isCash=method==='cash',isUpi=method==='upi';
+                if(isCash)cashSum+=amount;else if(isUpi)onlineSum+=amount;
+                const label=isCash?'Cash किस्त':(isUpi?'UPI किस्त':'Manual किस्त · method दर्ज नहीं'),modeClass=isCash?'rk-payment-mode-cash':'rk-payment-mode-online',rowClass=isCash?'rk-payment-cash-row':'rk-payment-online-row';
+                rows.push(`<tr class="${rowClass}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${modeClass}">${label}</span></td><td>-</td><td>जमा · ${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
             }));
             if(document.getElementById('totalCashSum'))document.getElementById('totalCashSum').textContent=money(cashSum);
             if(document.getElementById('totalOnlineSum'))document.getElementById('totalOnlineSum').textContent=money(onlineSum);
