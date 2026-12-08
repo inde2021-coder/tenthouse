@@ -1158,7 +1158,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
         const deliveryRank = { sent: 1, delivered: 2, read: 3 };
         const incomingStatus = String(status.status || 'unknown').toLowerCase();
         const previousRank = deliveryRank[String(previousDelivery?.status || '').toLowerCase()] || 0;
-        if (!(previousRank > (deliveryRank[incomingStatus] || 0) && incomingStatus !== 'failed')) {
+        if (previousRank < 2 && !(previousRank > (deliveryRank[incomingStatus] || 0) && incomingStatus !== 'failed')) {
           await storeSet(deliveryPath, {
             messageId: status.id || '', status: incomingStatus,
             recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
@@ -2032,6 +2032,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if (String(current.updatedAt || current.createdAt || '') !== String(existingWorkflowBooking.updatedAt || existingWorkflowBooking.createdAt || '')) return false;
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
@@ -2053,7 +2054,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    if (updated.status === 'Returned' || updated.status === 'Rejected' || updated.status === 'Cancelled') {
+    if (!activeStockReservationStatuses.has(String(updated.status || ''))) {
       try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
       catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
     }
