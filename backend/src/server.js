@@ -1644,7 +1644,7 @@ async function resolveAdminBookingRecordPath(requestedId) {
 }
 
 app.patch('/api/admin/bookings/:id/status', authAdmin, requireDurableStore, async (req, res) => {
-  if (!/^\\d{10,16}$/.test(req.params.id)) return res.status(400).json({ error: 'Invalid booking ID.' });
+  if (!/^\d{10,16}$/.test(req.params.id)) return res.status(400).json({ error: 'Invalid booking ID.' });
   const parsed = z.object({
     status: z.enum(['Confirmed','Rejected','Cancelled']),
     reason: z.string().trim().max(300).optional()
