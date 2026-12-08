@@ -7620,6 +7620,23 @@ html,body,#customerFirstPortal,#adminPanel,
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
 </script>
+<script id="rk-customer-connection-dot-v1-script">
+(function(){
+ if(window.__rkCustomerConnectionDotV1)return;
+ window.__rkCustomerConnectionDotV1=true;
+ function updateCustomerConnectionDot(){
+  const dot=document.getElementById('rkCustomerConnectionDot');
+  if(!dot)return;
+  const online=typeof navigator==='undefined'||navigator.onLine!==false;
+  dot.classList.toggle('is-offline',!online);
+  dot.title=online?'Online':'Offline';
+  dot.setAttribute('aria-label',online?'Online':'Offline');
+ }
+ updateCustomerConnectionDot();
+ window.addEventListener('online',updateCustomerConnectionDot);
+ window.addEventListener('offline',updateCustomerConnectionDot);
+})();
+</script>
 <style id="rk-final-admin-and-hero-overrides">
   /* Keep the logo hit target visually transparent even after legacy theme rules. */
   #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
@@ -7712,44 +7729,27 @@ html,body,#customerFirstPortal,#adminPanel,
  #adminPanel .rk-shared-table-toolbar .rk-toolbar-title{grid-column:1/-1}
  #adminPanel .rk-shared-table-toolbar button{width:100%;margin:0}
 }
-</style>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<style id="rk-customer-connection-dot-v1">
 #customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
 #customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
 </style>
 
-<script id="rk-customer-connection-dot-v1-script">
-(function(){
- if(window.__rkCustomerConnectionDotV1)return;
- window.__rkCustomerConnectionDotV1=true;
- function updateCustomerConnectionDot(){
-  const dot=document.getElementById('rkCustomerConnectionDot');
-  if(!dot)return;
-  const online=typeof navigator==='undefined'||navigator.onLine!==false;
-  dot.classList.toggle('is-offline',!online);
-  dot.title=online?'Online':'Offline';
-  dot.setAttribute('aria-label',online?'Online':'Offline');
- }
- updateCustomerConnectionDot();
- window.addEventListener('online',updateCustomerConnectionDot);
- window.addEventListener('offline',updateCustomerConnectionDot);
-})();
-</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </body></html>
