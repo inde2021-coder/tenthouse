@@ -6538,10 +6538,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     const headRows = Array.from(table.tHead?.rows || []);
     if (!headRows.length) return;
     const bodyRows = Array.from(table.tBodies || []).flatMap(body => Array.from(body.rows));
-    const columnCount = Math.max(0, ...headRows.map(row => Array.from(row.cells).reduce((sum, cell) => sum + Math.max(1, Number(cell.colSpan) || 1), 0)));
+    const getColumnCount = () => Math.max(0, ...headRows.map(row => Array.from(row.cells).reduce((sum, cell) => sum + Math.max(1, Number(cell.colSpan) || 1), 0)));
     const normalizeEmptyRows = () => bodyRows.forEach(row => {
       if (row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1) {
-        row.cells[0].colSpan = Math.max(1, columnCount);
+        row.cells[0].colSpan = Math.max(1, getColumnCount());
       }
     });
     let changed = false;
