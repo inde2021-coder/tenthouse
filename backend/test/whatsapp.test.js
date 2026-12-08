@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -64,4 +64,36 @@ test('extracts bearer tokens safely for both cron authentication paths', () => {
   assert.equal(extractBearerToken('Bearer '), '');
   assert.equal(extractBearerToken('Bearer abc123 extra'), '');
   assert.equal(extractBearerToken(''), '');
+});
+
+
+test('WhatsApp delivery receipts never move status backwards', () => {
+  const sent = { id: 'outbox-1', providerMessageId: 'wamid.1', status: 'sent', attempts: 0 };
+  const delivered = applyWhatsAppDeliveryStatus(sent, { id: 'wamid.1', status: 'delivered', timestamp: '2026-12-08T10:00:00.000Z' });
+  assert.equal(delivered.changed, true);
+  assert.equal(delivered.item.status, 'delivered');
+  const delayedSent = applyWhatsAppDeliveryStatus(delivered.item, { id: 'wamid.1', status: 'sent', timestamp: '2026-12-08T09:59:00.000Z' });
+  assert.equal(delayedSent.changed, false);
+  assert.equal(delayedSent.item.status, 'delivered');
+});
+
+test('late failed receipt cannot downgrade delivered or read messages', () => {
+  const current = { providerMessageId: 'wamid.2', status: 'read', attempts: 2 };
+  const result = applyWhatsAppDeliveryStatus(current, { id: 'wamid.2', status: 'failed', timestamp: '2026-12-08T10:00:00.000Z', errors: [{ code: 131000, title: 'late failure' }] });
+  assert.equal(result.changed, false);
+  assert.equal(result.item.status, 'read');
+  assert.equal(result.item.attempts, 2);
+});
+
+test('duplicate failed receipts increment retry attempts only once', () => {
+  const current = { providerMessageId: 'wamid.3', status: 'sent', attempts: 0 };
+  const receipt = { id: 'wamid.3', status: 'failed', timestamp: '2026-12-08T10:00:00.000Z', errors: [{ code: 131047, title: 'outside window' }] };
+  const first = applyWhatsAppDeliveryStatus(current, receipt, '2026-12-08T10:01:00.000Z');
+  assert.equal(first.changed, true);
+  assert.equal(first.item.status, 'retry');
+  assert.equal(first.item.attempts, 1);
+  assert.match(first.item.lastError, /outside window/);
+  const duplicate = applyWhatsAppDeliveryStatus(first.item, receipt, '2026-12-08T10:02:00.000Z');
+  assert.equal(duplicate.changed, false);
+  assert.equal(duplicate.item.attempts, 1);
 });
