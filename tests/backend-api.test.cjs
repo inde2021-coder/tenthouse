@@ -63,6 +63,8 @@ before(async () => {
       WHATSAPP_WEBHOOK_VERIFY_TOKEN: 'test-webhook-verify-token',
       WHATSAPP_APP_SECRET: 'test-whatsapp-app-secret',
       PUBLIC_ORIGIN: 'https://erp.example.test',
+      WHATSAPP_ACCESS_TOKEN: '',
+      WHATSAPP_PHONE_NUMBER_ID: '',
       TENTHOUSE_ENABLE_TEST_FIXTURES: '1'
     },
     stdio: 'ignore'
@@ -322,7 +324,7 @@ test('WhatsApp webhook verifies challenge and authenticates signed, idempotent e
     object: 'whatsapp_business_account',
     entry: [{ changes: [{ field: 'messages', value: {
       contacts: [{ wa_id: '919876543210', profile: { name: 'Test Customer' } }],
-      messages: [{ id: 'wamid.test-message-001', from: '919876543210', type: 'text', text: { body: 'Booking enquiry' }, timestamp: '1795651200' }]
+      messages: [{ id: 'wamid.test-message-001', from: '919876543210', type: 'text', text: { body: 'Booking enquiry' }, timestamp: String(Math.floor(Date.now()/1000)) }]
     } }] }]
   });
   const signature = 'sha256=' + crypto.createHmac('sha256', 'test-whatsapp-app-secret').update(Buffer.from(payload)).digest('hex');
@@ -335,6 +337,29 @@ test('WhatsApp webhook verifies challenge and authenticates signed, idempotent e
   assert.equal(inbox.status, 200);
   const data = await inbox.json();
   assert.equal(data.requests.filter(item => item.whatsappMessageId === 'wamid.test-message-001').length, 1);
+
+  const inboxId = 'wa-' + crypto.createHash('sha256').update('wamid.test-message-001').digest('hex');
+  const unauthorizedReply = await request('/api/whatsapp/inbox/' + inboxId + '/reply', {
+    method: 'POST', body: JSON.stringify({ message: 'Test reply' })
+  });
+  assert.equal(unauthorizedReply.status, 401);
+
+  const queuedReply = await request('/api/whatsapp/inbox/' + inboxId + '/reply', {
+    method: 'POST',
+    headers: { 'x-admin-token': adminToken },
+    body: JSON.stringify({ message: 'Test reply', to: '919999999999' })
+  });
+  assert.equal(queuedReply.status, 200);
+  const queuedData = await queuedReply.json();
+  assert.equal(queuedData.ok, true);
+
+  const outbox = await request('/api/whatsapp/outbox', { headers: { 'x-admin-token': adminToken } });
+  assert.equal(outbox.status, 200);
+  const outboxData = await outbox.json();
+  const adminReply = outboxData.messages.find(item => item.id === queuedData.outboxId);
+  assert.ok(adminReply, 'Admin reply must be persisted in the durable outbox');
+  assert.equal(adminReply.direction, 'admin-reply');
+  assert.equal(adminReply.toLast4, '3210', 'recipient must come from the stored inbox record, not request input');
 });
 
 test('payment UTR is admin-authenticated and exact retries return the original payment', async () => {
