@@ -9,7 +9,7 @@ const htmlPaths = ['index.html', 'public/index.html', 'backend/public/index.html
 test('Admin hero label stays compact and all shipped pages stay synchronized', () => {
   const pages = htmlPaths.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
   assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
-  assert.match(pages[0], /rk-admin-hero-kicker">ADMIN</);
+  assert.match(pages[0], /rk-admin-hero-kicker">ADMIN PANEL<//);
   assert.doesNotMatch(pages[0], /RADHE KRISHN TENT HOUSE · ADMIN/);
 });
 
