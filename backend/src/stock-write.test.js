@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyStockItemMutation, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems } from './stock-write.js';
 
 const existing = {
   id: 'stock-1', barcode: 'ITM-1', name: 'Steel Plate', nameEn: 'Steel Plate',
@@ -97,4 +97,42 @@ test('fully dispatched booking no longer reserves quantities a second time', () 
     dispatchEntries: [{ itemIndex: 0, itemName: 'Steel Plate', qty: 30, source: 'admin' }]
   });
   assert.deepEqual(remaining, []);
+});
+
+test('updates legacy object-map stock rows using the same synthetic id and name as the browser', () => {
+  const legacy = { 'legacy-key-1': { nameEn: 'Steel Plate', qty: 40, setRent: 10, singleRent: 2, barcode: 'ITM-LEGACY' } };
+  const browserSnapshot = { id: 'legacy-key-1', name: 'Steel Plate', nameEn: 'Steel Plate', qty: 40, setRent: 10, singleRent: 2, barcode: 'ITM-LEGACY' };
+  const result = applyStockItemMutation(legacy, {
+    action: 'update', identity: { type: 'barcode', value: 'ITM-LEGACY' },
+    expectedItem: browserSnapshot,
+    item: { ...browserSnapshot, setRent: 18, singleRent: 4 }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.item.setRent, 18);
+  assert.equal(result.item.singleRent, 4);
+  assert.equal(result.item.id, 'legacy-key-1');
+});
+
+test('deletes a legacy object-map stock row with exact snapshot and returns the updated list', () => {
+  const legacy = {
+    'legacy-key-1': { nameEn: 'Steel Plate', qty: 40, setRent: 10, singleRent: 2, barcode: 'ITM-LEGACY' },
+    'legacy-key-2': { name: 'Steel Glass', qty: 20, barcode: 'ITM-GLASS' }
+  };
+  const browserSnapshot = { id: 'legacy-key-1', name: 'Steel Plate', nameEn: 'Steel Plate', qty: 40, setRent: 10, singleRent: 2, barcode: 'ITM-LEGACY' };
+  const result = applyStockItemDelete(legacy, {
+    identity: { type: 'barcode', value: 'ITM-LEGACY' }, expectedItem: browserSnapshot
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].barcode, 'ITM-GLASS');
+});
+
+test('rejects deletion when the stock row changed after the user opened it', () => {
+  const latest = [{ ...existing, qty: 25 }];
+  const result = applyStockItemDelete(latest, {
+    identity: { type: 'barcode', value: 'ITM-1' }, expectedItem: existing
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'stale_record');
+  assert.equal(latest[0].qty, 25);
 });
