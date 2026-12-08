@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, checkStockQuantityAgainstReservations, maximumReservedQuantity } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -697,23 +697,70 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
   }
   try {
-    let decision = null, firstStockCallback = true;
-    const stockRef = adminDb.ref('tent_erp_data/stock');
-    const transaction = await stockRef.transaction(current => {
-      let base = current;
-      if ((base === null || base === undefined) && firstStockCallback) base = [];
-      firstStockCallback = false;
-      decision = applyStockItemMutation(base, parsed.data);
-      if (!decision.ok) return;
-      return decision.items;
-    }, undefined, false);
-    const saved = transaction.committed ? transaction.snapshot?.val() : null;
+    const { saved, finalDecision } = await withStockReservationLock(async () => {
+      const [stockSnapshot, ledgerValue, portalBookings, adminBookings] = await Promise.all([
+        storeGet('tent_erp_data/stock'),
+        storeGet('erpPrivate/stockReservations'),
+        storeList('erpData/customerBookings'),
+        storeList('tent_erp_data/bookings')
+      ]);
+      const stockRows = Array.isArray(stockSnapshot) ? stockSnapshot : Object.values(stockSnapshot || {});
+      const ledger = ledgerValue && typeof ledgerValue === 'object' && !Array.isArray(ledgerValue) ? Object.values(ledgerValue) : [];
+      const bookingReservations = [
+        ...portalBookings.map(row => ({ ...row, source: String(row?.source || 'customer-portal') })),
+        ...adminBookings.map(row => ({ ...row, source: 'admin' }))
+      ].filter(row => row && row.id !== undefined && activeStockReservationStatuses.has(String(row.status || '')))
+        .map(row => ({
+          bookingId: String(row.id), source: row.source, status: String(row.status),
+          date: row.date, returnDate: row.returnDate,
+          items: (Array.isArray(row.items) ? row.items : []).map(item => ({
+            name: String(item?.name || ''), qty: Number(item?.qty) || 0,
+            source: item?.source === 'third-party' ? 'third-party' : 'admin'
+          }))
+        }));
+      const reservationsByKey = new Map();
+      for (const reservation of [...ledger, ...bookingReservations]) {
+        if (!reservation || !reservation.bookingId) continue;
+        reservationsByKey.set(stockReservationKey(reservation.source || '', reservation.bookingId), reservation);
+      }
+      const reservations = [...reservationsByKey.values()];
+      if (parsed.data.action === 'update') {
+        const current = stockRows.find(row => stockIdentity(row, parsed.data.identity));
+        if (current) {
+          const oldName = String(current.name || current.nameEn || current.item || '').trim();
+          const newName = String(parsed.data.item.name || '').trim();
+          const reservedOldName = maximumReservedQuantity(oldName, reservations);
+          if (oldName.toLowerCase() !== newName.toLowerCase() && reservedOldName > 0) {
+            return { saved: null, finalDecision: { ok: false, code: 'stock_reserved_rename', error: oldName + ' की ' + reservedOldName + ' मात्रा Confirm bookings में आरक्षित है। Booking पूरी लौटने तक सामान का नाम नहीं बदल सकते।' } };
+          }
+          const quantityCheck = checkStockQuantityAgainstReservations(oldName, parsed.data.item.qty, reservations);
+          if (!quantityCheck.ok) return { saved: null, finalDecision: quantityCheck };
+        }
+      }
+      let decision = null, firstStockCallback = true;
+      const stockRef = adminDb.ref('tent_erp_data/stock');
+      const transaction = await stockRef.transaction(current => {
+        let base = current;
+        if ((base === null || base === undefined) && firstStockCallback) base = [];
+        firstStockCallback = false;
+        decision = applyStockItemMutation(base, parsed.data);
+        if (!decision.ok) return;
+        return decision.items;
+      }, undefined, false);
+      const savedValue = transaction.committed ? transaction.snapshot?.val() : null;
+      if (!savedValue) {
+        const latest = await storeGet('tent_erp_data/stock');
+        const retryDecision = applyStockItemMutation(latest, parsed.data);
+        return { saved: null, finalDecision: retryDecision.ok
+          ? { ok: false, code: 'concurrent_change', error: 'Stock concurrently changed. Refresh and retry.' }
+          : retryDecision };
+      }
+      return { saved: savedValue, finalDecision: null };
+    });
     if (!saved) {
-      const latest = await storeGet('tent_erp_data/stock');
-      const finalDecision = applyStockItemMutation(latest, parsed.data);
       return res.status(409).set('Cache-Control','no-store').json({
-        error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error,
-        code: finalDecision.code || 'concurrent_change'
+        error: finalDecision?.error || 'Stock concurrently changed. Refresh and retry.',
+        code: finalDecision?.code || 'concurrent_change'
       });
     }
     const savedItem = parsed.data.action === 'update'
@@ -1555,7 +1602,38 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 });
 const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
 function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
+async function withStockReservationLock(operation) {
+  if (!adminDb) throw new Error('Stock reservation database is unavailable.');
+  const lockRef = adminDb.ref('erpPrivate/stockReservations');
+  const token = crypto.randomUUID();
+  const now = Date.now();
+  const acquired = await lockRef.transaction(current => {
+    const ledger = current && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+    if (ledger.__lock && Number(ledger.__lock.expiresAt) > now) return;
+    ledger.__lock = { token, expiresAt: now + 45000 };
+    return ledger;
+  }, undefined, false);
+  if (!acquired.committed) {
+    const error = new Error('स्टॉक आरक्षण अभी दूसरे बदलाव में व्यस्त है। कुछ सेकंड बाद फिर प्रयास करें।');
+    error.code = 'stock_reservation_busy';
+    throw error;
+  }
+  try {
+    return await operation();
+  } finally {
+    await lockRef.transaction(current => {
+      if (!current || typeof current !== 'object' || current.__lock?.token !== token) return;
+      const next = { ...current };
+      delete next.__lock;
+      return Object.keys(next).length ? next : null;
+    }, undefined, false).catch(error => console.error('Stock reservation lock release failed:', error.message));
+  }
+}
+
 async function reserveCustomerBookingStock(booking, source) {
+  return withStockReservationLock(() => reserveCustomerBookingStockUnlocked(booking, source));
+}
+async function reserveCustomerBookingStockUnlocked(booking, source) {
   const ownStockItems = (Array.isArray(booking?.items) ? booking.items : []).filter(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
   if (!ownStockItems.length) return { ok: true, created: false, skipped: true };
   if (!adminDb) throw new Error('Stock reservation database is unavailable.');
@@ -1608,10 +1686,11 @@ async function reserveCustomerBookingStock(booking, source) {
       if (!ledger[entryKey]) ledger[entryKey] = reservation;
     }
     for (const entryKey of Object.keys(ledger)) {
-      if (entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
+      if (entryKey !== '__lock' && entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
     }
     alreadyReserved = !!ledger[key];
-    decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+    decision = checkStockReservationAvailability(stockValue,
+      Object.entries(ledger).filter(([entryKey]) => entryKey !== '__lock').map(([, value]) => value), candidate);
     if (!decision.ok) return;
     ledger[key] = candidate;
     return ledger;
