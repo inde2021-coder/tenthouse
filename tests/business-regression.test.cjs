@@ -3726,7 +3726,7 @@ test('WhatsApp bookings sync advance verification, dispatch, return and missing 
   const dispatch = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
   const recovery = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
   const ret = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
-  const sourceCheck = /if\(\['customer-portal','whatsapp'\]\.includes\(bookingSourceKey\(b\)\)\)/;
+  const sourceCheck = /if\(\['customer-portal','whatsapp'\]\.includes\(String\(b\.source\|\|''\)\.trim\(\)\.toLowerCase\(\)\)\)/;
   assert.match(advance, sourceCheck);
   assert.match(dispatch, sourceCheck);
   assert.match(recovery, sourceCheck);
