@@ -53,3 +53,11 @@ test('Admin stock table safely displays the public quantity catalog while privat
   assert.match(page, /if\(!normalizeStockRows\(safeGetStorage\('realStockDatabase',\[\]\)\)\.length\)loadRealStockList\(\)/,
     'the table must refresh when the public catalog finishes loading');
 });
+
+
+test('Admin stock hydration retries after Firebase auth restoration, not only during first render', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(page, /Post-auth Admin stock hydration failed/);
+  assert.match(page, /if \(!normalizeStockRows\(safeGetStorage\('realStockDatabase', \[\]\)\)\.length\) \{[\s\S]*?fetchAuthoritativeAdminStockSnapshotIfMissing\(\)[\s\S]*?if \(recoveredStock\.length\) loadRealStockList\(\)/,
+    'the verified Firebase auth callback must retry Admin stock hydration and rerender the editable rows');
+});

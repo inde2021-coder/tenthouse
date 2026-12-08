@@ -2222,6 +2222,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         }
                         finally{adminSessionRestoreInProgress=false;}
                     }
+                    // Auth may restore after the first stock-table render. Retry the
+                    // private Admin snapshot only after the Admin session is verified,
+                    // so the table cannot remain stuck on the public read-only catalog.
+                    if (!normalizeStockRows(safeGetStorage('realStockDatabase', [])).length) {
+                        try {
+                            if (!globalThis.__rkStockSnapshotHydrationPromise) {
+                                globalThis.__rkStockSnapshotHydrationPromise = fetchAuthoritativeAdminStockSnapshotIfMissing()
+                                    .finally(() => { globalThis.__rkStockSnapshotHydrationPromise = null; });
+                            }
+                            const recoveredStock = await globalThis.__rkStockSnapshotHydrationPromise;
+                            if (recoveredStock.length) loadRealStockList();
+                        } catch (stockHydrationError) {
+                            console.warn('Post-auth Admin stock hydration failed:', stockHydrationError);
+                        }
+                    }
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
