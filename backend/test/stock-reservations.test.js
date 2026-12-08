@@ -99,3 +99,14 @@ test('reservation ledger merge keeps concurrent holds when adding a valid new re
   assert.equal(result.ledger['customer-portal:booking-a'].items[0].qty, 4);
   assert.equal(result.ledger['admin:booking-b'].items[0].qty, 5);
 });
+
+
+test('revalidating the same booking does not count its existing reservation twice', () => {
+  const existing = active('booking-a', '2026-12-10', '2026-12-12', 6);
+  const candidate = {
+    bookingId: 'booking-a', source: 'admin', date: '2026-12-10', returnDate: '2026-12-12',
+    items: [{ name: 'Steel Plate', qty: 6, source: 'admin' }]
+  };
+  const result = checkStockReservationAvailability([{ name: 'Steel Plate', qty: 6 }], [existing], candidate);
+  assert.equal(result.ok, true);
+});
