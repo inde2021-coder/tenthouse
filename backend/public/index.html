@@ -4191,7 +4191,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
             const form=document.getElementById('stockEntryForm');if(!form)return;
             const identity=item.barcode?'barcode:'+item.barcode:item.id!==undefined&&item.id!==null?'id:'+item.id:'name:'+String(item.name||item.nameEn||'').trim().toLowerCase();
-            const editField=document.getElementById('stockEditIndex');editField.value=String(index);if(editField.dataset)editField.dataset.identity=identity;
+            const editField=document.getElementById('stockEditIndex');editField.value=String(index);if(editField.dataset){editField.dataset.identity=identity;editField.dataset.expectedItem=JSON.stringify(item);}
             document.getElementById('stockItemName').value=item.name||item.nameEn||'';
             document.getElementById('stockItemNameHi').value=item.nameHi||'';
             document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
@@ -4210,7 +4210,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function cancelStockEdit(){
             const form=document.getElementById('stockEntryForm');if(!form)return;
-            form.reset();document.getElementById('stockItemQty').min='1';document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';
+            form.reset();document.getElementById('stockItemQty').min='1';document.getElementById('stockItemNameHi').dataset.manual='';document.getElementById('stockEditIndex').value='';delete document.getElementById('stockEditIndex').dataset.identity;delete document.getElementById('stockEditIndex').dataset.expectedItem;
             document.getElementById('stockEntryHeading').innerHTML='<i class="fa-solid fa-square-plus"></i> नया सामान जोड़ें';
             document.getElementById('stockEntrySubmit').textContent='सेव करें';
             document.getElementById('stockEntryCancel').style.display='none';
@@ -4677,43 +4677,70 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
             const editField=document.getElementById('stockEditIndex');
             const editIndex=editField?.value??'';
-            const editIdentity=editField?.dataset?.identity||'';
+            const editIdentityText=editField?.dataset?.identity||'';
             const minimumQty=editIndex===''?1:0;
-            if(!name||!Number.isSafeInteger(qty)||qty<minimumQty||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
-            let stock=safeGetStorage('realStockDatabase',[]);
-            if(!Array.isArray(stock))stock=normalizeStockRows(stock);
-            if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
+            if(!name||!Number.isSafeInteger(qty)||qty<minimumQty||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0||(hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
+            if(!navigator.onLine){showActionMessage('Stock बदलने के लिए इंटरनेट और Admin Login आवश्यक है। कोई लोकल बदलाव नहीं किया गया।','error');return;}
+            const user=window.firebase?.apps?.length?firebase.auth().currentUser:null;
+            if(!user){showActionMessage('पहले Admin Login करें; Stock बदलाव सुरक्षित नहीं किया गया।','error');return;}
+            const stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock सूची सही नहीं है; कोई बदलाव नहीं किया गया।','error');return;}
+            let action='create',identity,expectedItem,item;
             if(editIndex!==''){
                 let index=Number(editIndex);
-                if(editIdentity){
-                    const [identityType,...identityParts]=editIdentity.split(':');
-                    const identityValue=identityParts.join(':');
-                    index=stock.findIndex(row=>identityType==='barcode'?String(row.barcode||'')===identityValue:identityType==='id'?String(row.id??'')===identityValue:String(row.name||row.nameEn||'').trim().toLowerCase()===identityValue);
+                if(editIdentityText){
+                    const [identityType,...parts]=editIdentityText.split(':');
+                    identity={type:identityType,value:parts.join(':')};
+                    index=stock.findIndex(row=>identity.type==='barcode'?String(row.barcode||'')===identity.value:identity.type==='id'?String(row.id??'')===identity.value:String(row.name||row.nameEn||'').trim().toLowerCase()===identity.value);
                 }
-                const item=stock[index];
-                if(index<0||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
-                const duplicate=stock.findIndex((row,i)=>i!==index&&String(row.name||'').trim().toLowerCase()===name.toLowerCase());
-                if(duplicate!==-1){showActionMessage('इस English नाम का सामान पहले से मौजूद है; नाम बदलने के बजाय उसी रिकॉर्ड को अपडेट करें','error');return;}
-                stock[index]={...item,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
-                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]],{preferLocalStockConflict:true})){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}
-                cancelStockEdit();loadAllFirebaseData();showActionMessage('स्टॉक की सभी जानकारी एक साथ Firebase में अपडेट हुई','success');return;
-            }
-            const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
-            if(existing){
-                const existingQty=Number(existing.qty),combinedQty=existingQty+qty;
-                if(String(existing.qty??'').trim()===''||!Number.isSafeInteger(existingQty)||existingQty<0||!Number.isSafeInteger(combinedQty)){
-                    showActionMessage('मौजूदा सामान की Stock मात्रा गलत या सीमा से बाहर है; पहले रिकॉर्ड सुधारें','error');return;
-                }
-                if(!confirm('यह सामान स्टॉक में पहले से है। क्या मौजूदा स्टॉक में मात्रा जोड़कर दरें अपडेट करें?'))return;
-                existing.qty=combinedQty; existing.nameHi=nameHi||existing.nameHi||''; existing.hsn=hsn||existing.hsn||''; existing.setRent=setRent; existing.singleRent=singleRent; existing.missingCharge=missingCharge; existing.missingUnitPrice=missingCharge; existing.quality=quality; existing.qualityOptions=['अच्छा','सामान्य','मरम्मत योग्य','खराब'];
+                const existing=stock[index];
+                if(index<0||!existing){showActionMessage('अपडेट वाला Stock रिकॉर्ड नहीं मिला। सूची रीफ्रेश करके फिर खोलें।','error');cancelStockEdit();return;}
+                try{expectedItem=JSON.parse(editField.dataset.expectedItem||'null');}catch(_){expectedItem=null;}
+                if(!identity||!expectedItem){showActionMessage('सुरक्षा के लिए पुराने Stock रिकॉर्ड की पुष्टि नहीं हो सकी। फिर से Edit खोलें।','error');return;}
+                const duplicate=stock.some((row,i)=>i!==index&&String(row.name||row.nameEn||'').trim().toLowerCase()===name.toLowerCase());
+                if(duplicate){showActionMessage('इस नाम का सामान पहले से मौजूद है।','error');return;}
+                action='update';
+                item={...existing,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
             }else{
-                const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
-                const barcode='ITM-'+randomId;
-                if(stock.some(row=>String(row.barcode||'')===barcode)){showActionMessage('Unique Barcode नहीं बन पाया; दोबारा प्रयास करें','error');return;}
-                stock.push({name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब'],barcode});
+                const existingIndex=stock.findIndex(row=>String(row.name||row.nameEn||'').trim().toLowerCase()===name.toLowerCase());
+                if(existingIndex>=0){
+                    const existing=stock[existingIndex],existingQty=Number(existing.qty),combinedQty=existingQty+qty;
+                    if(!Number.isSafeInteger(existingQty)||existingQty<0||!Number.isSafeInteger(combinedQty)){showActionMessage('मौजूदा Stock मात्रा गलत है; कोई बदलाव नहीं किया गया।','error');return;}
+                    if(!confirm('यह सामान पहले से मौजूद है। क्या मौजूदा मात्रा में नई मात्रा जोड़कर दरें अपडेट करें?'))return;
+                    const identityText=existing.barcode?'barcode:'+existing.barcode:existing.id!==undefined&&existing.id!==null?'id:'+existing.id:'name:'+String(existing.name||existing.nameEn||'').trim().toLowerCase();
+                    const [identityType,...parts]=identityText.split(':');
+                    action='update';identity={type:identityType,value:parts.join(':')};expectedItem=existing;
+                    item={...existing,name:existing.name||name,nameEn:existing.nameEn||name,nameHi:nameHi||existing.nameHi||'',hsn:hsn||existing.hsn||'',qty:combinedQty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
+                }else{
+                    const randomId=globalThis.crypto?.randomUUID?.().replace(/-/g,'').slice(0,12).toUpperCase()||(''+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).toUpperCase();
+                    item={name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब'],barcode:'ITM-'+randomId};
+                }
             }
-            stock=mergeDuplicateStockRows(stock);
-            if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}event.target.reset();loadAllFirebaseData();showActionMessage(existing?'मौजूदा सामान Firebase में अपडेट हुआ':'नया स्टॉक Firebase में सुरक्षित हुआ','success');
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('ERP Backend URL उपलब्ध नहीं है।');
+                const token=await user.getIdToken();
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/stock/save',{
+                    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
+                    body:JSON.stringify({action,identity,expectedItem,item}),cache:'no-store',credentials:'same-origin'
+                });
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok||data.ok!==true){
+                    if(response.status===409)throw new Error(data.error||'Stock किसी दूसरे डिवाइस से बदल चुका है। Refresh करके फिर Edit करें।');
+                    throw new Error(data.error||'Stock Firebase में सेव नहीं हुआ (HTTP '+response.status+')।');
+                }
+                localStorage.setItem('realStockDatabase',JSON.stringify(data.items||[]));
+                const baseline=safeGetStorage('rkCloudSyncBaseline',{});
+                baseline.stock=data.items||[];
+                localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
+                const pending=safeGetStorage('rkPendingCloudSync',{});
+                delete pending.stock;localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
+                const pendingBase=safeGetStorage('rkPendingCloudBase',{});
+                delete pendingBase.stock;localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(safeGetStorage('rkPendingCloudBatches',[]).filter(batch=>!Object.prototype.hasOwnProperty.call(batch?.updates||{},'stock'))));
+                cancelStockEdit();loadAllFirebaseData();
+                showActionMessage(action==='update'?'Stock अपडेट सुरक्षित हुआ। दूसरे डिवाइस के पुराने बदलाव को overwrite नहीं किया गया।':'नया Stock Firebase में सुरक्षित हुआ।','success');
+            }catch(error){console.error('Secure stock save failed:',error);showActionMessage('Stock सेव नहीं हुआ: '+(error.message||'Server त्रुटि'),'error');}
         }
         function mergeDuplicateStockRows(rows){
             const merged=[],byName=new Map();
