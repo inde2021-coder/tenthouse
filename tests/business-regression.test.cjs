@@ -2817,14 +2817,48 @@ test('stock deletion is blocked while admin or vendor dispatch quantities remain
 });
 
 
+test('shared table action toolbar removes action headings and trailing blank columns', () => {
+  const start = html.indexOf('<script id="rk-shared-table-actions-v1-script">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'shared table action script must exist');
+  const code = html.slice(start, end);
+  assert.ok(code.includes('actionHeaderIndexes'));
+  assert.ok(code.includes("table.closest('#booking-list,[data-no-shared-row-actions]')"));
+  assert.ok(!code.includes("table.closest('#dispatch,#booking-list"));
+  assert.ok(code.includes('headerRows.forEach(row=>row.cells[index]?.remove())'));
+  assert.ok(code.includes('legacy blank headings at the far right'));
+});
+
+test('stock table columns align and row actions remain outside the table', () => {
+  const start = html.indexOf('<div id="stock" class="page-section">');
+  const end = html.indexOf('<!-- Third Party -->', start);
+  assert.ok(start >= 0 && end > start, 'stock section must exist');
+  const section = html.slice(start, end);
+  assert.doesNotMatch(section, /<th>एक्शन<\/th>/);
+  const render = sourceBetween('function loadRealStockList()', 'function printSingleBarcode');
+  assert.ok(render.includes("escapeHtml(s.quality||'-')"));
+  assert.ok(render.includes('class="table-actions"'));
+});
+
 test('stock deletion seeds a cold RTDB transaction from the durable stock snapshot', () => {
   const start = backend.indexOf("app.post('/api/admin/stock/delete'");
   const end = backend.indexOf("\n});", start);
   assert.ok(start >= 0 && end > start, 'stock delete route must exist');
   const route = backend.slice(start, end);
   assert.match(route, /const \[stockValue, reservationValue, adminBookings, portalBookings, missingValue\] = await Promise\.all/);
-  assert.match(route, /if \(\(base === null \|\| base === undefined\) && firstCallback\) base = stockValue \?\? \[\]/);
+  assert.match(route, /if \(\(base === null \|\| base === undefined\) && firstCallback\) base = currentStock \?\? \[\]/);
   assert.match(route, /decision = applyStockItemDelete\(base, parsed\.data\)/);
+});
+
+test('stock delete retries a transient RTDB abort once from a fresh durable snapshot', () => {
+  const start = backend.indexOf("app.post('/api/admin/stock/delete'");
+  const end = backend.indexOf("// Reports presence/configuration only", start);
+  assert.ok(start >= 0 && end > start, 'stock delete route must exist');
+  const route = backend.slice(start, end);
+  assert.match(route, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+  assert.match(route, /const retryDecision = applyStockItemDelete\(latest, parsed\.data\)/);
+  assert.match(route, /stock_delete_transaction_retry_exhausted/);
+  assert.match(route, /if \(!decision\?\.ok \|\| attempt > 0\) break/);
 });
 
 test('Quotation and Tax Invoice document numbers are unique within their document series', () => {
@@ -3630,7 +3664,7 @@ test('every admin table uses one shared action toolbar below the table', () => {
   assert.ok(html.includes('bar.appendChild(control)'));
   assert.ok(html.includes('insertBefore(bar,wrap.nextSibling)'));
   assert.ok(html.includes('rk-action-row-selected'));
-  assert.ok(html.includes("closest('#dispatch,#booking-list,[data-no-shared-row-actions]"));
+  assert.ok(html.includes("closest('#booking-list,[data-no-shared-row-actions]"));
   assert.ok(html.includes("classList.contains('rk-page-action-toolbar')"));
   assert.ok(html.indexOf('rk-shared-table-actions-v1-script') < html.indexOf('rk-final-admin-and-hero-overrides'));
 });

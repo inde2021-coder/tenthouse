@@ -824,23 +824,43 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
     if (openDispatch || openMissing) {
       return res.status(409).set('Cache-Control','no-store').json({ error: 'इस सामान का Dispatch/मिसिंग Return अभी खुला है। पहले Return या Missing Recovery पूरी करें।', code: 'stock_return_open' });
     }
-    let decision = null, firstCallback = true;
-    const transaction = await adminDb.ref('tent_erp_data/stock').transaction(current => {
-      let base = current;
-      // A cold Admin SDK cache may call the updater with null before reading RTDB.
-      // Seed that first callback from the durable snapshot already fetched above,
-      // otherwise a valid delete is incorrectly evaluated against an empty list.
-      if ((base === null || base === undefined) && firstCallback) base = stockValue ?? [];
-      firstCallback = false;
-      decision = applyStockItemDelete(base, parsed.data);
-      if (!decision.ok) return;
-      return decision.items;
-    }, undefined, false);
-    const savedValue = transaction.committed ? transaction.snapshot?.val() : null;
-    if (!transaction.committed) {
+    let decision = null, savedValue = null, committed = false, currentStock = stockValue;
+    const stockRef = adminDb.ref('tent_erp_data/stock');
+    // A transient RTDB transaction abort can occur while the lock is held and the
+    // durable REST snapshot is still valid. Refresh once and retry the exact delete;
+    // applyStockItemDelete rechecks the caller's expected row before any write.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let firstCallback = true;
+      const transaction = await stockRef.transaction(current => {
+        let base = current;
+        if ((base === null || base === undefined) && firstCallback) base = currentStock ?? [];
+        firstCallback = false;
+        decision = applyStockItemDelete(base, parsed.data);
+        if (!decision.ok) return;
+        return decision.items;
+      }, undefined, false);
+      if (transaction.committed) {
+        committed = true;
+        savedValue = transaction.snapshot?.val() ?? null;
+        break;
+      }
+      if (!decision?.ok || attempt > 0) break;
+      const latest = await storeGet('tent_erp_data/stock');
+      const retryDecision = applyStockItemDelete(latest, parsed.data);
+      if (!retryDecision.ok) {
+        decision = retryDecision;
+        break;
+      }
+      currentStock = latest;
+      console.warn('Stock delete transaction did not commit on first attempt; retrying after fresh snapshot.');
+    }
+    if (!committed) {
       const latest = await storeGet('tent_erp_data/stock');
       const finalDecision = applyStockItemDelete(latest, parsed.data);
-      return res.status(409).set('Cache-Control','no-store').json({ error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error, code: finalDecision.code || 'concurrent_change' });
+      return res.status(409).set('Cache-Control','no-store').json({
+        error: finalDecision.ok ? 'Stock delete transaction did not commit after retry. Refresh and try again.' : finalDecision.error,
+        code: finalDecision.ok ? 'stock_delete_transaction_retry_exhausted' : finalDecision.code || 'concurrent_change'
+      });
     }
     // RTDB represents an empty array as null after the final row is deleted.
     const saved = savedValue === null ? [] : normalizeStockRows(savedValue);

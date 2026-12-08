@@ -1636,7 +1636,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </form>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>गुणवत्ता</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>Item Code</th><th>बारकोड</th><th>एक्शन</th></tr></thead>
+                                <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>गुणवत्ता</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>Item Code</th><th>बारकोड</th></tr></thead>
                                 <tbody id="stockTableBody"><tr><td colspan="10" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
                             </table>
                         </div>
@@ -5011,6 +5011,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <td>${i+1}</td>
                     <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
                     <td>${Number(s.qty)||0}</td>
+                    <td>${escapeHtml(s.quality||'-')}</td>
                     <td>₹${Number(s.singleRent)||0}</td>
                     <td>₹${Number(s.setRent)||0}</td>
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
@@ -7390,7 +7391,7 @@ html,body,#customerFirstPortal,#adminPanel,
  let nextId=0;
  const admin=()=>document.getElementById('adminPanel');
  function isSkipped(table){
-  if(table.closest('#dispatch,#booking-list,[data-no-shared-row-actions]'))return true;
+  if(table.closest('#booking-list,[data-no-shared-row-actions]'))return true;
   const wrap=table.closest('.table-responsive');
   return !!(wrap&&wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('rk-page-action-toolbar'));
  }
@@ -7410,28 +7411,46 @@ html,body,#customerFirstPortal,#adminPanel,
   if(!table||isSkipped(table))return;
   const wrap=table.closest('.table-responsive');if(!wrap)return;
   table.classList.add('rk-action-selectable');
+  const headerRows=Array.from(table.querySelectorAll('thead tr'));
+  const actionHeaderIndexes=new Set(),actionBodyIndexes=new Set();
+  headerRows.forEach(headerRow=>{
+   Array.from(headerRow.cells).forEach((cell,index)=>{
+    if(/^(?:action|एक्शन|क्रिया)$/i.test((cell.textContent||'').trim())){
+     actionHeaderIndexes.add(index);actionBodyIndexes.add(index);
+    }
+   });
+  });
   table.querySelectorAll('tbody tr').forEach(row=>{
    row.tabIndex=0;
-   row.querySelectorAll('td').forEach(cell=>{
+   Array.from(row.cells).forEach((cell,index)=>{
     const controls=Array.from(cell.querySelectorAll('button, a[onclick]'));
+    if(cell.classList.contains('table-actions'))actionBodyIndexes.add(index);
     if(!controls.length&&!cell.classList.contains('table-actions'))return;
     const remaining=cell.cloneNode(true);
     remaining.querySelectorAll('button,a[onclick],.action-btn').forEach(n=>n.remove());
     const hasText=(remaining.textContent||'').trim().length>0;
     if(controls.length){
      if(!Array.isArray(row.__rkActionControls))row.__rkActionControls=[];
-     controls.forEach(control=>{
-      control.style.removeProperty('display');
-      row.__rkActionControls.push(control);
-     });
+     controls.forEach(control=>{control.style.removeProperty('display');row.__rkActionControls.push(control);});
     }
-    if(!hasText)cell.remove();
-    else{
-     cell.classList.add('rk-row-action-cell');
-     cell.classList.remove('rk-row-action-empty');
-    }
+    if(actionBodyIndexes.has(index)||cell.classList.contains('table-actions'))actionBodyIndexes.add(index);
+    else if(!hasText)cell.remove();
+    else{cell.classList.add('rk-row-action-cell');cell.classList.remove('rk-row-action-empty');}
    });
   });
+  // Remove action cells and Action headings separately so a malformed row cannot
+  // accidentally remove a real data heading on a later table refresh.
+  Array.from(actionBodyIndexes).sort((a,b)=>b-a).forEach(index=>table.querySelectorAll('tbody tr').forEach(row=>row.cells[index]?.remove()));
+  Array.from(actionHeaderIndexes).sort((a,b)=>b-a).forEach(index=>headerRows.forEach(row=>row.cells[index]?.remove()));
+  // Trim one or two legacy blank headings at the far right, with their matching cells.
+  const lastHeader=headerRows[headerRows.length-1];
+  if(lastHeader&&Array.from(lastHeader.cells).every(cell=>cell.colSpan===1)){
+   while(lastHeader.cells.length&&!(lastHeader.cells[lastHeader.cells.length-1].textContent||'').trim()){
+    const index=lastHeader.cells.length-1;
+    table.querySelectorAll('tbody tr').forEach(row=>row.cells[index]?.remove());
+    headerRows.forEach(row=>row.cells[index]?.remove());
+   }
+  }
   getToolbar(wrap,table);
  }
  function selectRow(table,row){
