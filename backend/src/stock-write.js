@@ -64,7 +64,10 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     }
     const updated = { ...existing };
     if (Array.isArray(input.changedFields)) {
-      for (const key of input.changedFields) {
+      const editableFields = ['name','nameEn','nameHi','itemCode','hsn','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions'];
+      const requestedFields = new Set(input.changedFields);
+      for (const key of editableFields) {
+        if (!requestedFields.has(key)) continue;
         if (item[key] === undefined) delete updated[key];
         else updated[key] = item[key];
       }
