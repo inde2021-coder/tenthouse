@@ -5035,16 +5035,28 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         async function savePurchaseEntry(event) {
             event.preventDefault();
+            if (window.__rkPurchaseSavePromise) return;
+            const form=event.currentTarget||event.target;
+            const submitButton=form?.querySelector('button[type="submit"],input[type="submit"]');
+            const pending=(async()=>{
             const itemName=document.getElementById('purItemName').value.trim(),qty=Number(document.getElementById('purItemQty').value),price=Number(document.getElementById('purItemPrice').value);
             const optionalAmount=id=>{const value=document.getElementById(id)?.value;return String(value??'').trim()===''?0:Number(value);};
             const singleRent=optionalAmount('purSingleRent'),setRent=optionalAmount('purSetRent'),missingCharge=optionalAmount('purMissingCharge');
             if(!itemName||!Number.isSafeInteger(qty)||qty<1||String(document.getElementById('purItemPrice').value??'').trim()===''||!Number.isFinite(price)||price<0||![singleRent,setRent,missingCharge].every(Number.isFinite)||[singleRent,setRent,missingCharge].some(value=>value<0)){showActionMessage('सामान, पूर्ण संख्या में मात्रा और शून्य या उससे अधिक सही कीमत/दरें दर्ज करें','error');return;}
-            const pur=safeGetStorage('purchaseDatabase',[]);pur.push({id:Date.now(),date:document.getElementById('purDate').value||new Date().toLocaleDateString('en-CA'),itemName,qty,price,supplier:document.getElementById('purSupplier').value.trim()});
+            const pur=safeGetStorage('purchaseDatabase',[]);const purchaseId='PUR-'+(globalThis.crypto?.randomUUID?.()||(Date.now()+'-'+Math.random().toString(36).slice(2)));pur.push({id:purchaseId,date:document.getElementById('purDate').value||new Date().toLocaleDateString('en-CA'),itemName,qty,price,supplier:document.getElementById('purSupplier').value.trim()});
             let stock=mergeDuplicateStockRows(safeGetStorage('realStockDatabase',[]));const old=stock.find(x=>String(x.name||x.item||'').trim().toLowerCase()===itemName.toLowerCase());
             if(old){const currentQty=Number(old.qty);if(!Number.isSafeInteger(currentQty)||currentQty<0||!Number.isSafeInteger(currentQty+qty)){showActionMessage('मौजूदा स्टॉक मात्रा सही नहीं है; खरीद सेव नहीं हुई।','error');return;}old.qty=currentQty+qty;old.singleRent=singleRent;old.setRent=setRent;old.missingCharge=missingCharge;old.missingUnitPrice=missingCharge;}else stock.push({name:itemName,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,barcode:'ITM-'+Math.floor(100000+Math.random()*900000)});
             const nextStock=mergeDuplicateStockRows(stock);
             if(!await safeSetStorageBatchAndConfirmCloud([['purchaseDatabase',pur],['realStockDatabase',nextStock]]))return;
             event.target.reset();document.getElementById('purDate').value=new Date().toLocaleDateString('en-CA');loadAllFirebaseData();showActionMessage('परचेज रिकॉर्ड सेव हुआ; उसी सामान की स्टॉक मात्रा मौजूदा रिकॉर्ड में जोड़ी गई','success');
+            })();
+            window.__rkPurchaseSavePromise=pending;
+            if(submitButton)submitButton.disabled=true;
+            try { await pending; }
+            finally {
+                if(window.__rkPurchaseSavePromise===pending)delete window.__rkPurchaseSavePromise;
+                if(submitButton)submitButton.disabled=false;
+            }
         }
         function loadPurchaseTable() {
             let pur = safeGetStorage('purchaseDatabase', []);
