@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, shouldAdvanceWhatsAppDeliveryStatus } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -64,4 +64,16 @@ test('extracts bearer tokens safely for both cron authentication paths', () => {
   assert.equal(extractBearerToken('Bearer '), '');
   assert.equal(extractBearerToken('Bearer abc123 extra'), '');
   assert.equal(extractBearerToken(''), '');
+});
+
+
+test('WhatsApp delivery receipts advance monotonically and duplicate/late events do not downgrade status', () => {
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('sent', 'delivered'), true);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('delivered', 'read'), true);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('read', 'delivered'), false);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('delivered', 'sent'), false);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('sent', 'sent'), false);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('retry', 'failed'), true);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('delivered', 'failed'), false);
+  assert.equal(shouldAdvanceWhatsAppDeliveryStatus('read', 'failed'), false);
 });
