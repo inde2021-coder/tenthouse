@@ -1332,6 +1332,19 @@ test('WhatsApp inbox status audit captures the previous state before mutation', 
   assert.match(route, /after:\{status:item\.status\}/);
 });
 
+test('WhatsApp Admin Inbox refreshes conversation and delivery status while open', () => {
+  const start=html.indexOf('function startWhatsAppInboxAutoRefresh(){');
+  const end=html.indexOf('async function loadWhatsAppOutbox(){',start);
+  assert.ok(start>=0&&end>start,'WhatsApp Inbox auto-refresh controller must exist');
+  const refresh=html.slice(start,end);
+  assert.match(refresh,/setInterval\(refresh,15000\)/);
+  assert.match(refresh,/details\.open/);
+  assert.match(refresh,/document\.hidden/);
+  assert.match(refresh,/navigator\.onLine/);
+  assert.match(refresh,/loadWhatsAppInbox\(\),loadWhatsAppOutbox\(\)/);
+  assert.ok(html.includes('startWhatsAppInboxAutoRefresh();'),'Admin sign-in must start the refresh controller');
+});
+
 test('customer booking confirmation resolves and updates the matching Firebase child transaction', () => {
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
