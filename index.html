@@ -2149,6 +2149,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 // has no redirect result; only surface actual provider/redirect failures.
                 firebase.auth().getRedirectResult().catch(error=>{
                     if(error && error.code && error.code!=='auth/no-auth-event'){
+                        const restoredUser=firebase.auth().currentUser;
+                        // Some browser/webview redirect-handler failures can occur after
+                        // Firebase has already restored the authenticated user. In that
+                        // case, do not send the customer back to the portal: let the
+                        // auth-state handler continue the real Admin authorization flow.
+                        if(error.code==='auth/internal-error' && restoredUser){
+                            console.warn('Google redirect result had an internal error after Firebase restored a signed-in user; continuing Admin session verification.',error);
+                            return;
+                        }
                         console.error('Google redirect result failed:',error);
                         showAdminLoginDeveloperDetails(error,'web-google-redirect-result',null);
                         showActionMessage(error.message||'Google Login सत्यापन विफल।','error');
