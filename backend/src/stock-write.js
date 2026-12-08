@@ -42,13 +42,14 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     if (matches.length !== 1) return { ok: false, code: matches.length ? 'ambiguous_identity' : 'not_found', error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।' };
     const { row: existing, index } = matches[0];
     if (Array.isArray(input.changedFields)) {
-      const allowed = new Set(['name','nameEn','nameHi','itemCode','hsn','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions']);
-      if (input.changedFields.some(key => !allowed.has(key))) {
+      const editableFields = ['name','nameEn','nameHi','itemCode','hsn','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions'];
+      const requestedFields = new Set(input.changedFields);
+      if (input.changedFields.some(key => !editableFields.includes(key))) {
         return { ok: false, code: 'invalid_changed_fields', error: 'स्टॉक अपडेट के फ़ील्ड सही नहीं हैं।' };
       }
-      // Compare only fields the user actually edited. A concurrent change to an
-      // unrelated field (for example quantity while changing rent) is preserved.
-      const conflicts = input.changedFields.filter(key =>
+      // Iterate the server-owned allowlist, never a client-provided property name.
+      // Compare only edited fields so unrelated concurrent changes are preserved.
+      const conflicts = editableFields.filter(key => requestedFields.has(key) &&
         JSON.stringify(stableValue(existing[key])) !== JSON.stringify(stableValue(input.expectedItem?.[key]))
       );
       if (conflicts.length) {
