@@ -2131,6 +2131,36 @@ test('purchase and stock are persisted through one rollback-capable batch', () =
   const code=sourceBetween('async function savePurchaseEntry(event)', 'function loadPurchaseTable()');
   assert.ok(code.includes("await safeSetStorageBatchAndConfirmCloud([['purchaseDatabase',pur],['realStockDatabase',nextStock]])"));
 });
+
+test('purchase entry ignores a second submit while the first save is pending', async () => {
+  const code=sourceBetween('async function savePurchaseEntry(event)', 'function loadPurchaseTable()');
+  let reads=0;
+  const context={globalThis:{__rkPurchaseSavePromise:Promise.resolve()},document:{getElementById(){reads++;return {value:'x'};}},Number,String,Math,Array,Date,Promise};
+  const event={preventDefault(){},target:{reset(){}}};context.event=event;
+  vm.runInNewContext(code+'\nresult=savePurchaseEntry(event);',context);
+  await context.result;
+  assert.equal(reads,0,'a duplicate submit must not read or mutate purchase/stock data');
+});
+
+test('new purchase entries receive a unique non-timestamp-only identifier', async () => {
+  const code=sourceBetween('async function savePurchaseEntry(event)', 'function loadPurchaseTable()');
+  const store={purchaseDatabase:[],realStockDatabase:[]};
+  const fields={purItemName:'Chair',purItemQty:'3',purItemPrice:'100',purSingleRent:'10',purSetRent:'20',purMissingCharge:'50',purDate:'2026-12-08',purSupplier:'Vendor'};
+  const form={querySelector(){return null;},reset(){}};
+  const context={
+    Number,String,Math,Array,Date,Promise,
+    document:{getElementById:id=>({value:fields[id]??''})},
+    safeGetStorage:key=>store[key]||[],
+    mergeDuplicateStockRows:rows=>rows,
+    safeSetStorageBatchAndConfirmCloud:async entries=>{entries.forEach(([key,value])=>{store[key]=value;});return true;},
+    loadAllFirebaseData(){},showActionMessage(){}
+  };
+  const event={preventDefault(){},currentTarget:form,target:form};context.event=event;
+  vm.runInNewContext(code+'\nresult=savePurchaseEntry(event);',context);
+  await context.result;
+  assert.match(String(store.purchaseDatabase[0].id),/^PUR-/);
+  assert.notEqual(typeof store.purchaseDatabase[0].id,'number');
+});
 test('daily expense edit and delete stop when storage persistence fails', () => {
   const code=sourceBetween('async function editIncomeExpense(index)', 'function loadCustomerList()');
   assert.equal((code.match(/if\(!await safeSetStorageBatchAndConfirmCloud\(\[\['incomeExpenseDatabase',rows\]\]\)\)return/g)||[]).length,2);
