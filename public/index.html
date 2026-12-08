@@ -2159,7 +2159,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     if (!user) return;
                     if(!adminLoginInProgress && !adminSessionRestoreInProgress && document.getElementById('adminPanel')?.style.display!=='block'){
                         adminSessionRestoreInProgress=true;
-                        try{await completeAdminLogin(user);}catch(error){console.error('Saved Admin session restore failed:',error);}
+                        try{await completeAdminLogin(user);}catch(error){
+                            console.error('Saved Admin session restore failed:',error);
+                            showAdminLoginDeveloperDetails(error,'redirect-return-admin-session',null);
+                            showActionMessage(error?.message||'Google से लौटने के बाद Admin अनुमति सत्यापित नहीं हो सकी।','error');
+                        }
                         finally{adminSessionRestoreInProgress=false;}
                     }
                     updateRkSyncStatus();
