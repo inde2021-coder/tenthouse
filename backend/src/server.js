@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources } from './stock-write.js';
@@ -903,7 +903,7 @@ async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
     })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
 
@@ -916,7 +916,7 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.replace(/\D/g,''), type: 'text', text: { preview_url: false, body } })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
 async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
@@ -936,7 +936,7 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
     })
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data?.error?.message||`WhatsApp provider returned ${response.status}`);
+  if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
 const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({

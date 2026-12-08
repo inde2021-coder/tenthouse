@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -111,4 +111,19 @@ test('late sent receipt cannot override a failed receipt for the same provider m
   assert.equal(lateSent.changed, false);
   assert.equal(lateSent.item.status, 'retry');
   assert.equal(lateSent.item.attempts, 1);
+});
+
+
+test('Meta WhatsApp provider errors preserve code, subcode, type and trace diagnostics', () => {
+  const error = buildWhatsAppProviderError({ error: {
+    message: 'Invalid parameter', code: 100, error_subcode: 2388043,
+    type: 'OAuthException', fbtrace_id: 'ABC123'
+  } }, 400);
+  assert.equal(error.message, 'Invalid parameter | code=100 | subcode=2388043 | type=OAuthException | trace=ABC123');
+});
+
+test('Meta WhatsApp provider error formatter has a useful fallback and caps output', () => {
+  assert.equal(buildWhatsAppProviderError({}, 503).message, 'WhatsApp provider returned HTTP 503');
+  const error = buildWhatsAppProviderError({ error: { message: 'x'.repeat(600) } }, 400);
+  assert.equal(error.message.length, 500);
 });
