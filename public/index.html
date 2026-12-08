@@ -2773,7 +2773,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             // Stock edits are explicit form submissions: when both devices changed
             // the same field, the submitted form value wins. Unchanged form fields still
             // retain the newer remote value through the three-way comparison above.
-            return options.preferLocalConflicts ? {ok:true,value:local} : {ok:false};
+            return options.preferLocalStockConflict ? {ok:true,value:local} : {ok:false};
         }
         // A queued write is retried only after a conflict-free three-way merge.
         function reconcilePendingCloudSnapshot(cloudKey, remoteValue, pendingCloud, cloudBaseline) {
@@ -2787,8 +2787,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const merged=mergeCloudValuesThreeWay(
                 normalizeCloudSyncMergeValue(cloudKey,cloudBaseline[cloudKey]),
                 normalizeCloudSyncMergeValue(cloudKey,pendingValue),
-                normalizeCloudSyncMergeValue(cloudKey,remoteValue),
-                cloudKey==='stock'?{preferLocalConflicts:true}:undefined
+                normalizeCloudSyncMergeValue(cloudKey,remoteValue)
             );
             if(!merged.ok)return 'conflict';
             if(stableCloudJson(merged.value)===stableCloudJson(remoteValue)){
@@ -2803,7 +2802,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             return 'safe-to-retry';
         }
-        async function commitCloudSyncUpdates(updates, expectedBaseline) {
+        async function commitCloudSyncUpdates(updates, expectedBaseline, options = {}) {
             const operation=cloudSyncWriteQueue.then(async()=>{
                 const baseline=expectedBaseline&&typeof expectedBaseline==='object'
                     ? JSON.parse(JSON.stringify(expectedBaseline))
@@ -2822,7 +2821,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             normalizeCloudSyncMergeValue(key,baseline[key]),
                             normalizeCloudSyncMergeValue(key,updates[key]),
                             normalizeCloudSyncMergeValue(key,remote),
-                        key==='stock'?{preferLocalConflicts:true}:undefined
+                        key==='stock'&&options.preferLocalStockConflict?{preferLocalStockConflict:true}:undefined
                         );
                         if(!merged.ok)return;
                         values={[key]:merged.value};
@@ -2842,7 +2841,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 normalizeCloudSyncMergeValue(key,baseline[key]),
                                 normalizeCloudSyncMergeValue(key,updates[key]),
                                 normalizeCloudSyncMergeValue(key,remote),
-                            key==='stock'?{preferLocalConflicts:true}:undefined
+                            key==='stock'&&options.preferLocalStockConflict?{preferLocalStockConflict:true}:undefined
                             );
                             if(!merged.ok)return;
                             mergedValues[key]=merged.value;
@@ -3039,7 +3038,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
-        async function safeSetStorageBatchAndConfirmCloud(entries) {
+        async function safeSetStorageBatchAndConfirmCloud(entries, options = {}) {
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
             const seenKeys = new Set();
@@ -3117,7 +3116,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
                 updateRkSyncStatus();
 
-                const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline);
+                const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline,options);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
                 cloudBatchCommitted=true;
 
@@ -4195,7 +4194,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=safeGetStorage('realStockDatabase',[]),item=rows[index];if(!item)return;
             const form=document.getElementById('stockEntryForm');if(!form)return;
             const identity=item.barcode?'barcode:'+item.barcode:item.id!==undefined&&item.id!==null?'id:'+item.id:'name:'+String(item.name||item.nameEn||'').trim().toLowerCase();
-            document.getElementById('stockEditIndex').value=identity;
+            const editField=document.getElementById('stockEditIndex');editField.value=String(index);if(editField.dataset)editField.dataset.identity=identity;
             document.getElementById('stockItemName').value=item.name||item.nameEn||'';
             document.getElementById('stockItemNameHi').value=item.nameHi||'';
             document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
@@ -4675,22 +4674,27 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const singleRent=Number(document.getElementById('stockItemSingleRent').value);
             const missingCharge=Number(document.getElementById('stockItemMissing').value);
             const quality=document.getElementById('stockItemQuality')?.value||'अच्छा';
-            const editIndex=document.getElementById('stockEditIndex')?.value??'';
+            const editField=document.getElementById('stockEditIndex');
+            const editIndex=editField?.value??'';
+            const editIdentity=editField?.dataset?.identity||'';
             const minimumQty=editIndex===''?1:0;
             if(!name||!Number.isSafeInteger(qty)||qty<minimumQty||![setRent,singleRent,missingCharge].every(Number.isFinite)||setRent<0||singleRent<0||missingCharge<0|| (hsn&&!/^\d{4,8}$/.test(hsn))){showActionMessage('सामान का English नाम, सही मात्रा/दरें और 4–8 अंकों का HSN Code भरें','error');return;}
             let stock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(stock))stock=normalizeStockRows(stock);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock रिकॉर्ड सूची सही नहीं है; कोई बदलाव नहीं किया गया','error');return;}
             if(editIndex!==''){
-                const [identityType,...identityParts]=editIndex.split(':');
-                const identityValue=identityParts.join(':');
-                const index=stock.findIndex(row=>identityType==='barcode'?String(row.barcode||'')===identityValue:identityType==='id'?String(row.id??'')===identityValue:String(row.name||row.nameEn||'').trim().toLowerCase()===identityValue);
+                let index=Number(editIndex);
+                if(editIdentity){
+                    const [identityType,...identityParts]=editIdentity.split(':');
+                    const identityValue=identityParts.join(':');
+                    index=stock.findIndex(row=>identityType==='barcode'?String(row.barcode||'')===identityValue:identityType==='id'?String(row.id??'')===identityValue:String(row.name||row.nameEn||'').trim().toLowerCase()===identityValue);
+                }
                 const item=stock[index];
                 if(index<0||!item){showActionMessage('अपडेट वाला स्टॉक रिकॉर्ड नहीं मिला; सूची फिर से खोलें','error');cancelStockEdit();return;}
                 const duplicate=stock.findIndex((row,i)=>i!==index&&String(row.name||'').trim().toLowerCase()===name.toLowerCase());
                 if(duplicate!==-1){showActionMessage('इस English नाम का सामान पहले से मौजूद है; नाम बदलने के बजाय उसी रिकॉर्ड को अपडेट करें','error');return;}
                 stock[index]={...item,name,nameEn:name,nameHi,hsn,qty,setRent,singleRent,missingCharge,missingUnitPrice:missingCharge,quality,qualityOptions:['अच्छा','सामान्य','मरम्मत योग्य','खराब']};
-                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}
+                if(!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]],{preferLocalStockConflict:true})){showActionMessage('स्टॉक Firebase में पुष्टि के साथ सेव नहीं हुआ। इंटरनेट और Sync स्थिति जाँचें; कोई पुराना रिकॉर्ड overwrite नहीं किया गया।','error');return;}
                 cancelStockEdit();loadAllFirebaseData();showActionMessage('स्टॉक की सभी जानकारी एक साथ Firebase में अपडेट हुई','success');return;
             }
             const existing=stock.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
