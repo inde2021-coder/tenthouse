@@ -19,11 +19,11 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.match(page, /rkGoogleLoginBtn/);
   assert.match(page, /async function handleGoogleAdminLogin\(event\)/);
   assert.match(page, /signInWithRedirect/); // Android Credential Manager fallback only.
-  assert.match(page, /accounts\\.google\\.com\\/gsi\\/client/);
-  assert.match(page, /api\\/public\\/google-client-id/);
-  assert.match(page, /google\\.accounts\\.id\\.initialize/);
-  assert.match(page, /google\\.accounts\\.id\\.renderButton/);
-  assert.match(page, /GoogleAuthProvider\\.credential\\(response\\.credential\\)/);
+  assert.match(page, /accounts\.google\.com\/gsi\/client/);
+  assert.match(page, /api\/public\/google-client-id/);
+  assert.match(page, /google\.accounts\.id\.initialize/);
+  assert.match(page, /google\.accounts\.id\.renderButton/);
+  assert.match(page, /GoogleAuthProvider\.credential\(response\.credential\)/);
   assert.match(page, /web-google-identity-services-init/);
   assert.match(page, /web-google-identity-credential/);
   assert.doesNotMatch(page, /phase='web-google-redirect'/, 'web login must not use the failing cross-site Firebase redirect flow');
