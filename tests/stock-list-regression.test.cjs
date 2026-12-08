@@ -55,6 +55,23 @@ test('Admin stock table safely displays the public quantity catalog while privat
 });
 
 
+test('Admin stock hydration fetches remote rows even when an empty stale stock sync is pending', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = page.indexOf('async function fetchAuthoritativeAdminStockSnapshotIfMissing');
+  const end = page.indexOf('async function loadRealStockList', start);
+  const loader = page.slice(start, end);
+  assert.match(loader, /const remoteRows=normalizeStockRows\(payload\.data\.stock\)/,
+    'the verified Admin snapshot must be normalized before local fallback');
+  assert.match(loader, /if\(pending\.hasPending&&pending\.queuedRows\.length\)return pending\.queuedRows/,
+    'non-empty pending stock edits must remain visible and must not be discarded');
+  assert.match(loader, /if\(!pending\.hasPending\)[\s\S]*?baseline\.stock=payload\.data\.stock/,
+    'the cloud baseline must not advance while a queued write is unresolved');
+  assert.doesNotMatch(loader, /if\(hasPendingStock\(\)\)return rows/,
+    'an empty stale pending marker must not block fetching the authoritative Admin snapshot');
+  assert.match(loader, /showActionMessage\('Admin Stock Firebase से लोड नहीं हुआ:/,
+    'a failed Admin snapshot read must be visible instead of silently showing the customer catalog');
+});
+
 test('Admin stock snapshot is fetched only after the backend verifies the Admin session', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const loginStart = page.indexOf('async function completeAdminLogin');
