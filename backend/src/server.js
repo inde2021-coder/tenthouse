@@ -2001,6 +2001,17 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
     if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
+    let stockReservation = null;
+    if (parsed.data.status === 'Confirmed') {
+      stockReservation = await reserveCustomerBookingStock(existing, parsed.data.source);
+      if (!stockReservation.ok) {
+        return res.status(409).set('Cache-Control','no-store').json({
+          error: stockReservation.error || 'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
+          code: stockReservation.code || 'stock_unavailable',
+          conflicts: stockReservation.conflicts || []
+        });
+      }
+    }
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
     if(finalDecisionStatuses.has(String(existing.status||'')) &&
        finalDecisionStatuses.has(parsed.data.status) &&
@@ -2026,8 +2037,15 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
       if(parsed.data.source&&String(latest.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
-         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
+         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status)) {
+        if (stockReservation?.created && latest.status !== 'Confirmed') {
+          await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+        }
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
+      }
+      if (stockReservation?.created && latest.status !== 'Confirmed') {
+        await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+      }
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     let auditWarning=false;
@@ -2036,6 +2054,10 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     }catch(auditError){
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
+    }
+    if (parsed.data.status === 'Rejected' || parsed.data.status === 'Cancelled') {
+      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      catch (releaseError) { console.error('Stock reservation release failed:', releaseError.message); }
     }
     if (parsed.data.status === 'Confirmed') {
       try {
