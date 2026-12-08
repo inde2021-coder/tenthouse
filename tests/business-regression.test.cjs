@@ -3556,6 +3556,20 @@ test('new customer bookings queue pending WhatsApp template only after durable b
   assert.ok(adminAlertIndex > saveIndex, 'admin booking alert must be queued after the booking is stored');
 });
 
+test('customer portal shows only a connectivity dot and keeps the Hindi shop name on one line', () => {
+  const start = html.indexOf('id="customerFirstPortal"');
+  const end = html.indexOf('id="adminPanel"', start);
+  assert.ok(start >= 0 && end > start);
+  const portal = html.slice(start, end);
+  assert.match(portal, /id="rkCustomerConnectionDot"/);
+  assert.match(portal, /class="rk-customer-connection-dot"/);
+  assert.match(portal, /id="displayShopName">राधा कृष्णा टेंट हाउस/);
+  assert.doesNotMatch(portal, /Online Local Mode|ऑनलाइन लोकल मोड/i);
+  assert.match(html, /navigator\.onLine!==false/);
+  assert.match(html, /rk-customer-connection-dot\.is-offline/);
+  assert.match(html, /#customerFirstPortal #portalShopTitle #displayShopName[\s\S]*?white-space:nowrap/);
+});
+
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
   const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
   const end = html.indexOf('</script>', start);
