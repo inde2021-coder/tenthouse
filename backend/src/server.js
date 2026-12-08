@@ -687,7 +687,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     action: z.enum(['create','update']),
     identity: z.object({ type: z.enum(['barcode','id','name']), value: z.string().min(1).max(120) }).optional(),
     expectedItem: z.record(z.string(), z.unknown()).optional(),
-    changedFields: z.array(z.enum(['name','nameEn','nameHi','itemCode','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions'])).max(20).optional(),
+    changedFields: z.array(z.enum(['name','nameEn','nameHi','itemCode','hsn','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions'])).max(20).optional(),
     item: itemSchema
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Stock विवरण सही नहीं हैं।', details: parsed.error.flatten() });
