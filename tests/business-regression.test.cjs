@@ -2822,10 +2822,11 @@ test('shared table action toolbar removes action headings and trailing blank col
   const end = html.indexOf('</script>', start);
   assert.ok(start >= 0 && end > start, 'shared table action script must exist');
   const code = html.slice(start, end);
-  assert.match(code, /actionColumnIndexes/);
-  assert.doesNotMatch(code, /table\\.closest\\('#dispatch,#booking-list/);
-  assert.match(code, /headerRows\\.forEach\\(row=>row\\.cells\\[index\\]\\?\\.remove\\(\\)\\)/);
-  assert.match(code, /legacy blank headings at the far right/);
+  assert.ok(code.includes('actionColumnIndexes'));
+  assert.ok(code.includes("table.closest('#booking-list,[data-no-shared-row-actions]')"));
+  assert.ok(!code.includes("table.closest('#dispatch,#booking-list"));
+  assert.ok(code.includes('headerRows.forEach(row=>row.cells[index]?.remove())'));
+  assert.ok(code.includes('legacy blank headings at the far right'));
 });
 
 test('stock table columns align and row actions remain outside the table', () => {
@@ -2833,10 +2834,10 @@ test('stock table columns align and row actions remain outside the table', () =>
   const end = html.indexOf('<!-- Third Party -->', start);
   assert.ok(start >= 0 && end > start, 'stock section must exist');
   const section = html.slice(start, end);
-  assert.doesNotMatch(section, /<th>एक्शन<\\/th>/);
+  assert.doesNotMatch(section, /<th>एक्शन<\/th>/);
   const render = sourceBetween('function loadRealStockList()', 'function printSingleBarcode');
-  assert.match(render, /escapeHtml\\(s\\.quality\\|\\|'-'\\)/);
-  assert.match(render, /class="table-actions"/);
+  assert.ok(render.includes("escapeHtml(s.quality||'-')"));
+  assert.ok(render.includes('class="table-actions"'));
 });
 
 test('stock deletion seeds a cold RTDB transaction from the durable stock snapshot', () => {
