@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, shouldAdvanceWhatsAppDeliveryStatus } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, checkStockReservationsAgainstInventory } from './stock-write.js';
@@ -1155,10 +1155,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
         if (status.id && ['sent','delivered','read','failed'].includes(String(status.status || ''))) {
           const queued = (await storeList('erpData/whatsappOutbox')).find(item => item?.providerMessageId === status.id);
           if (queued) {
-            const deliveryRank = { sent: 1, delivered: 2, read: 3 };
-            const currentRank = deliveryRank[String(queued.status || '')] || 0;
-            const incomingRank = deliveryRank[String(status.status || '')] || 0;
-            if (status.status === 'failed' && currentRank < 2) {
+            if (status.status === 'failed' && shouldAdvanceWhatsAppDeliveryStatus(queued.status, status.status)) {
               const attempts = Number(queued.attempts || 0) + 1;
               const terminal = attempts >= 7;
               const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
@@ -1168,7 +1165,7 @@ const receiveWhatsAppWebhook = async (req, res) => {
                 lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
                 updatedAt:new Date().toISOString()
               });
-            } else if (incomingRank > currentRank) {
+            } else if (shouldAdvanceWhatsAppDeliveryStatus(queued.status, status.status)) {
               await storeSet('erpData/whatsappOutbox/' + queued.id, {
                 ...queued, status:status.status,
                 ...(status.status === 'delivered' ? { deliveredAt:status.timestamp || null } : {}),
