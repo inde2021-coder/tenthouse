@@ -7075,7 +7075,11 @@ html,body,#customerFirstPortal,#adminPanel,
  window.__rkSharedTableActionsV1=true;
  let nextId=0;
  const admin=()=>document.getElementById('adminPanel');
- function isSkipped(table){return !!table.closest('#dispatch')||table.closest('[data-no-shared-row-actions]')!==null;}
+ function isSkipped(table){
+  if(table.closest('#dispatch,#booking-list,[data-no-shared-row-actions]'))return true;
+  const wrap=table.closest('.table-responsive');
+  return !!(wrap&&wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('rk-page-action-toolbar'));
+ }
  function getToolbar(wrap,table){
   if(wrap.dataset.rkActionToolbarId)return document.getElementById(wrap.dataset.rkActionToolbarId);
   const id='rkSharedTableToolbar'+(++nextId);
