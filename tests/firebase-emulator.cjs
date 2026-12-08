@@ -10,7 +10,7 @@ const projectId = 'demo-rk-tenthouse';
 const rules = fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8');
 const frontendHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const protocolStart = frontendHtml.indexOf('function stableCloudJson(value)');
-const protocolEnd = frontendHtml.indexOf('async function commitCloudSyncUpdates(updates, expectedBaseline)', protocolStart);
+const protocolEnd = frontendHtml.indexOf('async function commitCloudSyncUpdates(updates, expectedBaseline', protocolStart);
 if (protocolStart < 0 || protocolEnd < 0) throw new Error('Production Firebase merge protocol is missing from index.html.');
 const protocolContext = { Object, Array, JSON, Map, Set, String };
 const normalizerStart = frontendHtml.indexOf('function normalizeCloudCollection(value)');
