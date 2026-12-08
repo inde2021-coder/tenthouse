@@ -6437,13 +6437,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-<style id="rk-customer-payment-conditional-final">
-#customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
-#customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
-#customerFirstPortal #onlinePaymentSection{display:none!important}
-#customerFirstPortal #onlinePaymentSection[style*="display: block"]{display:block!important}
-</style>
-
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
@@ -7827,5 +7820,11 @@ html,body,#customerFirstPortal,#adminPanel,
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{display:block!important;position:absolute!important;top:12px!important;right:13px!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:30!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;margin:0!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 12px rgba(22,163,74,.85)!important;vertical-align:middle!important;pointer-events:none!important}
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
 @media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
+</style>
+<style id="rk-customer-payment-conditional-final">
+#customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
+#customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
+#customerFirstPortal #onlinePaymentSection{display:none!important}
+#customerFirstPortal #onlinePaymentSection[style*="display: block"]{display:block!important}
 </style>
 </body></html>
