@@ -1199,6 +1199,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #welcomeOverlay .rk-gate-hint{display:none!important}
 #welcomeOverlay .rk-admin-cancel{width:auto!important;min-height:38px!important;margin:17px auto 0!important;padding:8px 18px!important;border:1px solid rgba(164,187,215,.25)!important;border-radius:10px!important;background:transparent!important;color:#c3d0df!important;font-size:12px!important}
 @media(max-width:480px){#welcomeOverlay{padding:12px!important}#welcomeOverlay .rk-admin-gate-card{padding:23px 18px 19px!important;border-radius:21px!important}#welcomeOverlay .rk-admin-gate-mark{width:66px;height:66px}#welcomeOverlay #rkAdminGateTitle{font-size:23px!important}}
+#adminPanel .sidebar-panel-label{display:block!important;padding:12px 8px 10px;margin:0 8px 10px;color:#f0d39a!important;font-size:13px;font-weight:900;letter-spacing:.08em;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(180,199,226,.2)}
 #adminPanel .admin-container.sidebar-collapsed #overlayShopName,
 #adminPanel .admin-container.sidebar-collapsed .sidebar-brand{display:none!important}
 #adminPanel #overlayShopName{font-size:0!important;line-height:0!important}
@@ -1362,7 +1363,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                             <div><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
                             <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
                         </div>
-                        <div id="onlinePaymentSection" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
+                        <div id="onlinePaymentSection" hidden aria-hidden="true" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
                             <p id="portalQrHint" style="font-size:12px;margin:4px 0 8px">QR स्कैन करके UTR दर्ज करें</p>
                             <div><label for="portalUtrNumber">UTR नंबर (भुगतान के बाद)</label><input type="text" id="portalUtrNumber" maxlength="80" placeholder="UPI UTR दर्ज करें" style="margin-bottom:0;"></div>
@@ -1404,6 +1405,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             <div class="sidebar" id="appSidebar">
                 <div id="rkDigitalClock" class="no-print"><span id="rkClockTime">--:--:--</span> · <span id="rkClockDate">----</span></div>
                 <div class="sidebar-brand" onclick="returnToCustomerPortal()" style="cursor: pointer;"><span id="overlayShopName" aria-hidden="true"></span></div>
+                <div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel</div>
                 <ul class="menu-list">
                     <li class="menu-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> डैशबोर्ड</li>
                     <li class="menu-item" onclick="switchTab('master-ledger', this)"><i class="fa-solid fa-book"></i> मास्टर हिसाब-किताब</li>
@@ -4654,9 +4656,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function updateDynamicPaymentQR() {
             const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0),settings=safeGetStorage('softwareSettings',{}),upiId=String(settings.upiId||'').trim();
             const canvas=document.getElementById('dynamicQrCanvas'),hint=document.getElementById('portalQrHint'),utr=document.getElementById('portalUtrNumber');
-            const shouldShow=document.getElementById('portalPayMode')?.value==='UPI'&&amount>0;
-            if(utr)utr.required=shouldShow;
-            const section=document.getElementById('onlinePaymentSection');if(section)section.style.display=shouldShow?'block':'none';
+            const onlineSelected=document.getElementById('portalPayMode')?.value==='UPI';
+            const shouldRequireUtr=onlineSelected&&amount>0;
+            if(utr)utr.required=shouldRequireUtr;
+            const section=document.getElementById('onlinePaymentSection');
+            if(section){section.hidden=!onlineSelected;section.setAttribute('aria-hidden',onlineSelected?'false':'true');section.style.display=onlineSelected?'block':'none';}
             if(!canvas)return;
             if(!(amount>0)||!Number.isFinite(amount)||document.getElementById('portalPayMode')?.value!=='UPI'||!upiId||!window.QRious){
                 canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
@@ -4669,7 +4673,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         function togglePaymentFields() {
             const mode=document.getElementById('portalPayMode')?.value,sec=document.getElementById('onlinePaymentSection');
-            const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0);if(sec)sec.style.display=mode==='UPI'&&amount>0?'block':'none';updateDynamicPaymentQR();
+            const onlineSelected=mode==='UPI';
+            if(sec){sec.hidden=!onlineSelected;sec.setAttribute('aria-hidden',onlineSelected?'false':'true');sec.style.display=onlineSelected?'block':'none';}
+            updateDynamicPaymentQR();
         }
 
         function normalizeDispatchBookingLookup(value){
@@ -7843,7 +7849,8 @@ html,body,#customerFirstPortal,#adminPanel,
 <style id="rk-customer-payment-conditional-final">
 #customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
 #customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
-#customerFirstPortal #onlinePaymentSection{display:none!important}
-#customerFirstPortal #onlinePaymentSection[style*="display: block"]{display:block!important}
+/* Cash is the safe default. Visibility is controlled only by the selected payment mode. */
+html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important}
+html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important}
 </style>
 </body></html>
