@@ -3631,6 +3631,19 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
   assert.match(html, /#customerFirstPortal #portalShopTitle #displayShopName[\s\S]*?white-space:nowrap/);
 });
 
+test('customer wordmark integrates a peacock feather and bansuri ornament on one line', () => {
+  const start = html.lastIndexOf('<style id="rk-customer-peacock-flute-ornament-v1">');
+  const end = html.indexOf('</style>', start);
+  assert.ok(start >= 0 && end > start, 'devotional wordmark ornament styles must exist');
+  const style = html.slice(start, end);
+  assert.match(style, /#portalShopTitle:before/);
+  assert.match(style, /#portalShopTitle:after/);
+  assert.match(style, /viewBox='0 0 64 64'/, 'peacock feather SVG must be embedded');
+  assert.match(style, /viewBox='0 0 100 32'/, 'bansuri SVG must be embedded');
+  assert.match(style, /white-space:nowrap!important/);
+  assert.match(style, /font-size:clamp\(13px,6\.5cqi,29px\)!important/);
+});
+
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
   const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
   const end = html.indexOf('</script>', start);
