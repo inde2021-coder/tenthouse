@@ -84,7 +84,10 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
     }
     const total = Math.max(0, Math.floor(Number(row.qty) || 0));
     const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
-      if (!reservation || String(reservation.bookingId) === String(candidate.id)) return sum;
+      const candidateId = String(candidate.bookingId ?? candidate.id ?? '');
+      const sameBooking = candidateId && String(reservation.bookingId ?? reservation.id ?? '') === candidateId &&
+        (!candidate.source || !reservation.source || String(reservation.source) === String(candidate.source));
+      if (!reservation || sameBooking) return sum;
       if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) return sum;
       const otherStart = String(reservation.date || '');
       const otherEnd = String(reservation.returnDate || reservation.date || '');
@@ -102,4 +105,22 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
   return conflicts.length
     ? { ok: false, code: 'stock_unavailable', conflicts, error: 'चुनी गई तारीखों में पर्याप्त सामान उपलब्ध नहीं है।' }
     : { ok: true, conflicts: [] };
+}
+
+
+export function checkStockReservationsAgainstInventory(stockValue, reservations) {
+  const rows = Array.isArray(reservations) ? reservations : Object.values(reservations || {});
+  for (const reservation of rows) {
+    if (!reservation || !Array.isArray(reservation.items) || !reservation.items.length) continue;
+    if (reservation.status && !['Confirmed','Dispatched','Partially Returned'].includes(String(reservation.status))) continue;
+    const decision = checkStockReservationAvailability(stockValue, rows, {
+      bookingId: String(reservation.bookingId ?? reservation.id ?? ''),
+      source: reservation.source,
+      date: reservation.date,
+      returnDate: reservation.returnDate,
+      items: reservation.items
+    });
+    if (!decision.ok) return decision;
+  }
+  return { ok: true, conflicts: [] };
 }
