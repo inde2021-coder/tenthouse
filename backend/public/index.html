@@ -7924,6 +7924,31 @@ html,body,#customerFirstPortal,#adminPanel,
  window.addEventListener('offline',updateCustomerConnectionDot);
 })();
 </script>
+<style id="rk-billing-page-professional-v1">
+#bill{width:min(100%,1180px);margin-inline:auto;padding:clamp(8px,2vw,20px)}
+#bill>.glass-card-blue{border:1px solid rgba(148,163,184,.28);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,246,255,.94));box-shadow:0 12px 30px rgba(15,23,42,.08);padding:clamp(14px,2vw,22px)}
+#bill>.glass-card-blue:first-child>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(145px,190px) auto;gap:10px!important;align-items:center}
+#bill input,#bill select{min-height:44px;border-radius:11px;border:1px solid #cbd5e1;background:#fff;color:#172033;padding:10px 12px;box-sizing:border-box;max-width:100%;width:100%}
+#bill input:focus,#bill select:focus{outline:3px solid rgba(59,130,246,.16);border-color:#3b82f6}
+#bill button{min-height:42px;border-radius:11px;font-weight:700;letter-spacing:.01em}
+#bill #billingInvoicePreview{min-width:0;overflow-x:auto}
+#bill #billingInvoicePreview>.rk-print-document{border:1px solid #dbe3ef!important;border-radius:16px;box-shadow:0 14px 34px rgba(15,23,42,.09);padding:clamp(12px,2vw,22px)!important;min-width:0}
+#bill #billingInvoicePreview table{border-collapse:collapse!important;max-width:100%}
+#bill #billingInvoicePreview th{background:#eaf2ff!important;color:#17345f;padding:9px 7px!important;font-size:13px}
+#bill #billingInvoicePreview td{padding:8px 7px!important;font-size:13px;vertical-align:top}
+#bill #billingInvoicePreview table[border="1"]{border-color:#cbd5e1!important}
+#bill #billingInvoicePreview h2{color:#17345f;margin:4px 0 8px}
+#bill #billingInvoicePreview h3{color:#17345f}
+#bill #billingActionToolbar{position:relative;z-index:1;margin:12px 0 16px;padding:12px 14px;border:1px solid #cbdcf5;border-radius:14px;background:linear-gradient(110deg,#eff6ff,#fff);box-shadow:0 6px 18px rgba(30,64,175,.07)}
+#bill #billingActionToolbar .rk-toolbar-title{color:#17345f;font-weight:800}
+#bill #billingActionToolbar button{min-height:44px;padding:10px 16px}
+#bill>.glass-card-blue:has(#paymentBookingId){margin-top:16px!important;border-top:3px solid #2563eb}
+#bill>.glass-card-blue:has(#paymentBookingId) h3{margin:0 0 14px;color:#17345f;font-size:18px}
+#bill>.glass-card-blue:has(#paymentBookingId) .form-grid{gap:12px}
+#bill #paymentPaidSummary,#bill #paymentDueSummary{font-variant-numeric:tabular-nums;font-weight:800;color:#17345f}
+@media(max-width:680px){#bill>.glass-card-blue:first-child>div:first-child{grid-template-columns:minmax(0,1fr)}#bill #billingInvoicePreview>.rk-print-document{padding:10px!important}#bill #billingInvoicePreview table{font-size:11px}#bill #billingInvoicePreview th,#bill #billingInvoicePreview td{padding:6px 4px!important;font-size:11px}#bill #billingActionToolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bill #billingActionToolbar .rk-toolbar-title{grid-column:1/-1}#bill #billingActionToolbar button{width:100%;margin:0}}
+@media print{#bill #billingActionToolbar{display:none!important}}
+</style>
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
@@ -8449,29 +8474,5 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
 })();
 </script>
 
-<style id="rk-billing-page-professional-v1">
-#bill{width:min(100%,1180px);margin-inline:auto;padding:clamp(8px,2vw,20px)}
-#bill>.glass-card-blue{border:1px solid rgba(148,163,184,.28);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,246,255,.94));box-shadow:0 12px 30px rgba(15,23,42,.08);padding:clamp(14px,2vw,22px)}
-#bill>.glass-card-blue:first-child>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(145px,190px) auto;gap:10px!important;align-items:center}
-#bill input,#bill select{min-height:44px;border-radius:11px;border:1px solid #cbd5e1;background:#fff;color:#172033;padding:10px 12px;box-sizing:border-box;max-width:100%;width:100%}
-#bill input:focus,#bill select:focus{outline:3px solid rgba(59,130,246,.16);border-color:#3b82f6}
-#bill button{min-height:42px;border-radius:11px;font-weight:700;letter-spacing:.01em}
-#bill #billingInvoicePreview{min-width:0;overflow-x:auto}
-#bill #billingInvoicePreview>.rk-print-document{border:1px solid #dbe3ef!important;border-radius:16px;box-shadow:0 14px 34px rgba(15,23,42,.09);padding:clamp(12px,2vw,22px)!important;min-width:0}
-#bill #billingInvoicePreview table{border-collapse:collapse!important;max-width:100%}
-#bill #billingInvoicePreview th{background:#eaf2ff!important;color:#17345f;padding:9px 7px!important;font-size:13px}
-#bill #billingInvoicePreview td{padding:8px 7px!important;font-size:13px;vertical-align:top}
-#bill #billingInvoicePreview table[border="1"]{border-color:#cbd5e1!important}
-#bill #billingInvoicePreview h2{color:#17345f;margin:4px 0 8px}
-#bill #billingInvoicePreview h3{color:#17345f}
-#bill #billingActionToolbar{position:relative;z-index:1;margin:12px 0 16px;padding:12px 14px;border:1px solid #cbdcf5;border-radius:14px;background:linear-gradient(110deg,#eff6ff,#fff);box-shadow:0 6px 18px rgba(30,64,175,.07)}
-#bill #billingActionToolbar .rk-toolbar-title{color:#17345f;font-weight:800}
-#bill #billingActionToolbar button{min-height:44px;padding:10px 16px}
-#bill>.glass-card-blue:has(#paymentBookingId){margin-top:16px!important;border-top:3px solid #2563eb}
-#bill>.glass-card-blue:has(#paymentBookingId) h3{margin:0 0 14px;color:#17345f;font-size:18px}
-#bill>.glass-card-blue:has(#paymentBookingId) .form-grid{gap:12px}
-#bill #paymentPaidSummary,#bill #paymentDueSummary{font-variant-numeric:tabular-nums;font-weight:800;color:#17345f}
-@media(max-width:680px){#bill>.glass-card-blue:first-child>div:first-child{grid-template-columns:minmax(0,1fr)}#bill #billingInvoicePreview>.rk-print-document{padding:10px!important}#bill #billingInvoicePreview table{font-size:11px}#bill #billingInvoicePreview th,#bill #billingInvoicePreview td{padding:6px 4px!important;font-size:11px}#bill #billingActionToolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bill #billingActionToolbar .rk-toolbar-title{grid-column:1/-1}#bill #billingActionToolbar button{width:100%;margin:0}}
-@media print{#bill #billingActionToolbar{display:none!important}}
-</style>
+
 </body></html>
