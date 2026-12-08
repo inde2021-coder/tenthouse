@@ -2703,7 +2703,7 @@ test('UPI installments persist the selected method and update the booking due ex
     loadCustomerList: () => {}, loadInstallmentsTable: () => {}, loadPaymentLedgerTable: () => {}, loadMasterLedgerData: () => {}, loadAllFirebaseData: () => {},
     showActionMessage: message => messages.push(message)
   };
-  vm.runInNewContext(code + '\\nresult=saveInstallment(73);', context);
+  vm.runInNewContext(code + '\nresult=saveInstallment(73);', context);
   await context.result;
   assert.equal(store.softwareBookings[0].partPayments[0].method, 'upi');
   assert.equal(store.softwareBookings[0].partPayments[0].amount, 150);
