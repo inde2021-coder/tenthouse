@@ -1309,6 +1309,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
                   <a class="rk-nav-developer" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-code"></i><span>Developer</span></a>
                 </nav>
+                <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
 <div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
@@ -7728,4 +7729,27 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
+
+<style id="rk-customer-connection-dot-v1">
+#customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
+#customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
+</style>
+
+<script id="rk-customer-connection-dot-v1-script">
+(function(){
+ if(window.__rkCustomerConnectionDotV1)return;
+ window.__rkCustomerConnectionDotV1=true;
+ function updateCustomerConnectionDot(){
+  const dot=document.getElementById('rkCustomerConnectionDot');
+  if(!dot)return;
+  const online=typeof navigator==='undefined'||navigator.onLine!==false;
+  dot.classList.toggle('is-offline',!online);
+  dot.title=online?'Online':'Offline';
+  dot.setAttribute('aria-label',online?'Online':'Offline');
+ }
+ updateCustomerConnectionDot();
+ window.addEventListener('online',updateCustomerConnectionDot);
+ window.addEventListener('offline',updateCustomerConnectionDot);
+})();
+</script>
 </body></html>
