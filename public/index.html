@@ -161,6 +161,58 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 .rk-puja-mini-actions button:nth-child(8){top:50%;left:5px;margin-top:-11px!important}
 .rk-puja-mini-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:520px){.rk-puja-mini{min-height:98px;height:98px;margin:5px 7px 7px}.rk-puja-mini-image-wrap{width:44px;height:54px;min-width:44px}.rk-puja-mini-image{width:38px;height:48px}.rk-puja-mini-actions button{width:21px;height:22px;min-height:22px}.rk-puja-mini-actions button:nth-child(1){margin-left:-10px!important}.rk-puja-mini-actions button:nth-child(4){margin-left:-10px!important}}
+
+/* Full devotional experience: visible temple-scale animation instead of tiny sidebar-only effects. */
+.rk-puja-mini{height:142px;min-height:142px}
+.rk-puja-mini-actions button:nth-child(3){bottom:38px}
+.rk-puja-mini-actions button:nth-child(4){bottom:38px}
+.rk-puja-mini-actions button:nth-child(5){bottom:38px}
+.rk-puja-room-open{position:absolute;left:8px;right:8px;bottom:5px;width:calc(100% - 16px);height:25px;min-height:25px;padding:2px 6px!important;border:1px solid #f6d58a!important;border-radius:99px!important;background:linear-gradient(100deg,#f7d88f,#d89a45)!important;color:#38203b!important;font-size:10px!important;font-weight:900!important;z-index:8;cursor:pointer}
+.rk-puja-room[hidden]{display:none!important}
+.rk-puja-room{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 15%,rgba(100,49,77,.97),rgba(13,13,31,.98) 70%);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;color:#fff1d5}
+.rk-puja-room-card{position:relative;width:min(900px,100%);max-height:calc(100vh - 28px);overflow:auto;border:2px solid #e8c77e;border-radius:24px;padding:16px;background:linear-gradient(160deg,#422448,#1b1b36 72%,#101827);box-shadow:0 20px 70px #000b,inset 0 0 35px #f7d58a18}
+.rk-puja-room-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rk-puja-room-head h2{margin:0;color:#ffe5a4;font:700 clamp(22px,4vw,34px) Georgia,serif;text-shadow:0 2px 12px #f2b94b66}
+.rk-puja-room-close,.rk-puja-sound{border:1px solid #f4d28a;border-radius:99px;padding:8px 13px;background:#ffffff12;color:#fff1d5;font-weight:800;cursor:pointer}
+.rk-puja-room-sub{text-align:center;color:#f2d9ae;font-size:12px;margin:5px 0 12px}
+.rk-puja-stage{position:relative;isolation:isolate;overflow:hidden;min-height:390px;border:3px double #e9c77e;border-radius:220px 220px 22px 22px;background:radial-gradient(ellipse at 50% 36%,#ffe1a54a 0%,#8b4d6240 35%,transparent 68%),linear-gradient(180deg,#42264d,#241b3c 68%,#17182d);box-shadow:inset 0 0 45px #ffd98a24,0 10px 30px #0006}
+.rk-puja-stage:before{content:"";position:absolute;inset:12px;border:1px solid #f4d58a88;border-radius:210px 210px 14px 14px;pointer-events:none;z-index:1}
+.rk-puja-stage-stars{position:absolute;inset:0;background-image:radial-gradient(#ffe6a8 1px,transparent 1.8px),radial-gradient(#fff1cf 1px,transparent 2px);background-size:53px 57px,83px 71px;background-position:0 0,23px 19px;opacity:.48;animation:rkPujaStars 5s ease-in-out infinite alternate}
+.rk-puja-garland{position:absolute;top:0;left:8%;right:8%;height:76px;border-top:5px dotted #f6d58a;border-radius:50%;filter:drop-shadow(0 3px 5px #0008)}
+.rk-puja-bell{position:absolute;top:35px;font-size:30px;transform-origin:50% 0;filter:drop-shadow(0 3px 5px #0008)}
+.rk-puja-bell.left{left:17%}.rk-puja-bell.right{right:17%}
+.rk-puja-deity-frame{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(48%,310px);height:270px;display:grid;place-items:center;border:5px double #f0d18a;border-radius:170px 170px 22px 22px;background:radial-gradient(circle,#ffdf9a45,#6a3d5b 70%,#332344);box-shadow:0 0 35px #ffd36b55,inset 0 0 25px #ffd36b33}
+.rk-puja-room-image{width:88%;height:88%;object-fit:contain;border-radius:150px 150px 14px 14px;filter:drop-shadow(0 7px 13px #09051c);animation:rkPujaDarshan 4s ease-in-out infinite}
+.rk-puja-stage.diya-on .rk-puja-room-image{filter:drop-shadow(0 0 24px #ffb52e)}
+.rk-puja-stage.aarti-on .rk-puja-room-image{animation:rkPujaDarshan 1.1s ease-in-out 3}
+.rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkPranam .9s ease-in-out 2}
+.rk-puja-stage.flowers-on .rk-puja-room-image{filter:drop-shadow(0 0 18px #f6b4c9)}
+.rk-puja-diya{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:48px;font-size:36px;filter:drop-shadow(0 0 10px #ffad36)}
+.rk-puja-diya span{display:inline-block;animation:rkPujaFlame .55s ease-in-out infinite alternate}
+.rk-puja-diya span:nth-child(2){animation-delay:-.25s}
+.rk-puja-incense-smoke{position:absolute;bottom:72px;left:23%;font-size:30px;opacity:0;filter:blur(.2px)}
+.rk-puja-stage.incense-on .rk-puja-incense-smoke{opacity:.9;animation:rkPujaSmoke 2s ease-out infinite}
+.rk-puja-aarti-thali{position:absolute;bottom:22px;left:50%;font-size:47px;opacity:0;transform:translateX(-50%)}
+.rk-puja-stage.aarti-on .rk-puja-aarti-thali{opacity:1;animation:rkPujaAartiCircle 1.1s ease-in-out 3}
+.rk-puja-stage.bell-on .rk-puja-bell{animation:rkBellShake .13s ease-in-out 8}
+.rk-puja-stage.break-on .rk-puja-deity-frame{animation:rkCoconutBreak .55s ease 2}
+.rk-puja-stage.coconut-on .rk-puja-deity-frame{box-shadow:0 0 45px #f6d58a99}
+.rk-puja-room-effects{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}
+.rk-puja-room-effects .rk-puja-petal{font-size:24px;top:-30px}
+.rk-puja-rituals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px 0}
+.rk-puja-rituals button{min-height:58px;border:1px solid #e9ca8b88;border-radius:13px;background:#ffffff12;color:#fff1d7;font-weight:800;cursor:pointer}
+.rk-puja-rituals button span{display:block;font-size:23px;margin-bottom:3px}
+.rk-puja-rituals button.done{background:#1b684c88;border-color:#9be4b1}
+.rk-puja-room-status{text-align:center;min-height:24px;color:#ffe1a1;font-weight:700}
+.rk-puja-room-foot{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+@keyframes rkPujaStars{to{opacity:.9;transform:scale(1.02)}}
+@keyframes rkPujaDarshan{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes rkPujaFlame{from{transform:scale(.85) rotate(-5deg);filter:brightness(.9)}to{transform:scale(1.12) rotate(5deg);filter:brightness(1.5)}}
+@keyframes rkPujaSmoke{0%{transform:translateY(0) scale(.7);opacity:0}35%{opacity:.8}100%{transform:translateY(-115px) translateX(20px) scale(1.8);opacity:0}}
+@keyframes rkPujaAartiCircle{0%{transform:translateX(-50%) rotate(-20deg) translateX(-55px)}50%{transform:translateX(-50%) rotate(20deg) translateX(55px)}100%{transform:translateX(-50%) rotate(-20deg) translateX(-55px)}}
+@media(max-width:600px){.rk-puja-room{padding:6px}.rk-puja-room-card{padding:10px;border-radius:16px;max-height:calc(100vh - 12px)}.rk-puja-stage{min-height:330px}.rk-puja-deity-frame{width:62%;height:220px;top:47%}.rk-puja-diya{bottom:24px;font-size:30px}.rk-puja-rituals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rk-puja-rituals button{min-height:54px}.rk-puja-mini{height:142px;min-height:142px}}
+@media(prefers-reduced-motion:reduce){.rk-puja-stage-stars{animation:none}.rk-puja-room-image{animation:none}.rk-puja-diya span{animation:none}.rk-puja-mini,.rk-puja-mini *{animation:none!important;transition:none!important}}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -1450,10 +1502,36 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
     <!-- Admin Panel -->
     <div id="adminPanel" class="no-print" style="display: none;">
+
+                <div id="rkPujaRoom" class="rk-puja-room" hidden role="dialog" aria-modal="true" aria-labelledby="rkPujaRoomTitle">
+                  <div class="rk-puja-room-card">
+                    <div class="rk-puja-room-head"><h2 id="rkPujaRoomTitle">॥ श्री राधे कृष्ण मंदिर ॥</h2><button type="button" class="rk-puja-room-close" onclick="rkPujaCloseRoom()" aria-label="पूजा बंद करें">✕ बंद करें</button></div>
+                    <p class="rk-puja-room-sub">प्रेम और श्रद्धा से दर्शन करें, फिर पूजा के चरण चुनें</p>
+                    <div id="rkPujaStage" class="rk-puja-stage">
+                      <div class="rk-puja-stage-stars"></div><div class="rk-puja-garland"></div>
+                      <span class="rk-puja-bell left">🔔</span><span class="rk-puja-bell right">🔔</span>
+                      <div class="rk-puja-deity-frame"><img id="rkPujaRoomImage" class="rk-puja-room-image" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Radha_and_Krishna.jpg" alt="श्री राधे-कृष्ण के दर्शन"></div>
+                      <div class="rk-puja-incense-smoke">〰️</div><div class="rk-puja-diya"><span>🪔</span><span>🪔</span></div><div class="rk-puja-aarti-thali">🪔</div>
+                      <div id="rkPujaRoomEffects" class="rk-puja-room-effects" aria-hidden="true"></div>
+                    </div>
+                    <div class="rk-puja-rituals" id="rkPujaRoomActions">
+                      <button type="button" data-puja="flowers" onclick="rkPujaPerform('flowers')"><span>🌸</span>फूल-माला चढ़ाएँ</button>
+                      <button type="button" data-puja="coconut" onclick="rkPujaPerform('coconut')"><span>🥥</span>नारियल चढ़ाएँ</button>
+                      <button type="button" data-puja="break" onclick="rkPujaPerform('break')"><span>💥</span>नारियल फोड़ें</button>
+                      <button type="button" data-puja="diya" onclick="rkPujaPerform('diya')"><span>🪔</span>दीपक जलाएँ</button>
+                      <button type="button" data-puja="incense" onclick="rkPujaPerform('incense')"><span>🕯️</span>अगरबत्ती करें</button>
+                      <button type="button" data-puja="bell" onclick="rkPujaPerform('bell')"><span>🔔</span>घंटी बजाएँ</button>
+                      <button type="button" data-puja="aarti" onclick="rkPujaPerform('aarti')"><span>🙏</span>आरती उतारें</button>
+                      <button type="button" data-puja="pranam" onclick="rkPujaPerform('pranam')"><span>🪷</span>प्रणाम करें</button>
+                    </div>
+                    <div id="rkPujaRoomStatus" class="rk-puja-room-status" role="status" aria-live="polite">राधे राधे 🙏 पूजा आरंभ करें।</div>
+                    <div class="rk-puja-room-foot"><button type="button" id="rkPujaSoundToggle" class="rk-puja-sound" onclick="rkPujaToggleSound()">🔔 ध्वनि चालू</button><button type="button" class="rk-puja-sound" onclick="rkPujaReset()">↻ आज की पूजा रीसेट</button></div>
+                  </div>
+                </div>
         <div class="admin-container sidebar-collapsed">
             <div class="sidebar" id="appSidebar">
                 <div id="rkDigitalClock" class="no-print"><span id="rkClockTime">--:--:--</span> · <span id="rkClockDate">----</span></div>
-                <div class="sidebar-brand" onclick="returnToCustomerPortal()" style="cursor: pointer;"><span id="overlayShopName" aria-hidden="true"></span></div>
+                <!-- Removed customer-panel shortcut box above the puja section; puja and Admin Panel remain. -->
                 <section id="rkPujaMandir" class="rk-puja-mini" aria-label="श्री राधे-कृष्ण पूजा">
                   <div class="rk-puja-mini-image-wrap"><img id="rkPujaImage" class="rk-puja-mini-image" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Radha_and_Krishna.jpg" alt="श्री राधे-कृष्ण" loading="eager"><span class="rk-puja-mini-aura" aria-hidden="true"></span></div>
                   <div id="rkPujaActions" class="rk-puja-mini-actions">
@@ -1468,7 +1546,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   </div>
                   <div id="rkPujaEffects" aria-hidden="true"></div>
                   <span id="rkPujaProgressText" hidden></span><span id="rkPujaProgressCount" hidden></span><span id="rkPujaProgressBar" hidden></span>
-                  <span id="rkPujaStatus" class="rk-puja-mini-status" role="status" aria-live="polite">राधे राधे 🙏</span>
+                  <span id="rkPujaStatus" class="rk-puja-mini-status" role="status" aria-live="polite">राधे राधे 🙏</span><button type="button" class="rk-puja-room-open" onclick="rkPujaOpenRoom()">🛕 मंदिर में पूजा करें</button>
                 </section>
                 <div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel</div>
                 <ul class="menu-list">
@@ -3968,21 +4046,24 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
         function rkPujaApplyImage(src){
             const fallback='https://upload.wikimedia.org/wikipedia/commons/0/01/Radha_and_Krishna.jpg';
-            const image=document.getElementById('rkPujaImage'),preview=document.getElementById('rkPujaSettingsPreview');
-            const value=String(src||fallback);if(image&&image.src!==value)image.src=value;if(preview&&preview.src!==value)preview.src=value;
+            const image=document.getElementById('rkPujaImage'),roomImage=document.getElementById('rkPujaRoomImage'),preview=document.getElementById('rkPujaSettingsPreview');
+            const value=String(src||fallback);if(image&&image.src!==value)image.src=value;if(roomImage&&roomImage.src!==value)roomImage.src=value;if(preview&&preview.src!==value)preview.src=value;
         }
         const RK_PUJA_STEPS=['flowers','coconut','break','diya','incense','bell','aarti','pranam'];
         const RK_PUJA_LABELS={flowers:'फूल-माला अर्पित हुई',coconut:'नारियल अर्पित हुआ',break:'नारियल फोड़ा गया',diya:'दीपक प्रज्वलित हुआ',incense:'अगरबत्ती लगाई गई',bell:'घंटी बजाई गई',aarti:'आरती पूरी हुई',pranam:'प्रणाम पूर्ण हुआ'};
         let rkPujaDone=[],rkPujaSoundEnabled=true,rkPujaStarted=false;
         function rkPujaKey(){return 'rkPujaProgress-'+new Date().toLocaleDateString('en-CA')}
-        function rkPujaRender(){const n=rkPujaDone.length,b=document.getElementById('rkPujaProgressBar'),t=document.getElementById('rkPujaProgressText'),c=document.getElementById('rkPujaProgressCount');if(b)b.style.width=(n/8*100)+'%';if(t)t.textContent=n===8?'आज की पूजा पूर्ण हुई — राधे राधे 🙏':rkPujaStarted?'पूजा आस्था से जारी है':'पूजा अभी शुरू नहीं हुई';if(c)c.textContent=n+' / 8 चरण';document.querySelectorAll('#rkPujaActions [data-puja]').forEach(x=>{const d=rkPujaDone.includes(x.dataset.puja);x.classList.toggle('done',d);const k=x.querySelector('.tick');if(k)k.textContent=d?'✓':''})}
+        function rkPujaRender(){const n=rkPujaDone.length,b=document.getElementById('rkPujaProgressBar'),t=document.getElementById('rkPujaProgressText'),c=document.getElementById('rkPujaProgressCount');if(b)b.style.width=(n/8*100)+'%';if(t)t.textContent=n===8?'आज की पूजा पूर्ण हुई — राधे राधे 🙏':rkPujaStarted?'पूजा आस्था से जारी है':'पूजा अभी शुरू नहीं हुई';if(c)c.textContent=n+' / 8 चरण';document.querySelectorAll('#rkPujaActions [data-puja],#rkPujaRoomActions [data-puja]').forEach(x=>{const d=rkPujaDone.includes(x.dataset.puja);x.classList.toggle('done',d);const k=x.querySelector('.tick');if(k)k.textContent=d?'✓':''})}
         function rkPujaLoad(){try{const x=JSON.parse(localStorage.getItem(rkPujaKey())||'[]');rkPujaDone=Array.isArray(x)?x.filter(k=>RK_PUJA_STEPS.includes(k)):[]}catch(_){rkPujaDone=[]}rkPujaRender()}
         function rkPujaStart(){rkPujaStarted=true;rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='श्री राधे-कृष्ण की जय! प्रेम से पूजा आरंभ करें।';rkPujaBellSound(660,.18)}
-        function rkPujaPerform(k){if(!RK_PUJA_STEPS.includes(k))return;if(!rkPujaStarted)rkPujaStart();const p=document.getElementById('rkPujaMandir');if(p){p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on');p.classList.add(k+'-on');}if(k==='flowers'||k==='aarti')rkPujaPetals(k==='aarti'?22:12);if(k==='bell')rkPujaBellSound(880,.32);else if(k==='aarti')rkPujaBellSound(740,.24);else if(k==='break')rkPujaBellSound(420,.15);else if(k==='diya')rkPujaBellSound(540,.12);if(!rkPujaDone.includes(k))rkPujaDone.push(k);try{localStorage.setItem(rkPujaKey(),JSON.stringify(rkPujaDone))}catch(_){}rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent=RK_PUJA_LABELS[k]+' — राधे राधे 🙏'}
-        function rkPujaPetals(n){const e=document.getElementById('rkPujaEffects');for(let i=0;i<n;i++){const x=document.createElement('span');x.className='rk-puja-petal';x.textContent=['🌸','🌼','🌺','🪷'][i%4];x.style.left=(Math.random()*95)+'%';x.style.animationDelay=(Math.random()*.6)+'s';e.appendChild(x);setTimeout(()=>x.remove(),2500)}}
+        function rkPujaPerform(k){if(!RK_PUJA_STEPS.includes(k))return;if(!rkPujaStarted)rkPujaStart();['rkPujaMandir','rkPujaStage'].forEach(id=>{const p=document.getElementById(id);if(p){p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on');p.classList.add(k+'-on')}});if(k==='flowers'||k==='aarti')rkPujaPetals(k==='aarti'?22:12);if(k==='bell')rkPujaBellSound(880,.32);else if(k==='aarti')rkPujaBellSound(740,.24);else if(k==='break')rkPujaBellSound(420,.15);else if(k==='diya')rkPujaBellSound(540,.12);if(!rkPujaDone.includes(k))rkPujaDone.push(k);try{localStorage.setItem(rkPujaKey(),JSON.stringify(rkPujaDone))}catch(_){}rkPujaRender();const message=RK_PUJA_LABELS[k]+' — राधे राधे 🙏';['rkPujaStatus','rkPujaRoomStatus'].forEach(id=>{const x=document.getElementById(id);if(x)x.textContent=message})}
+        function rkPujaOpenRoom(){const r=document.getElementById('rkPujaRoom');if(r){r.hidden=false;document.body.style.overflow='hidden';const i=document.getElementById('rkPujaImage'),ri=document.getElementById('rkPujaRoomImage');if(i&&ri)ri.src=i.src;rkPujaRender()}}
+        function rkPujaCloseRoom(){const r=document.getElementById('rkPujaRoom');if(r)r.hidden=true;document.body.style.overflow=''}
+        document.addEventListener('keydown',e=>{if(e.key==='Escape')rkPujaCloseRoom()});
+        function rkPujaPetals(n){const room=document.getElementById('rkPujaRoom'),e=room&&!room.hidden?document.getElementById('rkPujaRoomEffects'):document.getElementById('rkPujaEffects');if(!e)return;for(let i=0;i<n;i++){const x=document.createElement('span');x.className='rk-puja-petal';x.textContent=['🌸','🌼','🌺','🪷'][i%4];x.style.left=(Math.random()*95)+'%';x.style.animationDelay=(Math.random()*.6)+'s';e.appendChild(x);setTimeout(()=>x.remove(),3200)}}
         function rkPujaBellSound(f=720,d=.2){if(!rkPujaSoundEnabled)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=new A(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d);o.onended=()=>a.close()}catch(_){}}
         function rkPujaToggleSound(){rkPujaSoundEnabled=!rkPujaSoundEnabled;const b=document.getElementById('rkPujaSoundToggle');if(b)b.textContent=rkPujaSoundEnabled?'🔔 ध्वनि चालू':'🔕 ध्वनि बंद';if(rkPujaSoundEnabled)rkPujaBellSound()}
-        function rkPujaReset(){if(!confirm('आज की पूजा की प्रगति रीसेट करके फिर से शुरू करें?'))return;rkPujaDone=[];rkPujaStarted=false;try{localStorage.removeItem(rkPujaKey())}catch(_){}const p=document.getElementById('rkPujaMandir');if(p)p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on');rkPujaRender();const s=document.getElementById('rkPujaStatus');if(s)s.textContent='पूजा फिर से शुरू करने के लिए तैयार है। राधे राधे 🙏'}
+        function rkPujaReset(){if(!confirm('आज की पूजा की प्रगति रीसेट करके फिर से शुरू करें?'))return;rkPujaDone=[];rkPujaStarted=false;try{localStorage.removeItem(rkPujaKey())}catch(_){}['rkPujaMandir','rkPujaStage'].forEach(id=>{const p=document.getElementById(id);if(p)p.classList.remove('diya-on','bell-on','aarti-on','flowers-on','coconut-on','break-on','incense-on','pranam-on')});rkPujaRender();['rkPujaStatus','rkPujaRoomStatus'].forEach(id=>{const x=document.getElementById(id);if(x)x.textContent='पूजा फिर से शुरू करने के लिए तैयार है। राधे राधे 🙏'})}
         document.addEventListener('DOMContentLoaded',rkPujaLoad);
 
         function switchTab(tabId, element) {
