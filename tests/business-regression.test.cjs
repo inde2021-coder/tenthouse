@@ -3665,3 +3665,14 @@ test('whole app adds keyboard activation, focus visibility, Escape handling and 
   assert.ok(html.includes("input.setAttribute('inputmode','tel')"));
   assert.ok(html.includes(':focus-visible'));
 });
+
+test('Admin-origin bookings use the same server-side date-aware stock reservation before confirmation', () => {
+  assert.match(backend, /app\.patch\('\/api\/admin\/bookings\/:id\/status', authAdmin/);
+  assert.match(backend, /reserveCustomerBookingStock\(existing, 'admin'\)/);
+  assert.match(backend, /releaseCustomerBookingStockReservation\(req\.params\.id, 'admin'\)/);
+  assert.match(html, /async function updateRemoteAdminBookingStatus/);
+  const approve=sourceBetween('async function approveBooking(id)', 'async function rejectBooking(id)');
+  const reject=sourceBetween('async function rejectBooking(id)', 'async function deleteBooking(id)');
+  assert.match(approve, /updateRemoteAdminBookingStatus\(bookingId,'Confirmed'\)/);
+  assert.match(reject, /updateRemoteAdminBookingStatus\(id,'Rejected'\)/);
+});

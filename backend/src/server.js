@@ -1633,6 +1633,90 @@ async function releaseCustomerBookingStockReservation(bookingId, source) {
   return result.committed;
 }
 
+async function resolveAdminBookingRecordPath(requestedId) {
+  const base = 'tent_erp_data/bookings';
+  const id = String(requestedId);
+  const direct = await storeGet(base + '/' + id);
+  if (direct && typeof direct === 'object' && String(direct.id ?? id) === id) return base + '/' + id;
+  const collection = await storeGet(base);
+  const match = findCustomerBookingEntry(collection, id);
+  return match ? base + '/' + match[0] : null;
+}
+
+app.patch('/api/admin/bookings/:id/status', authAdmin, requireDurableStore, async (req, res) => {
+  if (!/^\d{10,16}$/.test(req.params.id)) return res.status(400).json({ error: 'Invalid booking ID.' });
+  const parsed = z.object({
+    status: z.enum(['Confirmed','Rejected','Cancelled']),
+    reason: z.string().trim().max(300).optional()
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid Admin booking decision.' });
+  try {
+    const path = await resolveAdminBookingRecordPath(req.params.id);
+    if (!path) return res.status(404).json({ error: 'Admin booking not found.' });
+    const existing = await storeGet(path);
+    if (!existing) return res.status(404).json({ error: 'Admin booking not found.' });
+    if (existing.status === parsed.data.status) return res.json({ ok: true, booking: existing, idempotent: true });
+    const finalStatuses = new Set(['Confirmed','Rejected']);
+    if (finalStatuses.has(String(existing.status || '')) && finalStatuses.has(parsed.data.status)) {
+      return res.status(409).json({ error: 'Booking decision is already final. Update the booking before making a new decision.' });
+    }
+    let reservation = null;
+    if (parsed.data.status === 'Confirmed') {
+      reservation = await reserveCustomerBookingStock(existing, 'admin');
+      if (!reservation.ok) {
+        return res.status(409).set('Cache-Control','no-store').json({
+          error: reservation.error || 'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
+          code: reservation.code || 'stock_unavailable',
+          conflicts: reservation.conflicts || []
+        });
+      }
+    }
+    let before = null;
+    const updated = await storeTransitionRecord(path,
+      current => {
+        if (!current || String(current.id ?? req.params.id) !== String(req.params.id)) return false;
+        if (current.status === parsed.data.status) return false;
+        if (finalStatuses.has(String(current.status || '')) && finalStatuses.has(parsed.data.status)) return false;
+        before = auditBookingSummary(current);
+        return true;
+      },
+      current => ({
+        ...current, id: current.id ?? req.params.id, status: parsed.data.status,
+        updatedAt: new Date().toISOString(),
+        ...(parsed.data.status === 'Confirmed' ? { confirmedAt: new Date().toISOString() } : {}),
+        ...(parsed.data.status === 'Rejected' ? { rejectedAt: new Date().toISOString(), rejectionReason: parsed.data.reason || '' } : {}),
+        ...(parsed.data.status === 'Cancelled' ? { cancelledAt: new Date().toISOString() } : {})
+      })
+    );
+    if (!updated) {
+      const latest = await storeGet(path);
+      if (latest?.status === parsed.data.status) return res.json({ ok: true, booking: latest, idempotent: true });
+      if (reservation?.created && latest?.status !== 'Confirmed') {
+        await releaseCustomerBookingStockReservation(req.params.id, 'admin').catch(() => {});
+      }
+      return res.status(409).json({ error: 'Booking changed concurrently. Refresh and retry.' });
+    }
+    if (parsed.data.status === 'Rejected' || parsed.data.status === 'Cancelled') {
+      await releaseCustomerBookingStockReservation(req.params.id, 'admin').catch(error =>
+        console.error('Admin booking stock reservation release failed:', error.message)
+      );
+    }
+    try {
+      await appendAuditEvent({
+        actor: req.actor, action: 'admin_booking_status_changed', entityType: 'booking',
+        entityId: req.params.id, before, after: auditBookingSummary(updated),
+        note: 'Admin booking decision committed with shared stock reservation check'
+      });
+    } catch (auditError) {
+      console.error('Admin booking decision committed but audit append failed:', auditError.message);
+    }
+    return res.set('Cache-Control','no-store').json({ ok: true, booking: updated });
+  } catch (error) {
+    console.error('Admin booking status update failed:', error.message);
+    return res.status(503).json({ error: 'Admin booking decision could not be saved.' });
+  }
+});
+
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
