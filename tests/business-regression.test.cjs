@@ -3641,7 +3641,7 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /viewBox='0 0 64 64'/, 'peacock feather SVG must be embedded');
   assert.match(style, /viewBox='0 0 100 32'/, 'bansuri SVG must be embedded');
   assert.match(style, /white-space:nowrap!important/);
-  assert.match(style, /font-size:clamp\\(13px,6\\.5cqi,29px\\)!important/);
+  assert.match(style, /font-size:clamp\(13px,6\.5cqi,29px\)!important/);
 });
 
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
