@@ -1139,14 +1139,17 @@ const receiveWhatsAppWebhook = async (req, res) => {
               const terminal = attempts >= 7;
               const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
               await storeSet('erpData/whatsappOutbox/' + queued.id, {
-                ...queued, status:terminal?'dead-letter':'retry', attempts,
+                ...queued, status:terminal?'dead-letter':'retry', providerStatus:'failed', providerFailedAt:status.timestamp || new Date().toISOString(), attempts,
                 nextAttemptAt:terminal?null:new Date(Date.now()+delayMs).toISOString(),
-                lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
+                lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500) || 'WhatsApp provider reported delivery failure.',
                 updatedAt:new Date().toISOString()
               });
             } else {
               await storeSet('erpData/whatsappOutbox/' + queued.id, {
-                ...queued, status:status.status, deliveredAt:status.timestamp || null,
+                ...queued, status:status.status, providerStatus:status.status,
+                ...(status.status === 'sent' ? { providerSentAt:status.timestamp || new Date().toISOString() } : {}),
+                ...(status.status === 'delivered' ? { deliveredAt:status.timestamp || new Date().toISOString() } : {}),
+                ...(status.status === 'read' ? { readAt:status.timestamp || new Date().toISOString() } : {}),
                 updatedAt:new Date().toISOString()
               });
             }
@@ -1310,9 +1313,10 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
       .map(item=>({
         id:item.id, toLast4:String(item.to||'').slice(-4), status:item.status,
         attempts:Number(item.attempts||0), lastError:item.lastError||'',
-        providerMessageId:item.providerMessageId||null,
+        providerStatus:item.providerStatus||null, providerMessageId:item.providerMessageId||null,
         createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
-        sentAt:item.sentAt||null, nextAttemptAt:item.nextAttemptAt||null
+        sentAt:item.sentAt||null, deliveredAt:item.deliveredAt||null, readAt:item.readAt||null,
+        providerFailedAt:item.providerFailedAt||null, nextAttemptAt:item.nextAttemptAt||null
       }));
     res.set('Cache-Control','no-store').json({messages});
   } catch(error) { res.status(503).json({error:error.message}); }
@@ -1634,6 +1638,15 @@ async function releaseCustomerBookingStockReservation(bookingId, source) {
   }, undefined, false);
   return result.committed;
 }
+async function syncCustomerBookingStockReservation(booking, source) {
+  const hasOwnStock = (Array.isArray(booking?.items) ? booking.items : [])
+    .some(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
+  if (activeStockReservationStatuses.has(String(booking?.status || '')) && hasOwnStock) {
+    return reserveCustomerBookingStock(booking, source);
+  }
+  await releaseCustomerBookingStockReservation(booking?.id, source);
+  return { ok: true, released: true };
+}
 
 async function resolveAdminBookingRecordPath(requestedId) {
   const base = 'tent_erp_data/bookings';
@@ -1807,12 +1820,17 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
-    let before=null,notFound=false,dateError=false,sourceMismatch=false;
+    const existing=await storeGet(path);
+    if(!existing)return res.status(404).json({error:'Customer booking not found.'});
+    if(String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
+    const reservationBaseline=JSON.stringify({status:existing.status,date:existing.date,returnDate:existing.returnDate,items:existing.items||[]});
+    let before=null,notFound=false,dateError=false,sourceMismatch=false,reservationConflict=false;
     const next=await storeTransitionRecord(path,
       current=>{
         notFound=false;dateError=false;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if(JSON.stringify({status:current.status,date:current.date,returnDate:current.returnDate,items:current.items||[]})!==reservationBaseline){reservationConflict=true;return false;}
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
@@ -1823,7 +1841,11 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
-      return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
+      return res.status(409).json({error:reservationConflict?'Booking stock or dates changed concurrently. Refresh and retry.':'Booking changed concurrently. Refresh and retry.'});
+    }
+    if(activeStockReservationStatuses.has(String(existing.status||''))){
+      try{await releaseCustomerBookingStockReservation(req.params.id,parsed.data.source);}
+      catch(releaseError){console.error('Stock reservation release after customer booking edit failed:',releaseError.message);}
     }
     let auditWarning=false;
     try {
@@ -1954,12 +1976,27 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
-    let before=null,validationError=null,notFound=false,sourceMismatch=false;
+    const existing=await storeGet(path);
+    if(!existing)return res.status(404).json({error:'Customer booking not found.'});
+    if(String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
+    const reservationCandidate={...existing,...parsed.data,id:existing.id??req.params.id};
+    const reservationBaseline=JSON.stringify({status:existing.status,date:existing.date,returnDate:existing.returnDate,items:existing.items||[]});
+    let reservationPrepared=false;
+    if(activeStockReservationStatuses.has(String(reservationCandidate.status||''))){
+      const reservation=await syncCustomerBookingStockReservation(reservationCandidate,parsed.data.source);
+      if(!reservation.ok)return res.status(409).set('Cache-Control','no-store').json({
+        error:reservation.error||'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
+        code:reservation.code||'stock_unavailable',conflicts:reservation.conflicts||[]
+      });
+      reservationPrepared=true;
+    }
+    let before=null,validationError=null,notFound=false,sourceMismatch=false,reservationConflict=false;
     const updated=await storeTransitionRecord(path,
       current=>{
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if(JSON.stringify({status:current.status,date:current.date,returnDate:current.returnDate,items:current.items||[]})!==reservationBaseline){reservationConflict=true;return false;}
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
@@ -1971,9 +2008,10 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(validationError)return res.status(400).json({error:validationError});
-      return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
+      if(reservationPrepared)await syncCustomerBookingStockReservation(existing,parsed.data.source).catch(error=>console.error('Stock reservation rollback failed:',error.message));
+      return res.status(409).json({error:reservationConflict?'Booking stock or dates changed concurrently. Refresh and retry.':'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    if (updated.status === 'Returned' || updated.status === 'Rejected' || updated.status === 'Cancelled') {
+    if (!activeStockReservationStatuses.has(String(updated.status||''))) {
       try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
       catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
     }
