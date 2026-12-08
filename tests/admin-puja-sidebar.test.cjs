@@ -12,12 +12,20 @@ const entryFiles = [
 ];
 const sources = entryFiles.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
 
-test('puja controls are embedded above Admin Panel in the sidebar', () => {
+test('puja controls are removed from the Admin sidebar and placed in a collapsed Settings section', () => {
   for (const html of sources) {
-    const puja = html.indexOf('id="rkPujaMandir"');
+    const sidebarStart = html.indexOf('<div class="sidebar"');
     const adminLabel = html.indexOf('class="sidebar-panel-label"');
-    assert.ok(puja >= 0, 'compact puja module exists');
-    assert.ok(adminLabel > puja, 'puja module appears before Admin Panel label');
+    const sidebar = html.slice(sidebarStart, adminLabel);
+    const settingsStart = html.indexOf('<div id="setting"');
+    const settingsEnd = html.indexOf('</form>', settingsStart);
+    const settings = html.slice(settingsStart, settingsEnd);
+    assert.ok(!sidebar.includes('id="rkPujaMandir"'), 'puja module is absent from Admin sidebar');
+    assert.ok(!sidebar.includes('id="rkPujaAartiModal"'), 'aarti modal is absent from Admin sidebar');
+    assert.match(settings, /<details class="settings-section rk-puja-settings">/);
+    assert.ok(settings.includes('id="rkPujaMandir"'), 'puja module is inside Settings');
+    assert.ok(settings.includes('id="rkPujaAartiModal"'), 'aarti modal is inside Settings');
+    assert.ok(!/<details class="settings-section rk-puja-settings"[^>]*open/.test(settings), 'puja section is closed by default');
     assert.ok(!html.includes('id="puja-mandir"'), 'separate puja page is absent');
     assert.ok(!html.includes("switchTab('puja-mandir'"), 'separate puja navigation item is absent');
   }
@@ -35,7 +43,7 @@ test('puja actions remain icon-only and accessible', () => {
   }
 });
 
-test('deity image upload persists through software settings and renders in the sidebar', () => {
+test('deity image upload persists through software settings and renders in Settings', () => {
   for (const html of sources) {
     assert.match(html, /id="settingPujaImageFile"/);
     assert.ok(html.includes("handleImageUpload(event, 'pujaImage')"));
