@@ -2066,11 +2066,18 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             try{
                 const markerRef=dbRef.child('_meta/initialRentalStockSeedVersion');
                 const markerSnapshot=await markerRef.once('value');
-                if(Number(markerSnapshot.val())>=1)return false;
-                const result=await dbRef.child('stock').transaction(
-                    current=>mergeInitialRentalStockRows(current,RK_INITIAL_RENTAL_STOCK),
-                    undefined,false
-                );
+                const stockRef=dbRef.child('stock');
+                const stockSnapshot=await stockRef.once('value');
+                const existingRows=normalizeCloudCollection(stockSnapshot.val());
+                // A completed seed marker must not hide an actually empty stock node.
+                // Restore the 26 baseline rows only when the entire cloud stock dataset is empty;
+                // never refill a partially populated list or overwrite existing quantities.
+                if(Number(markerSnapshot.val())>=1&&existingRows.length)return false;
+                const result=await stockRef.transaction(current=>{
+                    const rows=normalizeCloudCollection(current);
+                    if(Number(markerSnapshot.val())>=1&&rows.length)return;
+                    return mergeInitialRentalStockRows(rows,RK_INITIAL_RENTAL_STOCK);
+                },undefined,false);
                 if(!result.committed)return false;
                 const saved=result.snapshot?.val();
                 if(!Array.isArray(saved))return false;
