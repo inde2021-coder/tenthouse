@@ -3472,7 +3472,8 @@ test('every admin table uses one shared action toolbar below the table', () => {
   assert.ok(html.includes('bar.appendChild(control)'));
   assert.ok(html.includes('insertBefore(bar,wrap.nextSibling)'));
   assert.ok(html.includes('rk-action-row-selected'));
-  assert.ok(html.includes("closest('#dispatch')"));
+  assert.ok(html.includes("closest('#dispatch,#booking-list,[data-no-shared-row-actions]"));
+  assert.ok(html.includes("classList.contains('rk-page-action-toolbar')"));
   assert.ok(html.indexOf('rk-shared-table-actions-v1-script') < html.indexOf('rk-final-admin-and-hero-overrides'));
 });
 
