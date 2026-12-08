@@ -41,13 +41,30 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     const matches = rows.map((row, index) => ({ row, index })).filter(({ row }) => stockIdentity(row, input.identity));
     if (matches.length !== 1) return { ok: false, code: matches.length ? 'ambiguous_identity' : 'not_found', error: 'स्टॉक रिकॉर्ड नहीं मिला या पहचान दोहराई गई है। सूची रीफ्रेश करें।' };
     const { row: existing, index } = matches[0];
-    if (!input.expectedItem || JSON.stringify(stableValue(existing)) !== JSON.stringify(stableValue(input.expectedItem))) {
+    if (Array.isArray(input.changedFields)) {
+      const allowed = new Set(['name','nameEn','nameHi','itemCode','qty','setRent','singleRent','missingCharge','missingUnitPrice','quality','qualityOptions']);
+      if (input.changedFields.some(key => !allowed.has(key))) {
+        return { ok: false, code: 'invalid_changed_fields', error: 'स्टॉक अपडेट के फ़ील्ड सही नहीं हैं।' };
+      }
+      // Compare only fields the user actually edited. A concurrent change to an
+      // unrelated field (for example quantity while changing rent) is preserved.
+      const conflicts = input.changedFields.filter(key =>
+        JSON.stringify(stableValue(existing[key])) !== JSON.stringify(stableValue(input.expectedItem?.[key]))
+      );
+      if (conflicts.length) {
+        return { ok: false, code: 'stale_fields', fields: conflicts, error: 'आपके बदले जा रहे फ़ील्ड किसी दूसरे डिवाइस से बदल चुके हैं। नवीनतम स्टॉक खोलकर फिर प्रयास करें।' };
+      }
+    } else if (!input.expectedItem || JSON.stringify(stableValue(existing)) !== JSON.stringify(stableValue(input.expectedItem))) {
+      // Backward compatibility for older clients that do not send field-level edits.
       return { ok: false, code: 'stale_record', error: 'यह स्टॉक किसी दूसरे डिवाइस से बदल चुका है। नवीनतम रिकॉर्ड लोड करके फिर संपादन करें।' };
     }
     if (rows.some((row, i) => i !== index && String(row?.name || row?.nameEn || row?.item || '').trim().toLowerCase() === name.toLowerCase())) {
       return { ok: false, code: 'duplicate_name', error: 'इस नाम का दूसरा स्टॉक रिकॉर्ड पहले से मौजूद है।' };
     }
-    const updated = { ...existing, ...item, barcode: existing.barcode || item.barcode, updatedAt: now };
+    const patch = Array.isArray(input.changedFields)
+      ? Object.fromEntries(input.changedFields.map(key => [key, item[key]]))
+      : item;
+    const updated = { ...existing, ...patch, barcode: existing.barcode || item.barcode, updatedAt: now };
     // Legacy stock rows may not have an id. Never write an explicit undefined
     // value to Firebase Realtime Database; retain a real id only when present.
     const resolvedId = existing.id ?? item.id;
