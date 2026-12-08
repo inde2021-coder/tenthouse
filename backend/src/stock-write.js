@@ -144,7 +144,7 @@ export function peakReservedQuantity(itemName, reservations) {
   if (!wanted) return 0;
   const events = new Map();
   for (const reservation of Array.isArray(reservations) ? reservations : Object.values(reservations || {})) {
-    if (!reservation || !ACTIVE_RESERVATION_STATUSES.has(String(reservation.status || ''))) continue;
+    if (!reservation || (reservation.status && !ACTIVE_RESERVATION_STATUSES.has(String(reservation.status)))) continue;
     const start = String(reservation.date || '');
     const end = String(reservation.returnDate || start);
     if (!isValidReservationDate(start) || !isValidReservationDate(end) || end < start) continue;
