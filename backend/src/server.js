@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, checkStockReservationsAgainstInventory } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -697,7 +697,8 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
   }
   try {
-    let decision = null, firstStockCallback = true;
+    const reservations = await storeGet('erpPrivate/stockReservations');
+    let decision = null, reservationDecision = null, firstStockCallback = true;
     const stockRef = adminDb.ref('tent_erp_data/stock');
     const transaction = await stockRef.transaction(current => {
       let base = current;
@@ -705,15 +706,22 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
       firstStockCallback = false;
       decision = applyStockItemMutation(base, parsed.data);
       if (!decision.ok) return;
+      reservationDecision = checkStockReservationsAgainstInventory(decision.items, reservations);
+      if (!reservationDecision.ok) return;
       return decision.items;
     }, undefined, false);
     const saved = transaction.committed ? transaction.snapshot?.val() : null;
     if (!saved) {
       const latest = await storeGet('tent_erp_data/stock');
       const finalDecision = applyStockItemMutation(latest, parsed.data);
+      const finalReservationDecision = finalDecision.ok
+        ? checkStockReservationsAgainstInventory(finalDecision.items, reservations)
+        : { ok: true, conflicts: [] };
+      const blocked = !finalDecision.ok ? finalDecision : !finalReservationDecision.ok ? finalReservationDecision : null;
       return res.status(409).set('Cache-Control','no-store').json({
-        error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error,
-        code: finalDecision.code || 'concurrent_change'
+        error: blocked?.error || 'Stock concurrently changed. Refresh and retry.',
+        code: blocked?.code || 'concurrent_change',
+        conflicts: blocked?.conflicts || []
       });
     }
     const savedItem = parsed.data.action === 'update'
@@ -758,6 +766,16 @@ app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   }});
 });
 
+function buildWhatsAppProviderError(data, httpStatus) {
+  const detail = data?.error || {};
+  const parts = [detail.message || `WhatsApp provider returned HTTP ${httpStatus}`];
+  if (detail.code !== undefined) parts.push(`code=${detail.code}`);
+  if (detail.error_subcode !== undefined) parts.push(`subcode=${detail.error_subcode}`);
+  if (detail.type) parts.push(`type=${String(detail.type).slice(0,80)}`);
+  if (detail.fbtrace_id) parts.push(`trace=${String(detail.fbtrace_id).slice(0,100)}`);
+  return new Error(parts.join(' | ').slice(0,500));
+}
+
 async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
@@ -777,7 +795,7 @@ async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
     })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
 
@@ -790,7 +808,7 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.replace(/\D/g,''), type: 'text', text: { preview_url: false, body } })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error?.message || `WhatsApp provider returned ${response.status}`);
+  if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
 async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
@@ -810,7 +828,7 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
     })
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data?.error?.message||`WhatsApp provider returned ${response.status}`);
+  if(!response.ok)throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
 const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
@@ -1124,17 +1142,23 @@ const receiveWhatsAppWebhook = async (req, res) => {
       for (const status of value.statuses || []) {
         // Persist provider delivery receipts so accepted, delivered, read and failed
         // messages can be distinguished in the admin audit trail.
-        const statusId = phoneKey(status.id || crypto.randomUUID());
-        await storeSet('erpData/whatsappDelivery/' + statusId, {
+        const receipt = {
           messageId: status.id || '', status: status.status || 'unknown',
           recipientId: status.recipient_id || '', timestamp: status.timestamp || '',
           errors: Array.isArray(status.errors) ? status.errors.map(e => ({ code: e.code, title: e.title, message: e.message })) : [],
           updatedAt: new Date().toISOString()
-        });
+        };
+        const receiptEventKey = phoneKey([receipt.messageId, receipt.status, receipt.recipientId, receipt.timestamp].join(':'));
+        const firstReceipt = await storeCreateIfAbsent('erpData/whatsappDeliveryEvents/' + receiptEventKey, receipt);
+        if (!firstReceipt) continue;
+        if (status.id) await storeSet('erpData/whatsappDelivery/' + phoneKey(status.id), receipt);
         if (status.id && ['sent','delivered','read','failed'].includes(String(status.status || ''))) {
           const queued = (await storeList('erpData/whatsappOutbox')).find(item => item?.providerMessageId === status.id);
           if (queued) {
-            if (status.status === 'failed') {
+            const deliveryRank = { sent: 1, delivered: 2, read: 3 };
+            const currentRank = deliveryRank[String(queued.status || '')] || 0;
+            const incomingRank = deliveryRank[String(status.status || '')] || 0;
+            if (status.status === 'failed' && currentRank < 2) {
               const attempts = Number(queued.attempts || 0) + 1;
               const terminal = attempts >= 7;
               const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
@@ -1144,9 +1168,11 @@ const receiveWhatsAppWebhook = async (req, res) => {
                 lastError:(status.errors || []).map(e => e.title || e.message || e.code).join('; ').slice(0,500),
                 updatedAt:new Date().toISOString()
               });
-            } else {
+            } else if (incomingRank > currentRank) {
               await storeSet('erpData/whatsappOutbox/' + queued.id, {
-                ...queued, status:status.status, deliveredAt:status.timestamp || null,
+                ...queued, status:status.status,
+                ...(status.status === 'delivered' ? { deliveredAt:status.timestamp || null } : {}),
+                ...(status.status === 'read' ? { readAt:status.timestamp || null } : {}),
                 updatedAt:new Date().toISOString()
               });
             }
