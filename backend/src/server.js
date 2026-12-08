@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues } from './stock-write.js';
+import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -699,16 +699,24 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
   }
   let releaseStockLock = null;
+  const needsReservationCheck = stockMutationNeedsReservationCheck(parsed.data);
   try {
-    releaseStockLock = await acquireStockReservationLock();
-    if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
-    const [reservationValue, currentStockSnapshot, portalBookings, adminBookings] = await Promise.all([
-      storeGet('erpPrivate/stockReservations'),
+    // Price/quality/code-only edits do not affect stock availability. Avoid
+    // serializing them behind booking mutations or downloading both full
+    // booking collections and the reservation ledger on every save.
+    if (needsReservationCheck) {
+      releaseStockLock = await acquireStockReservationLock();
+      if (!releaseStockLock) return res.status(409).set('Cache-Control','no-store').json({ error: 'अभी Booking/Stock update चल रहा है। कुछ सेकंड बाद फिर प्रयास करें।', code: 'stock_busy' });
+    }
+    const [currentStockSnapshot, reservationValue, portalBookings, adminBookings] = await Promise.all([
       storeGet('tent_erp_data/stock'),
-      storeList('erpData/customerBookings'),
-      storeList('tent_erp_data/bookings')
+      needsReservationCheck ? storeGet('erpPrivate/stockReservations') : Promise.resolve(null),
+      needsReservationCheck ? storeList('erpData/customerBookings') : Promise.resolve([]),
+      needsReservationCheck ? storeList('tent_erp_data/bookings') : Promise.resolve([])
     ]);
-    const reservations = mergeStockReservationSources(reservationValue, portalBookings, adminBookings);
+    const reservations = needsReservationCheck
+      ? mergeStockReservationSources(reservationValue, portalBookings, adminBookings)
+      : [];
     let currentStock = currentStockSnapshot;
     if (parsed.data.action === 'update') {
       const existing = (Array.isArray(currentStock) ? currentStock : Object.values(currentStock || {})).find(row => stockIdentity(row, parsed.data.identity));
@@ -720,8 +728,10 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
         }
       }
     }
-    const quantityCheck = checkStockQuantityAgainstReservations(parsed.data.item.name, parsed.data.item.qty, reservations);
-    if (!quantityCheck.ok) return res.status(409).set('Cache-Control','no-store').json({ error: quantityCheck.error, code: quantityCheck.code, reserved: quantityCheck.reserved });
+    if (needsReservationCheck) {
+      const quantityCheck = checkStockQuantityAgainstReservations(parsed.data.item.name, parsed.data.item.qty, reservations);
+      if (!quantityCheck.ok) return res.status(409).set('Cache-Control','no-store').json({ error: quantityCheck.error, code: quantityCheck.code, reserved: quantityCheck.reserved });
+    }
     let decision = null, saved = null;
     const stockRef = adminDb.ref('tent_erp_data/stock');
     // Seed each cold transaction attempt from a durable REST snapshot. If RTDB
