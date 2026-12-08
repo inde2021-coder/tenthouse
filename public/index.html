@@ -5022,10 +5022,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             stock.forEach(item=>{const hindi=getStockHindiName(item);if(hindi&&!String(item.nameHi||'').trim())item.nameHi=hindi;});
             const usedBarcodes=new Set(stock.map(item=>String(item.barcode||'').trim()).filter(Boolean));
             stock.forEach(item=>{if(!String(item.barcode||'').trim()||stock.filter(other=>other!==item&&String(other.barcode||'').trim()===String(item.barcode||'').trim()).length){let code='';do{code='ITM-'+Math.floor(100000+Math.random()*900000)}while(usedBarcodes.has(code));item.barcode=code;usedBarcodes.add(code);}});
-            if(JSON.stringify(stock)!==originalSnapshot&&!await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])){showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची फिर भी दिखाई जा रही है। बाद में दोबारा सेव करें।','error');}
+            // Render the stock table immediately. Barcode metadata is secondary:
+            // never let a slow/rejected Firebase barcode sync keep the whole stock list blank.
+            if(JSON.stringify(stock)!==originalSnapshot){
+                Promise.resolve(safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))
+                    .then(saved=>{
+                        if(!saved)showActionMessage('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; स्टॉक सूची दिखाई जा रही है। बाद में Sync करें।','error');
+                    })
+                    .catch(error=>{
+                        console.error('Stock barcode metadata sync failed:',error);
+                        showActionMessage('Barcode sync विफल हुआ; स्टॉक सूची उपलब्ध है। बाद में Sync करें।','error');
+                    });
+            }
             // An older async render must never replace a newer Firebase/local stock snapshot.
             if(renderRequest!==globalThis.__rkStockListRenderRequest)return;
-            stock=normalizeStockRows(safeGetStorage('realStockDatabase', []));
             // Firebase stock may arrive after the first page render; refresh Dispatch selectors
             // from the latest normalized local snapshot instead of leaving an empty/stale list.
             loadStockDropdowns();
