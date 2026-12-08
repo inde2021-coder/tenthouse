@@ -18,21 +18,24 @@ test('Stock list preserves legacy Firebase map item names and refreshes from lat
   assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
   const page = pages[0];
 
-  assert.match(page, /function normalizeStockRows\(value\)[\s\S]*?return Object\.entries\(value\)\.map\(\(\[key, record\]\) => \{[\s\S]*?name: key, nameEn: key, qty: record/);
-  assert.match(page, /cloudKey === 'stock' \? normalizeCloudSyncMergeValue\('stock', value\)/,
+  assert.ok(page.includes('function normalizeStockRows(value)'), 'legacy stock map normalizer must exist');
+  assert.ok(page.includes('id: key, name: key, nameEn: key, qty: record'), 'primitive stock maps must retain item key and ID');
+  assert.ok(page.includes("cloudKey === 'stock' ? normalizeCloudSyncMergeValue('stock', value)"),
     'stock maps must not be flattened into anonymous values during cloud writes');
-  assert.match(page, /localKey === 'realStockDatabase' \? normalizeStockRows\(remoteValue\)/,
+  assert.ok(page.includes("localKey === 'realStockDatabase' ? normalizeStockRows(remoteValue)"),
     'Firebase snapshots must restore stock item names before rendering');
-  assert.match(page, /localKey==='realStockDatabase'\?normalizeStockRows\(committedValue\)/,
+  assert.ok(page.includes("localKey==='realStockDatabase'?normalizeStockRows(committedValue)"),
     'merged stock commits must refresh the local row collection without losing names');
 
   const start = page.indexOf('async function loadRealStockList()');
   const end = page.indexOf('\n        }', start);
   const loader = page.slice(start, end);
-  assert.match(loader, /__rkStockListRenderRequest/,
+  assert.ok(loader.includes('__rkStockListRenderRequest'),
     'a stale asynchronous render must not overwrite a newer stock snapshot');
-  assert.match(loader, /stock=normalizeStockRows\(safeGetStorage\('realStockDatabase', \[\]\)\)/,
+  assert.ok(loader.includes("stock=normalizeStockRows(safeGetStorage('realStockDatabase', [])"),
     'the final table render must use the latest local snapshot after async persistence');
+  assert.ok(page.includes("if(!Array.isArray(stock))stock=normalizeStockRows(stock)"),
+    'stock save must normalize legacy maps but keep the existing array save path');
   assert.match(page, /function loadAllFirebaseData\(\) \{[\s\S]*?loadRealStockList\(\)/,
     'the stock table must refresh whenever the ERP Firebase snapshot is applied');
 });
