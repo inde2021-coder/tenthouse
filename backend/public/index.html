@@ -1991,7 +1991,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             record.recoveryEntries=Array.isArray(record.recoveryEntries)?record.recoveryEntries:[];record.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
             booking.returnEntries=Array.isArray(booking.returnEntries)?booking.returnEntries:[];booking.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',vendors],['missingItemsDatabase',rows]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
-            if(booking.source==='customer-portal'){
+            if(['customer-portal','whatsapp'].includes(String(booking.source||'').trim().toLowerCase())){
                 const remoteSaved=await syncCustomerBookingWorkflow(booking,false);
                 if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previous.bookings],['realStockDatabase',previous.stock],['thirdPartyDatabase',previous.vendors],['missingItemsDatabase',previous.missing]]);loadAllFirebaseData();return;}
             }
