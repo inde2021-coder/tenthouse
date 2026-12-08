@@ -107,3 +107,15 @@ export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().t
     }
   };
 }
+
+
+/** Preserve useful Meta error diagnostics for authenticated Admin troubleshooting. */
+export function buildWhatsAppProviderError(data, httpStatus) {
+  const detail = data?.error && typeof data.error === 'object' ? data.error : {};
+  const parts = [String(detail.message || `WhatsApp provider returned HTTP ${Number(httpStatus) || 0}`)];
+  if (detail.code !== undefined) parts.push(`code=${String(detail.code).slice(0,40)}`);
+  if (detail.error_subcode !== undefined) parts.push(`subcode=${String(detail.error_subcode).slice(0,40)}`);
+  if (detail.type) parts.push(`type=${String(detail.type).slice(0,80)}`);
+  if (detail.fbtrace_id) parts.push(`trace=${String(detail.fbtrace_id).slice(0,100)}`);
+  return new Error(parts.join(' | ').slice(0,500));
+}
