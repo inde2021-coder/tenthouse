@@ -36,6 +36,9 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
   }
   const name = String(item.name || '').trim();
   if (!name) return { ok: false, code: 'invalid_name', error: 'सामान का नाम आवश्यक है।' };
+  if (item.itemCode !== undefined && (typeof item.itemCode !== 'string' || !/^(?:\d{4})?$/.test(item.itemCode))) {
+    return { ok: false, code: 'invalid_item_code', error: 'Item Code खाली या ठीक 4 अंकों का होना चाहिए।' };
+  }
 
   if (input.action === 'update') {
     const matches = rows.map((row, index) => ({ row, index })).filter(({ row }) => stockIdentity(row, input.identity));

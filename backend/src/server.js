@@ -674,6 +674,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     name: z.string().trim().min(1).max(120),
     nameEn: z.string().trim().min(1).max(120),
     nameHi: z.string().max(120).default(''),
+    itemCode: z.string().regex(/^(?:\d{4})?$/).optional(),
     hsn: z.string().max(8).optional(),
     qty: z.number().int().min(0).max(1000000),
     setRent: z.number().finite().min(0).max(1000000),
