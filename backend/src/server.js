@@ -697,17 +697,17 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
   }
   try {
-    let decision = null;
-    const saved = await storeTransitionRecord('tent_erp_data/stock',
-      current => {
-        decision = applyStockItemMutation(current, parsed.data);
-        return decision.ok;
-      },
-      current => {
-        decision = applyStockItemMutation(current, parsed.data);
-        return decision.items;
-      }
-    );
+    let decision = null, firstStockCallback = true;
+    const stockRef = adminDb.ref('tent_erp_data/stock');
+    const transaction = await stockRef.transaction(current => {
+      let base = current;
+      if ((base === null || base === undefined) && firstStockCallback) base = [];
+      firstStockCallback = false;
+      decision = applyStockItemMutation(base, parsed.data);
+      if (!decision.ok) return;
+      return decision.items;
+    }, undefined, false);
+    const saved = transaction.committed ? transaction.snapshot?.val() : null;
     if (!saved) {
       const latest = await storeGet('tent_erp_data/stock');
       const finalDecision = applyStockItemMutation(latest, parsed.data);
