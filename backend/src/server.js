@@ -1670,10 +1670,10 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       console.error('Customer booking saved but audit event append failed:', auditError.message);
     }
     const notificationResults = await Promise.allSettled([
-      queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
+      (async () => await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [
         booking.name || 'Customer', booking.bookingNo || booking.id, booking.date || '-'
-      ]),
-      queueAdminBookingWhatsAppAlert(booking)
+      ]))(),
+      (async () => await queueAdminBookingWhatsAppAlert(booking))()
     ]);
     if (notificationResults[0].status === 'rejected') {
       console.error('WhatsApp pending booking template failed:', notificationResults[0].reason?.message || notificationResults[0].reason);
