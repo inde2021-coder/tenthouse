@@ -1358,9 +1358,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     </div>
                     <div class="glass-card-blue rk-customer-section rk-customer-payment">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-credit-card"></i> एडवांस पेमेंट</div>
-                        <div class="form-grid">
-                            <div><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
+                        <div class="form-grid" style="grid-template-columns:minmax(0,1fr)">
                             <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
+                            <div id="portalAdvanceAmountWrap" style="display:none"><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
                         </div>
                         <div id="onlinePaymentSection" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
@@ -4636,7 +4636,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function updateDynamicPaymentQR() {
             const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0),settings=safeGetStorage('softwareSettings',{}),upiId=String(settings.upiId||'').trim();
             const canvas=document.getElementById('dynamicQrCanvas'),hint=document.getElementById('portalQrHint'),utr=document.getElementById('portalUtrNumber');
-            const shouldShow=document.getElementById('portalPayMode')?.value==='UPI'&&amount>0;
+            const isOnline=document.getElementById('portalPayMode')?.value==='UPI';
+            const shouldShow=isOnline&&amount>0;
+            const amountWrap=document.getElementById('portalAdvanceAmountWrap');
+            if(amountWrap)amountWrap.style.display=isOnline?'block':'none';
             if(utr)utr.required=shouldShow;
             const section=document.getElementById('onlinePaymentSection');if(section)section.style.display=shouldShow?'block':'none';
             if(!canvas)return;
@@ -4650,8 +4653,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(hint)hint.textContent='QR स्कैन करके ₹'+amount.toFixed(2)+' का भुगतान करें। फिर UTR डालकर बुकिंग सबमिट करें।';
         }
         function togglePaymentFields() {
-            const mode=document.getElementById('portalPayMode')?.value,sec=document.getElementById('onlinePaymentSection');
-            const amount=Number(document.getElementById('portalAdvanceAmount')?.value||0);if(sec)sec.style.display=mode==='UPI'&&amount>0?'block':'none';updateDynamicPaymentQR();
+            const mode=document.getElementById('portalPayMode')?.value;
+            const amountInput=document.getElementById('portalAdvanceAmount');
+            const amountWrap=document.getElementById('portalAdvanceAmountWrap');
+            const sec=document.getElementById('onlinePaymentSection');
+            const isOnline=mode==='UPI';
+            if(amountWrap)amountWrap.style.display=isOnline?'block':'none';
+            if(amountInput&&!isOnline){amountInput.value='';amountInput.required=false;}
+            const amount=Number(amountInput?.value||0);
+            if(sec)sec.style.display=isOnline&&amount>0?'block':'none';
+            updateDynamicPaymentQR();
         }
 
         function normalizeDispatchBookingLookup(value){
@@ -6426,6 +6437,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-customer-payment-conditional-final">
+#customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
+#customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
+#customerFirstPortal #onlinePaymentSection{display:none!important}
+#customerFirstPortal #onlinePaymentSection[style*="display: block"]{display:block!important}
+</style>
+
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
