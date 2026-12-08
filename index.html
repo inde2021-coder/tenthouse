@@ -2510,9 +2510,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const delivery=row.lastError|| (row.readAt?'Read: '+row.readAt:row.deliveredAt?'Delivered: '+row.deliveredAt:row.sentAt?'Meta accepted: '+row.sentAt:row.nextAttemptAt?'Next retry: '+row.nextAttemptAt:'-');
                     const direction=row.direction==='admin-reply'?'Admin Reply':'Automatic / Customer';
                     return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml(direction)+'</td><td>'+escapeHtml(row.status||'-')+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(delivery)+'</td><td>'+retry+'</td></tr>';
-                }).join(''):'<tr><td colspan="5">Outbox खाली है।</td></tr>';
+                }).join(''):'<tr><td colspan="6">Outbox खाली है।</td></tr>';
                 if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
-            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
+            }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="6">'+escapeHtml(error.message)+'</td></tr>';}
         }
         async function retryWhatsAppOutbox(id){
             if(!confirm('इस WhatsApp message को दोबारा भेजने का प्रयास करें?'))return;
