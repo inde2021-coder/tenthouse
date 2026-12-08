@@ -110,3 +110,10 @@ test('revalidating the same booking does not count its existing reservation twic
   const result = checkStockReservationAvailability([{ name: 'Steel Plate', qty: 6 }], [existing], candidate);
   assert.equal(result.ok, true);
 });
+
+
+test('legacy reservation without a status is conservatively treated as active', () => {
+  const legacy = { bookingId: 'legacy-a', date: '2026-12-10', returnDate: '2026-12-12', items: [{ name: 'Steel Plate', qty: 8 }] };
+  assert.equal(peakReservedQuantity('Steel Plate', [legacy]), 8);
+  assert.equal(checkStockQuantityAgainstReservations('Steel Plate', 7, [legacy]).ok, false);
+});
