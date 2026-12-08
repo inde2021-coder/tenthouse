@@ -39,3 +39,17 @@ test('Stock list preserves legacy Firebase map item names and refreshes from lat
   assert.match(page, /function loadAllFirebaseData\(\) \{[\s\S]*?loadRealStockList\(\)/,
     'the stock table must refresh whenever the ERP Firebase snapshot is applied');
 });
+
+test('Admin stock table safely displays the public quantity catalog while private stock hydrates', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(page, /async function fetchAuthoritativeAdminStockSnapshotIfMissing\(\)[\s\S]*?\/api\/admin\/erp-data/,
+    'an authenticated read-only Admin API snapshot must recover the full stock rows');
+  assert.match(page, /hasPendingStock\(\)\)return rows/,
+    'pending offline stock edits must never be overwritten by the recovery read');
+  assert.match(page, /catalogFallback=!stock\.length[\s\S]*?publicCustomerStockCatalog/,
+    'the Admin table should show the current public stock quantities when its private cache is empty');
+  assert.match(page, /केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा/,
+    'fallback rows must be clearly marked as read-only customer catalog data');
+  assert.match(page, /if\(!normalizeStockRows\(safeGetStorage\('realStockDatabase',\[\]\)\)\.length\)loadRealStockList\(\)/,
+    'the table must refresh when the public catalog finishes loading');
+});
