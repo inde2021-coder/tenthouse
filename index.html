@@ -6364,10 +6364,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-
-
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -6514,6 +6511,56 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 })();
 </script>
 
+<script id="rk-remove-empty-trailing-table-columns">
+(function(){
+  const isBlankCell = cell => {
+    if (!cell) return true;
+    if (cell.querySelector('button,a,input,select,textarea,img,svg,[role="button"],[data-action]')) return false;
+    return !String(cell.textContent || '').replace(/\\u00a0/g,' ').trim();
+  };
+  function cleanTable(table){
+    if (!table || table.dataset.rkBlankColumnsChecked === '1') return;
+    const headRows = Array.from(table.tHead?.rows || []);
+    if (!headRows.length) return;
+    const bodyRows = Array.from(table.tBodies || []).flatMap(body => Array.from(body.rows));
+    if (!bodyRows.length) return;
+    let changed = false;
+    for (let pass=0; pass<2; pass++){
+      const head = headRows[headRows.length-1];
+      const lastIndex = head.cells.length-1;
+      if (lastIndex < 0) break;
+      const label = String(head.cells[lastIndex]?.textContent || '').trim().toLowerCase();
+      if (label && !/^(action|एक्शन|कार्य)$/.test(label)) break;
+      const dataRows = bodyRows.filter(row => !(row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1));
+      if (!dataRows.length) break;
+      if (!dataRows.every(row => isBlankCell(row.cells[lastIndex]))) break;
+      headRows.forEach(row => { if (row.cells.length > lastIndex) row.deleteCell(lastIndex); });
+      bodyRows.forEach(row => {
+        if (row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1) {
+          row.cells[0].colSpan = Math.max(1, Number(row.cells[0].colSpan)-1);
+        } else if (row.cells.length > lastIndex) row.deleteCell(lastIndex);
+      });
+      changed = true;
+    }
+    if (changed) table.dataset.rkBlankColumnsChecked = '1';
+  }
+  function cleanAll(root){
+    (root || document).querySelectorAll('table').forEach(table => {
+      if (table.closest('table') === null || table.closest('table') === table) cleanTable(table);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => cleanAll(document), {once:true});
+  else cleanAll(document);
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      const table = record.target.nodeType === 1 ? record.target.closest('table') : record.target.parentElement?.closest('table');
+      if (table) { table.dataset.rkBlankColumnsChecked = '0'; cleanTable(table); }
+      record.addedNodes?.forEach(node => { if (node.nodeType === 1) cleanAll(node); });
+    }
+  });
+  observer.observe(document.documentElement, {childList:true,subtree:true});
+})();
+</script>
 <style>
  /* Advanced compact tables + clear payment-state colors */
  .table-responsive{border:1px solid #cbd5e1;border-radius:14px;box-shadow:inset 2px 2px 5px rgba(148,163,184,.35),inset -2px -2px 5px rgba(255,255,255,.75);}
@@ -7607,54 +7654,5 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
-<script id="rk-remove-empty-trailing-table-columns">
-(function(){
-  const isBlankCell = cell => {
-    if (!cell) return true;
-    if (cell.querySelector('button,a,input,select,textarea,img,svg,[role="button"],[data-action]')) return false;
-    return !String(cell.textContent || '').replace(/\\u00a0/g,' ').trim();
-  };
-  function cleanTable(table){
-    if (!table || table.dataset.rkBlankColumnsChecked === '1') return;
-    const headRows = Array.from(table.tHead?.rows || []);
-    if (!headRows.length) return;
-    const bodyRows = Array.from(table.tBodies || []).flatMap(body => Array.from(body.rows));
-    if (!bodyRows.length) return;
-    let changed = false;
-    for (let pass=0; pass<2; pass++){
-      const head = headRows[headRows.length-1];
-      const lastIndex = head.cells.length-1;
-      if (lastIndex < 0) break;
-      const label = String(head.cells[lastIndex]?.textContent || '').trim().toLowerCase();
-      if (label && !/^(action|एक्शन|कार्य)$/.test(label)) break;
-      const dataRows = bodyRows.filter(row => !(row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1));
-      if (!dataRows.length) break;
-      if (!dataRows.every(row => isBlankCell(row.cells[lastIndex]))) break;
-      headRows.forEach(row => { if (row.cells.length > lastIndex) row.deleteCell(lastIndex); });
-      bodyRows.forEach(row => {
-        if (row.cells.length === 1 && Number(row.cells[0].colSpan || 1) > 1) {
-          row.cells[0].colSpan = Math.max(1, Number(row.cells[0].colSpan)-1);
-        } else if (row.cells.length > lastIndex) row.deleteCell(lastIndex);
-      });
-      changed = true;
-    }
-    if (changed) table.dataset.rkBlankColumnsChecked = '1';
-  }
-  function cleanAll(root){
-    (root || document).querySelectorAll('table').forEach(table => {
-      if (table.closest('table') === null || table.closest('table') === table) cleanTable(table);
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => cleanAll(document), {once:true});
-  else cleanAll(document);
-  const observer = new MutationObserver(records => {
-    for (const record of records) {
-      const table = record.target.nodeType === 1 ? record.target.closest('table') : record.target.parentElement?.closest('table');
-      if (table) { table.dataset.rkBlankColumnsChecked = '0'; cleanTable(table); }
-      record.addedNodes?.forEach(node => { if (node.nodeType === 1) cleanAll(node); });
-    }
-  });
-  observer.observe(document.documentElement, {childList:true,subtree:true});
-})();
-</script>
+
 </body></html>
