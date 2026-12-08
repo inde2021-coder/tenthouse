@@ -16,7 +16,7 @@ test('peak reservation counts overlapping inclusive event and return dates', () 
   const rows = [
     active('a', '2026-12-10', '2026-12-12', 6),
     active('b', '2026-12-12', '2026-12-14', 5),
-    active('c', '2026-12-15', '2026-12-16', 20)
+    active('c', '2026-12-15', '2026-12-16', 4)
   ];
   assert.equal(peakReservedQuantity('Steel Plate', rows), 11);
 });
