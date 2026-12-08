@@ -29,3 +29,9 @@ test('Dispatch add resolves legacy name/nameEn rows and validates available quan
   assert.match(page, /list\.find\(y=>\[y\.name,y\.nameEn,y\.item\]/,
     'stock deduction must match by canonical name rather than only row.name');
 });
+
+test('Dispatch recovers the authoritative Admin stock snapshot before reading inventory', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(page, /let adminStock=safeGetStorage\('realStockDatabase',\[\]\);\s*if\(!Array\.isArray\(adminStock\)\)adminStock=normalizeStockRows\(adminStock\);\s*const needsAdminInventory=items\.some\([\s\S]*?fetchAuthoritativeAdminStockSnapshotIfMissing/,
+    'dispatch must recover the full private stock snapshot instead of treating an empty local cache as zero stock');
+});
