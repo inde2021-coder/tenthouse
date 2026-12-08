@@ -21,7 +21,7 @@ test('booking display serials start at 1000 and allocate atomically without chan
   assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
   assert.match(backend, /const booking=\{id,bookingNo,/);
   assert.match(backend, /bookingNo:booking\.bookingNo\|\|null/);
-  assert.ok(backend.includes("String(row?.bookingNo||'')===String(req.params.id)"));
+  assert.ok(backend.includes("String(row.bookingNo||'')===String(req.params.id)"));
   assert.match(html, /allocate-display-numbers/);
   assert.match(html, /bookingNo:allocationData\.bookingNumbers\[i\]/);
   assert.match(html, /b\.bookingNo\|\|b\.id/);
@@ -894,7 +894,7 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(portal.includes('aria-label="व्यवस्थापक लॉगिन खोलें"'), 'Admin entry remains hidden behind the brand mark, not a visible login button');
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("app.get('/api/customer/bookings/:id/status'"));
-  assert.ok(backend.includes("!==mobile"), 'private booking status endpoint remains mobile-verified');
+  assert.ok(backend.includes('const matchingMobile=byId.filter(') && backend.includes('row.mob||\'\''), 'private booking status endpoint must match the supplied mobile against the selected booking');
 });
 
 test('customer navigation displays only the selected Home, Booking, or Tracker view', () => {
@@ -930,8 +930,8 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
 
 test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
   assert.ok(html.includes("if(remote.status==='Cancelled')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed')"));
-  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected')"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed',bookingSourceKey(b))"));
+  assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected',bookingSourceKey(b))"));
 });
 
 test('all inline frontend JavaScript blocks parse without syntax errors', () => {
@@ -984,7 +984,7 @@ test('customer booking portal submits to the persistent public backend endpoint'
   assert.match(code, /\/api\/customer\/bookings/);
   assert.match(code, /getBackendApiUrl\(otpSettings\)/);
   assert.match(html, /async function syncCustomerBookingsFromBackend/);
-  assert.match(html, /updateRemoteCustomerBookingStatus\(bookingId,'Confirmed'\)/);
+  assert.match(html, /updateRemoteCustomerBookingStatus\(bookingId,'Confirmed',bookingSourceKey\(b\)\)/);
 });
 
 test('OCR uses a real OCR engine and does not fill fake stock values', () => {
@@ -1260,7 +1260,7 @@ test('customer booking admin actions confirm edit response and label soft-delete
   const statusEnd=backend.indexOf("app.post('/api/whatsapp/send'",statusStart);
   const statusRoute=backend.slice(statusStart,statusEnd);
   assert.ok(statusRoute.includes("z.enum(['Confirmed','Rejected','Cancelled'])"), 'backend must accept the cancellation status');
-  assert.ok(statusRoute.includes('storeTransitionCustomerBooking(req.params.id,'), 'all status actions must resolve the real Firebase child key');
+  assert.ok(statusRoute.includes('resolveCustomerBookingRecordPath(req.params.id,parsed.data.source)'), 'all status actions must resolve the source-specific Firebase child key');
 });
 
 
@@ -1303,22 +1303,17 @@ test('customer booking confirmation resolves and updates the matching Firebase c
   const start=backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const end=backend.indexOf("app.post('/api/whatsapp/send'",start);
   const route=backend.slice(start,end);
-  const helperStart=backend.indexOf('async function storeTransitionCustomerBooking(');
-  const helperEnd=backend.indexOf('function auditBookingSummary(',helperStart);
+  const helperStart=backend.indexOf('async function resolveCustomerBookingRecordPath(');
+  const helperEnd=backend.indexOf('async function acquireOtpSendLock',helperStart);
   const helper=backend.slice(helperStart,helperEnd);
-  assert.ok(helper.includes("firebaseRestGet(collectionPath, { timeoutMs: 12000 })"), 'legacy child resolution must use the authenticated REST read');
-  assert.ok(helper.includes('findCustomerBookingEntry(collectionValue, requestedId)'), 'the server read must resolve the real Firebase child key');
-  assert.ok(helper.includes("adminDb.ref(collectionPath + '/' + key)"), 'the transaction must target the matched child record');
-  assert.ok(helper.includes("firebaseRestGet(collectionPath + '/' + key, { timeoutMs: 12000 })"), 'the exact child must be read through the same REST path as the working lookup');
-  assert.ok(helper.includes('const transactionSeed = childValue'), 'the transaction must retain the verified server snapshot');
-  assert.ok(helper.includes('initialCacheFallbackAvailable'), 'the first empty local-cache callback must use the verified server snapshot exactly once');
-  assert.ok(helper.includes('transactionCurrent = transactionSeed'), 'a null initial cache must not become a false not-found result');
-  assert.ok(helper.includes('await bookingRef.transaction(current =>'), 'status transition must transact on the individual booking child');
-  assert.ok(!helper.includes("adminDb.ref(collectionPath).transaction("), 'must not transact on the entire collection');
-  assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'), 'Confirm/Reject must use the atomic collection transaction');
+  assert.ok(helper.includes("const directPath=base+'/'+recordId"));
+  assert.ok(helper.includes('sourceMatches(record)'));
+  assert.ok(helper.includes('matches.length>1'), 'ambiguous source matches must fail closed');
+  assert.ok(helper.includes("return {path:base+'/'+matches[0][0]}"));
+  assert.ok(route.includes('resolveCustomerBookingRecordPath(req.params.id,parsed.data.source)'));
+  assert.ok(route.includes('storeTransitionRecord(path,'), 'status changes must transact on the resolved source-specific record');
   assert.ok(route.includes('Booking changed concurrently. Refresh and retry.'));
-  assert.ok(!route.includes('storeTransitionRecord(path,'));
-  assert.ok(!route.includes('await storeSet(path,booking)'));
+  assert.ok(!route.includes('storeTransitionCustomerBooking(req.params.id,'));
 });
 
 test('customer booking edit and advance verification resolve legacy Firebase child keys atomically', () => {
@@ -1326,24 +1321,22 @@ test('customer booking edit and advance verification resolve legacy Firebase chi
   const editStart=backend.indexOf("app.put('/api/customer/bookings/:id'",advanceStart);
   const workflowStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'",editStart);
   const advance=backend.slice(advanceStart,editStart),edit=backend.slice(editStart,workflowStart);
-  assert.ok(advance.includes('storeTransitionCustomerBooking(req.params.id,'),'advance verification must use the shared child-key resolver');
-  assert.ok(edit.includes('storeTransitionCustomerBooking(req.params.id,'),'booking edits must use the shared child-key resolver');
-  assert.ok(!advance.includes('storeTransitionRecord(path,'),'advance must not assume the Firebase child key equals the booking ID');
-  assert.ok(!edit.includes('storeTransitionRecord(path,'),'edit must not assume the Firebase child key equals the booking ID');
-  assert.ok(advance.includes('Booking changed concurrently. Refresh and retry.'));
-  assert.ok(edit.includes('Booking changed concurrently. Refresh and retry.'));
-  assert.ok(advance.includes('transition.committed'));
-  assert.ok(edit.includes('transition.committed'));
+  assert.ok(advance.includes('resolveCustomerBookingRecordPath(req.params.id,parsed.data.source)'));
+  assert.ok(edit.includes('resolveCustomerBookingRecordPath(req.params.id,parsed.data.source)'));
+  assert.ok(advance.includes('storeTransitionRecord(path,'));
+  assert.ok(edit.includes('storeTransitionRecord(path,'));
+  assert.ok(advance.includes("source:z.enum(['customer-portal','whatsapp'])"));
+  assert.ok(edit.includes("source:z.enum(['customer-portal','whatsapp'])"));
 });
 
 test('customer booking workflow updates resolve legacy Firebase child keys atomically', () => {
   const routeStart=backend.indexOf("app.put('/api/customer/bookings/:id/workflow'");
   const routeEnd=backend.indexOf("app.get('/api/customer/bookings/:id/status'",routeStart);
   const route=backend.slice(routeStart,routeEnd);
-  assert.ok(route.includes('storeTransitionCustomerBooking(req.params.id,'),'workflow writes must use the shared child-key resolver');
-  assert.ok(!route.includes('storeTransitionRecord(path,'),'workflow writes must not assume the Firebase child key equals the booking ID');
-  assert.ok(route.includes('Booking workflow changed concurrently. Refresh and retry.'),'stale concurrent writes must return a conflict');
-  assert.ok(route.includes('transition.committed'),'workflow updates must check transaction commit state');
+  assert.ok(route.includes('resolveCustomerBookingRecordPath(req.params.id,parsed.data.source)'));
+  assert.ok(route.includes('storeTransitionRecord(path,'));
+  assert.ok(route.includes("source:z.enum(['customer-portal','whatsapp'])"));
+  assert.ok(route.includes('Booking workflow changed concurrently. Refresh and retry.'));
 });
 
 test('backend rejects dispatch and return workflow quantities that cannot reconcile to the booking', () => {
@@ -1481,12 +1474,12 @@ test('branded app icon is referenced by the public shell', () => {
 });
 
 
-test('supplied hero artwork is shipped with all three app shells', () => {
-  assert.ok(html.includes('src="./customer-hero.svg"'));
-  for (const path of ['customer-hero.svg', 'public/customer-hero.svg', 'backend/public/customer-hero.svg']) {
+test('bartan rental hero artwork is shipped with all three app shells', () => {
+  assert.ok(html.includes('src="./bartan-hero.svg"'));
+  for (const path of ['bartan-hero.svg', 'public/bartan-hero.svg', 'backend/public/bartan-hero.svg']) {
     const asset = fs.readFileSync(require('node:path').join(__dirname, '..', path), 'utf8');
-    assert.ok(asset.includes('data:image/webp;base64,'));
-    assert.ok(asset.includes('Radhe Krishn'));
+    assert.ok(asset.includes('<svg'));
+    assert.ok(asset.length > 1000);
   }
 });
 
@@ -3224,7 +3217,7 @@ test('backend blocks switching a finalized customer booking decision until an ad
   assert.notEqual(start, -1, 'customer booking decision route must exist');
   assert.notEqual(end, -1, 'customer booking decision route must end before WhatsApp send route');
   const route = backend.slice(start, end);
-  assert.ok(route.includes("const finalDecisionStatuses=new Set(['Confirmed','Rejected'])"),
+  assert.match(route, /const finalDecisionStatuses\s*=\s*new Set\(\['Confirmed','Rejected'\]\)/,
     'the route must define the final decision states');
   assert.ok(route.includes('decisionConflict'));
   assert.ok(route.includes("finalDecisionStatuses.has(String(current.status||''))"),
@@ -3490,19 +3483,17 @@ test('booking confirm/reject actions are single-flight per booking and backend s
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const handlers = html.slice(start, end);
-  assert.equal((handlers.match(/decisionLocks\.add\(decisionKey\)/g) || []).length, 2,
-    'confirm and reject must both lock the booking while their async operation is pending');
-  assert.equal((handlers.match(/finally\{decisionLocks\.delete\(decisionKey\);\}/g) || []).length, 2,
-    'the lock must always release on success, failure, or cancelled rejection');
+  assert.equal((handlers.match(/decisionLocks\.add\(decisionKey\)/g) || []).length, 2);
+  assert.equal((handlers.match(/finally\{decisionLocks\.delete\(decisionKey\);\}/g) || []).length, 2);
   assert.match(handlers, /\['Confirmed','Rejected'\]\.includes\(String\(b\.status\|\|''\)\)/);
   const routeStart = backend.indexOf("app.patch('/api/customer/bookings/:id/status'");
   const routeEnd = backend.indexOf("app.post('/api/whatsapp/send'", routeStart);
   const route = backend.slice(routeStart, routeEnd);
-  assert.match(route, /if\(!transition\.committed\)[\s\S]*?idempotent:true/);
-  assert.ok(route.indexOf("if(parsed.data.status==='Confirmed')") > route.indexOf('if(!transition.committed)'),
-    'confirmation notification must only run after a newly committed transition');
-  assert.ok(route.indexOf("else if(parsed.data.status==='Rejected')") > route.indexOf('if(!transition.committed)'),
-    'rejection notification must only run after a newly committed transition');
+  assert.ok(route.includes("if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});"));
+  const transitionAt=route.indexOf('const booking=await storeTransitionRecord(path,');
+  assert.ok(transitionAt>=0);
+  assert.ok(route.indexOf("if (parsed.data.status === 'Confirmed')")>transitionAt);
+  assert.ok(route.indexOf("} else if (parsed.data.status === 'Rejected')")>transitionAt);
 });
 
 test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking number, or mobile safely', () => {
@@ -3588,7 +3579,7 @@ test('stock edits allow zero on-hand quantity while new stock still requires a p
 });
 
 test('Admin login card uses the customer hero artwork and collapsed sidebar hides its label', () => {
-  assert.ok(html.includes("url('./customer-hero.svg') center/cover no-repeat"));
+  assert.ok(html.includes("url('./bartan-hero.svg') center/cover no-repeat"));
   assert.ok(html.includes('<img src="./radhe-krishna-logo.svg" alt="राधे कृष्ण टेंट हाउस">'));
   assert.ok(html.includes('#adminPanel .admin-container.sidebar-collapsed #overlayShopName'));
   assert.ok(!html.includes('👑 ADMIN PANEL'));
@@ -3598,7 +3589,7 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
 test('Admin dashboard has its own responsive hero artwork and business welcome banner', () => {
   const dashboard=sourceBetween('<div id="dashboard" class="page-section active">', '<!-- Master Ledger -->');
   assert.ok(dashboard.includes('class="rk-admin-hero"'));
-  assert.ok(dashboard.includes('src="./customer-hero.svg"'));
+  assert.ok(dashboard.includes('src="./bartan-hero.svg"'));
   assert.ok(dashboard.includes('आपका बिज़नेस, अब एक ही जगह'));
 });
 
