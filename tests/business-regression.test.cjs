@@ -497,7 +497,7 @@ test('payment recording and UTR verification save ledger and booking totals atom
   const verify=html.slice(html.indexOf('async function verifyLedgerPayment('),html.indexOf('function printReturnSlip('));
   assert.ok(save.includes("await safeSetStorageBatchAndConfirmCloud([[key,ledger],['softwareBookings',rows]])"),'payment ledger and booking must commit together');
   assert.ok(!save.includes("safeSetStorage(key,ledger)"),'payment must not save ledger separately');
-  assert.ok(verify.includes("paymentWrites=[['rkPaymentLedger',ledger]]"),'verification must stage ledger');
+  assert.ok(verify.includes("paymentWrites=[['rkPaymentLedger',ledger],['softwareBookings',rows]]"),'verification must stage ledger and booking together');
   assert.ok(verify.includes("paymentWrites.push(['softwareBookings',rows])"),'verification must stage booking');
   assert.ok(verify.includes('await safeSetStorageBatchAndConfirmCloud(paymentWrites)'), 'verification must commit atomically');
 });
@@ -603,7 +603,7 @@ test('customer list shows correct customer identity and source-safe WhatsApp pay
   assert.ok(list.includes('calculateBookingTotalRent(b)'));
   assert.ok(list.includes('getBookingPaidAmount(b)'));
   assert.ok(list.includes('WhatsApp Reminder'));
-  const sender=sourceBetween('async function sendWhatsAppMessage', 'function loadStockDropdowns');
+  const sender=sourceBetween('async function sendWhatsAppMessage(id, type, source)', 'function loadStockDropdowns');
   assert.ok(sender.includes('candidates.length>1'));
   assert.ok(sender.includes("type==='reminder'"));
   assert.ok(sender.includes('सत्यापित एडवांस'));
@@ -1093,7 +1093,7 @@ test('invoice, dispatch, return and business document mark their print area acti
 
 
 test('payment receipt and verification alerts are sent only after payment state is saved', () => {
-  const sender=sourceBetween('async function sendWhatsAppMessage(id, type)', 'function loadStockDropdowns');
+  const sender=sourceBetween('async function sendWhatsAppMessage(id, type, source)', 'function loadStockDropdowns');
   assert.ok(sender.includes("['payment','payment-verified','payment-rejected'].includes(type)"));
   assert.ok(sender.includes('UTR सत्यापन लंबित है'));
   const save=sourceBetween('async function savePaymentEntry()', 'async function verifyLedgerPayment');
