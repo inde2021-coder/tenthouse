@@ -1745,12 +1745,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <div><label for="returnBarcodeInput">बुकिंग आईडी / मोबाइल</label><div style="display:flex;gap:6px;min-width:0"><input type="text" id="returnBarcodeInput" placeholder="आईडी दर्ज करें..." style="min-width:0;flex:1"><button type="button" class="action-btn" onclick="startBarcodeCameraScan('returnBarcodeInput')">कैमरा स्कैन</button></div><label for="returnBookingSource" style="margin-top:7px">बुकिंग स्रोत</label><select id="returnBookingSource" style="width:100%"><option value="">स्रोत अपने आप पहचानें</option><option value="admin">Admin Booking</option><option value="customer-portal">Customer Website</option><option value="whatsapp">WhatsApp Booking</option></select></div>
                                 <div style="display: flex; align-items: flex-end;"><button type="button" onclick="loadReturnBookingForCounting()" class="glass-btn-blue" style="margin-top:0;">लोड करें</button></div>
                             </div>
+                            <div id="returnBookingSummary" class="rk-return-booking-summary" style="display:none;margin:12px 0;padding:12px;border:1px solid #c4b5fd;border-radius:12px;background:linear-gradient(135deg,#f5f3ff,#fff)"></div>
                             <div id="returnManualCountingSection" style="display: none; background: #fff; padding: 12px; border-radius: 12px;">
                                 <h4 style="color:#1d4ed8;margin:8px 0">एडमिन / ओनर स्टॉक की वापसी</h4>
-                                <div class="table-responsive"><table><thead><tr><th>सामान</th><th>भेजा</th><th>वापस मिला</th></tr></thead><tbody id="returnAdminCountingTableBody"></tbody></table></div>
+                                <div class="table-responsive"><table><thead><tr><th>सामान</th><th>भेजा</th><th>बाकी</th><th>वापस मिला</th><th>स्थिति</th></tr></thead><tbody id="returnAdminCountingTableBody"></tbody></table></div>
                                 <h4 style="color:#be185d;margin:12px 0 8px">थर्ड-पार्टी / वेंडर स्टॉक की वापसी</h4>
-                                <div class="table-responsive"><table><thead><tr><th>वेंडर</th><th>सामान</th><th>भेजा</th><th>वापस मिला</th></tr></thead><tbody id="returnVendorCountingTableBody"></tbody></table></div>
-                                <button type="button" onclick="completeManualReturnProcess()" class="glass-btn-green">वापसी पूर्ण करें</button><button type="button" onclick="printReturnSlip()" class="glass-btn-blue">रिटर्न स्लिप प्रिंट</button>
+                                <div class="table-responsive"><table><thead><tr><th>वेंडर</th><th>सामान</th><th>भेजा</th><th>बाकी</th><th>वापस मिला</th><th>स्थिति</th></tr></thead><tbody id="returnVendorCountingTableBody"></tbody></table></div>
+                                <div class="rk-return-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button type="button" onclick="completeManualReturnProcess()" class="glass-btn-green"><i class="fa-solid fa-check-circle"></i> Return सेव करें</button><button type="button" onclick="printReturnSlip()" class="glass-btn-blue"><i class="fa-solid fa-print"></i> Return Slip प्रिंट</button></div>
                                 <hr style="margin:16px 0"><h4 style="color:#b91c1c;margin:8px 0">पहले मिसिंग दर्ज सामान अब वापस मिला</h4><p style="font-size:12px">यहाँ पहले मिसिंग दर्ज सामान की वापसी अलग से दर्ज करें। इससे मिसिंग मात्रा और स्टॉक अपडेट होंगे।</p><div class="table-responsive"><table><thead><tr><th>सामान</th><th>मिसिंग बाकी</th><th>अब वापस मिला</th><th>एक्शन</th></tr></thead><tbody id="missingRecoveryBody"><tr><td colspan="4">बुकिंग लोड करें</td></tr></tbody></table></div>
                             </div>
                         </div>
@@ -6093,11 +6094,13 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const sentFor=(it,i)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(it.qty)||0;
             const renderRows=third=>b.items.map((it,i)=>({it,i})).filter(({it})=>(it.source==='third-party')===third).map(({it,i})=>{
                 const sent=sentFor(it,i),returned=Number(it.returnedQty)||0,remaining=Math.max(0,sent-returned);
-                return `<tr>${it.source==='third-party'?'<td>'+escapeHtml(it.partyName||'वेंडर')+'</td>':''}<td>${escapeHtml(it.name)}<small style="display:block">Dispatch कुल: ${sent}, पहले Return: ${returned}</small></td><td>${remaining}</td><td><input type="number" min="0" max="${remaining}" value="${remaining}" data-return-index="${i}" class="return-qty-input" ${already?'disabled':''}></td></tr>`;
-            }).join('')||`<tr><td colspan="${third?4:3}">इस स्रोत का सामान नहीं है</td></tr>`;
+                return `<tr>${it.source==='third-party'?'<td>'+escapeHtml(it.partyName||'वेंडर')+'</td>':''}<td>${escapeHtml(it.name)}<small style="display:block">Dispatch कुल: ${sent}, पहले Return: ${returned}</small></td><td>${remaining}</td><td><input type="number" min="0" max="${remaining}" step="1" value="0" placeholder="0-${remaining}" inputmode="numeric" aria-label="${escapeHtml(it.name)} वापस मिली मात्रा" data-return-index="${i}" class="return-qty-input" ${already?'disabled':''}></td><td><select class="return-quality-input" data-return-quality-index="${i}" aria-label="${escapeHtml(it.name)} सामान की स्थिति" ${already?'disabled':''}><option value="Good">अच्छी</option><option value="Damaged">क्षतिग्रस्त</option><option value="Needs Repair">मरम्मत योग्य</option></select></td></tr>`;
+            }).join('')||`<tr><td colspan="${third?6:5}">इस स्रोत का सामान नहीं है</td></tr>`;
             document.getElementById('returnAdminCountingTableBody').innerHTML=renderRows(false);
             document.getElementById('returnVendorCountingTableBody').innerHTML=renderRows(true);
             section.style.display='block';
+            const summary=document.getElementById('returnBookingSummary');
+            if(summary){summary.style.display='grid';summary.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong style="font-size:15px;color:#312e81">बुकिंग विवरण · #${escapeHtml(getBookingDisplayNumber(b))}</strong><span style="font-size:12px;color:#475569">${escapeHtml(bookingSourceKey(b))}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:8px"><div><small>ग्राहक</small><strong style="display:block">${escapeHtml(b.name||'-')}</strong></div><div><small>मोबाइल</small><strong style="display:block">${escapeHtml(b.mob||'-')}</strong></div><div><small>बुकिंग तारीख</small><strong style="display:block">${escapeHtml(b.date||'-')}</strong></div><div><small>स्थिति</small><strong style="display:block">${escapeHtml(b.status||'-')}</strong></div></div>`;}
             renderMissingRecoveryRows(b);
             const completeBtn=section.querySelector('button[onclick="completeManualReturnProcess()"]');
             if(completeBtn)completeBtn.disabled=already;
@@ -6202,6 +6205,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(item.qty)||0);
               const previous=Math.max(0,Number(item.returnedQty)||0),qty=Number(input.value);
               item.returnedQty=previous+qty;item.lastReturnDate=returnDate;
+              const qualityInput=document.querySelector('.return-quality-input[data-return-quality-index="'+idx+'"]');
+              if(qualityInput&&qty>0)item.returnQuality=String(qualityInput.value||'Good');
               if(item.source==='third-party'){const row=thirdParty.find(x=>x.partyName===item.partyName&&(x.item||x.name)===item.name);if(row)row.qty=Number(row.qty)+qty;}
               else{const row=stock.find(x=>x.name===item.name);if(row)row.qty=Number(row.qty)+qty;}
               if(mode==='FINAL'){
@@ -6226,7 +6231,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
               if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);loadAllFirebaseData();return;}
             }
-            activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';loadAllFirebaseData();renderMissingItems();
+            activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
             showActionMessage(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें','success');
         
             } finally { globalThis.__rkReturnInProgress=false; }
