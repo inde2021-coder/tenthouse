@@ -3848,7 +3848,7 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.notEqual(start,-1,'stock list renderer must exist');
   assert.notEqual(end,-1,'stock list renderer boundary must exist');
   const renderer=html.slice(start,end);
-  assert.match(renderer,/Barcode\\/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची फिर भी दिखाई जा रही है/);
+  assert.ok(renderer.includes('Barcode/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची फिर भी दिखाई जा रही है। बाद में दोबारा सेव करें।'), 'barcode sync failure should warn without hiding stock rows');
   assert.ok(renderer.indexOf('let tbody = document.getElementById(\'stockTableBody\')') > renderer.indexOf('safeSetStorageBatchAndConfirmCloud'), 'table rendering must continue after the best-effort barcode save');
   assert.doesNotMatch(renderer,/safeSetStorageBatchAndConfirmCloud\\(\\[\\[\'realStockDatabase\',stock\\]\\]\\)\\)\\{[^}]*return;/s,'barcode sync failure must not abort stock list rendering');
 });
