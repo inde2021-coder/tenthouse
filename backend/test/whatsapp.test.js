@@ -97,3 +97,18 @@ test('duplicate failed receipts increment retry attempts only once', () => {
   assert.equal(duplicate.changed, false);
   assert.equal(duplicate.item.attempts, 1);
 });
+
+
+test('late sent receipt cannot override a failed receipt for the same provider message', () => {
+  const current = { providerMessageId: 'wamid.4', status: 'sent', attempts: 0 };
+  const failed = applyWhatsAppDeliveryStatus(current, {
+    id: 'wamid.4', status: 'failed', timestamp: '2026-12-08T10:02:00.000Z',
+    errors: [{ code: 131047, title: 'outside window' }]
+  }, '2026-12-08T10:03:00.000Z');
+  const lateSent = applyWhatsAppDeliveryStatus(failed.item, {
+    id: 'wamid.4', status: 'sent', timestamp: '2026-12-08T10:01:00.000Z'
+  }, '2026-12-08T10:04:00.000Z');
+  assert.equal(lateSent.changed, false);
+  assert.equal(lateSent.item.status, 'retry');
+  assert.equal(lateSent.item.attempts, 1);
+});
