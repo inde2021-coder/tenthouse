@@ -642,11 +642,18 @@ test('return slip preview offers print and close actions without changing return
   assert.match(html, /function closePrintableSlipPreview\(\)[\s\S]*?area\.innerHTML='';[\s\S]*?area\.style\.display='none';[\s\S]*?delete area\.dataset\.printRestore;/);
 });
 
-test('ERP menu contains 18 navigable modules; compact Puja controls live above Admin Panel', () => {
+test('ERP menu contains 18 navigable modules; Puja is in collapsed Settings, not the sidebar', () => {
   const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"(?=[^>]*onclick="switchTab)/g)].length;
   assert.equal(menuCount, 18);
-  assert.ok(html.includes('id="rkPujaMandir"'));
-  assert.ok(html.indexOf('id="rkPujaMandir"') < html.indexOf('class="sidebar-panel-label"'));
+  const sidebarStart = html.indexOf('<div class="sidebar"');
+  const adminLabel = html.indexOf('class="sidebar-panel-label"');
+  const settingsStart = html.indexOf('<div id="setting"');
+  const settingsEnd = html.indexOf('</form>', settingsStart);
+  const settings = html.slice(settingsStart, settingsEnd);
+  assert.ok(!html.slice(sidebarStart, adminLabel).includes('id="rkPujaMandir"'));
+  assert.ok(settings.includes('<details class="settings-section rk-puja-settings">'));
+  assert.ok(settings.includes('id="rkPujaMandir"'));
+  assert.ok(!/<details class="settings-section rk-puja-settings"[^>]*open/.test(settings));
   assert.ok(!html.includes('id="puja-mandir"'));
   assert.ok(html.includes('id="business-card"'));
   assert.ok(html.includes('id="documents"'));
