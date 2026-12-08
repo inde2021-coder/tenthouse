@@ -1948,7 +1948,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         };
         const CLOUD_TO_LOCAL_KEY = Object.fromEntries(Object.entries(CLOUD_KEY_MAP).map(([local, cloud]) => [cloud, local]));
 
-        function escapeJs(v){return String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
+        function escapeJs(v){return String(v??'').replace(/\\/g,'\\\').replace(/'/g,"\'").replace(/[\r\n]/g,' ');}
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
         function renderMissingItems(){
@@ -2506,7 +2506,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'WhatsApp Outbox नहीं खुला।');
                 const rows=Array.isArray(data.messages)?data.messages:[];
                 tbody.innerHTML=rows.length?rows.map(row=>{
-                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\\''+escapeHtml(String(row.id))+'\\')">Retry</button>':'-';
+                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\''+escapeHtml(String(row.id))+'\')">Retry</button>':'-';
                     const providerState=row.providerStatus&&row.providerStatus!==row.status?' / '+row.providerStatus:'';
                     const details=[row.nextAttemptAt?'Retry: '+row.nextAttemptAt:'',row.lastError?'Error: '+row.lastError:'',row.deliveredAt?'Delivered: '+row.deliveredAt:'',row.readAt?'Read: '+row.readAt:''].filter(Boolean).join(' | ')||row.sentAt||'-';
                     return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml((row.status||'-')+providerState)+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(details)+'</td><td>'+retry+'</td></tr>';
