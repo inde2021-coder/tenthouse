@@ -5195,7 +5195,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(tbody) tbody.innerHTML = displayStock.length === 0 ? `<tr><td colspan="10" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : displayStock.map((s, i) => catalogFallback ? `
                 <tr class="rk-stock-catalog-fallback"><td>${i+1}</td><td><b>${escapeHtml(s.nameHi||s.name||s.nameEn)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td><td>${Number(s.qty)||0}</td><td colspan="6" style="text-align:center;color:#92400e;font-weight:700">केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा</td><td>—</td></tr>
             ` : `
-                <tr>
+                <tr class="rk-stock-editable-row" ondblclick="editStockItem(${i})" title="डबल क्लिक करके इस सामान को अपडेट करें">
                     <td>${i+1}</td>
                     <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
                     <td>${Number(s.qty)||0}</td>
