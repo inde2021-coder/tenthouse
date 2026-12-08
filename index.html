@@ -8389,7 +8389,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
  window.printDispatchSlip=function(id){
   const candidates=getBookings().filter(x=>String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob||'')===String(id));
   if(candidates.length!==1){showActionMessage(candidates.length?'एक से अधिक बुकिंग मिली हैं। Booking ID से खोजें।':'बुकिंग नहीं मिली।','error');return;}
-  const b=candidates[0],settings=safeGetStorage('softwareSettings',{});
+  const b=candidates[0],settings=safeGetStorage('softwareSettings',{})||{};
   const entries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
   if(!entries.length){showActionMessage('पहले सामान Dispatch करें। बिना Dispatch रिकॉर्ड के Slip प्रिंट नहीं होगी।','error');return;}
   const rows=entries.map(entry=>{
