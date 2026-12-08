@@ -47,7 +47,12 @@ export function applyStockItemMutation(current, input, now = new Date().toISOStr
     if (rows.some((row, i) => i !== index && String(row?.name || row?.nameEn || row?.item || '').trim().toLowerCase() === name.toLowerCase())) {
       return { ok: false, code: 'duplicate_name', error: 'इस नाम का दूसरा स्टॉक रिकॉर्ड पहले से मौजूद है।' };
     }
-    const updated = { ...existing, ...item, id: existing.id ?? item.id, barcode: existing.barcode || item.barcode, updatedAt: now };
+    const updated = { ...existing, ...item, barcode: existing.barcode || item.barcode, updatedAt: now };
+    // Legacy stock rows may not have an id. Never write an explicit undefined
+    // value to Firebase Realtime Database; retain a real id only when present.
+    const resolvedId = existing.id ?? item.id;
+    if (resolvedId !== undefined && resolvedId !== null) updated.id = resolvedId;
+    else delete updated.id;
     rows[index] = updated;
     return { ok: true, items: rows, item: updated };
   }
