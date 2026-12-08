@@ -136,3 +136,31 @@ test('rejects deletion when the stock row changed after the user opened it', () 
   assert.equal(result.code, 'stale_record');
   assert.equal(latest[0].qty, 25);
 });
+
+test('updates rental rates when unrelated stock fields changed concurrently', () => {
+  const latest = { ...existing, qty: 27, updatedAt: '2026-12-08T12:01:00.000Z' };
+  const result = applyStockItemMutation([latest], {
+    action: 'update', identity: { type: 'barcode', value: 'ITM-1' },
+    expectedItem: existing,
+    changedFields: ['setRent','singleRent','missingCharge','missingUnitPrice'],
+    item: { ...existing, setRent: 18, singleRent: 5, missingCharge: 75, missingUnitPrice: 75 }
+  }, '2026-12-08T12:02:00.000Z');
+  assert.equal(result.ok, true);
+  assert.equal(result.item.setRent, 18);
+  assert.equal(result.item.singleRent, 5);
+  assert.equal(result.item.missingCharge, 75);
+  assert.equal(result.item.qty, 27);
+});
+
+test('rejects a price edit if that same price changed after the form was opened', () => {
+  const latest = { ...existing, setRent: 16 };
+  const result = applyStockItemMutation([latest], {
+    action: 'update', identity: { type: 'barcode', value: 'ITM-1' },
+    expectedItem: existing,
+    changedFields: ['setRent'],
+    item: { ...existing, setRent: 18 }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'stale_fields');
+  assert.equal(latest.setRent, 16);
+});
