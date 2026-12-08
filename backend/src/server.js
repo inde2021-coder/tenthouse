@@ -682,7 +682,7 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     missingUnitPrice: z.number().finite().min(0).max(1000000),
     quality: z.enum(['अच्छा','सामान्य','मरम्मत योग्य','खराब']),
     qualityOptions: z.array(z.string()).max(10).optional()
-  }).strict();
+  }).passthrough();
   const parsed = z.object({
     action: z.enum(['create','update']),
     identity: z.object({ type: z.enum(['barcode','id','name']), value: z.string().min(1).max(120) }).optional(),
