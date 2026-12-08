@@ -2787,8 +2787,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             else if(signedIn){el.dataset.state='online';el.setAttribute('aria-label','Firebase से कनेक्ट और सिंक');el.title='Firebase से कनेक्ट और सिंक';}
             else{el.dataset.state='offline';el.hidden=true;}
         }
-        // Serialize writes in this tab so overlapping forms cannot commit from the same stale baseline.
+        // Serialize writes to the same dataset, but let independent datasets sync concurrently.
+        // Multi-dataset inventory transitions keep their own global queue and atomic root transaction.
         let cloudSyncWriteQueue=Promise.resolve();
+        const cloudSyncWriteQueues=new Map();
         function stableCloudJson(value) {
             if (Array.isArray(value)) return '['+value.map(stableCloudJson).join(',')+']';
             if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableCloudJson(value[key])).join(',')+'}';
@@ -2904,11 +2906,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return 'safe-to-retry';
         }
         async function commitCloudSyncUpdates(updates, expectedBaseline, options = {}) {
-            const operation=cloudSyncWriteQueue.then(async()=>{
+            const keys=Object.keys(updates||{});
+            const run=async()=>{
                 const baseline=expectedBaseline&&typeof expectedBaseline==='object'
                     ? JSON.parse(JSON.stringify(expectedBaseline))
                     : safeGetStorage('rkCloudSyncBaseline',{});
-                const keys=Object.keys(updates||{});
                 if(!keys.length)return {committed:true,conflictKeys:[],values:{}};
                 const missingBaseline=keys.filter(key=>!Object.prototype.hasOwnProperty.call(baseline,key));
                 if(missingBaseline.length)return {committed:false,conflictKeys:missingBaseline,reason:'baseline-missing'};
@@ -2929,9 +2931,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         return merged.value===null?null:merged.value;
                     },undefined,false);
                     if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
-                    const committedValue=result.snapshot?.val()??null;
-                    values={[key]:committedValue};
-                    baseline[key]=committedValue;
+                    values={[key]:result.snapshot?.val()??null};
                 }else{
                     const result=await dbRef.transaction(current=>{
                         const next=current&&typeof current==='object'?{...current}:{};
@@ -2952,15 +2952,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     },undefined,false);
                     if(!result.committed)return {committed:false,conflictKeys:keys,reason:'remote-changed'};
                     const latest=result.snapshot?.val()||{};
-                    for(const key of keys){
-                        values[key]=Object.prototype.hasOwnProperty.call(latest,key)?latest[key]:null;
-                        baseline[key]=values[key];
-                    }
+                    for(const key of keys)values[key]=Object.prototype.hasOwnProperty.call(latest,key)?latest[key]:null;
                 }
-                localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(baseline));
+                // Merge only committed keys into the latest baseline so parallel datasets cannot clobber each other.
+                const latestBaseline=safeGetStorage('rkCloudSyncBaseline',{});
+                for(const key of keys)latestBaseline[key]=values[key];
+                localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(latestBaseline));
                 return {committed:true,conflictKeys:[],values};
-            });
-            cloudSyncWriteQueue=operation.catch(()=>{});
+            };
+            let operation;
+            if(keys.length===1){
+                const key=keys[0];
+                const previous=cloudSyncWriteQueues.get(key)||Promise.resolve();
+                operation=previous.then(run);
+                const settled=operation.catch(()=>{});
+                cloudSyncWriteQueues.set(key,settled);
+                settled.then(()=>{if(cloudSyncWriteQueues.get(key)===settled)cloudSyncWriteQueues.delete(key);});
+            }else{
+                operation=cloudSyncWriteQueue.then(run);
+                cloudSyncWriteQueue=operation.catch(()=>{});
+            }
             return operation;
         }
         function persistMergedCloudValue(cloudKey, originalValue, committedValue) {
