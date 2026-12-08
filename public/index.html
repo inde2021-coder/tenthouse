@@ -8449,4 +8449,38 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
+<style id="rk-customer-panel-visibility-recovery-2026-12">
+/* Keep the complete customer experience visible after the navigation strip was removed.
+   The old view-state rules hid the booking form on the default home screen. */
+#customerFirstPortal[data-customer-view] .rk-customer-hero{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view] .rk-customer-shell{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;max-width:1120px!important;margin:0 auto!important;
+  visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view] .rk-customer-form{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view] .rk-customer-form .rk-customer-section,
+#customerFirstPortal[data-customer-view] .rk-booking-tracker{
+  display:block!important;visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view] .rk-customer-submit,
+#customerFirstPortal[data-customer-view] .rk-hero-cta{
+  display:inline-flex!important;visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view] .rk-customer-shell:after{
+  content:none!important;display:none!important;
+}
+@media(max-width:760px){
+  #customerFirstPortal[data-customer-view] .rk-customer-form{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+</style>
+
 </body></html>
