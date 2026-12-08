@@ -146,6 +146,23 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 @media(max-width:520px){.rk-puja-mini{margin:6px 7px 8px;min-height:82px;gap:5px;padding:6px}.rk-puja-mini-image-wrap{flex-basis:58px;width:58px;height:64px}.rk-puja-mini-image{width:52px;height:58px}.rk-puja-mini-actions{grid-template-columns:repeat(4,23px);grid-template-rows:repeat(2,25px);gap:4px}.rk-puja-mini-actions button{width:23px;height:25px;min-height:25px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.rk-puja-mini,.rk-puja-mini *{animation:none!important;transition:none!important}}
 .rk-puja-image-setting{grid-column:1/-1}.rk-puja-setting-preview{width:112px;height:112px;padding:5px;border:2px solid #d9b96f;border-radius:14px;background:#fff;margin:6px 0}.rk-puja-setting-preview img{width:100%;height:100%;object-fit:contain}
+/* Radial placement: small devotional icons surround the uploaded deity image. */
+.rk-puja-mini{min-height:104px;height:104px;padding:0;display:block}
+.rk-puja-mini-image-wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:58px;min-width:48px;border-radius:50%}
+.rk-puja-mini-image{width:42px;height:52px;border-radius:50%;object-fit:contain}
+.rk-puja-mini-actions{position:absolute;inset:0;display:block}
+.rk-puja-mini-actions button{position:absolute;width:22px;height:23px;min-height:23px;font-size:13px}
+.rk-puja-mini-actions button:nth-child(1){top:3px;left:50%;margin-left:-11px!important}
+.rk-puja-mini-actions button:nth-child(2){top:17px;right:calc(50% - 51px)}
+.rk-puja-mini-actions button:nth-child(3){bottom:17px;right:calc(50% - 51px)}
+.rk-puja-mini-actions button:nth-child(4){bottom:3px;left:50%;margin-left:-11px!important}
+.rk-puja-mini-actions button:nth-child(5){bottom:17px;left:calc(50% - 51px)}
+.rk-puja-mini-actions button:nth-child(6){top:17px;left:calc(50% - 51px)}
+.rk-puja-mini-actions button:nth-child(7){top:50%;right:5px;margin-top:-11px!important}
+.rk-puja-mini-actions button:nth-child(8){top:50%;left:5px;margin-top:-11px!important}
+.rk-puja-mini-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:520px){.rk-puja-mini{min-height:98px;height:98px;margin:5px 7px 7px}.rk-puja-mini-image-wrap{width:44px;height:54px;min-width:44px}.rk-puja-mini-image{width:38px;height:48px}.rk-puja-mini-actions button{width:21px;height:22px;min-height:22px}.rk-puja-mini-actions button:nth-child(1){margin-left:-10px!important}.rk-puja-mini-actions button:nth-child(4){margin-left:-10px!important}}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
