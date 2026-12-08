@@ -1731,8 +1731,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th><th>एक्शन</th></tr></thead>
-                                <tbody id="dispatchTableBody"><tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
+                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th></tr></thead>
+                                <tbody id="dispatchTableBody"><tr><td colspan="5" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -4543,18 +4543,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let tbody = document.getElementById('dispatchTableBody');
             if(tbody) {
                 let pending = bookings.filter(b => ['Confirmed','Dispatched','Partially Returned'].includes(b.status) && !b.fullyReturnedAt);
-                tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
+                tbody.innerHTML = pending.length === 0 ? `<tr><td colspan="5" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr>` : pending.map(b => `
                     <tr>
                         <td>#${escapeHtml(getBookingDisplayNumber(b))}</td>
                         <td><b>${escapeHtml(b.name)}</b></td>
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
-                        <td>
-                            <button type="button" onclick="completeDispatch('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
-                            <button type="button" onclick="printDispatchSlip('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
-                            <button type="button" onclick="sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
-                        </td>
+
                     </tr>
                 `).join('');
             }
@@ -4586,7 +4582,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if (dispatchDate === null) return;
             if (!isValidCalendarDate(dispatchDate) || dispatchDate < (b.date || dispatchDate) || (b.returnDate && dispatchDate > b.returnDate)) { showActionMessage('Dispatch की तारीख बुकिंग की तारीखों के बीच सही भरें', 'error'); return; }
             const history = Array.isArray(b.dispatchEntries) ? b.dispatchEntries : [];
-            const catalogText=catalog.map((entry,index)=>(index+1)+'. '+entry.label).join('\\n');
+            const catalogText=catalog.map((entry,index)=>(index+1)+'. '+entry.label).join('\n');
             if(catalog.length){
                 const selection=prompt((items.length?'अतिरिक्त सामान जोड़ने के लिए नंबर चुनें (कॉमा से अलग करें); खाली छोड़ें तो मौजूदा सामान Dispatch करें:\\n':'ग्राहक ने सामान नहीं चुना। Admin/Vendor स्टॉक से सामान के नंबर चुनें (कॉमा से अलग करें):\\n')+catalogText,'');
                 if(selection===null)return;
@@ -4677,6 +4673,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function printDispatchSlip(id) {
+            const source=arguments.length>1?arguments[1]:'';
             const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
             const settings=safeGetStorage('softwareSettings',{});
             if(candidates.length>1){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking Source चुनें।','error');return;}
@@ -4741,11 +4738,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
                 showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
-              }catch(error){showActionMessage('WhatsApp API विफल: '+error.message,'error');return;}
+              }catch(error){
+                const detail=String(error?.message||error);
+                if(/code=200\s*\|\s*subcode=5258005|subcode=5258005/i.test(detail)){
+                  const digits=String(b.mob||'').replace(/\D/g,'');
+                  if(digits.length<10){showActionMessage('Meta WhatsApp API access blocked है और ग्राहक का मोबाइल नंबर भी सही नहीं है।','error');return;}
+                  const waNumber=digits.length===10?'91'+digits:digits;
+                  const opened=window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
+                  showActionMessage(opened?'Meta API access blocked है। WhatsApp chat खुल गई है; संदेश भेजने के लिए WhatsApp में Send दबाएँ।':'Meta API access blocked है। Popup blocked हो सकता है; ग्राहक का WhatsApp chat manually खोलकर संदेश भेजें।','warning');
+                  return;
+                }
+                showActionMessage('WhatsApp API विफल: '+detail,'error');return;
+              }
             }
             const digits=String(b.mob||'').replace(/\D/g,'');
             if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
-            window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`,'_blank','noopener');
+            const waNumber=digits.length===10?'91'+digits:digits;
+            window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener');
             } finally { globalThis.__rkWhatsAppSendLocks.delete(lockKey); }
         }
 
@@ -7604,15 +7613,39 @@ html,body,#customerFirstPortal,#adminPanel,
  let selectedDispatchId=null;
  const byId=id=>document.getElementById(id);
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
+ async function removePendingDispatchItem(id){
+  const bookings=safeGetStorage('softwareBookings',[]);
+  const booking=bookings.find(row=>String(row.id)===String(id));
+  if(!booking){showActionMessage('चुनी हुई बुकिंग नहीं मिली','error');return;}
+  const items=Array.isArray(booking.items)?booking.items:[];
+  if(!items.length){showActionMessage('इस बुकिंग में हटाने के लिए सामान नहीं है','warning');return;}
+  const choices=items.map((item,index)=>{
+   const sent=(Array.isArray(booking.dispatchEntries)?booking.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);
+   return (index+1)+'. '+String(item.name||'सामान')+' · मात्रा '+(Number(item.qty)||0)+' · भेजा '+sent;
+  }).join('\n');
+  const answer=window.prompt('कौन-सा गलत सामान हटाना है? उसका नंबर लिखें:\n'+choices,'');
+  if(answer===null)return;
+  const index=Number(answer)-1;
+  if(!Number.isInteger(index)||index<0||index>=items.length){showActionMessage('सामान का सही नंबर चुनें','error');return;}
+  const selected=items[index];
+  const sent=(Array.isArray(booking.dispatchEntries)?booking.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);
+  if(sent>0){showActionMessage('यह सामान पहले ही Dispatch हो चुका है; स्टॉक और हिसाब सुरक्षित रखने के लिए इसे यहाँ से नहीं हटाया जा सकता।','warning');return;}
+  if(!window.confirm('क्या "'+String(selected.name||'सामान')+'" को Booking #'+getBookingDisplayNumber(booking)+' से हटाना है?'))return;
+  booking.items.splice(index,1);
+  if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; बदलाव लागू नहीं किया गया।','error');return;}
+  loadDispatchTable();
+  showActionMessage('गलत सामान बुकिंग से हटा दिया गया।','success');
+ }
  function install(){
   const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
   if(dispatchWrap&&!byId('dispatchActionToolbar')){
    const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
-    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
+    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button><button type="button" class="glass-btn-red" id="rkDispatchRemoveItem">✕ गलत सामान हटाएँ</button>');
    dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling);
    bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
    bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
    bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
+   bar.querySelector('#rkDispatchRemoveItem').onclick=()=>selectedDispatchId&&removePendingDispatchItem(selectedDispatchId);
   }
   if(dispatchTable&&!dispatchTable.dataset.rkSelectBound){
    dispatchTable.dataset.rkSelectBound='1';
@@ -7655,7 +7688,9 @@ html,body,#customerFirstPortal,#adminPanel,
  let nextId=0;
  const admin=()=>document.getElementById('adminPanel');
  function isSkipped(table){
+  // Dispatch has its own action toolbar; do not create a duplicate shared toolbar.
   if(table.closest('#booking-list,[data-no-shared-row-actions]'))return true;
+  if(table.closest('#dispatch'))return true;
   const wrap=table.closest('.table-responsive');
   return !!(wrap&&wrap.nextElementSibling&&wrap.nextElementSibling.classList.contains('rk-page-action-toolbar'));
  }

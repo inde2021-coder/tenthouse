@@ -3724,11 +3724,16 @@ test('booking confirm/reject actions are single-flight per booking and backend s
   assert.ok(route.indexOf("} else if (parsed.data.status === 'Rejected')")>transitionAt);
 });
 
-test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking number, or mobile safely', () => {
+test('dispatch row selection keeps 16-digit booking IDs and one action toolbar controls each selected booking', () => {
   const table = sourceBetween('function loadDispatchTable()', 'async function completeDispatch(id)');
-  assert.ok(table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
-  assert.ok(table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
-  assert.ok(table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
+  assert.ok(!table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
+  assert.ok(!table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
+  assert.ok(!table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
+  assert.ok(html.includes("id="rkDispatchComplete""));
+  assert.ok(html.includes("id="rkDispatchPrint""));
+  assert.ok(html.includes("id="rkDispatchWhatsApp""));
+  assert.ok(html.includes("id="rkDispatchRemoveItem""));
+  assert.ok(html.includes('selectedDispatchId=String(selectedBooking.id)'));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
   assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
   assert.ok(resolver.includes('row?.bookingNo'));
