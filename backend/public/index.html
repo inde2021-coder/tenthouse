@@ -3452,7 +3452,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     const existing = getCustomerHeroImages(settings);
                     const uploaded = [];
                     for (const file of files) uploaded.push(await readAndCompress(file));
-                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index).slice(0, 6);
+                    const combined = [...existing, ...uploaded].filter((src, index, all) => all.indexOf(src) === index);
+                    if (combined.length > 6) {
+                        showActionMessage('पहले से ' + existing.length + ' Hero फोटो सेव हैं; कुल सीमा 6 है। पहले पुरानी फोटो हटाएँ या कम फोटो चुनें।', 'error');
+                        return;
+                    }
                     settings.customerHeroImages = combined;
                     delete settings.customerHeroImage;
                     if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('फोटो सेव नहीं हुईं; पुरानी सेटिंग बरकरार रखी गई।');
