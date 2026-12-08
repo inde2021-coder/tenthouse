@@ -1567,18 +1567,22 @@ test('admin text fields override legacy light-theme and browser autofill styles'
 });
 
 test('the primary HTML document is explicitly closed after the final style overrides', () => {
-  assert.match(html, /<style id="rk-final-admin-and-hero-overrides">[\s\S]*?<\/style>\s*<\/body>\s*<\/html>\s*$/);
+  assert.match(html, /<style id="rk-final-admin-and-hero-overrides">[\s\S]*?<\/style>[\s\S]*<script id="rk-google-identity-services-web-login">[\s\S]*?<\/script>\s*<\/body>\s*<\/html>\s*$/);
 });
 
 
-test('Admin Google login uses one Firebase redirect path and retains developer diagnostics', () => {
+test('Web Admin Google login uses Google Identity Services credentials and retains developer diagnostics', () => {
   assert.equal((html.match(/id="rkGoogleLoginBtn"/g)||[]).length,1);
   assert.ok(html.includes('onclick="handleGoogleAdminLogin(event)"'));
-  assert.ok(html.includes('signInWithRedirect'));
-  assert.ok(html.includes('getRedirectResult'));
+  assert.ok(html.includes('accounts.google.com/gsi/client'));
+  assert.ok(html.includes('google.accounts.id.initialize'));
+  assert.ok(html.includes('google.accounts.id.renderButton'));
+  assert.ok(html.includes('GoogleAuthProvider.credential(response.credential)'));
+  assert.ok(html.includes('api/public/google-client-id'));
+  assert.ok(html.includes('getRedirectResult'), 'Firebase redirect result handling remains for native fallback recovery');
   assert.ok(html.includes('id="rkLoginDeveloperDetails"'));
   assert.ok(html.includes('showAdminLoginDeveloperDetails(error,phase,httpStatus)'));
-  assert.doesNotMatch(html, /accounts\.google\.com\/gsi\/client|google\.accounts\.id\.renderButton|handleRkGoogleIdentityCredential/);
+  assert.doesNotMatch(html, /phase='web-google-redirect'/, 'web Admin login must not use the failing cross-site redirect flow');
 });
 
 test('Google Admin redirect exchanges only a verified Google identity for the server-issued Admin session', () => {
