@@ -13,6 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -663,6 +664,79 @@ app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, a
     return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Firebase data summary could not be read.' });
   }
 });
+// Stock edits go through a server-side RTDB transaction. The client sends the
+// exact row snapshot it edited; stale edits are rejected instead of replacing
+// another device's newer quantity or rental rates.
+app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, res) => {
+  const itemSchema = z.object({
+    id: z.union([z.string(), z.number()]).optional(),
+    barcode: z.string().trim().min(1).max(80).optional(),
+    name: z.string().trim().min(1).max(120),
+    nameEn: z.string().trim().min(1).max(120),
+    nameHi: z.string().max(120).default(''),
+    hsn: z.string().max(8).default(''),
+    qty: z.number().int().min(0).max(1000000),
+    setRent: z.number().finite().min(0).max(1000000),
+    singleRent: z.number().finite().min(0).max(1000000),
+    missingCharge: z.number().finite().min(0).max(1000000),
+    missingUnitPrice: z.number().finite().min(0).max(1000000),
+    quality: z.enum(['अच्छा','सामान्य','मरम्मत योग्य','खराब']),
+    qualityOptions: z.array(z.string()).max(10).optional()
+  }).passthrough();
+  const parsed = z.object({
+    action: z.enum(['create','update']),
+    identity: z.object({ type: z.enum(['barcode','id','name']), value: z.string().min(1).max(120) }).optional(),
+    expectedItem: z.record(z.string(), z.unknown()).optional(),
+    item: itemSchema
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Stock विवरण सही नहीं हैं।', details: parsed.error.flatten() });
+  if (parsed.data.action === 'update' && (!parsed.data.identity || !parsed.data.expectedItem)) {
+    return res.status(400).json({ error: 'पुराना Stock snapshot और पहचान आवश्यक है।' });
+  }
+  if (parsed.data.action === 'create' && (parsed.data.identity || parsed.data.expectedItem)) {
+    return res.status(400).json({ error: 'नए Stock record के साथ पुरानी पहचान नहीं भेजें।' });
+  }
+  try {
+    let decision = null, firstStockCallback = true;
+    const stockRef = adminDb.ref('tent_erp_data/stock');
+    const transaction = await stockRef.transaction(current => {
+      let base = current;
+      if ((base === null || base === undefined) && firstStockCallback) base = [];
+      firstStockCallback = false;
+      decision = applyStockItemMutation(base, parsed.data);
+      if (!decision.ok) return;
+      return decision.items;
+    }, undefined, false);
+    const saved = transaction.committed ? transaction.snapshot?.val() : null;
+    if (!saved) {
+      const latest = await storeGet('tent_erp_data/stock');
+      const finalDecision = applyStockItemMutation(latest, parsed.data);
+      return res.status(409).set('Cache-Control','no-store').json({
+        error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error,
+        code: finalDecision.code || 'concurrent_change'
+      });
+    }
+    const savedItem = parsed.data.action === 'update'
+      ? saved.find(row => stockIdentity(row, parsed.data.identity))
+      : saved.find(row => row && String(row.barcode || '') === parsed.data.item.barcode);
+    try {
+      await appendAuditEvent({
+        actor: req.actor, action: parsed.data.action === 'create' ? 'stock_item_created' : 'stock_item_updated',
+        entityType: 'stock_item', entityId: String(savedItem?.barcode || savedItem?.id || savedItem?.name || ''),
+        before: parsed.data.action === 'update' ? { qty: parsed.data.expectedItem.qty, name: parsed.data.expectedItem.name } : null,
+        after: { qty: savedItem?.qty, name: savedItem?.name, barcode: savedItem?.barcode },
+        note: 'Stock saved through optimistic-concurrency protected server transaction'
+      });
+    } catch (auditError) {
+      console.error('Stock committed but audit append failed:', auditError.message);
+    }
+    return res.set('Cache-Control','no-store').json({ ok: true, item: savedItem || null, items: saved });
+  } catch (error) {
+    console.error('Admin stock save failed:', error.message);
+    return res.status(503).json({ error: 'Stock Firebase में सुरक्षित नहीं हो सका। कृपया Sync स्थिति जाँचें।' });
+  }
+});
+
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
   const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
@@ -1479,6 +1553,86 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
     res.json({bookings});
   }catch(error){res.status(503).json({error:error.message});}
 });
+const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
+function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
+async function reserveCustomerBookingStock(booking, source) {
+  const ownStockItems = (Array.isArray(booking?.items) ? booking.items : []).filter(item => item?.source !== 'third-party' && Number(item?.qty) > 0);
+  if (!ownStockItems.length) return { ok: true, created: false, skipped: true };
+  if (!adminDb) throw new Error('Stock reservation database is unavailable.');
+  const [stockValue, portalBookings, adminBookings] = await Promise.all([
+    storeGet('tent_erp_data/stock'),
+    storeList('erpData/customerBookings'),
+    storeList('tent_erp_data/bookings')
+  ]);
+  const candidate = {
+    bookingId: String(booking.id), source, status: 'Confirmed',
+    date: booking.date, returnDate: booking.returnDate,
+    items: (Array.isArray(booking.items) ? booking.items : []).map(item => ({
+      name: String(item.name || ''), qty: Number(item.qty) || 0,
+      source: item.source === 'third-party' ? 'third-party' : 'admin'
+    }))
+  };
+  const allBookings = [
+    ...portalBookings.map(row => ({ ...row, __source: String(row?.source || 'customer-portal') })),
+    ...adminBookings.map(row => ({ ...row, __source: 'admin' }))
+  ];
+  const activeRows = allBookings.filter(row =>
+    row && row.id !== undefined && activeStockReservationStatuses.has(String(row.status || ''))
+  );
+  const seed = {};
+  for (const row of activeRows) {
+    const key = stockReservationKey(row.__source, row.id);
+    if (key === stockReservationKey(source, booking.id)) continue;
+    seed[key] = {
+      bookingId: String(row.id), source: row.__source, status: String(row.status),
+      date: row.date, returnDate: row.returnDate,
+      items: (Array.isArray(row.items) ? row.items : []).map(item => ({
+        name: String(item?.name || ''), qty: Number(item?.qty) || 0,
+        source: item?.source === 'third-party' ? 'third-party' : 'admin'
+      }))
+    };
+  }
+  const activeKeys = new Set(Object.keys(seed));
+  const key = stockReservationKey(source, booking.id);
+  let decision = null, alreadyReserved = false, fallbackAvailable = true;
+  const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
+    let ledger = current;
+    if ((!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) && fallbackAvailable) {
+      fallbackAvailable = false;
+      ledger = seed;
+    } else {
+      fallbackAvailable = false;
+    }
+    ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
+    for (const [entryKey, reservation] of Object.entries(seed)) {
+      if (!ledger[entryKey]) ledger[entryKey] = reservation;
+    }
+    for (const entryKey of Object.keys(ledger)) {
+      if (entryKey !== key && !activeKeys.has(entryKey)) delete ledger[entryKey];
+    }
+    alreadyReserved = !!ledger[key];
+    decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
+    if (!decision.ok) return;
+    ledger[key] = candidate;
+    return ledger;
+  }, undefined, false);
+  if (!result.committed) {
+    return { ok: false, created: false, ...(decision || { code: 'reservation_conflict', error: 'Stock reservation changed concurrently. Refresh and retry.' }) };
+  }
+  return { ok: true, created: !alreadyReserved, reservation: candidate };
+}
+async function releaseCustomerBookingStockReservation(bookingId, source) {
+  if (!adminDb) return false;
+  const key = stockReservationKey(source, bookingId);
+  const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
+    if (!current || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, key)) return;
+    const next = { ...current };
+    delete next[key];
+    return Object.keys(next).length ? next : null;
+  }, undefined, false);
+  return result.committed;
+}
+
 app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
@@ -1733,6 +1887,10 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
+    if (updated.status === 'Returned' || updated.status === 'Rejected' || updated.status === 'Cancelled') {
+      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
+    }
     let auditWarning=false;
     try {
     await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
@@ -1849,6 +2007,17 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
     if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
+    let stockReservation = null;
+    if (String(parsed.data.status) === 'Confirmed') {
+      stockReservation = await reserveCustomerBookingStock(existing, parsed.data.source);
+      if (!stockReservation.ok) {
+        return res.status(409).set('Cache-Control','no-store').json({
+          error: stockReservation.error || 'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
+          code: stockReservation.code || 'stock_unavailable',
+          conflicts: stockReservation.conflicts || []
+        });
+      }
+    }
     const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
     if(finalDecisionStatuses.has(String(existing.status||'')) &&
        finalDecisionStatuses.has(parsed.data.status) &&
@@ -1874,8 +2043,15 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       if(latest.status===parsed.data.status)return res.json({ok:true,booking:latest,idempotent:true});
       if(parsed.data.source&&String(latest.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
-         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status))
+         finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status)) {
+        if (stockReservation?.created && latest.status !== 'Confirmed') {
+          await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+        }
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
+      }
+      if (stockReservation?.created && latest.status !== 'Confirmed') {
+        await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+      }
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
     let auditWarning=false;
@@ -1884,6 +2060,10 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     }catch(auditError){
       auditWarning=true;
       console.error('Customer booking status committed but audit append failed:',auditError.message);
+    }
+    if (parsed.data.status === 'Rejected' || parsed.data.status === 'Cancelled') {
+      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      catch (releaseError) { console.error('Stock reservation release failed:', releaseError.message); }
     }
     if (parsed.data.status === 'Confirmed') {
       try {
