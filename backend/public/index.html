@@ -2157,7 +2157,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 });
                 // Only attach the shared business-data listener after a signed-in user exists.
                 firebase.auth().onAuthStateChanged(async (user) => {
-                    if (!user) return;
+                    if (!user) {
+                        // A Firebase sign-out ends both Google and local-password Admin sessions.
+                        // Stop the authenticated data listener immediately as well.
+                        if (dbRef && cloudListenerAttached) {
+                            try { dbRef.off('value'); } catch (error) { console.warn('Admin data listener cleanup failed:', error); }
+                            cloudListenerAttached = false;
+                        }
+                        updateRkSyncStatus();
+                        return;
+                    }
                     if(!adminLoginInProgress && !adminSessionRestoreInProgress && document.getElementById('adminPanel')?.style.display!=='block'){
                         adminSessionRestoreInProgress=true;
                         try{await completeAdminLogin(user);}catch(error){
@@ -3714,6 +3723,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 // Await Firebase sign-out so the persisted Admin identity is cleared
                 // before returning to the customer portal.
                 await firebase.auth().signOut();
+                // Remove any legacy local-login credential cache; never retain a password.
+                try { localStorage.removeItem('rkLocalAdminCredential'); } catch (_) {}
                 closeAppMenu();
                 document.getElementById('adminPanel').style.display='none';
                 document.getElementById('welcomeOverlay').style.display='none';
