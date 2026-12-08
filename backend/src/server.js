@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
-import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity } from './stock-write.js';
+import { applyStockItemMutation, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
@@ -1653,24 +1653,13 @@ async function reserveCustomerBookingStock(booking, source) {
       };
     }
     const key = stockReservationKey(source, booking.id);
-    let decision = null, alreadyReserved = false, fallbackAvailable = true;
+    let decision = null, alreadyReserved = false;
     const result = await adminDb.ref('erpPrivate/stockReservations').transaction(current => {
-      let ledger = current;
-      if ((!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) && fallbackAvailable) {
-        fallbackAvailable = false;
-        ledger = {};
-      } else {
-        fallbackAvailable = false;
-      }
-      ledger = ledger && typeof ledger === 'object' && !Array.isArray(ledger) ? { ...ledger } : {};
-      // Refresh known reservations, but never delete an entry absent from this
-      // pre-transaction snapshot: another booking may have committed it moments ago.
-      for (const [entryKey, reservation] of Object.entries(seed)) ledger[entryKey] = reservation;
-      alreadyReserved = !!ledger[key];
-      decision = checkStockReservationAvailability(stockValue, Object.values(ledger), candidate);
-      if (!decision.ok) return;
-      ledger[key] = candidate;
-      return ledger;
+      const merged = mergeStockReservationLedger(current, seed, key, candidate, stockValue);
+      decision = merged;
+      if (!merged.ok) return;
+      alreadyReserved = merged.alreadyReserved;
+      return merged.ledger;
     }, undefined, false);
     if (!result.committed) {
       return { ok: false, created: false, ...(decision || { code: 'reservation_conflict', error: 'Stock reservation changed concurrently. Refresh and retry.' }) };
