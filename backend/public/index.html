@@ -4238,7 +4238,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             document.getElementById('stockItemName').value=item.name||item.nameEn||'';
             document.getElementById('stockItemNameHi').value=item.nameHi||'';
             document.getElementById('stockItemNameHi').dataset.manual=item.nameHi?'true':'';
-            document.getElementById('stockItemCode').value=item.itemCode||((/^990002(\\d{2})$/.test(String(item.hsn||'')))?String(Number(String(item.hsn).slice(-2))).padStart(4,'0'):'');
+            document.getElementById('stockItemCode').value=item.itemCode||((/^990002(\d{2})$/.test(String(item.hsn||'')))?String(Number(String(item.hsn).slice(-2))).padStart(4,'0'):'');
             document.getElementById('stockItemQty').value=item.qty??0;
             document.getElementById('stockItemQty').min='0';
             document.getElementById('stockItemSetRent').value=item.setRent??0;
@@ -4972,7 +4972,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <td>₹${Number(s.singleRent)||0}</td>
                     <td>₹${Number(s.setRent)||0}</td>
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
-                    <td>${escapeHtml(s.itemCode||((/^990002(\\d{2})$/.test(String(s.hsn||'')))?String(Number(String(s.hsn).slice(-2))).padStart(4,'0'):'-'))}</td>
+                    <td>${escapeHtml(s.itemCode||((/^990002(\d{2})$/.test(String(s.hsn||'')))?String(Number(String(s.hsn).slice(-2))).padStart(4,'0'):'-'))}</td>
                     <td><code>${escapeHtml(s.barcode)}</code></td>
                     <td class="table-actions"><button type="button" onclick="printSingleBarcode('${escapeJs(s.name)}', '${escapeJs(s.barcode)}')" class="action-btn" title="बारकोड प्रिंट"><i class="fa-solid fa-print"></i></button><button type="button" onclick="editStockItem(${i})" class="action-btn">अपडेट</button><button type="button" onclick="deleteStockItem(${i})" class="action-btn danger-action">रद्द करें</button></td>
                 </tr>
