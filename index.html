@@ -7757,6 +7757,32 @@ html,body,#customerFirstPortal,#adminPanel,
 #customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
 #customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
 
+  /* Final customer heading typography polish: elegant Hindi title + readable tagline. */
+  #customerFirstPortal .rk-customer-brand-copy{
+    display:flex!important;flex-direction:column!important;justify-content:center!important;
+    min-width:0!important;flex:1 1 220px!important;gap:3px!important;
+  }
+  #customerFirstPortal #portalShopTitle{
+    font-family:'Tiro Devanagari Hindi',serif!important;
+    font-size:clamp(23px,5.6vw,34px)!important;font-weight:700!important;
+    line-height:1.32!important;letter-spacing:0!important;
+    color:#ffe08a!important;text-shadow:0 2px 3px rgba(0,0,0,.65),0 0 14px rgba(255,205,91,.2)!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    padding:1px 0 3px!important;
+  }
+  #customerFirstPortal .rk-shop-tagline{
+    font-family:'Tiro Devanagari Hindi',serif!important;
+    font-size:clamp(14px,3.3vw,17px)!important;font-weight:600!important;
+    line-height:1.45!important;letter-spacing:.01em!important;
+    color:#fff4d6!important;text-shadow:0 1px 3px rgba(0,0,0,.75)!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    margin:1px 0 0!important;
+  }
+  @media(max-width:420px){
+    #customerFirstPortal #portalShopTitle{font-size:clamp(20px,5.4vw,25px)!important}
+    #customerFirstPortal .rk-shop-tagline{font-size:13px!important}
+  }
+
   /* Hide only the removed customer menu toggle; keep booking/tracking links visible. */
   #customerFirstPortal .rk-nav-menu-toggle{display:none!important}
   #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:flex!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important;pointer-events:auto!important}
