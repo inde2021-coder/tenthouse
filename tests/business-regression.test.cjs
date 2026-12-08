@@ -1054,11 +1054,12 @@ test('barcode generation errors are shown instead of silently swallowed', () => 
   assert.ok(code.includes("format:'CODE128'"));
 });
 
-test('existing stock rows receive unique persistent barcodes before table rendering', () => {
+test('existing stock rows receive unique barcodes and persist metadata without blocking table rendering', () => {
   const code = sourceBetween('function loadRealStockList()', 'function printSingleBarcode');
   assert.ok(code.includes('const usedBarcodes=new Set'));
   assert.ok(code.includes("item.barcode=code"));
-  assert.ok(code.includes("await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])"));
+  assert.ok(code.includes("Promise.resolve(safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]]))"));
+  assert.ok(!code.includes("await safeSetStorageBatchAndConfirmCloud([['realStockDatabase',stock]])"));
 });
 
 test('CSV stock import rejects invalid quantities and rates instead of inventing defaults', () => {
@@ -3142,7 +3143,8 @@ test('purchase, vendor, income-expense, invoice and settings mutations require F
 test('barcode generation and CSV stock import require confirmed Firebase persistence', () => {
   const barcode = sourceBetween('async function loadRealStockList()', '        function printSingleBarcode');
   const csv = sourceBetween('function importStockFromCSV(event)', '        async function savePurchaseEntry');
-  assert.match(barcode, /await safeSetStorageBatchAndConfirmCloud\(\[\['realStockDatabase',stock\]\]\)/);
+  assert.match(barcode, /Promise\.resolve\(safeSetStorageBatchAndConfirmCloud\(\[\['realStockDatabase',stock\]\]\)\)/);
+  assert.doesNotMatch(barcode, /await safeSetStorageBatchAndConfirmCloud\(\[\['realStockDatabase',stock\]\]\)/);
   assert.match(barcode, /JSON\.stringify\(stock\)!==originalSnapshot/);
   assert.match(csv, /reader\.onload = async function/);
   assert.match(csv, /await safeSetStorageBatchAndConfirmCloud\(\[\['realStockDatabase',mergeDuplicateStockRows\(stock\)\]\]\)/);
