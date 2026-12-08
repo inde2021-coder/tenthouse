@@ -670,7 +670,7 @@ app.get('/api/admin/diagnostics/data-summary', authAdmin, requireDurableStore, a
 app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, res) => {
   const itemSchema = z.object({
     id: z.union([z.string(), z.number()]).optional(),
-    barcode: z.string().trim().min(1).max(80),
+    barcode: z.string().trim().min(1).max(80).optional(),
     name: z.string().trim().min(1).max(120),
     nameEn: z.string().trim().min(1).max(120),
     nameHi: z.string().max(120).default(''),
