@@ -632,7 +632,7 @@ test('return slip preview offers print and close actions without changing return
 });
 
 test('ERP menu contains 18 modules including Business Card and documents', () => {
-  const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"(?=[^>]*onclick="switchTab\\()/g)].length;
+  const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"(?=[^>]*onclick="switchTab\()/g)].length;
   assert.equal(menuCount, 18);
   assert.ok(html.includes('id="business-card"'));
   assert.ok(html.includes('id="documents"'));
