@@ -8483,4 +8483,23 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
 }
 </style>
 
+
+<style id="rk-remove-puja-and-button-motion-2026-12">
+/* Remove the Pooja experience from the interface without touching booking logic. */
+.rk-puja-room,#rkPujaRoom,.rk-puja-mini,#rkPujaMandir,
+.rk-puja-image-setting,.rk-puja-setting-preview,
+#rkPujaRoomEffects,#rkPujaEffects{display:none!important;visibility:hidden!important}
+/* Buttons remain clickable, but have no motion, animation, hover lift, or transition. */
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn),
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn)::before,
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn)::after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn):hover,
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn):focus-visible,
+html body :where(button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn,.action-btn,.menu-item,#menuToggleBtn):active{
+  animation:none!important;transition:none!important;transform:none!important;
+}
+</style>
+
 </body></html>
