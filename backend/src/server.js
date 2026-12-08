@@ -1846,6 +1846,9 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
+    await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(releaseError =>
+      console.error('Stock reservation release after booking edit failed:', releaseError.message)
+    );
     let auditWarning=false;
     try {
       await appendAuditEvent({ actor: req.actor,action:'customer_booking_edited',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(next)});
@@ -1975,6 +1978,23 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
+    const existingBooking=await storeGet(path);
+    if(!existingBooking)return res.status(404).json({error:'Customer booking not found.'});
+    const reservationFieldsChanged = ['items','date','returnDate'].some(key =>
+      Object.prototype.hasOwnProperty.call(parsed.data,key)
+    );
+    const shouldReserve = parsed.data.status === 'Confirmed' ||
+      (activeStockReservationStatuses.has(String(existingBooking.status || '')) && reservationFieldsChanged);
+    let reservation=null;
+    if(shouldReserve){
+      const reservationCandidate={...existingBooking,...parsed.data};
+      reservation=await reserveCustomerBookingStock(reservationCandidate,parsed.data.source);
+      if(!reservation.ok)return res.status(409).set('Cache-Control','no-store').json({
+        error:reservation.error||'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
+        code:reservation.code||'stock_unavailable',
+        conflicts:reservation.conflicts||[]
+      });
+    }
     let before=null,validationError=null,notFound=false,sourceMismatch=false;
     const updated=await storeTransitionRecord(path,
       current=>{
@@ -1989,12 +2009,20 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
       current=>({...current,id:current.id??req.params.id,...parsed.data,updatedAt:new Date().toISOString()})
     );
     if(!updated){
+      if(reservation){
+        if(reservation.created) await releaseCustomerBookingStockReservation(req.params.id,parsed.data.source).catch(()=>{});
+        else if(activeStockReservationStatuses.has(String(existingBooking.status||''))) {
+          await reserveCustomerBookingStock(existingBooking,parsed.data.source).catch(restoreError =>
+            console.error('Stock reservation restore after workflow conflict failed:',restoreError.message)
+          );
+        }
+      }
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(validationError)return res.status(400).json({error:validationError});
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
-    if (updated.status === 'Returned' || updated.status === 'Rejected' || updated.status === 'Cancelled') {
+    if (!activeStockReservationStatuses.has(String(updated.status || ''))) {
       try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
       catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
     }
