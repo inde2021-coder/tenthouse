@@ -1208,6 +1208,39 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#adminPanel .rk-admin-hero{min-height:178px;padding:18px 16px}#adminPanel .rk-admin-hero-art{right:-4%;width:43%;height:76%;opacity:.42}#adminPanel .rk-admin-hero-copy{max-width:78%}#adminPanel .rk-admin-hero p{font-size:12px}#adminPanel .rk-admin-hero-chips{gap:5px}#adminPanel .rk-admin-hero-chips span{font-size:9px;padding:5px 8px}}
 @media(max-width:420px){#adminPanel .rk-admin-hero{min-height:165px}#adminPanel .rk-admin-hero-art{right:-11%;width:50%;opacity:.30}#adminPanel .rk-admin-hero-copy{max-width:88%}}
 </style>
+<style id="rk-final-ui-polish-dec08">
+/* Dashboard: keep one balanced admin hero with a contained visual on the right. */
+#adminPanel #dashboard .rk-admin-hero{min-height:176px;padding:22px 24px;gap:18px}
+#adminPanel #dashboard .rk-admin-hero-copy{max-width:min(68%,560px)}
+#adminPanel #dashboard .rk-admin-hero-art{right:3%;width:min(31%,260px);height:84%;opacity:1}
+#adminPanel #dashboard .rk-admin-hero-art img{object-fit:contain;max-width:100%;max-height:100%}
+/* The login card itself uses the rental-utensil hero image, with a dark overlay for legibility. */
+#welcomeOverlay{background:rgba(3,8,19,.78)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#welcomeOverlay .rk-admin-gate-card{background:linear-gradient(145deg,rgba(7,19,34,.84),rgba(7,16,30,.93)),url('./bartan-hero.svg') center/cover no-repeat!important;border:1px solid rgba(226,196,137,.34)!important;box-shadow:0 30px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.15)!important}
+/* Empty action bars disappear completely; only actual selected-row actions remain. */
+#adminPanel .rk-shared-table-toolbar:empty{display:none!important}
+#adminPanel .rk-shared-table-toolbar .rk-toolbar-title{display:none!important}
+/* Smooth, visible button feedback without expensive layout animation. */
+@keyframes rkButtonGlowDec08{0%,100%{box-shadow:0 2px 7px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.12)}50%{box-shadow:0 4px 13px rgba(59,130,246,.22),inset 0 1px 0 rgba(255,255,255,.22)}}
+@media(prefers-reduced-motion:no-preference){
+ #adminPanel button:not(:disabled),#adminPanel [role="button"]:not([aria-disabled="true"]),#welcomeOverlay button:not(:disabled){transition:transform .18s ease,filter .18s ease,box-shadow .22s ease!important;animation:rkButtonGlowDec08 3.2s ease-in-out infinite}
+ #adminPanel button:not(:disabled):hover,#adminPanel [role="button"]:not([aria-disabled="true"]):hover,#welcomeOverlay button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.07);animation:none}
+ #adminPanel button:not(:disabled):active,#welcomeOverlay button:not(:disabled):active{transform:translateY(1px) scale(.98);filter:brightness(.96);animation:none}
+}
+@media(max-width:700px){
+ #adminPanel #dashboard .rk-admin-hero{min-height:164px;padding:17px 15px}
+ #adminPanel #dashboard .rk-admin-hero-copy{max-width:78%}
+ #adminPanel #dashboard .rk-admin-hero-art{right:-2%;width:39%;height:76%;opacity:.72}
+}
+@media(max-width:420px){
+ #adminPanel #dashboard .rk-admin-hero{min-height:154px;padding:15px 13px}
+ #adminPanel #dashboard .rk-admin-hero-copy{max-width:86%}
+ #adminPanel #dashboard .rk-admin-hero-art{right:-7%;width:43%;opacity:.5}
+}
+@media(prefers-reduced-motion:reduce){
+ #adminPanel button,#adminPanel [role="button"],#welcomeOverlay button{animation:none!important;transition:none!important}
+}
+</style>
 </head>
 <body>
 
@@ -7151,12 +7184,12 @@ html,body,#customerFirstPortal,#adminPanel,
   if(wrap.dataset.rkActionToolbarId)return document.getElementById(wrap.dataset.rkActionToolbarId);
   const id='rkSharedTableToolbar'+(++nextId);
   const bar=document.createElement('div');bar.id=id;bar.className='rk-shared-table-toolbar no-print';
-  bar.innerHTML='<span class="rk-toolbar-title">पहले टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे</span>';
+  bar.innerHTML='';
   wrap.parentNode.insertBefore(bar,wrap.nextSibling);wrap.dataset.rkActionToolbarId=id;return bar;
  }
  function resetToolbar(table){
   const wrap=table.closest('.table-responsive'),bar=wrap&&wrap.dataset.rkActionToolbarId&&document.getElementById(wrap.dataset.rkActionToolbarId);
-  if(bar){bar.querySelectorAll('button,a[onclick]').forEach(node=>node.remove());const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent='टेबल में एक Row चुनें — उसके Actions यहाँ दिखेंगे';}
+  if(bar){bar.replaceChildren();}
   table.querySelectorAll('tr.rk-action-row-selected').forEach(row=>row.classList.remove('rk-action-row-selected'));
  }
  function markTable(table){
