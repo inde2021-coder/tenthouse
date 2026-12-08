@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#090d16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>राधा कृष्णा टेंट हाउस - Enterprise Cloud ERP</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&family=Kalam:wght@400;700&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style id="rk-table-actions-and-payment-contrast-fix">
 /* Keep every table action clickable and visible above decorative layers. */
@@ -1314,12 +1314,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     
                 </div>
                 
-                <nav class="rk-reference-nav" aria-label="मुख्य नेविगेशन">
-                  <a class="rk-nav-home" href="#rkPortalHome" onclick="return setCustomerPanelView('home')" aria-label="होम पर जाएँ"><i class="fa-solid fa-house"></i><span>Home</span></a>
-                  <a class="rk-nav-book" href="#portalCustName" onclick="return setCustomerPanelView('booking')" aria-label="नई बुकिंग शुरू करें"><i class="fa-solid fa-calendar-plus"></i><span>नई बुकिंग</span></a>
-                  <a class="rk-nav-track" href="#rkTrackerTitle" onclick="return setCustomerPanelView('track')" aria-label="बुकिंग की स्थिति देखें"><i class="fa-solid fa-magnifying-glass-chart"></i><span>बुकिंग ट्रैक करें</span></a>
-                  <a class="rk-nav-developer" href="#rkDeveloperDetails" onclick="return setCustomerPanelView('developer')" aria-label="डेवलपर विवरण देखें"><i class="fa-solid fa-code"></i><span>Developer</span></a>
-                </nav>
+                <!-- Customer header navigation removed; booking form and hero booking CTA remain available. -->
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
 <div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
@@ -7786,6 +7781,16 @@ html,body,#customerFirstPortal,#adminPanel,
   /* Hide only the removed customer menu toggle; keep booking/tracking links visible. */
   #customerFirstPortal .rk-nav-menu-toggle{display:none!important}
   #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:flex!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important;pointer-events:auto!important}
+
+/* Decorative Devanagari display typography for the customer brand. */
+#customerFirstPortal .rk-customer-brand{position:relative!important;padding-right:42px!important}
+#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 220px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:5px!important}
+#customerFirstPortal #portalShopTitle{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:2px 0 5px!important;font-family:'Yatra One','Tiro Devanagari Hindi',serif!important;font-size:clamp(23px,6.1vw,36px)!important;font-weight:400!important;line-height:1.42!important;letter-spacing:.01em!important;color:#ffe7a0!important;text-shadow:0 2px 2px rgba(0,0,0,.8),0 0 5px rgba(255,218,125,.7),0 0 16px rgba(255,190,65,.38)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#customerFirstPortal #portalShopTitle #displayShopName{display:inline!important;white-space:nowrap!important;max-width:100%!important}
+#customerFirstPortal .rk-shop-tagline{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:1px 0 3px!important;font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;font-size:clamp(15px,3.8vw,19px)!important;font-weight:700!important;line-height:1.5!important;letter-spacing:.01em!important;color:#fff2cf!important;text-shadow:0 2px 4px rgba(0,0,0,.85),0 0 8px rgba(255,218,125,.25)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{display:block!important;position:absolute!important;top:12px!important;right:13px!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:30!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;margin:0!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 12px rgba(22,163,74,.85)!important;vertical-align:middle!important;pointer-events:none!important}
+#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
+@media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
 </style>
 
 
@@ -7803,4 +7808,11 @@ html,body,#customerFirstPortal,#adminPanel,
 
 
 
+
+<style id="rk-customer-payment-conditional-final">
+#customerFirstPortal #portalAdvanceAmountWrap{display:none!important}
+#customerFirstPortal #portalAdvanceAmountWrap[style*="display: block"]{display:block!important}
+#customerFirstPortal #onlinePaymentSection{display:none!important}
+#customerFirstPortal #onlinePaymentSection[style*="display: block"]{display:block!important}
+</style>
 </body></html>

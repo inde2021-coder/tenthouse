@@ -100,21 +100,20 @@ test('reference compositions target the shipped portal artwork and real layout n
   assert.match(html, /src="\.\/bartan-hero\.svg"/);
   assert.match(html, /<form\b[^>]*class="rk-customer-form"[^>]*onsubmit="saveCustomerBooking\(event\)"/);
   assert.match(html, /class="[^"]*rk-booking-tracker/);
-  assert.match(html, /class="rk-reference-nav"/);
+  assert.doesNotMatch(html, /<nav class="rk-reference-nav"/);
+  assert.doesNotMatch(html, /class="rk-nav-(?:home|book|track|developer)"/);
   assert.match(css, /url\('\.\/bartan-hero\.svg'\)/);
   assert.doesNotMatch(css, /customer-hero\.svg/);
   assert.match(css, /html\.rk-ref2 #customerFirstPortal \.rk-customer-shell\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
 });
 
-test('customer task navigation isolates Home, Booking and Tracking and auto-hides its menu', () => {
+test('customer header navigation is removed while booking form remains available', () => {
   for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.match(html, /rk-nav-menu-toggle/);
-    assert.match(html, /rk-view-home/);
-    assert.match(html, /rk-view-booking/);
-    assert.match(html, /rk-view-track/);
-    assert.match(html, /rk-nav-hidden/);
-    assert.match(html, /setView\('booking'\)/);
+    assert.doesNotMatch(html, /<nav class="rk-reference-nav"/);
+    assert.doesNotMatch(html, /class="rk-nav-(?:home|book|track|developer)"/);
+    assert.match(html, /class="rk-customer-form"/);
+    assert.match(html, /class="rk-hero-cta"/);
   }
 });
 
