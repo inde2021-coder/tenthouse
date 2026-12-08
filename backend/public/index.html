@@ -2496,6 +2496,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){if(status)status.textContent=error.message;}
         }
 
+        function startWhatsAppInboxAutoRefresh(){
+            if(window.__rkWhatsAppInboxAutoRefreshStarted)return;
+            const details=document.getElementById('rkWhatsAppInboxBody')?.closest('details');
+            if(!details)return;
+            window.__rkWhatsAppInboxAutoRefreshStarted=true;
+            let inFlight=false;
+            const refresh=async()=>{
+                if(!details.open||document.hidden||!navigator.onLine||!window.firebase||!firebase.apps.length||!firebase.auth().currentUser||inFlight)return;
+                inFlight=true;
+                try{await Promise.all([loadWhatsAppInbox(),loadWhatsAppOutbox()]);}
+                finally{inFlight=false;}
+            };
+            details.addEventListener('toggle',()=>{if(details.open)refresh();});
+            window.__rkWhatsAppInboxTimer=setInterval(refresh,15000);
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+        }
+
         async function loadWhatsAppOutbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppOutboxBody');
             if(!tbody)return;
@@ -2650,6 +2667,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             await flushPendingCustomerWorkflowSync();
             const bookingSync=await syncCustomerBookingsFromBackend();
             startCustomerBookingAutoSync();
+            startWhatsAppInboxAutoRefresh();
             let dataSummary=null;
             try{
                 const summaryToken=await verifiedUser.getIdToken();
