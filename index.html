@@ -5134,7 +5134,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!user)return rows;
             try{
                 const token=await user.getIdToken(),api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/erp-data',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/erp-data',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
                 const payload=await response.json().catch(()=>({}));
                 if(!response.ok||!payload.ok||!payload.data||!Object.prototype.hasOwnProperty.call(payload.data,'stock'))throw new Error(payload.error||'Admin stock snapshot उपलब्ध नहीं है (HTTP '+response.status+')');
                 const remoteRows=normalizeStockRows(payload.data.stock);
