@@ -807,12 +807,14 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
       if (!decision.ok) return;
       return decision.items;
     }, undefined, false);
-    const saved = transaction.committed ? transaction.snapshot?.val() : null;
-    if (!transaction.committed || saved === null) {
+    const savedValue = transaction.committed ? transaction.snapshot?.val() : null;
+    if (!transaction.committed) {
       const latest = await storeGet('tent_erp_data/stock');
       const finalDecision = applyStockItemDelete(latest, parsed.data);
       return res.status(409).set('Cache-Control','no-store').json({ error: finalDecision.ok ? 'Stock concurrently changed. Refresh and retry.' : finalDecision.error, code: finalDecision.code || 'concurrent_change' });
     }
+    // RTDB represents an empty array as null after the final row is deleted.
+    const saved = savedValue === null ? [] : normalizeStockRows(savedValue);
     try {
       await appendAuditEvent({
         actor: req.actor, action: 'stock_item_deleted', entityType: 'stock_item',
