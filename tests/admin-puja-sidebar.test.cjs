@@ -31,7 +31,7 @@ test('puja actions remain icon-only and accessible', () => {
       assert.match(html, new RegExp('rkPujaPerform\\(' + "'" + action + "'" + '\\)'));
     }
     assert.match(html, /title="दिया जलाएँ"/);
-    assert.doesNotMatch(html, /<strong>फूल-माला चढ़ाएँ<\\/strong>/);
+    assert.ok(!html.includes('<strong>फूल-माला चढ़ाएँ</strong>'));
   }
 });
 
