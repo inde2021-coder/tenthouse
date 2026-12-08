@@ -61,7 +61,12 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
   const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
   const start = String(candidate?.date || '');
   const end = String(candidate?.returnDate || candidate?.date || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) {
+  const validDate = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + 'T00:00:00.000Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  if (!validDate(start) || !validDate(end) || end < start) {
     return { ok: false, code: 'invalid_dates', conflicts: [], error: 'बुकिंग और वापसी की तारीख सही नहीं है।' };
   }
   const requested = new Map();
