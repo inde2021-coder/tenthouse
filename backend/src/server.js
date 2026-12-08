@@ -779,6 +779,9 @@ app.post('/api/admin/stock/save', authAdmin, requireDurableStore, async (req, re
     }
     return res.set('Cache-Control','no-store').json({ ok: true, item: savedItem || null, items: saved });
   } catch (error) {
+    if (error?.code === 'stock_reservation_busy') {
+      return res.status(409).set('Cache-Control','no-store').json({ code: error.code, error: error.message });
+    }
     console.error('Admin stock save failed:', error.message);
     return res.status(503).json({ error: 'Stock Firebase में सुरक्षित नहीं हो सका। कृपया Sync स्थिति जाँचें।' });
   }
