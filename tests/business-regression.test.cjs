@@ -2647,17 +2647,19 @@ test('installments page lists only unpaid active bookings', () => {
   assert.ok(body.innerHTML.includes('Due Customer'));
   assert.ok(!body.innerHTML.includes('Paid Customer'));
   assert.ok(!body.innerHTML.includes('Cancelled Customer'));
-  assert.ok(body.innerHTML.includes('Cash किस्त जमा करें'));
+  assert.ok(body.innerHTML.includes('किस्त जमा करें'));
+  assert.ok(body.innerHTML.includes('value="cash"'));
+  assert.ok(body.innerHTML.includes('value="upi"'));
 });
 
 test('cash installments persist safely and update the booking due exactly once', async () => {
   const store = { softwareBookings: [{ id: 71, source: 'admin', status: 'Returned', totalPaid: 200, dueAmount: 800, partPayments: [] }] };
-  const input = { value: '300', focus() {} };
+  const input = { value: '300', focus() {} }, methodInput = { value: 'cash', focus() {} };
   const messages = [];
   const code = sourceBetween('async function saveInstallment(id)', 'function printReturnSlip()');
   const context = {
     Math, Number, String, Array, Date, JSON, console,
-    document: { getElementById: id => id === 'inst_amt_71' ? input : ({paymentLedgerTableBody:{innerHTML:''},totalCashSum:{textContent:''},totalOnlineSum:{textContent:''},totalOnlinePendingSum:{textContent:''},ledgerBookingTableBody:{innerHTML:''}}[id] || null), addEventListener: () => {} },
+    document: { getElementById: id => id === 'inst_amt_71' ? input : (id === 'inst_method_71' ? methodInput : ({paymentLedgerTableBody:{innerHTML:''},totalCashSum:{textContent:''},totalOnlineSum:{textContent:''},totalOnlinePendingSum:{textContent:''},ledgerBookingTableBody:{innerHTML:''}}[id] || null)), addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
     bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
@@ -2681,15 +2683,44 @@ test('cash installments persist safely and update the booking due exactly once',
   assert.ok(messages.some(message => message.includes('किश्त जमा हो गई')));
 });
 
-test('failed installment persistence does not report success or mutate stored booking data', async () => {
-  const original = { id: 72, source: 'admin', totalPaid: 100, dueAmount: 900, partPayments: [] };
-  const store = { softwareBookings: [original] };
-  const input = { value: '250', focus() {} };
+test('UPI installments persist the selected method and update the booking due exactly once', async () => {
+  const store = { softwareBookings: [{ id: 73, source: 'admin', status: 'Returned', totalPaid: 200, dueAmount: 800, partPayments: [] }] };
+  const input = { value: '150', focus() {} }, methodInput = { value: 'upi', focus() {} };
   const messages = [];
   const code = sourceBetween('async function saveInstallment(id)', 'function printReturnSlip()');
   const context = {
     Math, Number, String, Array, Date, JSON, console,
-    document: { getElementById: id => id === 'inst_amt_72' ? input : null, addEventListener: () => {} },
+    document: { getElementById: id => id === 'inst_amt_73' ? input : (id === 'inst_method_73' ? methodInput : null), addEventListener: () => {} },
+    safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
+    bookingSourceKey: booking => String(booking?.source||'admin'),
+    safeSetStorageBatch: entries => { for (const [key,value] of entries) store[key] = value; return true; },
+    safeSetStorageBatchAndConfirmCloud: async entries => { for (const [key,value] of entries) store[key] = value; return true; },
+    getBookingPaidAmount: b => Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
+    getBookingDisplayNumber: b => String(b?.bookingNo || b?.id || ''),
+    escapeHtml: value => String(value), phoneCallLink: value => String(value),
+    calculateBookingTotalRent: b => 1000,
+    syncCustomerBookingWorkflow: async () => true,
+    loadCustomerList: () => {}, loadInstallmentsTable: () => {}, loadPaymentLedgerTable: () => {}, loadMasterLedgerData: () => {}, loadAllFirebaseData: () => {},
+    showActionMessage: message => messages.push(message)
+  };
+  vm.runInNewContext(code + '\\nresult=saveInstallment(73);', context);
+  await context.result;
+  assert.equal(store.softwareBookings[0].partPayments[0].method, 'upi');
+  assert.equal(store.softwareBookings[0].partPayments[0].amount, 150);
+  assert.equal(store.softwareBookings[0].totalPaid, 350);
+  assert.equal(store.softwareBookings[0].dueAmount, 650);
+  assert.ok(messages.some(message => message.includes('किश्त जमा हो गई')));
+});
+
+test('failed installment persistence does not report success or mutate stored booking data', async () => {
+  const original = { id: 72, source: 'admin', totalPaid: 100, dueAmount: 900, partPayments: [] };
+  const store = { softwareBookings: [original] };
+  const input = { value: '250', focus() {} }, methodInput = { value: 'cash', focus() {} };
+  const messages = [];
+  const code = sourceBetween('async function saveInstallment(id)', 'function printReturnSlip()');
+  const context = {
+    Math, Number, String, Array, Date, JSON, console,
+    document: { getElementById: id => id === 'inst_amt_72' ? input : (id === 'inst_method_72' ? methodInput : null), addEventListener: () => {} },
     safeGetStorage: key => JSON.parse(JSON.stringify(store[key] || [])),
     bookingSourceKey: booking => String(booking?.source||'admin'),
     safeSetStorageBatch: () => false,
@@ -2709,9 +2740,10 @@ test('failed installment persistence does not report success or mutate stored bo
 });
 
 test('payment and Master Ledgers include cash installments and do not misclassify legacy unknown methods', () => {
-  const bookings = [{ id: 81, name: 'Ledger Customer', mob: '9999999999', total: 1000, paid: 300, partPayments: [
+  const bookings = [{ id: 81, name: 'Ledger Customer', mob: '9999999999', total: 1000, paid: 350, partPayments: [
     { amount: 200, method: 'cash', date: '2026-11-20', source: 'installments-page' },
-    { amount: 100, date: '2026-11-21', source: 'installments-page' }
+    { amount: 50, method: 'upi', date: '2026-11-21', source: 'installments-page' },
+    { amount: 100, date: '2026-11-22', source: 'installments-page' }
   ] }];
   const ledgerBody = { innerHTML: '' }, cashTotal = { textContent: '' }, onlineTotal = { textContent: '' }, pendingTotal = { textContent: '' };
   const paymentCode = sourceBetween('function loadPaymentLedgerTable()', 'async function applyInvoiceAdjustments');
@@ -2724,7 +2756,9 @@ test('payment and Master Ledgers include cash installments and do not misclassif
   };
   vm.runInNewContext(paymentCode + '\nloadPaymentLedgerTable();', paymentContext);
   assert.equal(cashTotal.textContent, '₹200.00');
+  assert.equal(onlineTotal.textContent, '₹50.00');
   assert.ok(ledgerBody.innerHTML.includes('Cash किस्त'));
+  assert.ok(ledgerBody.innerHTML.includes('UPI किस्त'));
   assert.ok(ledgerBody.innerHTML.includes('Manual किस्त · method दर्ज नहीं'));
 
   const masterBody = { innerHTML: '' };
@@ -2740,6 +2774,7 @@ test('payment and Master Ledgers include cash installments and do not misclassif
   };
   vm.runInNewContext(masterCode + '\nloadMasterLedgerData();', masterContext);
   assert.ok(masterBody.innerHTML.includes('Cash किस्त'));
+  assert.ok(masterBody.innerHTML.includes('UPI किस्त'));
   assert.ok(masterBody.innerHTML.includes('Manual किस्त (method दर्ज नहीं)'));
 });
 
