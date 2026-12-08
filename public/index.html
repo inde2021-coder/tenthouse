@@ -3706,16 +3706,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     await completeAdminLogin(nativeCredential.user||firebase.auth().currentUser);
                     return true;
                 }
-                // Use the full-page Firebase redirect flow on web. The popup flow
-                // fails in some production browser/COOP combinations before Google
-                // account selection (Firebase reports auth/internal-error / iframe onerror).
-                // onAuthStateChanged in initFirebaseConnection completes and verifies
-                // the admin session after Firebase returns to this same authorized origin.
-                phase='web-google-redirect';
-                const provider=new firebase.auth.GoogleAuthProvider();
-                provider.setCustomParameters({prompt:'select_account'});
-                await firebase.auth().signInWithRedirect(provider);
-                return true;
+                // Web sign-in is handled by the rendered Google Identity Services button.
+                // Do not fall back to Firebase redirect: its cross-site auth iframe is the failing path.
+                phase='web-google-identity-services-unavailable';
+                throw new Error('Google का सुरक्षित Sign-in बटन अभी लोड नहीं हुआ। पेज refresh करके फिर प्रयास करें।');
             }catch(error){
                 console.error('Google Admin Login failed:',error);
                 showAdminLoginDeveloperDetails(error,phase,httpStatus);
@@ -7968,4 +7962,87 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   #customerFirstPortal #portalShopTitle:before,#customerFirstPortal #portalShopTitle:after{transition:none!important}
 }
 </style>
+<script id="rk-google-identity-services-web-login">
+(function(){
+  const loginButton=document.getElementById('rkGoogleLoginBtn');
+  const gisContainer=document.getElementById('rkGoogleLoginGisButton');
+  let initStarted=false;
+  function loadGoogleIdentityScript(){
+    if(window.google&&window.google.accounts&&window.google.accounts.id)return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const existing=document.querySelector('script[data-rk-google-identity-services]');
+      if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',()=>reject(new Error('Google Identity Services SDK लोड नहीं हुआ।')),{once:true});return;}
+      const script=document.createElement('script');
+      script.src='https://accounts.google.com/gsi/client';
+      script.async=true;
+      script.defer=true;
+      script.dataset.rkGoogleIdentityServices='true';
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('Google Identity Services SDK लोड नहीं हुआ।'));
+      document.head.appendChild(script);
+    });
+  }
+  window.handleGoogleIdentityCredential=async function(response){
+    if(adminLoginInProgress)return;
+    let firebaseSessionCreated=false;
+    let phase='web-google-identity-credential';
+    try{
+      if(!response||!response.credential)throw new Error('Google से ID token प्राप्त नहीं हुआ।');
+      if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
+      if(!firebase.apps.length)initFirebaseConnection();
+      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      adminLoginInProgress=true;
+      if(loginButton){loginButton.disabled=true;loginButton.textContent='Google से सत्यापन हो रहा है…';}
+      const googleCredential=firebase.auth.GoogleAuthProvider.credential(response.credential);
+      const authResult=await firebase.auth().signInWithCredential(googleCredential);
+      firebaseSessionCreated=true;
+      phase='admin-session-verification';
+      await completeAdminLogin(authResult.user||firebase.auth().currentUser);
+      showActionMessage('Google Admin Login सफल।','success');
+    }catch(error){
+      if(firebaseSessionCreated){
+        try{await firebase.auth().signOut();}catch(signOutError){console.warn('Unauthorized Google session cleanup failed:',signOutError);}
+      }
+      console.error('Google Identity Services Admin Login failed:',error);
+      showAdminLoginDeveloperDetails(error,phase,null);
+      showActionMessage(error.message||'Google Admin Login विफल।','error');
+    }finally{
+      adminLoginInProgress=false;
+      if(loginButton){loginButton.disabled=false;loginButton.textContent='Google से जारी रखें';}
+    }
+  };
+  async function initializeGoogleIdentityServices(){
+    if(initStarted)return;
+    initStarted=true;
+    try{
+      const apiBase=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+      if(!apiBase)throw new Error('ERP Backend URL उपलब्ध नहीं है।');
+      const response=await fetch(apiBase.replace(/\/+$/,'')+'/api/public/google-client-id',{method:'GET',headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.clientId)throw new Error(data.error||'Google Web Client ID उपलब्ध नहीं है। HTTP '+response.status);
+      if(!/^[^\s]+\.apps\.googleusercontent\.com$/.test(data.clientId))throw new Error('Google Web Client ID का प्रारूप अमान्य है।');
+      await loadGoogleIdentityScript();
+      if(!window.google||!window.google.accounts||!window.google.accounts.id)throw new Error('Google Identity Services SDK तैयार नहीं हुआ।');
+      window.google.accounts.id.initialize({
+        client_id:data.clientId,
+        callback:window.handleGoogleIdentityCredential,
+        auto_select:false,
+        cancel_on_tap_outside:true,
+        context:'signin'
+      });
+      if(!gisContainer)throw new Error('Google Login button container नहीं मिला।');
+      gisContainer.innerHTML='';
+      window.google.accounts.id.renderButton(gisContainer,{type:'standard',theme:'filled_blue',size:'large',text:'continue_with',shape:'rectangular',width:320,locale:'hi'});
+      gisContainer.style.display='flex';
+      if(loginButton)loginButton.style.display='none';
+    }catch(error){
+      console.error('Google Identity Services initialization failed:',error);
+      showAdminLoginDeveloperDetails(error,'web-google-identity-services-init',null);
+      showActionMessage('Google सुरक्षित लॉगिन तैयार नहीं हुआ: '+(error.message||'कृपया पेज refresh करें।'),'error');
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeGoogleIdentityServices,{once:true});
+  else initializeGoogleIdentityServices();
+})();
+</script>
 </body></html>
