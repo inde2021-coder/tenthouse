@@ -1843,8 +1843,25 @@ test('stock form update uses authenticated optimistic-concurrency backend save',
   assert.equal(payload.expectedItem.qty,10);
   assert.equal(payload.item.qty,12);
   assert.equal(payload.item.itemCode,'9402');
+  assert.equal(payload.item.setRent,22);
+  assert.equal(payload.item.singleRent,6);
+  assert.equal(payload.item.missingCharge,110);
+  assert.ok(payload.changedFields.includes('setRent'));
+  assert.ok(payload.changedFields.includes('singleRent'));
+  assert.ok(payload.changedFields.includes('missingCharge'));
   assert.equal(Object.hasOwn(payload.item,'hsn'),false);
   assert.match(success,/Stock अपडेट सुरक्षित हुआ/);
+});
+
+test('stock save retries a transient RTDB abort once from a fresh durable snapshot', () => {
+  const start = backend.indexOf("app.post('/api/admin/stock/save'");
+  const end = backend.indexOf("app.post('/api/admin/stock/delete'", start);
+  assert.ok(start >= 0 && end > start, 'stock save route must exist');
+  const route = backend.slice(start, end);
+  assert.match(route, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+  assert.match(route, /const retryDecision = applyStockItemMutation\(latest, parsed\.data\)/);
+  assert.match(route, /stock_transaction_retry_exhausted/);
+  assert.match(route, /if \(!decision\?\.ok \|\| attempt > 0\) break/);
 });
 
 test('admin table row hover is neutralized after all legacy styles', () => {
