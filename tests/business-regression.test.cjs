@@ -3840,3 +3840,15 @@ test('hero image uploads do not silently discard newly selected images beyond th
   assert.match(heroUpload, /पहले से .*Hero फोटो सेव हैं/);
   assert.doesNotMatch(heroUpload, /filter\(\(src, index, all\) => all\.indexOf\(src\) === index\)\.slice\(0,\s*6\)/);
 });
+
+
+test('stock list still renders when barcode metadata cannot be synced to Firebase', () => {
+  const start=html.indexOf('async function loadRealStockList()');
+  const end=html.indexOf('function printSingleBarcode', start);
+  assert.notEqual(start,-1,'stock list renderer must exist');
+  assert.notEqual(end,-1,'stock list renderer boundary must exist');
+  const renderer=html.slice(start,end);
+  assert.match(renderer,/Barcode\\/स्टॉक परिवर्तन Firebase में सुरक्षित नहीं हुआ; सूची फिर भी दिखाई जा रही है/);
+  assert.ok(renderer.indexOf('let tbody = document.getElementById(\'stockTableBody\')') > renderer.indexOf('safeSetStorageBatchAndConfirmCloud'), 'table rendering must continue after the best-effort barcode save');
+  assert.doesNotMatch(renderer,/safeSetStorageBatchAndConfirmCloud\\(\\[\\[\'realStockDatabase\',stock\\]\\]\\)\\)\\{[^}]*return;/s,'barcode sync failure must not abort stock list rendering');
+});
