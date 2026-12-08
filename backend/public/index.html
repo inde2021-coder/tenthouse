@@ -1529,7 +1529,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <span id="rkWhatsAppAdminStatus" role="status" style="font-size:12px;align-self:center"></span>
                             </div>
                             <div class="table-responsive">
-                                <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th></tr></thead>
+                                <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th><th>Admin Reply</th></tr></thead>
                                 <tbody id="rkWhatsAppInboxBody"><tr><td colspan="5">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
                             </div>
                             <h4 style="margin:12px 0 6px">Outgoing Messages</h4>
@@ -2473,11 +2473,29 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 tbody.innerHTML=rows.length?rows.map(row=>{
                     const fields=row.parsedBooking||{},items=Array.isArray(fields.items)?fields.items.map(item=>escapeHtml(item.name)+' × '+Number(item.qty||0)).join(', '):'';
                     const detail=[fields.eventType,fields.date,fields.returnDate,fields.guestCount?'मेहमान '+fields.guestCount:'',fields.address,items].filter(Boolean).map(escapeHtml).join(' · ');
-                    return '<tr><td>'+escapeHtml(row.receivedAt||'-')+'</td><td>'+escapeHtml(row.name||'WhatsApp ग्राहक')+'<br>'+escapeHtml(row.from||'')+'</td><td style="white-space:pre-wrap">'+escapeHtml(row.message||row.messageType||'-')+'</td><td>'+detail+'<br><small>'+escapeHtml((row.missingFields||[]).join(', '))+'</small></td><td>'+escapeHtml(row.note||row.status||'-')+'</td></tr>';
+                    const replyId='rkWhatsAppReply_'+String(row.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
+                    return '<tr><td>'+escapeHtml(row.receivedAt||'-')+'</td><td>'+escapeHtml(row.name||'WhatsApp ग्राहक')+'<br>'+escapeHtml(row.from||'')+'</td><td style="white-space:pre-wrap">'+escapeHtml(row.message||row.messageType||'-')+'</td><td>'+detail+'<br><small>'+escapeHtml((row.missingFields||[]).join(', '))+'</small></td><td>'+escapeHtml(row.note||row.status||'-')+'</td><td><textarea id="'+replyId+'" rows="2" maxlength="1000" placeholder="ग्राहक को जवाब लिखें" style="min-width:180px;width:100%"></textarea><button type="button" class="action-btn" onclick="sendWhatsAppAdminReply(\''+escapeHtml(String(row.id||''))+'\',\''+replyId+'\')">Reply Send</button></td></tr>';
                 }).join(''):'<tr><td colspan="5">कोई WhatsApp संदेश नहीं मिला।</td></tr>';
                 if(status)status.textContent=rows.length+' Inbox messages लोड हुए।';
             }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="5">'+escapeHtml(error.message)+'</td></tr>';}
         }
+        async function sendWhatsAppAdminReply(id,fieldId){
+            const status=document.getElementById('rkWhatsAppAdminStatus'),field=document.getElementById(fieldId);
+            const message=String(field?.value||'').trim();
+            if(!message){if(status)status.textContent='पहले Reply message लिखें।';return;}
+            if(!confirm('इस ग्राहक को WhatsApp Reply भेजें?'))return;
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                const response=await fetch(api+'/api/whatsapp/inbox/'+encodeURIComponent(String(id))+'/reply',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({message})});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'WhatsApp Reply भेजना विफल हुआ।');
+                if(status)status.textContent='Reply queue में गया। Outbox status refresh करके delivery देखें।';
+                if(field)field.value='';
+                await loadWhatsAppOutbox();
+            }catch(error){if(status)status.textContent=error.message;}
+        }
+
         async function loadWhatsAppOutbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppOutboxBody');
             if(!tbody)return;
