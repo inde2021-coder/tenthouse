@@ -2136,7 +2136,7 @@ test('purchase entry ignores a second submit while the first save is pending', a
   const code=sourceBetween('async function savePurchaseEntry(event)', 'function loadPurchaseTable()');
   let reads=0;
   const context={globalThis:{__rkPurchaseSavePromise:Promise.resolve()},document:{getElementById(){reads++;return {value:'x'};}},Number,String,Math,Array,Date,Promise};
-  const event={preventDefault(){},target:{reset(){}}};
+  const event={preventDefault(){},target:{reset(){}}};context.event=event;
   vm.runInNewContext(code+'\nresult=savePurchaseEntry(event);',context);
   await context.result;
   assert.equal(reads,0,'a duplicate submit must not read or mutate purchase/stock data');
@@ -2155,7 +2155,7 @@ test('new purchase entries receive a unique non-timestamp-only identifier', asyn
     safeSetStorageBatchAndConfirmCloud:async entries=>{entries.forEach(([key,value])=>{store[key]=value;});return true;},
     loadAllFirebaseData(){},showActionMessage(){}
   };
-  const event={preventDefault(){},currentTarget:form,target:form};
+  const event={preventDefault(){},currentTarget:form,target:form};context.event=event;
   vm.runInNewContext(code+'\nresult=savePurchaseEntry(event);',context);
   await context.result;
   assert.match(String(store.purchaseDatabase[0].id),/^PUR-/);
