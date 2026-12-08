@@ -1205,7 +1205,7 @@ test('premium design loads after legacy styles and final admin controls override
   assert.ok(adminStart > end, 'admin dark controls must load after the premium design layer');
   assert.ok(finalStart > adminStart, 'final admin and hero overrides must load after all earlier styles');
   assert.ok(finalEnd > finalStart, 'final admin and hero override must be complete');
-  assert.ok(html.slice(finalStart, finalEnd).includes('font-family:\'Yatra One\''), 'customer display typography must be part of the final override layer');
+  assert.ok(html.slice(finalStart, finalEnd).includes('font-family:\'Amita\''), 'customer display typography must be part of the final override layer');
   assert.ok(html.slice(finalStart, finalEnd).includes('#rkCustomerConnectionDot.is-offline'), 'customer sync state colours must be part of the final override layer');
   assert.ok(start > html.lastIndexOf('</script>', start), 'premium layer must load after legacy scripts and styles');
 });
@@ -3624,7 +3624,7 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
   const portal = html.slice(start, end);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(portal, /class="rk-customer-connection-dot"/);
-  assert.match(portal, /id="displayShopName">राधा कृष्णा टेंट हाउस/);
+  assert.match(portal, /id="displayShopName">राधे कृष्ण टेंट हाउस/);
   assert.doesNotMatch(portal, /Online Local Mode|ऑनलाइन लोकल मोड/i);
   assert.match(html, /navigator\.onLine!==false/);
   assert.match(html, /rk-customer-connection-dot\.is-offline/);
@@ -3632,16 +3632,17 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
 });
 
 test('customer wordmark integrates a peacock feather and bansuri ornament on one line', () => {
-  const start = html.lastIndexOf('<style id="rk-customer-peacock-flute-ornament-v1">');
+  const start = html.lastIndexOf('<style id="rk-customer-peacock-flute-ornament-v2">');
   const end = html.indexOf('</style>', start);
   assert.ok(start >= 0 && end > start, 'devotional wordmark ornament styles must exist');
   const style = html.slice(start, end);
   assert.match(style, /#portalShopTitle:before/);
   assert.match(style, /#portalShopTitle:after/);
-  assert.match(style, /viewBox='0 0 64 64'/, 'peacock feather SVG must be embedded');
-  assert.match(style, /viewBox='0 0 100 32'/, 'bansuri SVG must be embedded');
+  assert.match(style, /viewBox='0 0 72 88'/, 'peacock feather SVG must be embedded');
+  assert.match(style, /viewBox='0 0 120 38'/, 'bansuri SVG must be embedded');
   assert.match(style, /white-space:nowrap!important/);
-  assert.match(style, /font-size:clamp\(13px,6\.5cqi,29px\)!important/);
+  assert.match(style, /font-size:clamp\(12px,5\.9cqi,28px\)!important/);
+  assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
@@ -3808,13 +3809,13 @@ test('Admin login card uses the customer hero artwork and collapsed sidebar hide
 });
 
 
-test('customer shop name uses final one-line Yatra One Devanagari calligraphy styling', () => {
+test('customer shop name uses final one-line Marathi Devanagari calligraphy styling', () => {
   assert.match(html, /<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=.*Yatra\+One.*display=swap" rel="stylesheet">/);
   const start=html.lastIndexOf('<style id="rk-customer-shop-name-calligraphy-final">');
   const end=html.indexOf('</style>',start);
   assert.ok(start>=0&&end>start,'final customer calligraphy style must exist');
   const style=html.slice(start,end);
-  assert.match(style, /font-family:'Yatra One','Tiro Devanagari Hindi',serif!important/);
+  assert.match(style, /font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important/);
   assert.match(style, /font-size:clamp\(17px,8\.5cqi,35px\)!important/);
   assert.match(style, /white-space:nowrap!important/);
   assert.match(style, /text-overflow:clip!important/);
