@@ -3638,8 +3638,8 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   const style = html.slice(start, end);
   assert.match(style, /#portalShopTitle:before/);
   assert.match(style, /#portalShopTitle:after/);
-  assert.match(style, /viewBox='0 0 64 64'/, 'peacock feather SVG must be embedded');
-  assert.match(style, /viewBox='0 0 100 32'/, 'bansuri SVG must be embedded');
+  assert.match(style, /viewBox='0 0 72 88'/, 'peacock feather SVG must be embedded');
+  assert.match(style, /viewBox='0 0 120 38'/, 'bansuri SVG must be embedded');
   assert.match(style, /white-space:nowrap!important/);
   assert.match(style, /font-size:clamp\(12px,5\.9cqi,28px\)!important/);\n  assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
