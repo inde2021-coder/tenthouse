@@ -4683,7 +4683,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!navigator.onLine){showActionMessage('Stock बदलने के लिए इंटरनेट और Admin Login आवश्यक है। कोई लोकल बदलाव नहीं किया गया।','error');return;}
             const user=window.firebase?.apps?.length?firebase.auth().currentUser:null;
             if(!user){showActionMessage('पहले Admin Login करें; Stock बदलाव सुरक्षित नहीं किया गया।','error');return;}
-            const stock=safeGetStorage('realStockDatabase',[]);
+            let stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock))stock=normalizeStockRows(stock);
             if(!Array.isArray(stock)){showActionMessage('मौजूदा Stock सूची सही नहीं है; कोई बदलाव नहीं किया गया।','error');return;}
             let action='create',identity,expectedItem,item;
             if(editIndex!==''){
