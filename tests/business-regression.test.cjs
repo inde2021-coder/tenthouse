@@ -3017,6 +3017,11 @@ test('customer Hero upload uses exactly one multi-file handler and persists the 
   assert.match(upload, /files\.length > 6/);
   assert.match(upload, /settings\.customerHeroImages = combined/);
   assert.match(upload, /getCustomerHeroImages\(settings\)/);
+  for (const file of ['index.html', 'public/index.html', 'backend/public/index.html']) {
+    const source = fs.readFileSync(require('node:path').join(__dirname, '..', file), 'utf8');
+    assert.equal((source.match(/function handleImageUpload\s*\(/g) || []).length, 1, file + ' must have exactly one upload handler');
+    assert.match(source, /settings\.customerHeroImages = combined/);
+  }
 });
 
 test('final-return missing records remain isolated by booking item index', () => {
