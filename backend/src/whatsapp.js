@@ -74,6 +74,8 @@ export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().t
   }
   const status = String(receipt.status || '').toLowerCase();
   const rank = { sent: 1, delivered: 2, read: 3 };
+  const receiptKey = [status, String(receipt.timestamp || ''), ...(Array.isArray(receipt.errors) ? receipt.errors.map(error => error?.code || error?.title || '') : [])].join(':');
+  if (current.lastProviderStatusKey === receiptKey) return { changed: false, item: current };
   const currentRank = rank[String(current.status || '').toLowerCase()] || 0;
   if (status === 'failed') {
     if (currentRank >= rank.delivered) return { changed: false, item: current };
@@ -85,7 +87,7 @@ export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().t
     return {
       changed: true,
       item: {
-        ...current, status: terminal ? 'dead-letter' : 'retry', attempts,
+        ...current, status: terminal ? 'dead-letter' : 'retry', attempts, lastProviderStatusKey: receiptKey,
         nextAttemptAt: terminal ? null : new Date(Date.parse(now) + delayMs).toISOString(),
         lastError, updatedAt: now, leaseUntil: null
       }
@@ -96,7 +98,7 @@ export function applyWhatsAppDeliveryStatus(current, receipt, now = new Date().t
   return {
     changed: true,
     item: {
-      ...current, status,
+      ...current, status, lastProviderStatusKey: receiptKey,
       ...(status === 'sent' ? { sentAt: timestamp } : {}),
       ...(status === 'delivered' ? { deliveredAt: timestamp } : {}),
       ...(status === 'read' ? { readAt: timestamp } : {}),
