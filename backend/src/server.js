@@ -807,7 +807,10 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
     let decision = null, firstCallback = true;
     const transaction = await adminDb.ref('tent_erp_data/stock').transaction(current => {
       let base = current;
-      if ((base === null || base === undefined) && firstCallback) base = [];
+      // A cold Admin SDK cache may call the updater with null before reading RTDB.
+      // Seed that first callback from the durable snapshot already fetched above,
+      // otherwise a valid delete is incorrectly evaluated against an empty list.
+      if ((base === null || base === undefined) && firstCallback) base = stockValue ?? [];
       firstCallback = false;
       decision = applyStockItemDelete(base, parsed.data);
       if (!decision.ok) return;
