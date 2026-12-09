@@ -423,7 +423,7 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode) {
+async function runReturn(mode, quality = 'Good') {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
     lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source: 'admin' }],
     dispatchEntries: [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100 }] }];
@@ -437,7 +437,7 @@ async function runReturn(mode) {
   const section = { style: { display: 'block' } };
   const document = {
     querySelectorAll: () => [input],
-    getElementById: id => id === 'returnManualCountingSection' ? section : null
+    getElementById: id => id === 'returnManualCountingSection' ? section : id === 'returnQuality_0' ? { value: quality } : null
   };
   const answers = ['2026-11-03', mode];
   const context = {
@@ -473,6 +473,17 @@ test('final return records only the unreturned balance as missing quantity', asy
   assert.equal(result.missing[0].qty, 3);
   assert.equal(result.missing[0].penalty, 0);
   assert.equal(result.stock.qty, 2);
+});
+
+test('damaged and repairable return quantities stay out of available stock and remain in return history', async () => {
+  const damaged = await runReturn('PARTIAL', 'Damaged');
+  assert.equal(damaged.stock.qty, 0);
+  assert.equal(damaged.stock.damagedQty, 2);
+  assert.equal(damaged.booking.returnEntries[0].items[0].quality, 'Damaged');
+  const repair = await runReturn('PARTIAL', 'Needs Repair');
+  assert.equal(repair.stock.qty, 0);
+  assert.equal(repair.stock.repairQty, 2);
+  assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
 });
 
 test('return and missing recovery fail when the source stock row is absent', () => {
