@@ -603,9 +603,12 @@ test('dispatch order additions report success only after booking storage succeed
   assert.ok(!vendor.includes("safeSetStorage('softwareBookings', bookings);\n                loadDispatchTable();"),'vendor add must not announce success after unchecked save');
 });
 
-test('payment entry and UTR verification prevent duplicate concurrent submissions', () => {
+test('payment, UTR verification and installment submissions prevent duplicate concurrent requests', () => {
   const save=sourceBetween('async function savePaymentEntry()', 'async function verifyLedgerPayment');
   const verify=sourceBetween('async function verifyLedgerPayment', 'function printReturnSlip');
+  const installment=sourceBetween('async function saveInstallment(id)', 'function deleteBookingFromPaymentLedger');
+  assert.ok(installment.includes('if(globalThis.__rkInstallmentInProgress)'), 'installment submit lock missing');
+  assert.ok(installment.includes('finally { globalThis.__rkInstallmentInProgress=false; }'), 'installment submit lock must release');
   assert.ok(save.includes('if(globalThis.__rkPaymentInProgress)'), 'payment submit lock missing');
   assert.ok(save.includes('finally { globalThis.__rkPaymentInProgress=false; }'), 'payment submit lock must release');
   assert.ok(verify.includes('if(globalThis.__rkPaymentVerifyInProgress)'), 'UTR verify lock missing');
@@ -2792,6 +2795,33 @@ test('installments page lists only unpaid active bookings', () => {
   assert.ok(body.innerHTML.includes('किस्त जमा करें'));
   assert.ok(body.innerHTML.includes('value="cash"'));
   assert.ok(body.innerHTML.includes('value="upi"'));
+});
+
+test('two concurrent installment clicks persist only one payment', async () => {
+  const store={softwareBookings:[{id:71,source:'admin',status:'Returned',totalPaid:200,dueAmount:800,partPayments:[]}]};
+  const input={value:'300',dataset:{bookingSource:'admin'},focus(){}},methodInput={value:'cash',focus(){}};
+  let writes=0,releaseWrite;
+  const writeGate=new Promise(resolve=>{releaseWrite=resolve;});
+  const code=sourceBetween('async function saveInstallment(id)','function deleteBookingFromPaymentLedger');
+  const context={
+    Math,Number,String,Array,Date,JSON,console,
+    document:{getElementById:id=>id==='inst_amt_71'?input:id==='inst_method_71'?methodInput:null},
+    safeGetStorage:key=>JSON.parse(JSON.stringify(store[key]||[])),
+    bookingSourceKey:b=>String(b?.source||'admin'),
+    safeSetStorageBatchAndConfirmCloud:async entries=>{writes++;await writeGate;for(const [key,value] of entries)store[key]=value;return true;},
+    getBookingPaidAmount:b=>Math.max(Number(b.totalPaid)||0,(b.partPayments||[]).reduce((n,p)=>n+(Number(p.amount)||0),0)),
+    calculateBookingTotalRent:()=>1000,getBookingDisplayNumber:b=>String(b.id),
+    loadCustomerList:()=>{},loadInstallmentsTable:()=>{},loadPaymentLedgerTable:()=>{},loadMasterLedgerData:()=>{},
+    syncCustomerBookingWorkflow:async()=>true,showActionMessage:()=>{}
+  };
+  vm.runInNewContext(code+'\nfirst=saveInstallment(71);second=saveInstallment(71);',context);
+  await context.second;
+  assert.equal(writes,1,'second click must be rejected while first write is pending');
+  releaseWrite();await context.first;
+  assert.equal(store.softwareBookings[0].totalPaid,500);
+  assert.equal(store.softwareBookings[0].partPayments.length,1);
+  assert.equal(store.softwareBookings[0].partPayments[0].amount,300);
+  assert.equal(context.__rkInstallmentInProgress,false,'installment lock must release after completion');
 });
 
 test('cash installments persist safely and update the booking due exactly once', async () => {
