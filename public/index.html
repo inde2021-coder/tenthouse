@@ -1416,7 +1416,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     
                 </div>
                 
-                <!-- Customer header navigation removed; booking form and hero booking CTA remain available. -->
+                <button type="button" class="rk-customer-login-entry" aria-label="व्यवस्थापक लॉगिन" onclick="openCustomerLogin(event)">🔐 लॉगिन</button>
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
 <div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
@@ -6694,7 +6694,21 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-customer-portal-complete-recovery-2026-12-09">
+/* Keep customer booking, login entry and legal/developer details reachable on the home view. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:1120px!important;margin:0 auto!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:100%!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form input,#customerFirstPortal[data-customer-view="home"] .rk-customer-form select,#customerFirstPortal[data-customer-view="home"] .rk-customer-form textarea{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;max-width:900px!important;margin:18px auto!important}
+#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-name,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights,#customerFirstPortal .rk-dev-contact{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal .rk-customer-login-entry{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:40px!important;padding:8px 13px!important;margin-inline:6px!important;border:1px solid rgba(255,224,150,.65)!important;border-radius:12px!important;background:linear-gradient(135deg,#f6d58a,#bd8739)!important;color:#1c2638!important;font-weight:900!important;white-space:nowrap!important;cursor:pointer!important;z-index:5!important;position:relative!important}
+#customerFirstPortal .rk-customer-brand{flex-wrap:wrap!important}
+@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}#customerFirstPortal .rk-customer-login-entry{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}}
+</style>
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
