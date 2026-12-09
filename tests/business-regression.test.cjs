@@ -1326,7 +1326,8 @@ test('premium design loads after legacy styles and final admin controls override
 test('admin login stays hidden and supports Firebase custom-token plus granted Google authentication', () => {
   assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'));
   assert.ok(html.includes('setTimeout(show,1200)'));
-  assert.ok(html.includes('onclick="openCustomerLogin(event)"'));
+  assert.ok(html.includes('<div class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस">'), 'brand logo remains visible');
+  assert.ok(!html.includes('onclick="openCustomerLogin(event)"'), 'visible logo must not act as a login button');
   assert.ok(html.includes("closest('.rk-customer-brand-mark')"));
   assert.ok(!html.includes("closest('.rk-customer-brand')"));
   assert.ok(html.includes('/api/admin/login'));
@@ -1660,16 +1661,15 @@ test('bartan rental hero artwork is shipped with all three app shells', () => {
 });
 
 
-test('secret admin gate is reachable from shop-name action and hidden keyboard/mobile gestures', () => {
-  const opener = sourceBetween('function openCustomerLogin(event)', 'function closeWelcomeOverlay()');
-  assert.match(opener, /return revealAdminGate\(\)/);
+test('secret admin gate is reachable only through hidden keyboard and long-press gestures', () => {
   const secret = sourceBetween('<script id="rk-secret-admin-entry">', '</script>');
+  assert.match(secret, /window\.revealAdminGate\(\)/);
   assert.match(secret, /\(e\.ctrlKey\|\|e\.altKey\)&&e\.shiftKey/);
   assert.match(secret, /closest\('\.rk-customer-brand-mark'\)/);
   assert.doesNotMatch(secret, /closest\('\.rk-customer-brand'\)/);
   assert.match(secret, /setTimeout\(show,1200\)/);
-  assert.ok(!opener.includes('व्यवस्थापक प्रवेश लॉक है'));
-});
+  assert.doesNotMatch(html, /onclick="openCustomerLogin\(event\)"/);
+});;
 
 test('local Admin login reports server errors without exposing the password', () => {
   const login = sourceBetween('async function handleLocalAdminLogin(event)', 'function returnToCustomerPortal()');
