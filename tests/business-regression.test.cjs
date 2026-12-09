@@ -3151,6 +3151,7 @@ test('confirmed Firebase batch persistence restores local state when cloud confi
     firebase: { apps: [{}], auth: () => ({ currentUser: { uid: 'test-admin' } }) },
     firebaseConfig: { databaseURL: 'https://example.invalid' },
     CLOUD_KEY_MAP: { stock: 'stock' },
+    compactPendingCloudQueue: () => false,
     sanitizeCloudValue: (_key, value) => value,
     dbRef: { update: async () => { throw new Error('simulated Firebase rejection'); } },
     safeGetStorage: (key, fallback) => {
