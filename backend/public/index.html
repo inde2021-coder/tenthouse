@@ -1978,7 +1978,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             printWithStampImages();
         }
-        window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.classList.remove('print-area-active');if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
+        window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji + Jhakni","nameEn":"Ganji + Jhakni","nameHi":"","itemCode":"0001","qty":9,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","itemCode":"0002","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","itemCode":"0003","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","itemCode":"0004","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Steel Balti","nameEn":"Steel Balti","nameHi":"","itemCode":"0005","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kalai Balti","nameEn":"Kalai Balti","nameHi":"","itemCode":"0006","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","itemCode":"0007","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","itemCode":"0008","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","itemCode":"0009","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","itemCode":"0010","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","itemCode":"0011","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","itemCode":"0012","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","itemCode":"0013","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","itemCode":"0014","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","itemCode":"0015","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","itemCode":"0016","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","itemCode":"0017","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","itemCode":"0018","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Tray","nameEn":"Pani Tray","nameHi":"","itemCode":"0019","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","itemCode":"0020","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","itemCode":"0021","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","itemCode":"0022","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","itemCode":"0023","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","itemCode":"0024","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Carret","nameEn":"Carret","nameHi":"","itemCode":"0025","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"1/2 Drum","nameEn":"1/2 Drum","nameHi":"","itemCode":"0026","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
 
@@ -3544,18 +3544,51 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         // Browser print may start before data-URL images are decoded. Wait for them.
-        async function printWithStampImages() {
+        async function printWithStampImages(format) {
             const area = document.getElementById('printableSlipArea');
             const barcodeModal=document.getElementById('barcodePrintModal');
-            if(area && !barcodeModal?.classList.contains('barcode-print-active') && area.style.display!=='none' && area.innerHTML.trim()) area.classList.add('print-area-active');
-            if (area) {
-                const imgs = Array.from(area.querySelectorAll('img'));
-                await Promise.all(imgs.map(img => {
-                    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-                    if (img.decode) return img.decode().catch(() => Promise.resolve());
-                    return new Promise(resolve => { img.onload = img.onerror = resolve; setTimeout(resolve, 2500); });
-                }));
+            if (!area || !area.innerHTML.trim()) return;
+            if (!format) {
+                let picker=area.querySelector('.rk-print-format-picker');
+                if(!picker){
+                    picker=document.createElement('section');
+                    picker.className='rk-print-format-picker no-print';
+                    picker.setAttribute('aria-label','Print format');
+                    picker.innerHTML='<strong>प्रिंट का आकार चुनें</strong><p class="rk-print-format-note">थर्मल प्रिंट के लिए Print Dialog में उसी प्रिंटर का 80mm या 58mm पेपर चुनें।</p><button type="button" data-print-format="a4">A4 सामान्य</button><button type="button" data-print-format="80mm">80mm थर्मल</button><button type="button" data-print-format="58mm">58mm थर्मल</button>';
+                    area.insertBefore(picker,area.firstChild);
+                    picker.querySelectorAll('[data-print-format]').forEach(button=>button.addEventListener('click',()=>printWithStampImages(button.dataset.printFormat)));
+                }
+                return;
             }
+            const validFormats=new Set(['a4','80mm','58mm']);
+            if(!validFormats.has(format)) format='a4';
+            area.querySelector('.rk-print-format-picker')?.remove();
+            area.classList.remove('rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');
+            area.classList.add(format==='a4'?'rk-print-a4':format==='80mm'?'rk-print-thermal-80':'rk-print-thermal-58');
+            area.dataset.printFormat=format;
+            area.querySelectorAll('table').forEach(table=>{
+                const labels=Array.from(table.querySelectorAll('thead th')).map(cell=>cell.textContent.trim());
+                if(!labels.length)return;
+                table.querySelectorAll('tbody tr').forEach(row=>Array.from(row.children).forEach((cell,index)=>{
+                    if(labels[index])cell.setAttribute('data-label',labels[index]);
+                }));
+            });
+            let pageStyle=document.getElementById('rk-print-page-format');
+            if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='rk-print-page-format';document.head.appendChild(pageStyle);}
+            const wideDocument=!!area.querySelector('.rk-dispatch-slip,.rk-return-slip');
+            pageStyle.textContent=format==='a4'
+                ? '@page{size:A4 '+(wideDocument?'landscape':'portrait')+';margin:8mm}'
+                : '@page{size:auto;margin:2mm}';
+            const picker=area.querySelector('.rk-print-format-picker');
+            if(picker)picker.remove();
+            const barcodeActive=barcodeModal?.classList.contains('barcode-print-active');
+            if(!barcodeActive && area.style.display!=='none' && area.innerHTML.trim()) area.classList.add('print-area-active');
+            const imgs=Array.from(area.querySelectorAll('img'));
+            await Promise.all(imgs.map(img=>{
+                if(img.complete&&img.naturalWidth>0)return Promise.resolve();
+                if(img.decode)return img.decode().catch(()=>Promise.resolve());
+                return new Promise(resolve=>{img.onload=img.onerror=resolve;setTimeout(resolve,2500);});
+            }));
             window.print();
         }
 
@@ -5669,7 +5702,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(document.getElementById('paymentAlreadyPaid'))document.getElementById('paymentAlreadyPaid').value=getBookingPaidAmount(b);
             updatePaymentTotals();
             const invoiceToday=new Date().toLocaleDateString('en-GB'),invoicePaid=getBookingPaidAmount(b),invoiceBalance=Math.max(0,totalRent-invoicePaid),invoiceFullyPaid=totalRent>0&&invoicePaid>=totalRent;
-            const stampHtml=invoiceFullyPaid?rkPrintStampHtml(settings,'paidStamp','PAID',invoiceToday):'';
+            const stampHtml=invoiceFullyPaid?rkPrintStampHtml(settings,'paidStamp','PAID',invoiceToday):rkPrintStampHtml(settings,'invoiceStamp','INVOICE',invoiceToday);
             preview.innerHTML = `
               <div class="rk-print-document rk-rental-invoice" style="background:#fff;color:#111;padding:16px;border:1px solid #333;font-family:Arial,'Noto Sans Devanagari',sans-serif">
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
@@ -8153,6 +8186,49 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 /* Make missing rental rates explicit; never fabricate a charge. */
 .rk-rate-warning{margin:6px 0;padding:7px 9px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:800;border-radius:6px}
 @media print{.rk-rate-warning{break-inside:avoid;page-break-inside:avoid}}
+/* Professional compact print system: A4 plus 80mm/58mm receipt printers. */
+.rk-print-format-picker{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#172033;font:700 13px Arial,'Noto Sans Devanagari',sans-serif}
+.rk-print-format-picker strong{width:100%;text-align:center;font-size:14px}
+.rk-print-format-note{width:100%;margin:0!important;text-align:center;color:#475569;font-size:11px;font-weight:600}
+.rk-print-format-picker button{border:1px solid #1e40af;border-radius:8px;padding:9px 14px;background:#1e40af;color:#fff;font-weight:800;cursor:pointer}
+@media print{
+  #printableSlipArea{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;overflow:visible!important}
+  #printableSlipArea .rk-print-document{width:100%!important;max-width:100%!important;margin:0 auto!important;padding:5mm!important;box-sizing:border-box!important;border:1px solid #cbd5e1!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;font:9pt/1.35 Arial,'Noto Sans Devanagari',sans-serif!important}
+  #printableSlipArea .rk-print-document h1{font-size:19pt!important;line-height:1.15!important;margin:0 0 4px!important}
+  #printableSlipArea .rk-print-document h2{font-size:14pt!important;line-height:1.2!important;margin:3px 0 6px!important;color:#17345f!important}
+  #printableSlipArea .rk-print-document h3{font-size:11pt!important;margin:3px 0!important}
+  #printableSlipArea .rk-print-document p{margin:2px 0!important}
+  #printableSlipArea .rk-print-document table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;margin:5px 0!important}
+  #printableSlipArea .rk-print-document th,#printableSlipArea .rk-print-document td{padding:4px 5px!important;border:1px solid #64748b!important;font-size:8.5pt!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;color:#111!important}
+  #printableSlipArea .rk-print-document th{background:#eaf1f8!important;font-weight:800!important}
+  #printableSlipArea .rk-print-stamp{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;object-fit:contain!important}
+  #printableSlipArea .rk-print-document [style*="min-height:125px"],#printableSlipArea .rk-print-document [style*="min-height:120px"]{min-height:78px!important;margin-top:9px!important;gap:8px!important}
+  #printableSlipArea .rk-print-document section{break-inside:avoid;page-break-inside:avoid}
+  #printableSlipArea .rk-print-document tr{break-inside:avoid;page-break-inside:avoid}
+  #printableSlipArea #billUpiQr{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important}
+  #printableSlipArea .no-print{display:none!important}
+  #printableSlipArea.rk-print-thermal-80{width:76mm!important;max-width:76mm!important;margin:0 auto!important}
+  #printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important;margin:0 auto!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document,#printableSlipArea.rk-print-thermal-58 .rk-print-document{width:100%!important;max-width:100%!important;padding:1.5mm!important;border:0!important;font-size:8pt!important;line-height:1.25!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document h1,#printableSlipArea.rk-print-thermal-58 .rk-print-document h1{font-size:12pt!important;text-align:center!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document h2,#printableSlipArea.rk-print-thermal-58 .rk-print-document h2{font-size:10pt!important;text-align:center!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table,#printableSlipArea.rk-print-thermal-58 .rk-print-document table{margin:3px 0!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document th,#printableSlipArea.rk-print-thermal-80 .rk-print-document td,#printableSlipArea.rk-print-thermal-58 .rk-print-document th,#printableSlipArea.rk-print-thermal-58 .rk-print-document td{font-size:7.2pt!important;padding:2px!important;border-color:#777!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead),#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead){display:block!important;width:100%!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) thead,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) thead{display:none!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody{display:block!important;width:100%!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody tr,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody tr{display:block!important;width:100%!important;padding:3px 0!important;border-bottom:1px dashed #777!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td{display:flex!important;justify-content:space-between!important;gap:5px!important;width:100%!important;padding:2px 0!important;border:0!important;text-align:right!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td:before,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td:before{content:attr(data-label);font-weight:800!important;text-align:left!important;flex:1 1 auto!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:not(:has(thead)) td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:not(:has(thead)) td{display:block!important;width:100%!important;padding:2px!important;border:0!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-stamp,#printableSlipArea.rk-print-thermal-58 .rk-print-stamp{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:120px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:120px"]{display:block!important;min-height:0!important;margin-top:7px!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{display:block!important;min-width:0!important;width:100%!important;text-align:center!important;margin:8px auto!important}
+  #printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document section,#printableSlipArea.rk-print-thermal-58 .rk-print-document section{margin:4px 0!important;padding:4px!important}
+}
+
+
 </style>
 <script id="rk-dispatch-itemized-v2">
 (function(){
