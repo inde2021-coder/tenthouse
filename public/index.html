@@ -8183,7 +8183,7 @@ function ensureActions(){
   const wrap=document.querySelector('#dispatch .table-responsive');if(!wrap)return;
   let bar=$('dispatchActionToolbar');
   if(!bar){bar=document.createElement('div');bar.id='dispatchActionToolbar';bar.className='rk-page-action-toolbar no-print';bar.innerHTML='<span class="rk-toolbar-title">चुनी हुई Booking के Actions</span><button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Slip Print करें</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>';wrap.insertAdjacentElement('afterend',bar);}
-  const title=bar.querySelector('.rk-toolbar-title');if(title)title.textContent=selectedBooking()?'Booking #'+getBookingDisplayNumber(selectedBooking())+' के Actions':'पहले Booking खोजें';
+  const title=bar.querySelector('.rk-toolbar-title');if(title){const nextTitle=selectedBooking()?'Booking #'+getBookingDisplayNumber(selectedBooking())+' के Actions':'पहले Booking खोजें';if(title.textContent!==nextTitle)title.textContent=nextTitle;}
   const complete=$('rkDispatchComplete'),print=$('rkDispatchPrint'),wa=$('rkDispatchWhatsApp');
   if(complete)complete.onclick=()=>{const id=selectedId();if(id)completeDispatch(id);else showActionMessage('पहले Booking खोजें।','error');};
   if(print)print.onclick=()=>{const id=selectedId();if(id)printDispatchSlip(id);else showActionMessage('पहले Booking खोजें।','error');};
