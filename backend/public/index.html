@@ -8143,19 +8143,43 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
  document.addEventListener('click',async function(event){
   const button=event.target.closest('[data-rk-remove-item]');if(!button)return;
   const index=Number(button.getAttribute('data-rk-remove-item')),b=selectedBooking();
-  if(!b||!Number.isInteger(index)||index<0||index>=b.items.length)return;
-  const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0),0):0);
-  if(sent>0){showActionMessage('यह सामान पहले ही Dispatch हो चुका है; इसे हटाया नहीं जा सकता।','error');return;}
-  const name=String(b.items[index]?.name||'सामान');
+  if(!b||!Array.isArray(b.items)||!Number.isInteger(index)||index<0||index>=b.items.length)return;
+  const name=String(b.items[index]?.name||'सामान'),selected=b.items[index];
+  const source=typeof bookingSourceKey==='function'?bookingSourceKey(b):'';
+  const dispatchEntries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
+  const returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];
+  const rawMissingRows=safeGetStorage('missingItemsDatabase',[]);
+  const missingRows=Array.isArray(rawMissingRows)?rawMissingRows:[];
+  const relatedMissing=missingRows.filter(record=>String(record.bookingId)===String(b.id)&&(!record.bookingSource||!source||String(record.bookingSource)===String(source)));
+  const hasSelectedDispatch=dispatchEntries.some(entry=>Number(entry.itemIndex)===index);
+  const hasSelectedReturn=returnEntries.some(entry=>Array.isArray(entry.items)&&entry.items.some(item=>Number(item.itemIndex)===index));
+  const hasSelectedMissing=relatedMissing.some(record=>{
+   if(record.itemIndex!==undefined&&record.itemIndex!==null&&record.itemIndex!=='')return Number(record.itemIndex)===index;
+   return String(record.item||'')===name&&String(record.source||'admin')===String(selected.source==='third-party'?'third-party':'admin')&&String(record.partyName||'')===String(selected.partyName||'');
+  });
+  if(hasSelectedDispatch||hasSelectedReturn||hasSelectedMissing){showActionMessage('इस सामान का Dispatch / Return / Missing इतिहास मौजूद है; हिसाब सुरक्षित रखने के लिए इसे नहीं हटाया जा सकता।','error');return;}
   if(!confirm('क्या "'+name+'" को इस बुकिंग से हटाना चाहते हैं?'))return;
-  const bookings=getBookings(),target=bookings.find(x=>String(x.id)===String(b.id));if(!target)return;
+  const bookings=getBookings(),target=bookings.find(x=>String(x.id)===String(b.id));
+  if(!target||!Array.isArray(target.items)||!target.items[index]||JSON.stringify(target.items[index])!==JSON.stringify(selected)){showActionMessage('बुकिंग बदल चुकी है; कृपया दोबारा खोजकर प्रयास करें।','warning');return;}
   target.items.splice(index,1);
-  if(Array.isArray(target.dispatchEntries))target.dispatchEntries=target.dispatchEntries.map(entry=>({...entry,itemIndex:Number(entry.itemIndex)>index?Number(entry.itemIndex)-1:Number(entry.itemIndex)}));
+  if(Array.isArray(target.dispatchEntries))target.dispatchEntries=target.dispatchEntries.map(entry=>{const oldIndex=Number(entry.itemIndex);return Number.isInteger(oldIndex)&&oldIndex>index?{...entry,itemIndex:oldIndex-1}:entry;});
+  if(Array.isArray(target.returnEntries))target.returnEntries=target.returnEntries.map(entry=>({...entry,items:Array.isArray(entry.items)?entry.items.map(item=>{const oldIndex=Number(item.itemIndex);return Number.isInteger(oldIndex)&&oldIndex>index?{...item,itemIndex:oldIndex-1}:item;}):entry.items}));
+  let missingRowsChanged=false;
+  const nextMissingRows=relatedMissing.map(record=>{
+   const oldIndex=Number(record.itemIndex);
+   if(record.itemIndex!==undefined&&record.itemIndex!==null&&record.itemIndex!==''&&Number.isInteger(oldIndex)&&oldIndex>index){
+    missingRowsChanged=true;const itemIndex=oldIndex-1;
+    return {...record,itemIndex,id:String(source||record.bookingSource||'')+'-'+record.bookingId+'-'+itemIndex};
+   }
+   return record;
+  });
   const save=typeof safeSetStorageBatchAndConfirmCloud==='function'?safeSetStorageBatchAndConfirmCloud:safeSetStorageBatch;
-  if(!await save([['softwareBookings',bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; कोई बदलाव लागू नहीं माना गया।','error');return;}
+  const writes=[['softwareBookings',bookings]];
+  if(missingRowsChanged){const untouched=missingRows.filter(record=>!relatedMissing.includes(record));writes.push(['missingItemsDatabase',[...untouched,...nextMissingRows]]);}
+  if(!await save(writes)){showActionMessage('सामान Firebase में सेव नहीं हुआ; कोई बदलाव लागू नहीं माना गया।','error');return;}
   renderItems();showActionMessage(name+' बुकिंग से हटा दिया गया।','success');
- });
- function ensureActions(){
+});
+function ensureActions(){
   const wrap=document.querySelector('#dispatch .table-responsive');if(!wrap)return;
   let bar=$('dispatchActionToolbar');
   if(!bar){bar=document.createElement('div');bar.id='dispatchActionToolbar';bar.className='rk-page-action-toolbar no-print';bar.innerHTML='<span class="rk-toolbar-title">चुनी हुई Booking के Actions</span><button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Slip Print करें</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>';wrap.insertAdjacentElement('afterend',bar);}
