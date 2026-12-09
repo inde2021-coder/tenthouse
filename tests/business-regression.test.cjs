@@ -484,6 +484,15 @@ test('missing recovery has a separate quality selector and stores quality in the
   assert.match(handler, /items:\[\{itemIndex,qty,quality\}\]/);
 });
 
+test('duplicate stock row merging preserves unavailable damaged and repair quantities', () => {
+  const helper = sourceBetween('function mergeDuplicateStockRows(rows)', 'let barcodeCameraStream');
+  const result = vm.runInNewContext(helper + '\\nmergeDuplicateStockRows([{name:"Chair",qty:3,damagedQty:2,repairQty:1},{name:"Chair",qty:4,damagedQty:5,repairQty:2}]);', {Map,Number,String,Array});
+  assert.equal(result.length, 1);
+  assert.equal(result[0].qty, 7);
+  assert.equal(result[0].damagedQty, 7);
+  assert.equal(result[0].repairQty, 3);
+});
+
 test('damaged and repairable return quantities stay out of available stock and remain in return history', async () => {
   const damaged = await runReturn('PARTIAL', 'Damaged');
   assert.equal(damaged.stock.qty, 0);
