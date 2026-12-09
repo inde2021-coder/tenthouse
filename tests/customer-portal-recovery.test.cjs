@@ -143,3 +143,11 @@ test('removed unused Puja UI and global button animation code stay absent', () =
   assert.match(html, /<div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel<\/div>/);
   assert.match(html, /function switchTab\(tabId, element\)/);
 });
+
+test('every static Admin/customer button has a click action or form-submit role', () => {
+  const html = read(files[0]).replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, '').replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, '');
+  const buttons = [...html.matchAll(/<button\\b([^>]*)>/gi)];
+  assert.ok(buttons.length >= 60, 'expected the shipped page controls');
+  const inert = buttons.filter(match => !/\\bonclick=/.test(match[1]) && !/\\btype="submit"/.test(match[1]));
+  assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
+});
