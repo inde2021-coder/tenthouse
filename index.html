@@ -2599,7 +2599,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function completeAdminLogin(signedInUser){
             if(IS_RK_PREVIEW){
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/session',{headers:{Authorization:'Bearer demo-preview-token','x-tenthouse-demo':'1',Accept:'application/json'},cache:'no-store'});
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/session',{headers:{Authorization:'Bearer demo-preview-token','x-tenthouse-demo':'1',Accept:'application/json'},cache:'no-store'});
                 if(!response.ok)throw new Error('Preview Demo Admin session उपलब्ध नहीं है।');
                 const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
                 const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
