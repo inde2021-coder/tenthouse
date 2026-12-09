@@ -5915,7 +5915,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const itemIndex=hasItemIndex?Number(m.itemIndex):matches[0].index,it=b.items?.[itemIndex];
                 if(!it||String(it.name)!==String(m.item)||String(it.source==='third-party'?'third-party':'admin')!==String(m.source||'admin')||String(it.partyName||'')!==String(m.partyName||'')){showActionMessage('Missing रिकॉर्ड का सामान बुकिंग से मेल नहीं खाता; स्टॉक नहीं बदला गया','error');return;}
                 const stockKey=m.source==='third-party'?'thirdPartyDatabase':'realStockDatabase',stock=safeGetStorage(stockKey,[]);
-                const row=stock.find(x=>String(x.name||x.item)===String(m.item)&&(m.source!=='third-party'||String(x.partyName||'')===String(m.partyName||'')));
+                const row=stock.find(x=>(m.source==='third-party'?String(x.partyName||'')===String(m.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(m.item||'').trim().toLowerCase()):[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(m.item||'').trim().toLowerCase())));
                 if(!row){showActionMessage('संबंधित स्टॉक रिकॉर्ड नहीं मिला; Missing Recovery सेव नहीं हुई','error');return;}
                 const currentStockQty=Number(row.qty),qualityKey=quality==='Damaged'?'damagedQty':quality==='Needs Repair'?'repairQty':'qty',qualityCurrent=qualityKey==='qty'?currentStockQty:Number(row[qualityKey]??0);
                 if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(qualityCurrent)||qualityCurrent<0||!Number.isSafeInteger(qualityCurrent+qty)){showActionMessage('स्टॉक मात्रा पूर्ण और सही संख्या में नहीं है; Missing Recovery सेव नहीं हुई','error');return;}
@@ -5978,7 +5978,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               if(qty<=0)continue;
               const quality=String(document.getElementById('returnQuality_'+idx)?.value||'Good');
               if(!['Good','Damaged','Needs Repair'].includes(quality)){showActionMessage('सामान की सही वापसी स्थिति चुनें: '+item.name,'error');return;}
-              const row=item.source==='third-party'?thirdParty.find(x=>x.partyName===item.partyName&&(x.item||x.name)===item.name):stock.find(x=>x.name===item.name);
+              const row=item.source==='third-party'?thirdParty.find(x=>String(x.partyName||'')===String(item.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase())):stock.find(x=>[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));
               if(!row){showActionMessage('Return stock record नहीं मिला: '+item.name+'; मात्रा सेव नहीं हुई','error');return;}
               const key=quality==='Damaged'?'damagedQty':quality==='Needs Repair'?'repairQty':'goodQty',previous=returnRequirements.get(row);
               if(previous)previous[key]+=qty;else returnRequirements.set(row,{row,goodQty:0,damagedQty:0,repairQty:0,name:item.name,[key]:qty});
@@ -5995,7 +5995,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               item.returnedQty=previous+qty;item.lastReturnDate=returnDate;
               const quality=String(document.getElementById('returnQuality_'+idx)?.value||'Good');
               if(qty>0)item.returnQuality=quality;
-              if(qty>0){const row=item.source==='third-party'?thirdParty.find(x=>x.partyName===item.partyName&&(x.item||x.name)===item.name):stock.find(x=>x.name===item.name);if(row){if(quality==='Good')row.qty=Number(row.qty)+qty;else{const key=quality==='Damaged'?'damagedQty':'repairQty';row[key]=Number(row[key]??0)+qty;}}}
+              if(qty>0){const row=item.source==='third-party'?thirdParty.find(x=>String(x.partyName||'')===String(item.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase())):stock.find(x=>[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));if(row){if(quality==='Good')row.qty=Number(row.qty)+qty;else{const key=quality==='Damaged'?'damagedQty':'repairQty';row[key]=Number(row[key]??0)+qty;}}}
               if(mode==='FINAL'){
                 item.missingQty=Math.max(0,sent-item.returnedQty);
                 if(item.missingQty>0){
