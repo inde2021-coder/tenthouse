@@ -3793,28 +3793,30 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
-test('dispatch search selects the same booking in the external action toolbar and clears stale selection', () => {
-  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
-  assert.match(search,/window\.__rkSelectDispatchBooking\(''\)/);
-  assert.match(search,/window\.__rkSelectDispatchBooking\(found\.id\)/);
-  const toolbar=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">', '</script>');
-  assert.match(toolbar,/window\.__rkSelectDispatchBooking=function\(id\)/);
-  assert.match(toolbar,/selectedDispatchId=id\?String\(id\):null/);
+test('dispatch itemized controller is the single owner of booking selection, item table and actions', () => {
+  const legacy=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">','</script>');
+  assert.doesNotMatch(legacy,/dispatchTable|selectedDispatchId|__rkSelectDispatchBooking|completeDispatch|printDispatchSlip/);
+  const itemized=sourceBetween('<script id="rk-dispatch-itemized-v2">','</script>');
+  assert.match(itemized,/const selectedId=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingId\|\|''\)/);
+  assert.match(itemized,/window\.loadDispatchTable=renderItems/);
+  assert.match(itemized,/window\.searchDispatchBooking=function\(\)/);
+  assert.match(itemized,/function ensureActions\(\)/);
+  assert.match(itemized,/completeDispatch\(id\)/);
+  assert.match(itemized,/printDispatchSlip\(id\)/);
 });
 
-test('dispatch row actions are moved below the table and operate on the selected booking', () => {
-  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
-  const end = html.indexOf('</script>', start);
-  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
-  const code = html.slice(start, end);
-  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
-  assert.ok(code.includes('window.__rkSelectDispatchBooking(selectedBooking.id)'));
-  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
-  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
-  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
-  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+test('dispatch item table renders the selected booking and refreshes after persisted item changes', () => {
+  const itemized=sourceBetween('<script id="rk-dispatch-itemized-v2">','</script>');
+  assert.match(itemized,/const b=selectedBooking\(\)/);
+  assert.match(itemized,/body\.innerHTML=items\.map/);
+  assert.match(itemized,/window\.loadDispatchTable=renderItems/);
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()','async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()','function searchDispatchBooking()');
+  assert.match(admin,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(vendor,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(admin,/loadDispatchTable\(\)/);
+  assert.match(vendor,/loadDispatchTable\(\)/);
 });
-
 test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
   const code = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
   assert.ok(code.includes('const bookingSource=bookingSourceKey(b)'));
