@@ -133,3 +133,11 @@ test('Firebase auth/internal-error reveals a direct-click Google popup retry', (
   assert.match(callback, /gisContainer\.style\.display='none'/);\n  assert.match(callback, /loginButton\.style\.display='block'/);
   assert.match(callback, /Google Popup से Login करें/);
 });
+
+test('removed unused Puja UI and global button animation code stay absent', () => {
+  const html = read(files[0]);
+  assert.doesNotMatch(html, /id="rkPujaRoom"|id="rkPujaMandir"|rk-puja-motion-visibility-fix/);
+  assert.doesNotMatch(html, /rk-universal-button-motion-v1|rkButtonIdleGlow|rkButtonShimmer/);
+  assert.match(html, /<div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel<\/div>/);
+  assert.match(html, /function switchTab\(tabId, element\)/);
+});
