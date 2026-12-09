@@ -110,10 +110,10 @@ test('every inline HTML event handler references a declared function or window e
 
 test('every Admin sidebar navigation item resolves to a real page-section', () => {
   const html = read(files[0]);
-  const targets = [...html.matchAll(/<li\\b([^>]*)>/g)]
+  const targets = [...html.matchAll(/<li\b([^>]*)>/g)]
     .map(match => match[1])
     .filter(attrs => attrs.includes('switchTab('))
-    .map(attrs => attrs.match(/switchTab\\(['"]([^'"]+)/)?.[1])
+    .map(attrs => attrs.match(/switchTab\(['"]([^'"]+)/)?.[1])
     .filter(Boolean);
   assert.ok(targets.length >= 15, 'expected the complete Admin navigation list');
   for (const target of targets) {
