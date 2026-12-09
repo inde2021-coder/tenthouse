@@ -10,7 +10,7 @@ test('Web ERP uses server-verified local Admin password and Firebase custom auth
   assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
   const page = pages[0];
   assert.match(page, /firebase-app-compat\.js/);
-  assert.match(page, /authDomain: "rktentonline\.firebaseapp\.com"/);
+  assert.match(page, /authDomain: IS_RK_PREVIEW \? "demo-rk-tenthouse\.firebaseapp\.com" : "rktentonline\.firebaseapp\.com"/);
   assert.match(page, /firebase-auth-compat\.js/);
   assert.match(page, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
   assert.match(page, /\/api\/admin\/login/);
