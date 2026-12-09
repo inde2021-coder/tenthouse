@@ -1248,3 +1248,86 @@ html.rk-ref5 #customerFirstPortal .rk-hero-image{display:block!important;width:m
  }
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits>h3{grid-column:1/-1!important}
 }
+
+
+/* PRINT CLARITY FIX — A4/thermal documents: crisp text and content-sized tables.
+   Presentation-only: preserve booking, dispatch, return, stock and billing data. */
+@media print {
+  #printableSlipArea,
+  #printableSlipArea .rk-print-document,
+  #printableSlipArea .rk-slip,
+  #printableSlipArea #billingInvoicePreview {
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;overflow:visible!important;
+    background:#fff!important;color:#111!important;
+    font-family:"Noto Sans Devanagari",Arial,sans-serif!important;
+    font-size:10pt!important;line-height:1.38!important;
+    filter:none!important;backdrop-filter:none!important;
+    box-shadow:none!important;text-shadow:none!important;
+    opacity:1!important;transform:none!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+  }
+  #printableSlipArea *,
+  #printableSlipArea *::before,
+  #printableSlipArea *::after {
+    filter:none!important;backdrop-filter:none!important;
+    text-shadow:none!important;box-shadow:none!important;
+    opacity:1!important;transform:none!important;
+    mix-blend-mode:normal!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+  }
+  #printableSlipArea h1,#printableSlipArea h2,
+  #printableSlipArea h3,#printableSlipArea h4,
+  #printableSlipArea p,#printableSlipArea span,
+  #printableSlipArea b,#printableSlipArea strong,
+  #printableSlipArea label,#printableSlipArea td,
+  #printableSlipArea th {
+    color:#111!important;font-family:"Noto Sans Devanagari",Arial,sans-serif!important;
+    font-weight:inherit;letter-spacing:normal!important;
+    -webkit-text-fill-color:#111!important;
+  }
+  #printableSlipArea h1,#printableSlipArea h2,
+  #printableSlipArea h3,#printableSlipArea h4 {
+    font-weight:800!important;line-height:1.25!important;
+    break-after:avoid-page;page-break-after:avoid;
+  }
+  #printableSlipArea table {
+    width:100%!important;max-width:100%!important;
+    table-layout:auto!important;border-collapse:collapse!important;
+    border-spacing:0!important;overflow:visible!important;
+    break-inside:auto;page-break-inside:auto;
+  }
+  #printableSlipArea thead {display:table-header-group!important}
+  #printableSlipArea tfoot {display:table-footer-group!important}
+  #printableSlipArea tr {
+    break-inside:avoid!important;page-break-inside:avoid!important;
+  }
+  #printableSlipArea th,#printableSlipArea td {
+    width:auto!important;max-width:none!important;min-width:0!important;
+    padding:5px 6px!important;border:1px solid #555!important;
+    background:#fff!important;color:#111!important;
+    white-space:normal!important;overflow:visible!important;
+    overflow-wrap:anywhere!important;word-break:normal!important;
+    vertical-align:top!important;font-size:9.5pt!important;
+    line-height:1.35!important;
+  }
+  #printableSlipArea th {
+    background:#eaf0f6!important;font-weight:800!important;
+    text-align:center!important;
+  }
+  #printableSlipArea .rk-print-stamp,
+  #printableSlipArea img,#printableSlipArea canvas,
+  #printableSlipArea svg {
+    filter:none!important;opacity:1!important;
+    max-width:100%!important;object-fit:contain!important;
+  }
+  #printableSlipArea .rk-print-stamp {
+    mix-blend-mode:multiply!important;
+  }
+  #printableSlipArea .no-print,
+  #printableSlipArea .rk-print-format-picker {display:none!important}
+  #printableSlipArea .rk-slip section,
+  #printableSlipArea .rk-slip .signature-block {
+    break-inside:avoid!important;page-break-inside:avoid!important;
+  }
+}
