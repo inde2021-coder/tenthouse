@@ -998,7 +998,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
   assert.match(html, /if\(queuedBatchId\)/);
   assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
-  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 4);
+  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 5);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
@@ -1272,6 +1272,13 @@ test('dispatch, return and missing recovery await customer backend workflow sync
   assert.match(html, /previousState\.vendorStock/);
   assert.ok(html.includes('if (previous === null) localStorage.removeItem(key)'));
   assert.match(html, /syncToCloud\(key, previous === null \? null : JSON\.parse\(previous\)\)/);
+});
+
+test('customer workflow sync failure rolls the Firebase inventory batch back with confirmation', () => {
+  const dispatch=sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
+  assert.match(dispatch,/if\(!remoteSaved\)\{const rollbackSaved=await persistInventoryBatch\(\[\['softwareBookings',previousState\.bookings\],\['realStockDatabase',previousState\.adminStock\],\['thirdPartyDatabase',previousState\.vendorStock\]\]\);/);
+  assert.match(dispatch,/if\(!rollbackSaved\)\{showActionMessage\([\s\S]*?Firebase rollback की पुष्टि नहीं मिली/);
+  assert.doesNotMatch(dispatch,/if\(!remoteSaved\)\{safeSetStorageBatch\(/);
 });
 
 test('dispatch and return reject impossible calendar dates before changing stock', () => {
@@ -3690,13 +3697,22 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
+test('dispatch search selects the same booking in the external action toolbar and clears stale selection', () => {
+  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
+  assert.match(search,/window\.__rkSelectDispatchBooking\(''\)/);
+  assert.match(search,/window\.__rkSelectDispatchBooking\(found\.id\)/);
+  const toolbar=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">', '</script>');
+  assert.match(toolbar,/window\.__rkSelectDispatchBooking=function\(id\)/);
+  assert.match(toolbar,/selectedDispatchId=id\?String\(id\):null/);
+});
+
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
   const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
   const end = html.indexOf('</script>', start);
   assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
   const code = html.slice(start, end);
   assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
-  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(code.includes('window.__rkSelectDispatchBooking(selectedBooking.id)'));
   assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
   assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
   assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
@@ -3946,4 +3962,15 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   const barcodeSaveEnd=renderer.indexOf('// An older async render',barcodeSaveStart);
   assert.ok(barcodeSaveStart>=0&&barcodeSaveEnd>barcodeSaveStart,'barcode save branch must exist');
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
+});
+
+test('atomic dispatch batches store each dataset payload once and show queued batch keys as pending', () => {
+  const queue=sourceBetween('function queuePendingCloudBatch(entries, expectedBaseline)', '        // Keep local writes immediate');
+  assert.ok(queue.includes('delete pending[cloudKey];delete pendingBase[cloudKey]'));
+  assert.match(queue,/rkPendingCloudBatches/);
+  assert.ok(queue.includes('crypto.randomUUID'));
+  assert.ok(queue.includes('QuotaExceededError'));
+  const status=sourceBetween('function updateRkSyncStatus()', '        // Serialize writes to the same dataset');
+  assert.match(status,/rkPendingCloudBatches/);
+  assert.ok(status.includes('pendingKeys.add(key)'));
 });
