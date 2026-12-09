@@ -423,17 +423,17 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin') {
+async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin', dispatchQtys = [5], returnQty = 2) {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
     lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source, partyName: source === 'third-party' ? 'Vendor A' : '' }],
-    dispatchEntries: withDispatch ? [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100, source, partyName: source === 'third-party' ? 'Vendor A' : '' }] : [] }];
+    dispatchEntries: withDispatch ? dispatchQtys.map(qty => ({ itemIndex: 0, itemName: 'Chair', qty, date: '2026-11-01', unitRent: 100, source, partyName: source === 'third-party' ? 'Vendor A' : '' })) : [] }];
   const store = {
     softwareBookings: bookings,
     missingItemsDatabase: [],
     realStockDatabase: [{ name: 'Chair', qty: 0 }],
     thirdPartyDatabase: [{ item: 'Chair', name: 'Chair', partyName: 'Vendor A', qty: 0 }]
   };
-  const input = { dataset: { returnIndex: '0' }, value: '2' };
+  const input = { dataset: { returnIndex: '0' }, value: String(returnQty) };
   const section = { style: { display: 'block' } };
   const document = {
     querySelectorAll: () => [input],
@@ -502,6 +502,20 @@ test('damaged and repairable return quantities stay out of available stock and r
   assert.equal(repair.stock.qty, 0);
   assert.equal(repair.stock.repairQty, 2);
   assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
+});
+
+test('return sums multiple dispatch entries for one item before accepting the returned quantity', async () => {
+  const result = await runReturn('FINAL', 'Good', true, 'admin', [2, 3], 5);
+  assert.equal(result.booking.status, 'Returned');
+  assert.equal(result.booking.items[0].returnedQty, 5);
+  assert.equal(result.booking.items[0].missingQty, 0);
+  assert.equal(result.stock.qty, 5);
+});
+
+test('fully returned bookings cannot be processed a second time', () => {
+  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(handler, /!\['Dispatched','Partially Returned'\]\.includes\(b\.status\)/);
+  assert.match(handler, /Return से पहले सामान Dispatch होना आवश्यक है/);
 });
 
 test('return history keeps vendor identity and quality through Firebase serialization', () => {
