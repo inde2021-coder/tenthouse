@@ -42,3 +42,41 @@ test('failed customer workflow sync waits for confirmed Return rollback', () => 
   assert.match(handler, /if\(!remoteSaved\)\{const rollbackSaved=await persistInventoryBatch/);
   assert.match(handler, /दोबारा Return न करें/);
 });
+
+test('Dispatch prevents duplicate concurrent saves and dispatches only the remaining quantity', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = page.indexOf('async function completeDispatch(id)');
+  const end = page.indexOf('function ', start + 40);
+  assert.ok(start >= 0 && end > start, 'Dispatch workflow must be present');
+  const handler = page.slice(start, end);
+  assert.match(handler, /if\(globalThis\.__rkDispatchInProgress\)/);
+  assert.match(handler, /globalThis\.__rkDispatchInProgress=true/);
+  assert.match(handler, /finally\s*\{\s*globalThis\.__rkDispatchInProgress=false/);
+  assert.match(handler, /already=history\.filter\(e=>Number\(e\.itemIndex\)===index\)/);
+  assert.match(handler, /remaining:Math\.max\(0,\(Number\(it\.qty\)\|\|0\)-already\)/);
+  assert.match(handler, /requirements\.forEach\(x=>x\.row\.qty=Number\(x\.row\.qty\)-x\.qty\)/);
+  assert.match(handler, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
+});
+
+test('Dispatch aggregates same-row stock requirements before decrementing inventory', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = page.indexOf('async function completeDispatch(id)');
+  const end = page.indexOf('function ', start + 40);
+  const handler = page.slice(start, end);
+  assert.match(handler, /const requirementMap=new Map\(\)/);
+  assert.match(handler, /if\(previous\)previous\.qty\+=x\.qty;else requirementMap\.set/);
+  assert.match(handler, /if\(available<requirement\.qty\)/);
+  assert.match(handler, /requirements\.forEach\(x=>x\.row\.qty=Number\(x\.row\.qty\)-x\.qty\)/);
+});
+
+test('Return aggregates Good, Damaged and Needs Repair quantities without mixing stock states', () => {
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const start = page.indexOf('async function completeManualReturnProcess()');
+  const end = page.indexOf('function ', start + 40);
+  const handler = page.slice(start, end);
+  assert.match(handler, /const key=quality==='Damaged'\?'damagedQty':quality==='Needs Repair'\?'repairQty':'goodQty'/);
+  assert.match(handler, /if\(previous\)previous\[key\]\+=qty;else returnRequirements\.set/);
+  assert.match(handler, /if\(quality==='Good'\)row\.qty=Number\(row\.qty\)\+qty/);
+  assert.match(handler, /row\[key\]=Number\(row\[key\]\?\?0\)\+qty/);
+  assert.match(handler, /item\.missingQty=Math\.max\(0,sent-item\.returnedQty\)/);
+});
