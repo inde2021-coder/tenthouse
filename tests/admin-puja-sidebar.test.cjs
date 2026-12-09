@@ -50,5 +50,7 @@ test('global button animation and duplicate dispatch toolbar implementation stay
     assert.equal((html.match(/id="rkDispatchPrint"/g) || []).length, 1);
     assert.equal((html.match(/id="rkDispatchWhatsApp"/g) || []).length, 1);
     assert.ok(!html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+    assert.equal((html.match(/id="rk-dispatch-itemized-v2-style"/g) || []).length, 1);
+    assert.equal((html.match(/id="rk-dispatch-itemized-v2"/g) || []).length, 1);
   }
 });
