@@ -8314,6 +8314,11 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
     }catch(error){
       if(firebaseSessionCreated){
         try{await firebase.auth().signOut();}catch(signOutError){console.warn('Unauthorized Google session cleanup failed:',signOutError);}
+      }else if(error?.code==='auth/internal-error' && loginButton){
+        // GIS delivered a token but Firebase could not exchange it. Reveal a
+        // direct-click popup fallback so the user can retry via Firebase OAuth.
+        loginButton.style.display='block';
+        loginButton.textContent='Google Popup से Login करें';
       }
       console.error('Google Identity Services Admin Login failed:',error);
       showAdminLoginDeveloperDetails(error,phase,null);
