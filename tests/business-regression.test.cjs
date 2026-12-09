@@ -685,12 +685,35 @@ test('return slip refuses to print planned quantities when dispatch history is a
   assert.match(code,/if\(!Array\.isArray\(b\.dispatchEntries\)\|\|!b\.dispatchEntries\.length\)/);
   assert.match(code,/वास्तविक Dispatch इतिहास उपलब्ध नहीं है/);
 });
+test('return slip excludes items without matching dispatch history and clamps return/missing quantities', () => {
+  const code=sourceBetween('function printReturnSlip()', 'function calculateDashboardStockShortages');
+  const area={dataset:{},style:{},innerHTML:''};
+  const messages=[];
+  const base={
+    activeReturnBookingId:null, activeReturnBookingSource:'admin',
+    document:{getElementById:id=>id==='returnBarcodeInput'?{value:'42'}:id==='printableSlipArea'?area:null},
+    bookingSourceKey:()=> 'admin', showActionMessage:(...args)=>messages.push(args), escapeHtml:value=>String(value??''),
+    getBookingDisplayNumber:()=>42, rkPrintStampHtml:()=>''
+  };
+  const unmatched={...base,safeGetStorage:key=>key==='softwareBookings'?[{id:42,name:'Demo',items:[{name:'Glass',qty:100,returnedQty:90,missingQty:10}],dispatchEntries:[{itemIndex:9,qty:100}]}]:{}};
+  vm.runInNewContext(code+'\nprintReturnSlip();',unmatched);
+  assert.equal(area.innerHTML,'','an unmatched item index must not print a misleading dispatch, return, or missing quantity');
+  assert.match(messages[0][0],/मेल खाती वास्तविक Dispatch History नहीं मिली/);
+  const matched={...base,safeGetStorage:key=>key==='softwareBookings'?[{id:42,name:'Demo',items:[{name:'Glass',qty:100,returnedQty:90,missingQty:20}],dispatchEntries:[{itemIndex:0,qty:100}]}]:{}};
+  vm.runInNewContext(code+'\nprintReturnSlip();',matched);
+  assert.match(area.innerHTML,/<td>Glass<\/td><td>100<\/td><td>90<\/td><td>10<\/td>/,
+    'matched dispatch history must show actual 100 dispatched, 90 returned, and missing quantity clamped to 10');
+});
+
 test('return slip prints missing quantities only and never a missing charge', () => {
   const start = html.indexOf('function printReturnSlip()');
   const end = html.indexOf('function ', start + 20);
   const code = html.slice(start, end);
   assert.ok(code.includes('Missing Qty'));
   assert.ok(code.includes('<th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th>'));
+  assert.match(code,/const returnRows=\(b\.items\|\|\[\]\)\.map/,'Return slip must build rows from per-item dispatch history');
+  assert.match(code,/\.filter\(row=>row\.sent>0\)/,'items without matching actual dispatch must not appear on the slip');
+  assert.match(code,/Math\.min\(Math\.max\(0,sent-returned\),Math\.max\(0,Number\(item\.missingQty\)\|\|0\)\)/,'missing quantity must not exceed the actual undistributed dispatch balance');
   assert.ok(!code.includes('मिसिंग चार्ज'));
 });
 
