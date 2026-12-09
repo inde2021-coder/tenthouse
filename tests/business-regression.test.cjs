@@ -423,10 +423,10 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode, quality = 'Good') {
+async function runReturn(mode, quality = 'Good', withDispatch = true) {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
     lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source: 'admin' }],
-    dispatchEntries: [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100 }] }];
+    dispatchEntries: withDispatch ? [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100 }] : [] }];
   const store = {
     softwareBookings: bookings,
     missingItemsDatabase: [],
@@ -475,6 +475,15 @@ test('final return records only the unreturned balance as missing quantity', asy
   assert.equal(result.stock.qty, 2);
 });
 
+test('missing recovery has a separate quality selector and stores quality in the recovery ledger', () => {
+  const recovery = sourceBetween('function renderMissingRecoveryRows(b)', 'let activeReturnBookingId');
+  assert.match(recovery, /recoverMissingQuality_/);
+  const handler = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess()');
+  assert.match(handler, /quality==='Good'\)row\.qty/);
+  assert.match(handler, /qualityKey/);
+  assert.match(handler, /items:\[\{itemIndex,qty,quality\}\]/);
+});
+
 test('damaged and repairable return quantities stay out of available stock and remain in return history', async () => {
   const damaged = await runReturn('PARTIAL', 'Damaged');
   assert.equal(damaged.stock.qty, 0);
@@ -484,6 +493,15 @@ test('damaged and repairable return quantities stay out of available stock and r
   assert.equal(repair.stock.qty, 0);
   assert.equal(repair.stock.repairQty, 2);
   assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
+});
+
+test('return refuses to add planned booking quantity when actual dispatch history is missing', async () => {
+  const result = await runReturn('PARTIAL', 'Good', false);
+  assert.equal(result.booking.status, 'Dispatched');
+  assert.equal(result.booking.items[0].returnedQty, 0);
+  assert.equal(result.stock.qty, 0);
+  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(handler, /वास्तविक Dispatch History नहीं मिली/);
 });
 
 test('return and missing recovery fail when the source stock row is absent', () => {
