@@ -1046,7 +1046,8 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(!portal.includes('adminPanel'));
   assert.ok(portal.includes('class="rk-customer-brand"'));
   assert.ok(portal.includes('class="rk-customer-form"'));
-  assert.ok(portal.includes('aria-label="व्यवस्थापक लॉगिन खोलें"'), 'Admin entry remains hidden behind the brand mark, not a visible login button');
+  assert.ok(portal.includes('class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस"'), 'brand mark remains a non-clickable logo');
+  assert.ok(!portal.includes('onclick="openCustomerLogin(event)"'), 'logo click must not open admin login');
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("app.get('/api/customer/bookings/:id/status'"));
   assert.ok(backend.includes('const matchingMobile=byId.filter(') && backend.includes('row.mob||\'\''), 'private booking status endpoint must match the supplied mobile against the selected booking');
@@ -1669,7 +1670,7 @@ test('secret admin gate is reachable only through hidden keyboard and long-press
   assert.doesNotMatch(secret, /closest\('\.rk-customer-brand'\)/);
   assert.match(secret, /setTimeout\(show,1200\)/);
   assert.doesNotMatch(html, /onclick="openCustomerLogin\(event\)"/);
-});;
+});
 
 test('local Admin login reports server errors without exposing the password', () => {
   const login = sourceBetween('async function handleLocalAdminLogin(event)', 'function returnToCustomerPortal()');
