@@ -3697,6 +3697,15 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
+test('dispatch search selects the same booking in the external action toolbar and clears stale selection', () => {
+  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
+  assert.match(search,/window\.__rkSelectDispatchBooking\(''\)/);
+  assert.match(search,/window\.__rkSelectDispatchBooking\(found\.id\)/);
+  const toolbar=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">', '</script>');
+  assert.match(toolbar,/window\.__rkSelectDispatchBooking=function\(id\)/);
+  assert.match(toolbar,/selectedDispatchId=id\?String\(id\):null/);
+});
+
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
   const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
   const end = html.indexOf('</script>', start);
