@@ -1534,7 +1534,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <h4 style="color:#be185d;margin:12px 0 8px">थर्ड-पार्टी / वेंडर स्टॉक की वापसी</h4>
                                 <div class="table-responsive"><table><thead><tr><th>वेंडर</th><th>सामान</th><th>भेजा</th><th>बाकी</th><th>वापस मिला</th><th>स्थिति</th></tr></thead><tbody id="returnVendorCountingTableBody"></tbody></table></div>
                                 <div class="rk-return-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button type="button" onclick="completeManualReturnProcess()" class="glass-btn-green"><i class="fa-solid fa-check-circle"></i> Return सेव करें</button><button type="button" onclick="printReturnSlip()" class="glass-btn-blue"><i class="fa-solid fa-print"></i> Return Slip प्रिंट</button></div>
-                                <hr style="margin:16px 0"><h4 style="color:#b91c1c;margin:8px 0">पहले मिसिंग दर्ज सामान अब वापस मिला</h4><p style="font-size:12px">यहाँ पहले मिसिंग दर्ज सामान की वापसी अलग से दर्ज करें। इससे मिसिंग मात्रा और स्टॉक अपडेट होंगे।</p><div class="table-responsive"><table><thead><tr><th>सामान</th><th>मिसिंग बाकी</th><th>अब वापस मिला</th><th>एक्शन</th></tr></thead><tbody id="missingRecoveryBody"><tr><td colspan="4">बुकिंग लोड करें</td></tr></tbody></table></div>
+                                <hr style="margin:16px 0"><h4 style="color:#b91c1c;margin:8px 0">पहले मिसिंग दर्ज सामान अब वापस मिला</h4><p style="font-size:12px">यहाँ पहले मिसिंग दर्ज सामान की वापसी अलग से दर्ज करें। इससे मिसिंग मात्रा और स्टॉक अपडेट होंगे।</p><div class="table-responsive"><table><thead><tr><th>सामान</th><th>मिसिंग बाकी</th><th>अब वापस मिला</th><th>स्थिति</th><th>एक्शन</th></tr></thead><tbody id="missingRecoveryBody"><tr><td colspan="5">बुकिंग लोड करें</td></tr></tbody></table></div>
                             </div>
                         </div>
                     </div>
@@ -2560,7 +2560,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 source:String(booking.source),status:booking.status,
                 items:(booking.items||[]).map(i=>({name:String(i.name||''),qty:Number(i.qty)||0,rentPrice:Math.max(0,Number(i.rentPrice)||0),missingCharge:Math.max(0,Number(i.missingCharge)||0),vendorRentRate:Math.max(0,Number(i.vendorRentRate)||0),source:i.source==='third-party'?'third-party':'admin',partyName:String(i.partyName||''),returnedQty:Math.max(0,Number(i.returnedQty)||0),missingQty:Math.max(0,Number(i.missingQty)||0),lastReturnDate:i.lastReturnDate||undefined})),
                 dispatchEntries:(booking.dispatchEntries||[]).map(e=>({itemIndex:Number(e.itemIndex)||0,itemName:String(e.itemName||''),qty:Number(e.qty)||0,date:e.date||booking.date,unitRent:Math.max(0,Number(e.unitRent)||0),vendorRentRate:Math.max(0,Number(e.vendorRentRate)||0),source:e.source==='third-party'?'third-party':'admin',partyName:String(e.partyName||''),createdAt:e.createdAt})),
-                returnEntries:(booking.returnEntries||[]).map(e=>({date:e.date||booking.actualReturnDate||booking.returnDate,mode:e.mode,items:(e.items||[]).map(i=>({itemIndex:Number(i.itemIndex)||0,qty:Math.max(0,Number(i.qty)||0)})),createdAt:e.createdAt})),
+                returnEntries:(booking.returnEntries||[]).map(e=>({date:e.date||booking.actualReturnDate||booking.returnDate,mode:e.mode,items:(e.items||[]).map(i=>({itemIndex:Number(i.itemIndex)||0,itemName:String(i.itemName||''),source:i.source==='third-party'?'third-party':'admin',partyName:String(i.partyName||''),qty:Math.max(0,Number(i.qty)||0),quality:['Good','Damaged','Needs Repair'].includes(String(i.quality||''))?String(i.quality):'Good'})),createdAt:e.createdAt})),
                 actualReturnDate:booking.actualReturnDate||null,lastDispatchDate:booking.lastDispatchDate,lastReturnDate:booking.lastReturnDate,
                 fullyReturnedAt:booking.fullyReturnedAt||null,returnProcessedAt:booking.returnProcessedAt||null,
                 otherCharges:Math.max(0,Number(booking.otherCharges)||0),discountAmount:Math.max(0,Number(booking.discountAmount)||0),
@@ -4934,8 +4934,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const prior=byName.get(key);
                 if(prior){
                     const priorQty=Number(prior.qty),combined=priorQty+qty;
-                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)){merged.push(x);return;}
+                    const qualityCounts=['damagedQty','repairQty'].map(k=>({key:k,prior:Number(prior[k]??0),incoming:Number(x[k]??0)}));
+                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)||qualityCounts.some(v=>!Number.isSafeInteger(v.prior)||v.prior<0||!Number.isSafeInteger(v.incoming)||v.incoming<0||!Number.isSafeInteger(v.prior+v.incoming))){merged.push(x);return;}
                     prior.qty=combined;
+                    qualityCounts.forEach(v=>{prior[v.key]=v.prior+v.incoming;});
                     ['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')prior[k]=Number(x[k])||0});
                     if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;
                 }else{
@@ -5118,7 +5120,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <td>${i+1}</td>
                     <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
                     <td>${Number(s.qty)||0}</td>
-                    <td>${escapeHtml(s.quality||'-')}</td>
+                    <td>${escapeHtml(s.quality||'-')}<small style="display:block;color:#b45309">${Number(s.damagedQty)||0} क्षतिग्रस्त · ${Number(s.repairQty)||0} मरम्मत योग्य</small></td>
                     <td>₹${Number(s.singleRent)||0}</td>
                     <td>₹${Number(s.setRent)||0}</td>
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
@@ -5756,7 +5758,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
               <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Return No.:</b> RET-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Return Date:</b> ${escapeHtml(returnPrintDate)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>RETURN RECEIVED SLIP / सामान वापसी पर्ची</h2></td></tr></table>
               <p><b>Dispatch Date:</b> ${escapeHtml(b.date||'-')}</p>
-              <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>भेजी मात्रा</th><th>वापस मिली</th><th>मिसिंग मात्रा</th><th>स्थिति / Quality</th></tr></thead><tbody>${(b.items||[]).map((item,index)=>{const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(item.qty)||0;return `<tr><td>${index+1}</td><td>${escapeHtml(item.name)}</td><td>${sent}</td><td>${Number(item.returnedQty)||0}</td><td>${Number(item.missingQty)||0}</td><td>${escapeHtml(item.returnQuality||item.quality||'-')}</td></tr>`;}).join('')}</tbody></table>
+              <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>भेजी मात्रा</th><th>वापस मिली</th><th>मिसिंग मात्रा</th><th>स्थिति / Quality</th></tr></thead><tbody>${(b.items||[]).map((item,index)=>{const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(item.qty)||0;return `<tr><td>${index+1}</td><td>${escapeHtml(item.name)}</td><td>${sent}</td><td>${Number(item.returnedQty)||0}</td><td>${Number(item.missingQty)||0}</td><td>${escapeHtml((b.returnEntries||[]).flatMap(entry=>(entry.items||[]).filter(row=>Number(row.itemIndex)===index&&Number(row.qty)>0).map(row=>({qty:Number(row.qty),quality:row.quality||'Good'}))).map(row=>row.qty+' × '+(row.quality==='Damaged'?'क्षतिग्रस्त':row.quality==='Needs Repair'?'मरम्मत योग्य':'अच्छी')).join(', ')||item.returnQuality||item.quality||'-')}</td></tr>`;}).join('')}</tbody></table>
               <section style="margin-top:12px;border:1px solid #555;padding:9px;break-inside:avoid"><b>मिसिंग सामान की अलग सूची (केवल गिनती) — यहाँ कोई शुल्क नहीं</b>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).length?`<ul>${(b.items||[]).filter(item=>Math.max(0,Number(item.missingQty)||0)>0).map(item=>`<li>${escapeHtml(item.name)} — ${Number(item.missingQty)||0}</li>`).join('')}</ul>`:'<p>कोई Missing सामान नहीं।</p>'}</section>
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
@@ -5889,7 +5891,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                   <p>वेंडर को कुल देय: <b>${money(vendorCost)}</b></p>
                   <p>ग्राहक किराया: ${money(customerRent)} | Missing सामान का स्वचालित ग्राहक शुल्क Booking Total में शामिल | अनुमानित मार्जिन: ${money(margin)}</p>
                   <p>वेंडर को भुगतान: ${money(paid)} | बाकी देय: <b>${money(due)}</b> | वेंडर के पास एडवांस क्रेडिट: <b>${money(vendorAdvance)}</b></p>
-                  <div class="table-responsive"><table><thead><tr><th>सामान</th><th>उपलब्ध मात्रा</th><th>दर्ज मात्रा</th><th>वेंडर लागत / दिन</th><th>ग्राहक किराया / दिन</th><th>एक्शन</th></tr></thead><tbody>${items.map(i=>`<tr><td>${escapeHtml(i.item||i.name||'')}</td><td>${Number(i.qty)||0}</td><td>${Number(i.purchasedQty??i.qty)||0}</td><td>${money(i.costPrice)}</td><td>${money(i.chargePrice)}</td><td><button type="button" onclick="editThirdPartyEntry(${JSON.stringify(String(i.partyName)).replace(/"/g,'&quot;')},${JSON.stringify(String(i.item||i.name||'')).replace(/"/g,'&quot;')})">संपादित</button> <button type="button" onclick="deleteThirdPartyEntry(${JSON.stringify(String(i.partyName)).replace(/"/g,'&quot;')},${JSON.stringify(String(i.item||i.name||'')).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join('')||'<tr><td colspan="6">कोई सामान नहीं</td></tr>'}</tbody></table></div></section>`;
+                  <div class="table-responsive"><table><thead><tr><th>सामान</th><th>उपलब्ध मात्रा</th><th>खराब/मरम्मत योग्य</th><th>दर्ज मात्रा</th><th>वेंडर लागत / दिन</th><th>ग्राहक किराया / दिन</th><th>एक्शन</th></tr></thead><tbody>${items.map(i=>`<tr><td>${escapeHtml(i.item||i.name||'')}</td><td>${Number(i.qty)||0}</td><td>${Number(i.damagedQty)||0} / ${Number(i.repairQty)||0}</td><td>${Number(i.purchasedQty??i.qty)||0}</td><td>${money(i.costPrice)}</td><td>${money(i.chargePrice)}</td><td><button type="button" onclick="editThirdPartyEntry(${JSON.stringify(String(i.partyName)).replace(/"/g,'&quot;')},${JSON.stringify(String(i.item||i.name||'')).replace(/"/g,'&quot;')})">संपादित</button> <button type="button" onclick="deleteThirdPartyEntry(${JSON.stringify(String(i.partyName)).replace(/"/g,'&quot;')},${JSON.stringify(String(i.item||i.name||'')).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join('')||'<tr><td colspan="7">कोई सामान नहीं</td></tr>'}</tbody></table></div></section>`;
             }).join('');
             const tbody=document.getElementById('thirdPartyPaymentBody');
             if(tbody)tbody.innerHTML=payments.length?payments.slice().reverse().map(x=>`<tr><td>${escapeHtml(String(x.date||'').slice(0,10))}</td><td>${escapeHtml(x.partyName||'')}</td><td>${escapeHtml(x.note||'वेंडर भुगतान')}</td><td>${money(x.amount)}</td><td>${escapeHtml(x.method||'Cash')}</td><td><button type="button" onclick="deleteThirdPartyPayment(${JSON.stringify(String(x.id)).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join(''):'<tr><td colspan="6">अभी कोई भुगतान नहीं</td></tr>';
@@ -5925,11 +5927,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const b=candidates[0];
             if(!b){if(section)section.style.display='none';showActionMessage('बुकिंग नहीं मिली। Booking ID और Source जाँचें।','error');return;}
             if(!Array.isArray(b.items)||!b.items.length){showActionMessage('इस बुकिंग में सामान दर्ज नहीं है','error');return;}
+            if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){if(section)section.style.display='none';showActionMessage('इस बुकिंग का वास्तविक Dispatch History उपलब्ध नहीं है। पहले Dispatch रिकॉर्ड ठीक करें; अनुमानित मात्रा से Return नहीं होगा।','error');return;}
             activeReturnBookingId=b.id;
             activeReturnBookingSource=bookingSourceKey(b);
             if(sourceSelect)sourceSelect.value=activeReturnBookingSource;
             const already=!!b.fullyReturnedAt;
-            const sentFor=(it,i)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Number(it.qty)||0;
+            const sentFor=(it,i)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
             const renderRows=third=>b.items.map((it,i)=>({it,i})).filter(({it})=>(it.source==='third-party')===third).map(({it,i})=>{
                 const sent=sentFor(it,i),returned=Number(it.returnedQty)||0,remaining=Math.max(0,sent-returned);
                 return `<tr>${it.source==='third-party'?'<td>'+escapeHtml(it.partyName||'वेंडर')+'</td>':''}<td>${escapeHtml(it.name)}<small style="display:block">Dispatch कुल: ${sent}, पहले Return: ${returned}</small></td><td>${remaining}</td><td><input type="number" min="0" max="${remaining}" step="1" value="0" placeholder="0-${remaining}" inputmode="numeric" aria-label="${escapeHtml(it.name)} वापस मिली मात्रा" data-return-index="${i}" class="return-qty-input" ${already?'disabled':''}></td><td><select id="returnQuality_${i}" class="return-quality-input" data-return-quality-index="${i}" aria-label="${escapeHtml(it.name)} सामान की स्थिति" ${already?'disabled':''}><option value="Good">अच्छी</option><option value="Damaged">क्षतिग्रस्त</option><option value="Needs Repair">मरम्मत योग्य</option></select></td></tr>`;
@@ -5948,7 +5951,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const body=document.getElementById('missingRecoveryBody');if(!body)return;
             const bookings=safeGetStorage('softwareBookings',[]),missing=safeGetStorage('missingItemsDatabase',[]);
             const rows=missing.filter(record=>!record.resolved&&(Number(record.qty)||0)>0&&findMissingBooking(bookings,record)===b);
-            body.innerHTML=rows.length?rows.map((record,index)=>`<tr><td>${escapeHtml(record.item)}<small style="display:block">${record.source==='third-party'?'वेंडर: '+escapeHtml(record.partyName||'-'):'एडमिन स्टॉक'} · बुकिंग स्रोत: ${escapeHtml(bookingSourceKey(b))}</small></td><td>${Number(record.qty)||0}</td><td><input type="number" min="1" max="${Number(record.qty)||0}" step="1" id="recoverMissingQty_${index}" value="${Number(record.qty)||0}" style="width:85px"></td><td><button type="button" class="action-btn" onclick="recoverMissingItem('${escapeJs(record.id)}',${index},'${escapeJs(bookingSourceKey(b))}')">वापसी दर्ज करें</button></td></tr>`).join(''):'<tr><td colspan="4">इस स्रोत की बुकिंग में वापस मिलने वाला खुला मिसिंग सामान नहीं है</td></tr>';
+            body.innerHTML=rows.length?rows.map((record,index)=>`<tr><td>${escapeHtml(record.item)}<small style="display:block">${record.source==='third-party'?'वेंडर: '+escapeHtml(record.partyName||'-'):'एडमिन स्टॉक'} · बुकिंग स्रोत: ${escapeHtml(bookingSourceKey(b))}</small></td><td>${Number(record.qty)||0}</td><td><input type="number" min="1" max="${Number(record.qty)||0}" step="1" id="recoverMissingQty_${index}" value="${Number(record.qty)||0}" style="width:85px"></td><td><select id="recoverMissingQuality_${index}" aria-label="वापस मिले सामान की स्थिति"><option value="Good">अच्छी</option><option value="Damaged">क्षतिग्रस्त</option><option value="Needs Repair">मरम्मत योग्य</option></select></td><td><button type="button" class="action-btn" onclick="recoverMissingItem('${escapeJs(record.id)}',${index},'${escapeJs(bookingSourceKey(b))}')">वापसी दर्ज करें</button></td></tr>`).join(''):'<tr><td colspan="5">इस स्रोत की बुकिंग में वापस मिलने वाला खुला मिसिंग सामान नहीं है</td></tr>';
         }
         async function recoverMissingItem(recordId,rowIndex,bookingSourceHint=''){
             const persistInventoryBatch=typeof safeSetStorageBatchAndConfirmCloud==='function'?safeSetStorageBatchAndConfirmCloud:safeSetStorageBatch;
@@ -5962,26 +5965,27 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const missing=safeGetStorage('missingItemsDatabase',[]);
                 const records=missing.filter(record=>String(record.id)===String(recordId)&&String(record.bookingId)===String(bId)&&(!bookingSourceHint||!record.bookingSource||String(record.bookingSource)===String(bookingSourceHint))&&findMissingBooking(bookings,record)===b);
                 if(records.length!==1){showActionMessage('Missing रिकॉर्ड का Booking Source स्पष्ट नहीं है; स्टॉक नहीं बदला गया','error');return;}
-                const m=records[0],input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty);
+                const m=records[0],input=document.getElementById('recoverMissingQty_'+rowIndex),qty=Number(input?.value),remaining=Number(m.qty),quality=String(document.getElementById('recoverMissingQuality_'+rowIndex)?.value||'Good');
                 if(!Number.isSafeInteger(remaining)||remaining<1||!Number.isSafeInteger(qty)||qty<1||qty>remaining){showActionMessage('वापस मिली मात्रा 1 से मिसिंग बाकी मात्रा तक भरें','error');return;}
+                if(!['Good','Damaged','Needs Repair'].includes(quality)){showActionMessage('वापस मिले सामान की सही स्थिति चुनें','error');return;}
                 const hasItemIndex=m.itemIndex!==undefined&&m.itemIndex!==null&&m.itemIndex!==''&&Number.isInteger(Number(m.itemIndex));
                 const matches=(b.items||[]).map((item,index)=>({item,index})).filter(({item})=>String(item.name)===String(m.item)&&String(item.source==='third-party'?'third-party':'admin')===String(m.source||'admin')&&String(item.partyName||'')===String(m.partyName||''));
                 if(!hasItemIndex&&matches.length!==1){showActionMessage(matches.length?'एक जैसे कई सामान मिले; Missing रिकॉर्ड की सही पहचान नहीं हुई। स्टॉक नहीं बदला गया।':'बुकिंग में संबंधित सामान नहीं मिला; स्टॉक नहीं बदला गया','error');return;}
                 const itemIndex=hasItemIndex?Number(m.itemIndex):matches[0].index,it=b.items?.[itemIndex];
                 if(!it||String(it.name)!==String(m.item)||String(it.source==='third-party'?'third-party':'admin')!==String(m.source||'admin')||String(it.partyName||'')!==String(m.partyName||'')){showActionMessage('Missing रिकॉर्ड का सामान बुकिंग से मेल नहीं खाता; स्टॉक नहीं बदला गया','error');return;}
                 const stockKey=m.source==='third-party'?'thirdPartyDatabase':'realStockDatabase',stock=safeGetStorage(stockKey,[]);
-                const row=stock.find(x=>String(x.name||x.item)===String(m.item)&&(m.source!=='third-party'||String(x.partyName||'')===String(m.partyName||'')));
+                const row=stock.find(x=>(m.source==='third-party'?String(x.partyName||'')===String(m.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(m.item||'').trim().toLowerCase()):[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(m.item||'').trim().toLowerCase())));
                 if(!row){showActionMessage('संबंधित स्टॉक रिकॉर्ड नहीं मिला; Missing Recovery सेव नहीं हुई','error');return;}
-                const currentStockQty=Number(row.qty);
-                if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(currentStockQty+qty)){showActionMessage('स्टॉक मात्रा पूर्ण और सही संख्या में नहीं है; Missing Recovery सेव नहीं हुई','error');return;}
+                const currentStockQty=Number(row.qty),qualityKey=quality==='Damaged'?'damagedQty':quality==='Needs Repair'?'repairQty':'qty',qualityCurrent=qualityKey==='qty'?currentStockQty:Number(row[qualityKey]??0);
+                if(String(row.qty??'').trim()===''||!Number.isSafeInteger(currentStockQty)||currentStockQty<0||!Number.isSafeInteger(qualityCurrent)||qualityCurrent<0||!Number.isSafeInteger(qualityCurrent+qty)){showActionMessage('स्टॉक मात्रा पूर्ण और सही संख्या में नहीं है; Missing Recovery सेव नहीं हुई','error');return;}
                 const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),stock:JSON.parse(JSON.stringify(stock))};
                 const recoveryDate=new Date().toLocaleDateString('en-CA'),recoveredAt=new Date().toISOString(),bookingSource=bookingSourceKey(b);
                 it.missingQty=Math.max(0,(Number(it.missingQty)||0)-qty);it.returnedQty=(Number(it.returnedQty)||0)+qty;it.lastReturnDate=recoveryDate;
                 m.bookingSource=bookingSource;m.itemIndex=itemIndex;m.id=bookingSource+'-'+m.bookingId+'-'+itemIndex;
                 m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;
-                m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt});
-                b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty}],createdAt:recoveredAt});
-                row.qty=currentStockQty+qty;
+                m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];m.recoveryEntries.push({qty,date:recoveryDate,quality,createdAt:recoveredAt});
+                b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,itemName:it.name,source:it.source==='third-party'?'third-party':'admin',partyName:it.partyName||'',qty,quality}],createdAt:recoveredAt});
+                if(quality==='Good')row.qty=currentStockQty+qty;else row[qualityKey]=qualityCurrent+qty;
                 if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
                 if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
                     const remoteSaved=await syncCustomerBookingWorkflow(b,false);
@@ -6002,6 +6006,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const bookings=safeGetStorage('softwareBookings',[]),activeSource=String(typeof activeReturnBookingSource==='undefined'?'admin':activeReturnBookingSource||'admin'),b=bookings.find(x=>String(x.id)===String(activeReturnBookingId)&&bookingSourceKey(x)===activeSource);
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             if(!['Dispatched','Partially Returned'].includes(b.status)){showActionMessage('Return से पहले सामान Dispatch होना आवश्यक है','error');return;}
+            if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('वास्तविक Dispatch History नहीं मिली; Booking की तय मात्रा से Stock Return नहीं किया जा सकता।','error');return;}
             const missing=safeGetStorage('missingItemsDatabase',[]),stock=safeGetStorage('realStockDatabase',[]),thirdParty=safeGetStorage('thirdPartyDatabase',[]);
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),adminStock:JSON.parse(JSON.stringify(stock)),vendorStock:JSON.parse(JSON.stringify(thirdParty))};
             const returnDate=prompt('वास्तविक Return की तारीख (YYYY-MM-DD)',new Date().toLocaleDateString('en-CA'));
@@ -6013,7 +6018,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             for(const input of inputs){
               const idx=Number(input.dataset.returnIndex),item=b.items[idx];
               if(!item){showActionMessage('Return सूची में गलत सामान संदर्भ मिला','error');return;}
-              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(item.qty)||0);
+              const itemDispatchDates=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).map(e=>String(e.date||'')).filter(isValidCalendarDate).sort():[];
+              const itemFirstDispatchDate=itemDispatchDates[0]||'';
+              if(itemFirstDispatchDate&&returnDate<itemFirstDispatchDate){showActionMessage('Return तारीख '+item.name+' के पहले Dispatch से पहले नहीं हो सकती','error');return;}
+              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
               const previous=Math.max(0,Number(item.returnedQty)||0),remaining=Math.max(0,sent-previous),qty=Number(input.value);
               if(!Number.isSafeInteger(qty)||qty<0||qty>remaining){showActionMessage('Return मात्रा Dispatch के बचे हुए सामान से अधिक नहीं हो सकती','error');return;}
             }
@@ -6027,26 +6035,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             for(const input of inputs){
               const idx=Number(input.dataset.returnIndex),item=b.items[idx],qty=Number(input.value);
               if(qty<=0)continue;
-              const row=item.source==='third-party'
-                ?thirdParty.find(x=>x.partyName===item.partyName&&(x.item||x.name)===item.name)
-                :stock.find(x=>x.name===item.name);
+              const quality=String(document.getElementById('returnQuality_'+idx)?.value||'Good');
+              if(!['Good','Damaged','Needs Repair'].includes(quality)){showActionMessage('सामान की सही वापसी स्थिति चुनें: '+item.name,'error');return;}
+              const row=item.source==='third-party'?thirdParty.find(x=>String(x.partyName||'')===String(item.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase())):stock.find(x=>[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));
               if(!row){showActionMessage('Return stock record नहीं मिला: '+item.name+'; मात्रा सेव नहीं हुई','error');return;}
-              const previous=returnRequirements.get(row);
-              if(previous)previous.qty+=qty;else returnRequirements.set(row,{row,qty,name:item.name});
+              const key=quality==='Damaged'?'damagedQty':quality==='Needs Repair'?'repairQty':'goodQty',previous=returnRequirements.get(row);
+              if(previous)previous[key]+=qty;else returnRequirements.set(row,{row,goodQty:0,damagedQty:0,repairQty:0,name:item.name,[key]:qty});
             }
             for(const requirement of returnRequirements.values()){
-              const available=Number(requirement.row.qty),total=available+requirement.qty;
-              if(String(requirement.row.qty??'').trim()===''||!Number.isSafeInteger(available)||available<0||!Number.isSafeInteger(requirement.qty)||!Number.isSafeInteger(total)){showActionMessage('Return stock की कुल मात्रा गलत या सीमा से बाहर है: '+requirement.name+'; मात्रा सेव नहीं हुई','error');return;}
+              const available=Number(requirement.row.qty),damaged=Number(requirement.row.damagedQty??0),repair=Number(requirement.row.repairQty??0);
+              const totals=[available+requirement.goodQty,damaged+requirement.damagedQty,repair+requirement.repairQty];
+              if(String(requirement.row.qty??'').trim()===''||!Number.isSafeInteger(available)||available<0||!Number.isSafeInteger(damaged)||damaged<0||!Number.isSafeInteger(repair)||repair<0||!totals.every(Number.isSafeInteger)){showActionMessage('Return stock की कुल मात्रा गलत या सीमा से बाहर है: '+requirement.name+'; मात्रा सेव नहीं हुई','error');return;}
             }
             inputs.forEach(input=>{
               const idx=Number(input.dataset.returnIndex),item=b.items[idx];
-              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(item.qty)||0);
+              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
               const previous=Math.max(0,Number(item.returnedQty)||0),qty=Number(input.value);
               item.returnedQty=previous+qty;item.lastReturnDate=returnDate;
-              const qualityInput=document.getElementById('returnQuality_'+idx);
-              if(qualityInput&&qty>0)item.returnQuality=String(qualityInput.value||'Good');
-              if(item.source==='third-party'){const row=thirdParty.find(x=>x.partyName===item.partyName&&(x.item||x.name)===item.name);if(row)row.qty=Number(row.qty)+qty;}
-              else{const row=stock.find(x=>x.name===item.name);if(row)row.qty=Number(row.qty)+qty;}
+              const quality=String(document.getElementById('returnQuality_'+idx)?.value||'Good');
+              if(qty>0)item.returnQuality=quality;
+              if(qty>0){const row=item.source==='third-party'?thirdParty.find(x=>String(x.partyName||'')===String(item.partyName||'')&&[x.item,x.name].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase())):stock.find(x=>[x.name,x.nameEn,x.item].some(value=>String(value||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()));if(row){if(quality==='Good')row.qty=Number(row.qty)+qty;else{const key=quality==='Damaged'?'damagedQty':'repairQty';row[key]=Number(row[key]??0)+qty;}}}
               if(mode==='FINAL'){
                 item.missingQty=Math.max(0,sent-item.returnedQty);
                 if(item.missingQty>0){
@@ -6057,11 +6065,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               }
             });
             const fullyReturned=b.items.every((item,index)=>{
-              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(item.qty)||0);
+              const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
               return Math.max(0,Number(item.returnedQty)||0)+Math.max(0,Number(item.missingQty)||0)>=sent;
             });
             b.actualReturnDate=returnDate;b.lastReturnDate=returnDate;b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];
-            b.returnEntries.push({date:returnDate,mode,items:inputs.map(input=>{const item=b.items[Number(input.dataset.returnIndex)]||{};return {itemIndex:Number(input.dataset.returnIndex),itemName:item.name||'',source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:Number(input.value)};}),createdAt:new Date().toISOString()});
+            b.returnEntries.push({date:returnDate,mode,items:inputs.map(input=>{const idx=Number(input.dataset.returnIndex),item=b.items[idx]||{};return {itemIndex:idx,itemName:item.name||'',source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:Number(input.value),quality:String(document.getElementById('returnQuality_'+idx)?.value||'Good')};}),createdAt:new Date().toISOString()});
             if(fullyReturned){b.status='Returned';b.fullyReturnedAt=new Date().toISOString();b.returnProcessedAt=b.fullyReturnedAt;}
             else{b.status='Partially Returned';delete b.fullyReturnedAt;delete b.returnProcessedAt;}
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
@@ -7444,29 +7452,9 @@ html,body,#customerFirstPortal,#adminPanel,
 <script id="rk-dispatch-return-billing-toolbar-v1-script">
 (function(){
  if(window.__rkActionToolbarV1)return;window.__rkActionToolbarV1=true;
- let selectedDispatchId=null;
  const byId=id=>document.getElementById(id);
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
  function install(){
-  const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
-  if(dispatchWrap&&!byId('dispatchActionToolbar')){
-   const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
-    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
-   dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling);
-   bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
-   bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
-   bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
-  }
-  if(dispatchTable&&!dispatchTable.dataset.rkSelectBound){
-   dispatchTable.dataset.rkSelectBound='1';
-   dispatchTable.addEventListener('click',e=>{
-    if(e.target.closest('button,a,input'))return;
-    const row=e.target.closest('tr');if(!row||!row.cells.length)return;
-    const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
-    const selectedBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.bookingNo||x.id)===displayId||String(x.id)===displayId);if(!selectedBooking)return;
-    window.__rkSelectDispatchBooking(selectedBooking.id);
-   });
-  }
   const returnSection=byId('returnManualCountingSection');
   if(returnSection&&!byId('rkReturnWhatsApp')){
    const row=document.createElement('div');row.className='rk-page-action-toolbar no-print';row.innerHTML='<span class="rk-toolbar-title">Return Actions</span>';
@@ -7479,23 +7467,12 @@ html,body,#customerFirstPortal,#adminPanel,
   }
   const preview=byId('billingInvoicePreview');
   if(preview&&!byId('billingActionToolbar')){
-   const bar=toolbar('billingActionToolbar','बिल Actions',
-    '<button type="button" class="glass-btn-green" id="rkBillPrint">▣ बिल प्रिंट / PDF</button><button type="button" class="glass-btn-whatsapp" id="rkBillWhatsApp">WhatsApp पर बिल भेजें</button>');
+   const bar=toolbar('billingActionToolbar','बिल Actions','<button type="button" class="glass-btn-green" id="rkBillPrint">▣ बिल प्रिंट / PDF</button><button type="button" class="glass-btn-whatsapp" id="rkBillWhatsApp">WhatsApp पर बिल भेजें</button>');
    preview.parentNode.insertBefore(bar,preview.nextSibling);
    bar.querySelector('#rkBillPrint').onclick=()=>printInvoice();
    bar.querySelector('#rkBillWhatsApp').onclick=()=>{if(!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=typeof currentPaymentBooking==='function'?currentPaymentBooking():null;if(!b){showActionMessage('बिल की सही Booking Source सहित खोज करें','error');return;}sendWhatsAppMessage(b.id,'bill');};
   }
  }
- window.__rkSelectDispatchBooking=function(id){
-  selectedDispatchId=id?String(id):null;
-  const selectedBooking=selectedDispatchId?safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===selectedDispatchId):null;
-  if(dispatchTable)dispatchTable.querySelectorAll('tr').forEach(row=>{
-   const displayId=(row.cells[0]?.textContent||'').replace(/^#/,'').trim();
-   row.classList.toggle('rk-row-selected',!!selectedBooking&&displayId===String(selectedBooking.bookingNo||selectedBooking.id));
-  });
-  const bar=byId('dispatchActionToolbar');
-  if(bar)bar.querySelector('.rk-toolbar-title').textContent=selectedBooking?'चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions':'पहले Booking चुनें';
- };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();

@@ -51,7 +51,7 @@ test('customer booking workflow accepts missing-item recovery mode used by the U
   assert.notEqual(workflowStart, -1);
   const workflowRoute = backend.slice(workflowStart, backend.indexOf("app.get('/api/customer/bookings/:id/status'", workflowStart));
   assert.match(workflowRoute, /mode:z\.enum\(\['FINAL','PARTIAL','MISSING_RECOVERY'\]\)/);
-  assert.match(html, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
+  assert.match(html,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
 });
 
 test('Firebase settings sync strips admin tokens, API keys, and payment gateway secrets', () => {
@@ -423,21 +423,21 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode) {
+async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin', dispatchQtys = [5], returnQty = 2, stockRow = { name: 'Chair', qty: 0 }) {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
-    lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source: 'admin' }],
-    dispatchEntries: [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100 }] }];
+    lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source, partyName: source === 'third-party' ? 'Vendor A' : '' }],
+    dispatchEntries: withDispatch ? dispatchQtys.map(qty => ({ itemIndex: 0, itemName: 'Chair', qty, date: '2026-11-01', unitRent: 100, source, partyName: source === 'third-party' ? 'Vendor A' : '' })) : [] }];
   const store = {
     softwareBookings: bookings,
     missingItemsDatabase: [],
-    realStockDatabase: [{ name: 'Chair', qty: 0 }],
-    thirdPartyDatabase: []
+    realStockDatabase: [stockRow],
+    thirdPartyDatabase: [{ item: 'Chair', name: 'Chair', partyName: 'Vendor A', qty: 0 }]
   };
-  const input = { dataset: { returnIndex: '0' }, value: '2' };
+  const input = { dataset: { returnIndex: '0' }, value: String(returnQty) };
   const section = { style: { display: 'block' } };
   const document = {
     querySelectorAll: () => [input],
-    getElementById: id => id === 'returnManualCountingSection' ? section : null
+    getElementById: id => id === 'returnManualCountingSection' ? section : id === 'returnQuality_0' ? { value: quality } : null
   };
   const answers = ['2026-11-03', mode];
   const context = {
@@ -453,7 +453,7 @@ async function runReturn(mode) {
   const code = sourceBetween('async function completeManualReturnProcess()', '        window.onload = function()');
   vm.runInNewContext(`${storageBatchSource()}\n${code}\nresult = completeManualReturnProcess();`, context);
   await context.result;
-  return { booking: store.softwareBookings[0], missing: store.missingItemsDatabase, stock: store.realStockDatabase[0] };
+  return { booking: store.softwareBookings[0], missing: store.missingItemsDatabase, stock: store.realStockDatabase[0], vendorStock: store.thirdPartyDatabase[0] };
 }
 
 test('partial return keeps unreturned items pending, not missing', async () => {
@@ -473,6 +473,101 @@ test('final return records only the unreturned balance as missing quantity', asy
   assert.equal(result.missing[0].qty, 3);
   assert.equal(result.missing[0].penalty, 0);
   assert.equal(result.stock.qty, 2);
+});
+
+test('return matches Admin stock by case-insensitive name, nameEn or item alias', async () => {
+  const result = await runReturn('PARTIAL', 'Good', true, 'admin', [5], 2, { name: 'Wooden Chair', nameEn: 'chair', qty: 0 });
+  assert.equal(result.booking.status, 'Partially Returned');
+  assert.equal(result.stock.qty, 2);
+});
+
+test('missing recovery has a separate quality selector and stores quality in the recovery ledger', () => {
+  const recovery = sourceBetween('function renderMissingRecoveryRows(b)', 'async function recoverMissingItem(');
+  assert.match(recovery, /recoverMissingQuality_/);
+  const handler = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess()');
+  assert.match(handler, /quality==='Good'\)row\.qty/);
+  assert.match(handler, /qualityKey/);
+  assert.match(handler, /x\.name,x\.nameEn,x\.item/);
+  assert.match(handler,/items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
+});
+
+test('duplicate stock row merging preserves unavailable damaged and repair quantities', () => {
+  const helper = sourceBetween('function mergeDuplicateStockRows(rows)', 'let barcodeCameraStream');
+  const result = vm.runInNewContext(helper + '; mergeDuplicateStockRows([{name:"Chair",qty:3,damagedQty:2,repairQty:1},{name:"Chair",qty:4,damagedQty:5,repairQty:2}]);', {Map,Number,String,Array});
+  assert.equal(result.length, 1);
+  assert.equal(result[0].qty, 7);
+  assert.equal(result[0].damagedQty, 7);
+  assert.equal(result[0].repairQty, 3);
+});
+
+test('damaged and repairable return quantities stay out of available stock and remain in return history', async () => {
+  const damaged = await runReturn('PARTIAL', 'Damaged');
+  assert.equal(damaged.stock.qty, 0);
+  assert.equal(damaged.stock.damagedQty, 2);
+  assert.equal(damaged.booking.returnEntries[0].items[0].quality, 'Damaged');
+  const repair = await runReturn('PARTIAL', 'Needs Repair');
+  assert.equal(repair.stock.qty, 0);
+  assert.equal(repair.stock.repairQty, 2);
+  assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
+});
+
+test('return sums multiple dispatch entries for one item before accepting the returned quantity', async () => {
+  const result = await runReturn('FINAL', 'Good', true, 'admin', [2, 3], 5);
+  assert.equal(result.booking.status, 'Returned');
+  assert.equal(result.booking.items[0].returnedQty, 5);
+  assert.equal(result.booking.items[0].missingQty, 0);
+  assert.equal(result.stock.qty, 5);
+});
+
+test('fully returned bookings cannot be processed a second time', () => {
+  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(handler, /!\['Dispatched','Partially Returned'\]\.includes\(b\.status\)/);
+  assert.match(handler, /Return से पहले सामान Dispatch होना आवश्यक है/);
+});
+
+test('backend validates return item and vendor identity against the booking item', () => {
+  assert.match(backend, /returned\\?\.itemName/);
+  assert.match(backend, /Return entry का सामान Booking item से मेल नहीं खाता/);
+  assert.match(backend, /Return entry का stock source Booking item से मेल नहीं खाता/);
+});
+
+test('return history keeps vendor identity and quality through Firebase serialization', () => {
+  const htmlReturnMapper = sourceBetween('returnEntries:(booking.returnEntries||[]).map', 'actualReturnDate:booking.actualReturnDate');
+  assert.match(htmlReturnMapper, /itemName:String\(i\.itemName\|\|''\)/);
+  assert.match(htmlReturnMapper, /source:i\.source==='third-party'\?'third-party':'admin'/);
+  assert.match(htmlReturnMapper, /partyName:String\(i\.partyName\|\|''\)/);
+  assert.match(backend, /itemName:z\.string\(\)\.max\(120\)\.optional\(\)\.default\(''\),source:z\.enum\(\['admin','third-party'\]\)/);
+  assert.match(backend, /partyName:z\.string\(\)\.max\(120\)\.optional\(\)\.default\(''\),qty:z\.number\(\)\.int\(\)\.min\(0\),quality:z\.enum/);
+});
+
+test('third-party return routes good, damaged, and repairable quantities to vendor stock correctly', async () => {
+  const good = await runReturn('PARTIAL', 'Good', true, 'third-party');
+  assert.equal(good.vendorStock.qty, 2);
+  assert.equal(good.vendorStock.damagedQty || 0, 0);
+  assert.equal(good.vendorStock.repairQty || 0, 0);
+  assert.equal(good.booking.returnEntries[0].items[0].source, 'third-party');
+  const damaged = await runReturn('PARTIAL', 'Damaged', true, 'third-party');
+  assert.equal(damaged.vendorStock.qty, 0);
+  assert.equal(damaged.vendorStock.damagedQty, 2);
+  const repair = await runReturn('PARTIAL', 'Needs Repair', true, 'third-party');
+  assert.equal(repair.vendorStock.qty, 0);
+  assert.equal(repair.vendorStock.repairQty, 2);
+  assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
+});
+
+test('return date cannot precede the first dispatch date of an individual booking item', () => {
+  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(handler,/const itemDispatchDates=Array\.isArray\(b\.dispatchEntries\)\?b\.dispatchEntries\.filter\(e=>Number\(e\.itemIndex\)===idx\)/);
+  assert.match(handler,/if\(itemFirstDispatchDate&&returnDate<itemFirstDispatchDate\)/);
+});
+
+test('return refuses to add planned booking quantity when actual dispatch history is missing', async () => {
+  const result = await runReturn('PARTIAL', 'Good', false);
+  assert.equal(result.booking.status, 'Dispatched');
+  assert.equal(result.booking.items[0].returnedQty, 0);
+  assert.equal(result.stock.qty, 0);
+  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');
+  assert.match(handler, /वास्तविक Dispatch History नहीं मिली/);
 });
 
 test('return and missing recovery fail when the source stock row is absent', () => {
@@ -551,7 +646,7 @@ test('missing recovery preserves prior recovery history and blocks duplicate sub
   assert.ok(recovery.includes('globalThis.__rkMissingRecoveryInProgress'));
   assert.ok(recovery.includes('finally{globalThis.__rkMissingRecoveryInProgress=false;}'));
   assert.ok(html.includes('recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[]'));
-  assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
+  assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,quality,createdAt:recoveredAt})'));
 });
 
 test('dispatch decrements admin stock by the actual dispatched quantity', async () => {
@@ -2105,9 +2200,10 @@ test('missing recovery uses the exact item index and records the real recovery d
   const code=sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
   assert.match(code,/const itemIndex=hasItemIndex\?Number\(m\.itemIndex\):matches\[0\]\.index/);
   assert.match(code,/String\(it\.name\)!==String\(m\.item\)/);
-  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,createdAt:recoveredAt\}\)/);
-  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
-  assert.match(code,/row\.qty=currentStockQty\+qty/);
+  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,quality,createdAt:recoveredAt\}\)/);
+  assert.match(code,/itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|''/);
+  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
+  assert.match(code,/if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code,/syncCustomerBookingWorkflow\(b,false\)/);
 });
 
@@ -2451,8 +2547,8 @@ test('missing recovery validates the outstanding balance and updates stock plus 
   assert.match(code, /it\.missingQty=Math\.max\(0,\(Number\(it\.missingQty\)\|\|0\)-qty\)/);
   assert.match(code, /it\.returnedQty=\(Number\(it\.returnedQty\)\|\|0\)\+qty/);
   assert.match(code, /m\.recoveryEntries\.push\(\{qty,date:recoveryDate/);
-  assert.match(code, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
-  assert.match(code, /row\.qty=currentStockQty\+qty/);
+  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
+  assert.match(code, /if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code, /persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
 });
 
@@ -3093,9 +3189,9 @@ test('rental calculations construct ISO dates from local calendar fields, not lo
 test('return stock prevalidation aggregates quantities by physical row before updating balances', () => {
   const code=sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
   assert.match(code,/const returnRequirements=new Map\(\)/);
-  assert.match(code,/previous\.qty\+=qty/);
-  assert.match(code,/total=available\+requirement\.qty/);
-  assert.match(code,/Number\.isSafeInteger\(total\)/);
+  assert.match(code,/previous\[key\]\+=qty/);
+  assert.match(code,/available\+requirement\.goodQty/);
+  assert.match(code,/totals\.every\(Number\.isSafeInteger\)/);
   assert.ok(code.indexOf('for(const requirement of returnRequirements.values())')<code.indexOf('inputs.forEach(input=>'));
 });
 
@@ -3710,28 +3806,30 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
   assert.match(style, /font-family:'Amita','Tillana','Yatra One'/, 'customer shop name must use Marathi-capable calligraphy fonts');
 });
 
-test('dispatch search selects the same booking in the external action toolbar and clears stale selection', () => {
-  const search=sourceBetween('function searchDispatchBooking()', '// Offline-capable English-to-Hindi phonetic transliteration');
-  assert.match(search,/window\.__rkSelectDispatchBooking\(''\)/);
-  assert.match(search,/window\.__rkSelectDispatchBooking\(found\.id\)/);
-  const toolbar=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">', '</script>');
-  assert.match(toolbar,/window\.__rkSelectDispatchBooking=function\(id\)/);
-  assert.match(toolbar,/selectedDispatchId=id\?String\(id\):null/);
+test('dispatch itemized controller is the single owner of booking selection, item table and actions', () => {
+  const legacy=sourceBetween('<script id="rk-dispatch-return-billing-toolbar-v1-script">','</script>');
+  assert.doesNotMatch(legacy,/dispatchTable|selectedDispatchId|__rkSelectDispatchBooking|completeDispatch|printDispatchSlip/);
+  const itemized=sourceBetween('<script id="rk-dispatch-itemized-v2">','</script>');
+  assert.match(itemized,/const selectedId=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingId\|\|''\)/);
+  assert.match(itemized,/window\.loadDispatchTable=renderItems/);
+  assert.match(itemized,/window\.searchDispatchBooking=function\(\)/);
+  assert.match(itemized,/function ensureActions\(\)/);
+  assert.match(itemized,/completeDispatch\(id\)/);
+  assert.match(itemized,/printDispatchSlip\(id\)/);
 });
 
-test('dispatch row actions are moved below the table and operate on the selected booking', () => {
-  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
-  const end = html.indexOf('</script>', start);
-  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
-  const code = html.slice(start, end);
-  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
-  assert.ok(code.includes('window.__rkSelectDispatchBooking(selectedBooking.id)'));
-  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
-  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
-  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
-  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+test('dispatch item table renders the selected booking and refreshes after persisted item changes', () => {
+  const itemized=sourceBetween('<script id="rk-dispatch-itemized-v2">','</script>');
+  assert.match(itemized,/const b=selectedBooking\(\)/);
+  assert.match(itemized,/body\.innerHTML=items\.map/);
+  assert.match(itemized,/window\.loadDispatchTable=renderItems/);
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()','async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()','function searchDispatchBooking()');
+  assert.match(admin,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(vendor,/safeSetStorageBatchAndConfirmCloud/);
+  assert.match(admin,/loadDispatchTable\(\)/);
+  assert.match(vendor,/loadDispatchTable\(\)/);
 });
-
 test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
   const code = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
   assert.ok(code.includes('const bookingSource=bookingSourceKey(b)'));
