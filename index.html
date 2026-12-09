@@ -1546,8 +1546,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div id="missing-item" class="page-section">
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>आईडी</th><th>कस्टमर/पार्टी</th><th>सामान</th><th>स्रोत</th><th>मिसिंग मात्रा</th><th>मिसिंग शुल्क</th><th>स्थिति / एक्शन</th></tr></thead>
-                                <tbody id="missingTableBody"><tr><td colspan="6" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
+                                <thead><tr><th>बुकिंग ID</th><th>बुकिंग स्रोत</th><th>कस्टमर/पार्टी</th><th>सामान</th><th>स्टॉक स्रोत</th><th>मिसिंग मात्रा</th><th>मिसिंग शुल्क</th><th>स्थिति / एक्शन</th></tr></thead>
+                                <tbody id="missingTableBody"><tr><td colspan="8" style="text-align:center;">कोई मिसिंग आइटम नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -1893,7 +1893,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
         function renderMissingItems(){
-            const rows=safeGetStorage('missingItemsDatabase',[]),adminToggle=document.getElementById('showAdminMissing'),vendorToggle=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');
+            const rawRows=safeGetStorage('missingItemsDatabase',[]),rows=Array.isArray(rawRows)?rawRows:(rawRows&&typeof rawRows==='object'?Object.values(rawRows).filter(record=>record&&typeof record==='object'):[]),adminToggle=document.getElementById('showAdminMissing'),vendorToggle=document.getElementById('showThirdPartyMissing'),body=document.getElementById('missingTableBody');
             if(!body)return;
             const list=rows.filter(record=>record.source==='third-party'?!vendorToggle||vendorToggle.checked:!adminToggle||adminToggle.checked);
             body.innerHTML=list.length?list.map(record=>{
@@ -3975,6 +3975,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             targetSec.classList.add('active');
             targetSec.style.display = 'block';
             targetSec.setAttribute('aria-hidden', 'false');
+            if(tabId==='missing-item'&&typeof renderMissingItems==='function')renderMissingItems();
 
             const shortagePanel = document.getElementById('stockShortageDashboard');
             if (shortagePanel) shortagePanel.style.display = tabId === 'dashboard' ? '' : 'none';
