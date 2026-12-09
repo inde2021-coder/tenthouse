@@ -14,6 +14,25 @@ function read(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
+function stripElementBlocks(source, tag) {
+  const openToken = '<' + tag;
+  const closeToken = '</' + tag + '>';
+  let cursor = 0;
+  let output = '';
+  while (cursor < source.length) {
+    const start = source.indexOf(openToken, cursor);
+    if (start < 0) {
+      output += source.slice(cursor);
+      break;
+    }
+    const end = source.indexOf(closeToken, start);
+    if (end < 0) throw new Error('Unclosed ' + tag + ' block in test HTML');
+    output += source.slice(cursor, start);
+    cursor = end + closeToken.length;
+  }
+  return output;
+}
+
 test('all deployable customer portal HTML copies stay identical', () => {
   const [first, ...rest] = files.map(read);
   for (const copy of rest) assert.equal(copy, first);
@@ -145,9 +164,9 @@ test('removed unused Puja UI and global button animation code stay absent', () =
 });
 
 test('every static Admin/customer button has a click action or form-submit role', () => {
-  const html = read(files[0]).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-  const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
+  const html = stripElementBlocks(stripElementBlocks(read(files[0]), 'script'), 'style');
+  const buttons = [...html.matchAll(/<button\\b([^>]*)>/gi)];
   assert.ok(buttons.length >= 60, 'expected the shipped page controls');
-  const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]));
+  const inert = buttons.filter(match => !/\\bonclick=/.test(match[1]) && !/\\btype="submit"/.test(match[1]));
   assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
 });
