@@ -1428,15 +1428,28 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Customer List -->
                     <div id="customer-list" class="page-section">
-                        <div class="customer-table-tools" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:10px;border-radius:14px;background:#e4ebf5;box-shadow:inset 3px 3px 7px #b8c3d5,inset -3px -3px 7px #fff">
-                          <input id="customerTableSearch" type="search" placeholder="ग्राहक / मोबाइल / बुकिंग खोजें…" style="flex:1;min-width:180px;margin:0;box-shadow:inset 3px 3px 6px #b8c3d5,inset -3px -3px 6px #fff">
+                        <div class="customer-list-summary" id="customerListSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">
+                          <span class="glass-card-blue" style="padding:9px 13px">कुल ग्राहक/बुकिंग: <b id="customerCountTotal">0</b></span>
+                          <span class="glass-card-green" style="padding:9px 13px">पूरा भुगतान: <b id="customerCountPaid">0</b></span>
+                          <span class="glass-card-blue" style="padding:9px 13px">बकाया: <b id="customerCountDue">0</b></span>
+                          <span class="glass-card-purple" style="padding:9px 13px">भुगतान नहीं: <b id="customerCountUnpaid">0</b></span>
+                        </div>
+                        <div class="customer-table-tools" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:10px;border-radius:14px;background:#e4ebf5">
+                          <input id="customerTableSearch" type="search" placeholder="ग्राहक / मोबाइल / बुकिंग खोजें…" aria-label="ग्राहक, मोबाइल या बुकिंग खोजें" style="flex:1;min-width:180px;margin:0">
                           <span style="font-size:12px;font-weight:700;color:#334155">🟢 पूरा भुगतान　🔵 बकाया　🔴 भुगतान नहीं</span>
+                          <span id="customerSearchCount" aria-live="polite" style="font-size:12px;font-weight:700;color:#334155">0 रिकॉर्ड</span>
                         </div>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>क्र.</th><th>बुकिंग ID</th><th>नाम</th><th>मोबाइल / कॉल</th><th>पता</th><th>इवेंट</th><th>डिस्पैच</th><th>वापसी</th><th>सामान</th><th>कुल किराया</th><th>भुगतान</th><th>बाकी</th><th>स्टेटस</th><th>एक्शन</th></tr></thead>
-                                <tbody id="customerTableBody"><tr><td colspan="14" style="text-align:center;">कोई रिकॉर्ड नहीं</td></tr></tbody>
+                                <thead><tr><th>क्र.</th><th>बुकिंग ID</th><th>नाम</th><th>मोबाइल / कॉल</th><th>पता</th><th>इवेंट</th><th>डिस्पैच</th><th>वापसी</th><th>सामान</th><th>कुल किराया</th><th>भुगतान</th><th>बाकी</th><th>स्टेटस</th></tr></thead>
+                                <tbody id="customerTableBody"><tr><td colspan="13" style="text-align:center;">कोई रिकॉर्ड नहीं</td></tr></tbody>
                             </table>
+                        </div>
+                        <div id="customerActionToolbar" class="rk-page-action-toolbar no-print" aria-label="चुने हुए ग्राहक के एक्शन" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc">
+                          <strong id="customerActionTitle" style="margin-right:auto">एक्शन के लिए पहले ग्राहक की पंक्ति चुनें</strong>
+                          <button type="button" id="customerPayAction" class="glass-btn-green" onclick="runSelectedCustomerAction('payment')" disabled>भुगतान / किस्त</button>
+                          <button type="button" id="customerWhatsAppAction" class="glass-btn-whatsapp" onclick="runSelectedCustomerAction('whatsapp')" disabled>WhatsApp Reminder</button>
+                          <button type="button" id="customerDeleteAction" class="action-btn danger-action" onclick="runSelectedCustomerAction('delete')" disabled>डिलीट</button>
                         </div>
                     </div>
 
@@ -1577,6 +1590,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                     <!-- Third Party -->
                     <div id="third-party" class="page-section">
+                        <div class="rk-vendor-page-head"><div><h2>वेंडर प्रबंधन</h2><p>वेंडर स्टॉक, भुगतान और बकाया रिकॉर्ड एक ही जगह देखें।</p></div><span class="rk-vendor-live-label">स्टॉक व लेजर</span></div>
+                        <div id="rkVendorSummary" class="rk-vendor-summary" aria-live="polite"></div>
+                        <div class="rk-vendor-search-wrap"><label for="tpVendorSearch">वेंडर / सामान खोजें</label><input id="tpVendorSearch" type="search" placeholder="वेंडर का नाम या सामान लिखें…" oninput="filterThirdPartyLedger()"><small id="tpVendorSearchCount" aria-live="polite">सभी वेंडर दिख रहे हैं</small></div>
                         <form aria-label="वेंडर स्टॉक एंट्री" onsubmit="saveThirdPartyEntry(event)" class="glass-card-blue" style="margin-bottom: 12px;">
                             <h3 style="color: var(--primary-blue); font-size: 15px; margin-bottom: 8px;"><i class="fa-solid fa-handshake"></i> थर्ड-पार्टी एंट्री</h3>
                             <div class="form-grid">
@@ -5463,18 +5479,54 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         async function editIncomeExpense(index){const rows=safeGetStorage('incomeExpenseDatabase',[]),x=rows[index];if(!x)return;const date=prompt('तारीख (YYYY-MM-DD)',x.date||'');if(date===null)return;const desc=prompt('विवरण',x.desc||'');if(desc===null)return;const type=prompt('प्रकार: Income या Expense',x.type||'Expense');if(type===null)return;const amount=prompt('राशि ₹',x.amount);if(amount===null)return;const n=Number(amount);if(!isValidCalendarDate(date)||!desc.trim()||!['Income','Expense'].includes(type)||!Number.isFinite(n)||n<=0){showActionMessage('वास्तविक कैलेंडर तारीख, विवरण, प्रकार और शून्य से अधिक राशि सही भरें','error');return}rows[index]={...x,date,desc:desc.trim(),type,amount:Math.round(n*100)/100};if(!await safeSetStorageBatchAndConfirmCloud([['incomeExpenseDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('आमदनी/खर्च Firebase में अपडेट हुआ','success')}
         async function deleteIncomeExpense(index){const rows=safeGetStorage('incomeExpenseDatabase',[]);if(!rows[index])return;if(!confirm('यह आमदनी/खर्च रिकॉर्ड हटाएँ?'))return;rows.splice(index,1);if(!await safeSetStorageBatchAndConfirmCloud([['incomeExpenseDatabase',rows]]))return;loadAllFirebaseData();showActionMessage('आमदनी/खर्च रिकॉर्ड Firebase से हटाया गया','success')}
 
+        let selectedCustomerBookingId = '';
         function loadCustomerList() {
             const bookings=safeGetStorage('softwareBookings',[]), tbody=document.getElementById('customerTableBody');
             if(!tbody)return;
-            tbody.innerHTML=bookings.length===0?'<tr><td colspan="14" style="text-align:center;">कोई रिकॉर्ड नहीं</td></tr>':bookings.map((b,index)=>{
+            const rows=Array.isArray(bookings)?bookings:[];
+            let paidCount=0,dueCount=0,unpaidCount=0;
+            rows.forEach(b=>{const total=Math.max(0,Number(calculateBookingTotalRent(b))||0),paid=Math.max(0,Number(getBookingPaidAmount(b))||0),due=Math.max(0,total-paid);if(paid<=0)unpaidCount++;else if(due>0.009)dueCount++;else paidCount++;});
+            const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+            setText('customerCountTotal',rows.length);setText('customerCountPaid',paidCount);setText('customerCountDue',dueCount);setText('customerCountUnpaid',unpaidCount);
+            tbody.innerHTML=rows.length===0?'<tr><td colspan="13" style="text-align:center;">कोई ग्राहक/बुकिंग रिकॉर्ड नहीं मिला</td></tr>':rows.map((b,index)=>{
                 const total=Math.max(0,Number(calculateBookingTotalRent(b))||0),paid=Math.max(0,Number(getBookingPaidAmount(b))||0),due=Math.max(0,total-paid);
                 const statusClass=paid<=0?'customer-unpaid':(due>0.009?'customer-due':'customer-paid');
-                const items=(b.items||[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';
-                return `<tr class="${statusClass}" data-payment-status="${statusClass}"><td>${index+1}</td><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${due.toFixed(2)}</td><td>${escapeHtml(b.status||'Pending')}</td><td><button type="button" onclick="openDueInstallment(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn">भुगतान</button><button type="button" onclick="sendWhatsAppMessage(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')}, 'reminder', ${JSON.stringify(bookingSourceKey(b)).replace(/"/g, '&quot;')})" class="glass-btn-whatsapp">WhatsApp Reminder</button><button type="button" onclick="deleteBooking(${JSON.stringify(String(b.id)).replace(/"/g, '&quot;')})" class="action-btn danger-action">डिलीट</button></td></tr>`;
+                const items=(Array.isArray(b.items)?b.items:[]).map(i=>`${escapeHtml(i.name)} × ${Number(i.qty)||0}`).join(', ')||'-';
+                const selected=String(b.id)===String(selectedCustomerBookingId);
+                return `<tr class="${statusClass}${selected?' customer-row-selected':''}" data-customer-id="${escapeHtml(b.id)}" onclick="selectCustomerRow(${index})" tabindex="0" role="button" aria-label="ग्राहक ${escapeHtml(b.name||'')}, बुकिंग ${escapeHtml(getBookingDisplayNumber(b))} चुनें" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCustomerRow(${index})}" style="cursor:pointer;outline-offset:-2px"><td>${index+1}</td><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td><b>${escapeHtml(b.name||'-')}</b></td><td>${phoneCallLink(b.mob)}</td><td>${escapeHtml(b.address||'-')}</td><td>${escapeHtml(b.eventType||'-')}</td><td>${escapeHtml(b.date||'-')}</td><td>${escapeHtml(b.returnDate||'-')}</td><td>${items}</td><td>₹${total.toFixed(2)}</td><td>₹${paid.toFixed(2)}</td><td>₹${due.toFixed(2)}</td><td>${escapeHtml(b.status||'Pending')}</td></tr>`;
             }).join('');
+            if(!rows.some(b=>String(b.id)===String(selectedCustomerBookingId)))selectedCustomerBookingId='';
+            updateCustomerActionToolbar();
             applyCustomerTableSearch();
         }
-        function applyCustomerTableSearch(){const q=(document.getElementById('customerTableSearch')?.value||'').trim().toLocaleLowerCase('hi');const rows=document.querySelectorAll('#customerTableBody tr');let shown=0;rows.forEach(r=>{const match=!q||r.textContent.toLocaleLowerCase('hi').includes(q);r.style.display=match?'':'none';if(match)shown++;});}
+        function selectCustomerRow(index){
+            const rows=safeGetStorage('softwareBookings',[]),booking=Array.isArray(rows)?rows[index]:null;
+            if(!booking)return;
+            selectedCustomerBookingId=String(booking.id);
+            loadCustomerList();
+        }
+        function updateCustomerActionToolbar(){
+            const rows=safeGetStorage('softwareBookings',[]),booking=(Array.isArray(rows)?rows:[]).find(b=>String(b.id)===String(selectedCustomerBookingId));
+            const enabled=!!booking;
+            const whatsappButton=document.getElementById('customerWhatsAppAction');if(whatsappButton)whatsappButton.textContent='WhatsApp Reminder';
+            ['customerPayAction','customerWhatsAppAction','customerDeleteAction'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!enabled;});
+            const title=document.getElementById('customerActionTitle');
+            if(title)title.textContent=enabled?'चुना गया: '+(booking.name||'ग्राहक')+' · बुकिंग #'+getBookingDisplayNumber(booking):'एक्शन के लिए पहले ग्राहक की पंक्ति चुनें';
+            document.querySelectorAll('#customerTableBody tr[data-customer-id]').forEach(row=>row.classList.toggle('customer-row-selected',row.dataset.customerId===String(selectedCustomerBookingId)));
+        }
+        function runSelectedCustomerAction(action){
+            const rows=safeGetStorage('softwareBookings',[]),booking=(Array.isArray(rows)?rows:[]).find(b=>String(b.id)===String(selectedCustomerBookingId));
+            if(!booking){showActionMessage('पहले ग्राहक की पंक्ति चुनें','warning');updateCustomerActionToolbar();return;}
+            if(action==='payment')openDueInstallment(String(booking.id));
+            else if(action==='whatsapp')sendWhatsAppMessage(String(booking.id),'reminder',bookingSourceKey(booking));
+            else if(action==='delete')deleteBooking(String(booking.id));
+        }
+        function applyCustomerTableSearch(){
+            const q=(document.getElementById('customerTableSearch')?.value||'').trim().toLocaleLowerCase('hi');
+            const rows=[...document.querySelectorAll('#customerTableBody tr[data-customer-id]')];let shown=0;
+            rows.forEach(r=>{const match=!q||r.textContent.toLocaleLowerCase('hi').includes(q);r.style.display=match?'':'none';if(match)shown++;});
+            const count=document.getElementById('customerSearchCount');if(count)count.textContent=shown+' रिकॉर्ड दिख रहे हैं';
+        }
         document.addEventListener('DOMContentLoaded',()=>{const el=document.getElementById('customerTableSearch');if(el)el.addEventListener('input',applyCustomerTableSearch);});
 
         function getMasterLedgerOnlinePaymentDisplay(payment){
@@ -5975,7 +6027,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const customerRent=vendorEntries.reduce((sum,{booking,e,qty,endDate})=>{const days=calculateRentalDays(e.date||booking.date,endDate);return sum+Math.max(0,Number(qty)||0)*Math.max(0,Number(e.unitRent)||0)*days;},0);
                 const paid=payments.filter(x=>x.partyName===party).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
                 const due=Math.max(0,vendorCost-paid),vendorAdvance=Math.max(0,paid-vendorCost),margin=customerRent-vendorCost;
-                return `<section class="glass-card-blue" style="margin:10px 0"><h4>वेंडर: ${escapeHtml(party)}</h4>
+                return `<section class="glass-card-blue rk-vendor-card" data-vendor-card data-vendor-search="${escapeHtml((party+' '+items.map(i=>i.item||i.name||'').join(' ')).toLowerCase())}" style="margin:10px 0"><h4>वेंडर: ${escapeHtml(party)}</h4>
                   <p>वेंडर किराया लागत (वास्तविक Dispatch × दिन): <b>${money(vendorRentCost)}</b></p>
                   <p>Missing Vendor सामान की Replacement Liability: <b>${money(vendorMissingLiability)}</b></p>
                   <p>वेंडर को कुल देय: <b>${money(vendorCost)}</b></p>
@@ -5985,6 +6037,26 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }).join('');
             const tbody=document.getElementById('thirdPartyPaymentBody');
             if(tbody)tbody.innerHTML=payments.length?payments.slice().reverse().map(x=>`<tr><td>${escapeHtml(String(x.date||'').slice(0,10))}</td><td>${escapeHtml(x.partyName||'')}</td><td>${escapeHtml(x.note||'वेंडर भुगतान')}</td><td>${money(x.amount)}</td><td>${escapeHtml(x.method||'Cash')}</td><td><button type="button" onclick="deleteThirdPartyPayment(${JSON.stringify(String(x.id)).replace(/"/g,'&quot;')})">हटाएँ</button></td></tr>`).join(''):'<tr><td colspan="6">अभी कोई भुगतान नहीं</td></tr>';
+            renderThirdPartyPageSummary();filterThirdPartyLedger();
+        }
+
+        function renderThirdPartyPageSummary(){
+            const host=document.getElementById('rkVendorSummary');if(!host)return;
+            const stock=safeGetStorage('thirdPartyDatabase',[]),payments=safeGetStorage('thirdPartyPayments',[]);
+            const rows=Array.isArray(stock)?stock:[],paidRows=Array.isArray(payments)?payments:[];
+            const parties=new Set([...rows.map(x=>String(x.partyName||'').trim()),...paidRows.map(x=>String(x.partyName||'').trim())].filter(Boolean));
+            const itemCount=rows.length,units=rows.reduce((sum,x)=>sum+Math.max(0,Number(x.qty)||0),0);
+            const paid=paidRows.reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
+            const money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+            const metrics=[['कुल वेंडर',parties.size,'fa-handshake'],['वेंडर सामान',itemCount,'fa-boxes-stacked'],['उपलब्ध मात्रा',units,'fa-cubes'],['कुल भुगतान',money(paid),'fa-indian-rupee-sign']];
+            host.innerHTML=metrics.map(([label,value,icon])=>`<article class="rk-vendor-metric"><span><i class="fa-solid ${icon}"></i></span><small>${label}</small><strong>${value}</strong></article>`).join('');
+        }
+
+        function filterThirdPartyLedger(){
+            const input=document.getElementById('tpVendorSearch'),query=String(input?.value||'').trim().toLocaleLowerCase('hi-IN');
+            const cards=[...document.querySelectorAll('#partyWiseTablesContainer [data-vendor-card]')];let visible=0;
+            cards.forEach(card=>{const match=!query||String(card.dataset.vendorSearch||'').includes(query);card.hidden=!match;if(match)visible++;});
+            const count=document.getElementById('tpVendorSearchCount');if(count)count.textContent=query?`${visible} वेंडर परिणाम मिले`:`${visible} वेंडर दिख रहे हैं`;
         }
         function bookingSourceKey(booking){return String(booking?.source||'admin').trim().toLowerCase()||'admin';}
         function resolveBookingByQuery(query,source='',returnedOnly=false){const q=String(query||'').trim();if(!q)return {booking:null,ambiguous:false,matches:[]};const wanted=String(source||'').trim().toLowerCase();const matches=safeGetStorage('softwareBookings',[]).filter(row=>(String(row.id)===q||String(row.bookingNo||'')===q||String(row.mob||'')===q)&&(!wanted||bookingSourceKey(row)===wanted)&&(!returnedOnly||(row.status==='Returned'&&!!row.fullyReturnedAt)));return {booking:matches.length===1?matches[0]:null,ambiguous:matches.length>1,matches};}
@@ -7838,6 +7910,28 @@ html,body,#customerFirstPortal,#adminPanel,
 @media(max-width:680px){#bill>.glass-card-blue:first-child>div:first-child{grid-template-columns:minmax(0,1fr)}#bill #billingInvoicePreview>.rk-print-document{padding:10px!important}#bill #billingInvoicePreview table{font-size:11px}#bill #billingInvoicePreview th,#bill #billingInvoicePreview td{padding:6px 4px!important;font-size:11px}#bill #billingActionToolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bill #billingActionToolbar .rk-toolbar-title{grid-column:1/-1}#bill #billingActionToolbar button{width:100%;margin:0}}
 @media print{#bill #billingActionToolbar{display:none!important}}
 </style>
+<style id="rk-vendor-page-polish">
+#third-party .rk-vendor-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:18px 20px;border:1px solid rgba(59,130,246,.22);border-radius:16px;background:linear-gradient(135deg,#eff6ff,#f8fafc 58%,#ecfeff)}
+#third-party .rk-vendor-page-head h2{margin:0;color:#153b72;font-size:clamp(19px,3vw,25px);font-weight:850}
+#third-party .rk-vendor-page-head p{margin:5px 0 0;color:#52647b;font-size:13px}
+#third-party .rk-vendor-live-label{padding:7px 12px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:800}
+#third-party .rk-vendor-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#third-party .rk-vendor-metric{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;padding:12px;border:1px solid #dbe5f1;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.045)}
+#third-party .rk-vendor-metric>span{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#eff6ff;color:#2563eb}
+#third-party .rk-vendor-metric small{color:#64748b;font-size:11px;font-weight:700}
+#third-party .rk-vendor-metric strong{color:#142b49;font-size:18px;font-weight:850;overflow-wrap:anywhere}
+#third-party .rk-vendor-search-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin:0 0 14px;padding:12px 14px;border:1px solid #dbe5f1;border-radius:13px;background:#f8fafc}
+#third-party .rk-vendor-search-wrap label{grid-column:1/-1;color:#334155;font-size:12px;font-weight:800}
+#third-party #tpVendorSearch{box-sizing:border-box;width:100%;min-height:43px;padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:14px}
+#third-party #tpVendorSearchCount{color:#64748b;font-size:11px;white-space:nowrap}
+#third-party .rk-vendor-card[hidden]{display:none!important}
+#third-party .rk-vendor-card{border:1px solid #dbe5f1!important;border-radius:15px!important;box-shadow:0 4px 16px rgba(15,23,42,.055)}
+#third-party .rk-vendor-card h4{margin:0 0 12px;color:#173d70!important;font-size:17px}
+#third-party .rk-vendor-card .table-responsive{border:1px solid #e2e8f0;border-radius:10px}
+#third-party .rk-vendor-card table{min-width:680px}
+@media(max-width:760px){#third-party .rk-vendor-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#third-party .rk-vendor-search-wrap{grid-template-columns:1fr}#third-party #tpVendorSearchCount{white-space:normal}}
+@media(max-width:420px){#third-party .rk-vendor-page-head{padding:14px}#third-party .rk-vendor-metric{padding:10px}#third-party .rk-vendor-metric strong{font-size:16px}}
+</style>
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
@@ -7975,6 +8069,13 @@ html,body,#customerFirstPortal,#adminPanel,
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{display:block!important;position:absolute!important;top:12px!important;right:13px!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:30!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;margin:0!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 12px rgba(22,163,74,.85)!important;vertical-align:middle!important;pointer-events:none!important}
 #customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
 @media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
+
+/* Admin Customer page responsive selection and action toolbar */
+#customer-list .customer-row-selected>td{outline:2px solid #2563eb!important;outline-offset:-2px;background:#e8f0ff!important;color:#142033!important}
+#customer-list .customer-table-tools input{min-height:42px;border-radius:10px}
+#customer-list .rk-page-action-toolbar button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
+#customer-list .customer-list-summary>span{border-radius:10px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+@media(max-width:760px){#customer-list .customer-table-tools{align-items:stretch!important}#customer-list .customer-table-tools input{width:100%;min-width:100%!important}#customer-list .rk-page-action-toolbar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.16)}#customer-list .rk-page-action-toolbar button{flex:1 1 140px}}
 </style>
 
 
@@ -8416,6 +8517,5 @@ function ensureActions(){
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-
-
-</body></html>
+</body>
+</html>
