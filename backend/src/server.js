@@ -2057,6 +2057,13 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
     for (const returned of entry.items || []) {
       const index = Number(returned?.itemIndex), qty = Number(returned?.qty);
       if (!Number.isInteger(index) || index < 0 || index >= items.length) return 'Return entry में सामान का संदर्भ गलत है।';
+      const bookingItem = items[index];
+      if (returned?.itemName) {
+        if (String(returned.itemName).trim().toLowerCase() !== String(bookingItem.name || '').trim().toLowerCase()) return 'Return entry का सामान Booking item से मेल नहीं खाता।';
+        const returnedSource = returned.source === 'third-party' ? 'third-party' : 'admin';
+        const bookingSource = bookingItem.source === 'third-party' ? 'third-party' : 'admin';
+        if (returnedSource !== bookingSource || (bookingSource === 'third-party' && String(returned.partyName || '') !== String(bookingItem.partyName || ''))) return 'Return entry का stock source Booking item से मेल नहीं खाता।';
+      }
       if (!Number.isInteger(qty) || qty < 0) return 'Return मात्रा सही पूर्ण संख्या होनी चाहिए।';
       if (returned?.quality !== undefined && !['Good','Damaged','Needs Repair'].includes(String(returned.quality))) return 'Return सामान की गुणवत्ता सही दर्ज होनी चाहिए।';
       if (firstDispatchDates[index] && date < firstDispatchDates[index]) return 'Return तारीख उस सामान के पहले Dispatch से पहले नहीं हो सकती।';
