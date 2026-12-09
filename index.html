@@ -8203,4 +8203,19 @@ html body [role="button"]:hover,html body [role="button"]:active{
 </script>
 
 
+
+<style id="rk-final-customer-recovery-and-no-hover-2026-12">
+/* Keep customer booking, booking lookup, and developer footer visible on the default home panel. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important}
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal .rk-customer-brand-mark[onclick="openCustomerLogin(event)"]{display:flex!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer!important;position:relative!important;z-index:5!important}
+/* User requested a static interface: remove hover motion, glow, filters, and row-hover decoration. */
+html body *:hover{transition:none!important;transform:none!important;filter:none!important;box-shadow:none!important;}
+html body .table-responsive tbody tr:hover>td,html body table tbody tr:hover>td{background-image:none!important;}
+html body .table-responsive tbody tr:hover,html body table tbody tr:hover{outline:none!important;}
+html body a:hover,html body button:hover,html body [role="button"]:hover{text-decoration:none!important;}
+</style>
+
 </body></html>
