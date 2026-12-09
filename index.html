@@ -1199,8 +1199,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         <button id="rkGoogleLoginBtn" type="button" onclick="handleGoogleAdminLogin(event)" class="rk-gate-google">Google से जारी रखें</button>
         <div class="rk-gate-divider">या ADMIN PASSWORD</div>
         <div class="rk-admin-local-option">
-          <div class="rk-gate-local-title">Password से लॉगिन</div>
-          <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Password दर्ज करें" aria-label="Admin Password" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
+          <div class="rk-gate-local-title">SECRET से प्रवेश</div>
+          <input id="rkLocalPasswordInput" type="password" inputmode="text" autocomplete="current-password" maxlength="128" placeholder="Admin Secret दर्ज करें — Enter दबाएँ" aria-label="Admin Secret" onkeydown="if(event.key==='Enter')handleLocalAdminLogin(event)" />
           <button id="rkLocalLoginBtn" type="button" onclick="handleLocalAdminLogin(event)" class="rk-gate-local">Admin Login</button>
           <p id="rkLocalLoginHint" class="rk-gate-hint" aria-live="polite">Admin Password से सुरक्षित प्रवेश करें।</p>
         </div>
@@ -3613,6 +3613,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!gate)return false;
             gate.style.display='flex';gate.style.visibility='visible';gate.style.opacity='1';
             refreshLocalAdminGate();
+            setTimeout(()=>document.getElementById('rkLocalPasswordInput')?.focus(),0);
             return false;
         }
         function openCustomerLogin(event){if(event){event.preventDefault();event.stopPropagation();}return revealAdminGate();}
@@ -3626,8 +3627,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function refreshLocalAdminGate(){
             const input=document.getElementById('rkLocalPasswordInput');
             const hint=document.getElementById('rkLocalLoginHint');
-            if(input){input.maxLength=128;input.placeholder='Admin Password दर्ज करें';}
-            if(hint)hint.textContent='Admin Password सर्वर पर सत्यापित होगा; सफल Login पर Firebase Sync चालू होगा।';
+            if(input){input.maxLength=128;input.placeholder='Admin Secret दर्ज करें — Enter दबाएँ';}
+            if(hint)hint.textContent='अपना Secret दर्ज करके Enter दबाएँ। सफल प्रवेश पर Firebase Sync चालू होगा।';
         }
         function showAdminLoginDeveloperDetails(error, phase='admin-login', httpStatus=null) {
             const panel=document.getElementById('rkLoginDeveloperDetails');
@@ -3671,6 +3672,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
                     body:JSON.stringify({password}),cache:'no-store',credentials:'same-origin'
                 });
+                httpStatus=response.status;
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok){
                     if(response.status===401)throw new Error('Admin Password गलत है।');
@@ -6764,6 +6766,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   </div>
 </div>
 
+<style id="rk-secret-admin-only-ui">
+#welcomeOverlay #rkGoogleLoginBtn,
+#welcomeOverlay #rkGoogleLoginGisButton,
+#welcomeOverlay .rk-gate-divider,
+#welcomeOverlay #rkLocalLoginBtn{display:none!important}
+#welcomeOverlay .rk-gate-hint{display:block!important;margin:10px 0 0!important;color:#b8c9e0!important;font-size:12px!important;text-align:center!important}
+#welcomeOverlay #rkLocalPasswordInput{letter-spacing:3px!important}
+</style>
 <script id="rk-secret-admin-entry">
 (()=> {
   let holdTimer=null, clickCount=0, clickWindow=null, fired=false;
@@ -6777,13 +6787,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     }
     setTimeout(()=>{fired=false;},500);
   };
-  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand-mark'):null;
+  const isBrand=target=>target instanceof Element?target.closest('.rk-customer-brand-mark, #portalShopTitle'):null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   document.addEventListener('keydown',e=>{
     const key=String(e.key||'').toLowerCase();
     if(((e.ctrlKey||e.altKey)&&e.shiftKey&&(key==='k'||e.code==='KeyK'))){
       e.preventDefault();e.stopPropagation();show();
     }
+  },true);
+  document.addEventListener('click',e=>{
+    if(!isBrand(e.target))return;
+    clickCount++;
+    if(clickWindow!==null)clearTimeout(clickWindow);
+    if(clickCount>=3){clickCount=0;clickWindow=null;show();}
+    else clickWindow=setTimeout(()=>{clickCount=0;clickWindow=null;},900);
   },true);
   document.addEventListener('pointerdown',e=>{
     if(!isBrand(e.target)||(e.pointerType==='mouse'&&e.button!==0))return;
