@@ -5583,6 +5583,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function saveInstallment(id) {
+            if(globalThis.__rkInstallmentInProgress){showActionMessage('किस्त सेव हो रही है; कृपया पुष्टि होने तक प्रतीक्षा करें','warning');return;}
+            globalThis.__rkInstallmentInProgress=true;
+            try {
             const amountInput = document.getElementById(`inst_amt_${String(id)}`),source=amountInput?.dataset?.bookingSource||'';
             if (!amountInput) { showActionMessage('इस बुकिंग की जमा राशि वाला बॉक्स नहीं मिला। पेज रीफ्रेश करके दोबारा कोशिश करें।', 'error'); return; }
             let amt = Number(amountInput.value);
@@ -5612,6 +5615,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 loadCustomerList(); loadInstallmentsTable(); loadPaymentLedgerTable(); loadMasterLedgerData();
                 showActionMessage('किश्त जमा हो गई। कुल जमा ₹'+b.totalPaid.toFixed(2)+' | बाकी ₹'+b.dueAmount.toFixed(2), 'success');
             }
+            } finally { globalThis.__rkInstallmentInProgress=false; }
         }
 
         function deleteBookingFromPaymentLedger(id){deleteBooking(id);}
