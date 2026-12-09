@@ -2723,7 +2723,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // dataset is acknowledged by Firebase. Never overwrite a pending local dataset with an older snapshot.
         function updateRkSyncStatus() {
             const el=document.getElementById('rkSyncStatus'); if(!el)return; el.hidden=false;
-            const pending=Object.keys(safeGetStorage('rkPendingCloudSync',{})).length;
+            const pendingKeys=new Set(Object.keys(safeGetStorage('rkPendingCloudSync',{})));
+            for(const batch of safeGetStorage('rkPendingCloudBatches',[]))for(const key of Object.keys(batch?.updates||{}))pendingKeys.add(key);
+            const pending=pendingKeys.size;
             const online=navigator.onLine===true;
             const signedIn=!!(window.firebase&&firebase.apps.length&&firebase.auth().currentUser);
             if(!online){el.dataset.state='offline';el.setAttribute('aria-label','ऑफलाइन — डेटा डिवाइस में सेव है');el.title='ऑफलाइन — डेटा डिवाइस में सेव है';}
@@ -2945,13 +2947,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             for(const [localKey,value] of entries){
                 const cloudKey=CLOUD_KEY_MAP[localKey];
                 if(!cloudKey||cloudKey.includes('/')||Object.prototype.hasOwnProperty.call(updates,cloudKey))return false;
-                const safeValue=sanitizeCloudValue(cloudKey,value);
-                updates[cloudKey]=safeValue;pending[cloudKey]=safeValue;
-                if(!Object.prototype.hasOwnProperty.call(pendingBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline||{},cloudKey))pendingBase[cloudKey]=expectedBaseline[cloudKey];
+                updates[cloudKey]=sanitizeCloudValue(cloudKey,value);
+                // A complete atomic batch supersedes older per-dataset queue entries.
+                // Keep its payload only once in rkPendingCloudBatches to avoid localStorage quota failures.
+                delete pending[cloudKey];delete pendingBase[cloudKey];
             }
             try{
                 const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                const batchId=crypto.randomUUID();batches.push({id:batchId,updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
+                const batchId=(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')
+                    ?globalThis.crypto.randomUUID()
+                    :'rkbatch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+                batches.push({id:batchId,updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
                 localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
                 localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
                 localStorage.setItem('rkPendingCloudBatches',JSON.stringify(batches));
@@ -2960,7 +2966,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }catch(error){
                 for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(restoreError){console.error('Offline queue rollback failed:',key,restoreError);}}
                 console.error('Offline inventory batch queue failed:',error);
-                showActionMessage('ऑफलाइन Inventory batch की Cloud queue सेव नहीं हुई; बदलाव दूसरे डिवाइस पर नहीं भेजे गए।','error');
+                const reason=error&&error.name==='QuotaExceededError'?'फोन की लोकल स्टोरेज जगह भर गई है।':'लोकल Queue सेव नहीं हुई ('+(error&&error.name||'StorageError')+')।';
+                showActionMessage('Dispatch batch सुरक्षित Queue नहीं हुआ: '+reason+' पुराना डेटा सुरक्षित रखा है।','error');
                 return false;
             }
         }

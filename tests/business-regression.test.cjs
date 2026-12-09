@@ -3947,3 +3947,14 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.ok(barcodeSaveStart>=0&&barcodeSaveEnd>barcodeSaveStart,'barcode save branch must exist');
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
 });
+
+test('atomic dispatch batches store each dataset payload once and show queued batch keys as pending', () => {
+  const queue=sourceBetween('function queuePendingCloudBatch(entries, expectedBaseline)', '        // Keep local writes immediate');
+  assert.match(queue,/delete pending\\[cloudKey\\];delete pendingBase\\[cloudKey\\]/);
+  assert.match(queue,/rkPendingCloudBatches/);
+  assert.match(queue,/crypto\.randomUUID/);
+  assert.match(queue,/QuotaExceededError/);
+  const status=sourceBetween('function updateRkSyncStatus()', '        // Serialize writes to the same dataset');
+  assert.match(status,/rkPendingCloudBatches/);
+  assert.match(status,/pendingKeys\.add\(key\)/);
+});
