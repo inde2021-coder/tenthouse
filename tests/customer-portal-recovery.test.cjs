@@ -123,3 +123,13 @@ test('every Admin sidebar navigation item resolves to a real page-section', () =
   }
   assert.equal(new Set(targets).size, targets.length, 'Admin navigation targets must be unique');
 });
+
+test('Firebase auth/internal-error reveals a direct-click Google popup retry', () => {
+  const html = read(files[0]);
+  const start = html.indexOf('window.handleGoogleIdentityCredential=async function');
+  const end = html.indexOf('async function initializeGoogleIdentityServices', start);
+  const callback = html.slice(start, end);
+  assert.match(callback, /error\?\.code==='auth\/internal-error'/);
+  assert.match(callback, /loginButton\.style\.display='block'/);
+  assert.match(callback, /Google Popup से Login करें/);
+});
