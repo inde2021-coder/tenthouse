@@ -3865,6 +3865,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         // Allocate returns against the oldest matching dispatch entry first. Each dispatch batch
         // stops accruing rent on the date its quantity was actually returned.
+        function getRentalUnitRate(entry,item){
+            const hasRate=value=>value!==undefined&&value!==null&&value!=='';
+            if(entry&&entry.unitRentConfigured===false)return 0;
+            if(entry&&hasRate(entry.unitRent)){
+                const rate=Number(entry.unitRent);
+                if(!Number.isFinite(rate)||rate<0)return 0;
+                // Legacy dispatch snapshots stored a phantom ₹500 when no item rate existed.
+                if(entry.unitRentConfigured!==true&&rate===500&&!hasRate(item?.rentPrice))return 0;
+                return rate;
+            }
+            if(hasRate(item?.rentPrice)){
+                const rate=Number(item.rentPrice);
+                return Number.isFinite(rate)&&rate>=0?rate:0;
+            }
+            return 0;
+        }
+
         function getDispatchEntryRentalSlices(b){
             const entries=Array.isArray(b?.dispatchEntries)?b.dispatchEntries:[];
             const allocated=entries.map(()=>0),slices=[];
@@ -3898,10 +3915,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const entries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
             let rentalTotal=0;
             if(entries.length){
-                rentalTotal=getDispatchEntryRentalSlices(b).reduce((sum,slice)=>sum+Math.max(0,Number(slice.qty)||0)*Math.max(0,Number(slice.entry.unitRent??items[Number(slice.entry.itemIndex)]?.rentPrice??500))*calculateRentalDays(slice.entry.date||b.date,slice.endDate),0);
+                rentalTotal=getDispatchEntryRentalSlices(b).reduce((sum,slice)=>sum+Math.max(0,Number(slice.qty)||0)*getRentalUnitRate(slice.entry,items[Number(slice.entry.itemIndex)])*calculateRentalDays(slice.entry.date||b.date,slice.endDate),0);
             }else{
                 const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),scheduled=String(b.returnDate||today),endDate=b.fullyReturnedAt?(b.actualReturnDate||b.returnDate): (scheduled>today?scheduled:today);
-                rentalTotal=items.reduce((sum,item)=>sum+Math.max(0,Number(item.qty)||0)*Math.max(0,Number(item.rentPrice??500))*calculateRentalDays(b.date,endDate),0);
+                rentalTotal=items.reduce((sum,item)=>sum+Math.max(0,Number(item.qty)||0)*getRentalUnitRate(null,item)*calculateRentalDays(b.date,endDate),0);
             }
             // All unresolved missing-item charges enter the customer bill automatically at the saved stock rate.
             const missingCharge=getMissingChargeTotal(b);
@@ -4534,7 +4551,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             requirements.forEach(x=>x.row.qty=Number(x.row.qty)-x.qty);
             b.items=items;
-            b.dispatchEntries=history.concat(chosen.map(x=>({itemIndex:x.index,itemName:x.it.name,qty:x.qty,date:dispatchDate,unitRent:Math.max(0,Number(x.it.rentPrice??500)),vendorRentRate:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorRentRate)||0):0,vendorMissingCost:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorMissingCost)||0):0,source:x.it.source==='third-party'?'third-party':'admin',partyName:x.it.partyName||'',createdAt:new Date().toISOString()})));
+            b.dispatchEntries=history.concat(chosen.map(x=>({itemIndex:x.index,itemName:x.it.name,qty:x.qty,date:dispatchDate,unitRent:((x.it.rentPrice!==undefined&&x.it.rentPrice!==null&&x.it.rentPrice!==''&&Number.isFinite(Number(x.it.rentPrice)))?Math.max(0,Number(x.it.rentPrice)):0),unitRentConfigured:(x.it.rentPrice!==undefined&&x.it.rentPrice!==null&&x.it.rentPrice!==''&&Number.isFinite(Number(x.it.rentPrice))),vendorRentRate:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorRentRate)||0):0,vendorMissingCost:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorMissingCost)||0):0,source:x.it.source==='third-party'?'third-party':'admin',partyName:x.it.partyName||'',createdAt:new Date().toISOString()})));
             b.status='Dispatched';b.lastDispatchDate=dispatchDate;b.dispatchStockProcessed=true;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
             if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
@@ -5656,9 +5673,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function calculateBookingBaseRent(b){
             const entries=Array.isArray(b.dispatchEntries)?b.dispatchEntries:[];
             const items=Array.isArray(b.items)?b.items:[];
-            if(entries.length)return getDispatchEntryRentalSlices(b).reduce((sum,slice)=>sum+Math.max(0,Number(slice.qty)||0)*Math.max(0,Number(slice.entry.unitRent??items[Number(slice.entry.itemIndex)]?.rentPrice??500))*calculateRentalDays(slice.entry.date||b.date,slice.endDate),0);
+            if(entries.length)return getDispatchEntryRentalSlices(b).reduce((sum,slice)=>sum+Math.max(0,Number(slice.qty)||0)*getRentalUnitRate(slice.entry,items[Number(slice.entry.itemIndex)])*calculateRentalDays(slice.entry.date||b.date,slice.endDate),0);
             const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),scheduled=String(b.returnDate||today),endDate=b.fullyReturnedAt?(b.actualReturnDate||b.returnDate):(scheduled>today?scheduled:today);
-            return items.reduce((sum,item)=>sum+Math.max(0,Number(item.qty)||0)*Math.max(0,Number(item.rentPrice??500))*calculateRentalDays(b.date,endDate),0);
+            return items.reduce((sum,item)=>sum+Math.max(0,Number(item.qty)||0)*getRentalUnitRate(null,item)*calculateRentalDays(b.date,endDate),0);
         }
         function searchBillingCustomer() {
             let q = document.getElementById('billSearchInput').value.trim();
@@ -5677,8 +5694,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const allBookings=safeGetStorage('softwareBookings',[]),missingChargeRows=safeGetStorage('missingItemsDatabase',[]).filter(row=>String(row.bookingId)===String(b.id)&&findMissingBooking(allBookings,row)===b&&!row.resolved&&(Number(row.qty)||0)>0);
             const missingChargeTotal=getMissingChargeTotal(b);
             const invoiceRentRows=(Array.isArray(b.dispatchEntries)&&b.dispatchEntries.length)
-                ?getDispatchEntryRentalSlices(b).map(slice=>{const e=slice.entry,item=b.items?.[Number(e.itemIndex)]||{};return {name:e.itemName||item.name||'सामान',qty:slice.qty,rate:Number(e.unitRent??item.rentPrice??500),date:e.date||b.date,endDate:slice.endDate};})
-                :(b.items||[]).map(item=>({name:item.name,qty:Number(item.qty)||0,rate:Number(item.rentPrice??500),date:b.date,endDate:b.actualReturnDate||b.returnDate}));
+                ?getDispatchEntryRentalSlices(b).map(slice=>{const e=slice.entry,item=b.items?.[Number(e.itemIndex)]||{};return {name:e.itemName||item.name||'सामान',qty:slice.qty,rate:getRentalUnitRate(e,item),date:e.date||b.date,endDate:slice.endDate};})
+                :(b.items||[]).map(item=>({name:item.name,qty:Number(item.qty)||0,rate:getRentalUnitRate(null,item),date:b.date,endDate:b.actualReturnDate||b.returnDate}));
+            const unpricedRentalItems=invoiceRentRows.filter(row=>!(Number(row.rate)>0));
             if(document.getElementById('paymentBookingId'))document.getElementById('paymentBookingId').value=b.id;
             if(document.getElementById('paymentTotalAmount'))document.getElementById('paymentTotalAmount').value=totalRent;
             if(document.getElementById('paymentAlreadyPaid'))document.getElementById('paymentAlreadyPaid').value=getBookingPaidAmount(b);
@@ -5690,6 +5708,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Invoice No.:</b> INV-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="padding:8px;border:1px solid #333"><b>Date:</b> ${invoiceToday}</td></tr><tr><td colspan="2" style="padding:8px;border:1px solid #333;text-align:center"><h2>RENTAL INVOICE / किराया बिल</h2></td></tr></table>
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>HSN</th><th>Qty</th><th>Rate ₹</th><th>Days</th><th>Amount ₹</th></tr></thead><tbody>${invoiceRentRows.map((e,i)=>{const days=calculateRentalDays(e.date,e.endDate),item=(b.items||[]).find(x=>String(x.name)===String(e.name))||{};return `<tr><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(item.hsnCode||item.hsn||'-')}</td><td>${e.qty}</td><td>${Number(e.rate).toFixed(2)}</td><td>${days}</td><td>${(e.qty*e.rate*days).toFixed(2)}</td></tr>`;}).join('')}</tbody></table>
+                ${unpricedRentalItems.length?`<p class="rk-rate-warning">ध्यान दें: ${unpricedRentalItems.length} सामान की किराया दर दर्ज नहीं है; उन पर कोई किराया नहीं जोड़ा गया है।</p>`:''}
                 ${missingChargeRows.length?`<section style="margin-top:8px"><b>मिसिंग सामान शुल्क विवरण (स्वतः लागू)</b><table style="width:100%;border-collapse:collapse" border="1"><thead><tr><th>सामान</th><th>Missing Qty</th><th>प्रति पीस ₹</th><th>कुल ₹</th></tr></thead><tbody>${missingChargeRows.map(row=>`<tr><td>${escapeHtml(row.item)}</td><td>${Number(row.qty)||0}</td><td>${(Number(row.unitCharge)||0).toFixed(2)}</td><td>${(Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))).toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`:''}
                 <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Terms &amp; Conditions</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions||'सामान सही स्थिति में वापस करें।')}</p></td><td style="width:30%;padding:8px;border:1px solid #333;vertical-align:top"><p>किराया: ₹${Math.max(0,totalRent-(Number(b.otherCharges)||0)+(Number(b.discountAmount)||0)).toFixed(2)}</p><p>Missing सामान का लागू शुल्क: ₹${missingChargeTotal.toFixed(2)}</p><p>अन्य चार्ज: ₹${(Number(b.otherCharges)||0).toFixed(2)}</p><p>छूट: ₹${(Number(b.discountAmount)||0).toFixed(2)}</p><hr><h3>कुल देय: ₹${totalRent.toFixed(2)}</h3><p>जमा: ₹${invoicePaid.toFixed(2)}</p><h3>बाकी: ₹${invoiceBalance.toFixed(2)}</h3></td></tr></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:18px;min-height:110px"><div><b>ग्राहक हस्ताक्षर</b><br><br>______________________</div><div style="text-align:center;min-width:170px">${stampHtml}<b>For ${escapeHtml(settings.businessName||'Radhe Krishn Tent House')}</b><br><br>Authorised Signatory</div></div>
@@ -6700,8 +6719,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         returns.forEach(ret=>{let remaining=ret.qty;entries.map((entry,index)=>({entry,index})).filter(x=>Number(x.entry.itemIndex)===ret.itemIndex).sort((a,z)=>String(a.entry.date||'').localeCompare(String(z.entry.date||''))).forEach(({entry,index})=>{if(remaining<=0)return;const available=Math.max(0,(Number(entry.qty)||0)-allocated[index]),take=Math.min(available,remaining);if(take>0){slices.push({entry,qty:take,endDate:ret.date});allocated[index]+=take;remaining-=take;}});});
         const current=new Date(),today=current.getFullYear()+'-'+String(current.getMonth()+1).padStart(2,'0')+'-'+String(current.getDate()).padStart(2,'0'),scheduled=String(b.returnDate||today),openEnd=scheduled>today?scheduled:today;
         entries.forEach((entry,index)=>{const remaining=Math.max(0,(Number(entry.qty)||0)-allocated[index]);if(remaining>0)slices.push({entry,qty:remaining,endDate:b.fullyReturnedAt?(b.actualReturnDate||b.returnDate||entry.date):openEnd});});
-        rental=slices.reduce((sum,slice)=>sum+slice.qty*Math.max(0,Number(slice.entry.unitRent)||0)*days(slice.entry.date||b.date,slice.endDate),0);
-      }else rental=items.reduce((sum,i)=>sum+Math.max(0,Number(i.qty)||0)*Math.max(0,Number(i.rentPrice??500))*days(b.date,endDate),0);
+        rental=slices.reduce((sum,slice)=>sum+slice.qty*Math.max(0,getRentalUnitRate(slice.entry,items[Number(slice.entry.itemIndex)]))*days(slice.entry.date||b.date,slice.endDate),0);
+      }else rental=items.reduce((sum,i)=>sum+Math.max(0,Number(i.qty)||0)*getRentalUnitRate(null,i)*days(b.date,endDate),0);
       // Customer status mirrors the invoice: missing items are quantity-only, never billable.
       const total=Math.max(0,rental+Math.max(0,Number(b.otherCharges)||0)-Math.max(0,Number(b.discountAmount)||0));
       const advance=b.advancePaymentVerified===true?Math.max(0,Number(b.advanceAmount)||0):0;
@@ -8164,6 +8183,9 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 /* The legacy toolbar hid the final booking-action cell; keep item Remove controls visible. */
 #dispatchTableBody td:last-child{display:table-cell!important}
 
+/* Make missing rental rates explicit; never fabricate a charge. */
+.rk-rate-warning{margin:6px 0;padding:7px 9px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:800;border-radius:6px}
+@media print{.rk-rate-warning{break-inside:avoid;page-break-inside:avoid}}
 /* Professional compact print system: A4 plus 80mm/58mm receipt printers. */
 .rk-print-format-picker{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#172033;font:700 13px Arial,'Noto Sans Devanagari',sans-serif}
 .rk-print-format-picker strong{width:100%;text-align:center;font-size:14px}
@@ -8205,6 +8227,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   #printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
   #printableSlipArea.rk-print-thermal-80 .rk-print-document section,#printableSlipArea.rk-print-thermal-58 .rk-print-document section{margin:4px 0!important;padding:4px!important}
 }
+
 
 </style>
 <script id="rk-dispatch-itemized-v2">

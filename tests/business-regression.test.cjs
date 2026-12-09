@@ -280,7 +280,7 @@ function runRentFunction(functionName, booking, missingRows = []) {
     : html.indexOf('        function searchBillingCustomer()', start);
   assert.notEqual(start, -1);
   assert.notEqual(next, -1);
-  const helperStart = html.indexOf('function getDispatchEntryRentalSlices(b)');
+  const helperStart = html.indexOf('function getRentalUnitRate(entry,item)');
   const helperEnd = html.indexOf('        function calculateBookingTotalRent(b)', helperStart);
   const sharedHelpers = helperStart >= 0 && helperEnd >= 0 ? html.slice(helperStart, helperEnd) : '';
   const code = html.slice(start, next);
