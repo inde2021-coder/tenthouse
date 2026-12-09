@@ -3712,7 +3712,7 @@ test('dispatch row actions are moved below the table and operate on the selected
   assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
   const code = html.slice(start, end);
   assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
-  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
+  assert.ok(code.includes('window.__rkSelectDispatchBooking(selectedBooking.id)'));
   assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
   assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
   assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
