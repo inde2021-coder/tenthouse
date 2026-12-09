@@ -51,7 +51,7 @@ test('customer booking workflow accepts missing-item recovery mode used by the U
   assert.notEqual(workflowStart, -1);
   const workflowRoute = backend.slice(workflowStart, backend.indexOf("app.get('/api/customer/bookings/:id/status'", workflowStart));
   assert.match(workflowRoute, /mode:z\.enum\(\['FINAL','PARTIAL','MISSING_RECOVERY'\]\)/);
-  assert.match(html, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(html,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
 });
 
 test('Firebase settings sync strips admin tokens, API keys, and payment gateway secrets', () => {
@@ -481,7 +481,7 @@ test('missing recovery has a separate quality selector and stores quality in the
   const handler = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess()');
   assert.match(handler, /quality==='Good'\)row\.qty/);
   assert.match(handler, /qualityKey/);
-  assert.match(handler, /items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(handler,/items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
 });
 
 test('duplicate stock row merging preserves unavailable damaged and repair quantities', () => {
@@ -2522,7 +2522,7 @@ test('missing recovery validates the outstanding balance and updates stock plus 
   assert.match(code, /it\.missingQty=Math\.max\(0,\(Number\(it\.missingQty\)\|\|0\)-qty\)/);
   assert.match(code, /it\.returnedQty=\(Number\(it\.returnedQty\)\|\|0\)\+qty/);
   assert.match(code, /m\.recoveryEntries\.push\(\{qty,date:recoveryDate/);
-  assert.match(code, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
   assert.match(code, /if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code, /persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
 });
