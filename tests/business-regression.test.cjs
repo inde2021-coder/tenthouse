@@ -3981,7 +3981,7 @@ test('legacy pending queue compaction preserves earliest baselines and latest da
   const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
   assert.match(html,/compactPendingCloudQueue\(\);/);
   assert.match(compact,/stableCloudJson\(value\)===stableCloudJson\(latestUpdates\[key\]\)/);
-  assert.match(compact,/if\(!Object\.prototype\.hasOwnProperty\.call\(updates,key\)[\s\S]*?baseline\[key\]=batch\.baseline\[key\]/);
+  assert.match(compact,/if\(!baselineSeen\.has\(key\)\)[\s\S]*?baselineSeen\.add\(key\)[\s\S]*?baseline\[key\]=batch\.baseline\[key\]/);
   assert.match(compact,/updates\[key\]=value/);
   assert.match(compact,/localStorage\.setItem\('rkPendingCloudBatches',JSON\.stringify\(compacted\)\)/);
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
