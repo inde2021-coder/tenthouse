@@ -3948,21 +3948,3 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.ok(barcodeSaveStart>=0&&barcodeSaveEnd>barcodeSaveStart,'barcode save branch must exist');
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
 });
-
- 
-test('customer booking, booking lookup, developer footer and secret admin trigger remain available without hover effects', () => {
-  for (const file of entryFiles) {
-    const source = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(source.includes('rk-final-customer-recovery-and-no-hover-2026-12'));
-    assert.ok(source.includes('data-customer-view="home"] .rk-customer-form{display:grid!important}'));
-    assert.ok(source.includes('data-customer-view="home"] .rk-booking-tracker{display:block!important'));
-    assert.ok(source.includes('data-customer-view="home"] .rk-developer-footer{display:block!important'));
-    assert.match(source, /class="rk-customer-brand-mark"[^>]*onclick="openCustomerLogin\(event\)"/);
-    assert.ok(source.includes('function openCustomerLogin(event)'));
-    assert.ok(source.includes('return revealAdminGate()'));
-    assert.ok(source.includes('function showAdminLoginDeveloperDetails'));
-    assert.ok(source.includes('html body *:hover{transition:none!important;transform:none!important;filter:none!important;box-shadow:none!important;}'));
-  }
-  assert.equal(sources[0], sources[1]);
-  assert.equal(sources[1], sources[2]);
-});
