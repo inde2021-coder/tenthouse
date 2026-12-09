@@ -5959,6 +5959,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             for(const input of inputs){
               const idx=Number(input.dataset.returnIndex),item=b.items[idx];
               if(!item){showActionMessage('Return सूची में गलत सामान संदर्भ मिला','error');return;}
+              const itemDispatchDates=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).map(e=>String(e.date||'')).filter(isValidCalendarDate).sort():[];
+              const itemFirstDispatchDate=itemDispatchDates[0]||'';
+              if(itemFirstDispatchDate&&returnDate<itemFirstDispatchDate){showActionMessage('Return तारीख '+item.name+' के पहले Dispatch से पहले नहीं हो सकती','error');return;}
               const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===idx).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
               const previous=Math.max(0,Number(item.returnedQty)||0),remaining=Math.max(0,sent-previous),qty=Number(input.value);
               if(!Number.isSafeInteger(qty)||qty<0||qty>remaining){showActionMessage('Return मात्रा Dispatch के बचे हुए सामान से अधिक नहीं हो सकती','error');return;}
