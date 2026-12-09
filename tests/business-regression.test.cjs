@@ -2175,8 +2175,8 @@ test('missing recovery uses the exact item index and records the real recovery d
   const code=sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
   assert.match(code,/const itemIndex=hasItemIndex\?Number\(m\.itemIndex\):matches\[0\]\.index/);
   assert.match(code,/String\(it\.name\)!==String\(m\.item\)/);
-  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,quality,createdAt:recoveredAt\}\)/);
-  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,quality,createdAt:recoveredAt\}\)/);\n  assert.match(code,/itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|''/);
+  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
   assert.match(code,/if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code,/syncCustomerBookingWorkflow\(b,false\)/);
 });
