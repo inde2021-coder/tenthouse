@@ -3144,6 +3144,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
+            globalThis.__rkLastInventoryCloudConfirmed=false;
             // Remove legacy duplicate snapshots before writing the next full bookings dataset.
             compactPendingCloudQueue();
             const options=arguments[1]||{};
@@ -3227,6 +3228,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline,options);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
                 cloudBatchCommitted=true;
+                globalThis.__rkLastInventoryCloudConfirmed=true;
 
                 const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
                 const confirmedBase=safeGetStorage('rkPendingCloudBase',{});
@@ -4741,7 +4743,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage("सामान आर्डर में जोड़ा गया", "success");
+                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
@@ -4772,7 +4774,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 b.items.push({ name:itemName,qty,rentPrice:Number(charge)||600,vendorRentRate:Math.max(0,Number(vendorRow.costPrice)||0),vendorMissingCost:Math.max(0,Number(vendorRow.missingCost??vendorRow.vendorMissingCost)||0),missingCharge:Math.max(0,Number(vendorRow.missingCharge)||0),source:'third-party',partyName:selectedParty });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage("थर्ड-पार्टी सामान डिस्पैच में जोड़ा गया", "success");
+                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"थर्ड-पार्टी सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"थर्ड-पार्टी सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
