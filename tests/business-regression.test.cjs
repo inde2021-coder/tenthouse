@@ -1106,20 +1106,20 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
   assert.match(html, /if\(queuedBatchId\)/);
   assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
-  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 5);
+  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 6);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
 });
 
 test('Firebase Realtime Database uses the approved rktentonline project', () => {
-  assert.match(html, /apiKey: "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8"/);
-  assert.ok(html.includes('authDomain: "rktentonline.firebaseapp.com"'));
+  assert.match(html, /apiKey: IS_RK_PREVIEW \? "demo-preview-no-api-key" : "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8"/);
+  assert.match(html, /authDomain: IS_RK_PREVIEW \? "demo-rk-tenthouse\.firebaseapp\.com" : "rktentonline\.firebaseapp\.com"/);
   assert.match(html, /id="rkDeveloperDetails" class="rk-developer-footer"/);
   assert.doesNotMatch(html, /#customerFirstPortal \.rk-customer-eyebrow,#customerFirstPortal \.rk-customer-subtitle,#customerFirstPortal \.rk-developer-footer\{display:none!important\}/);
-  assert.match(html, /databaseURL: "https:\/\/rktentonline-default-rtdb\.firebaseio\.com"/);
-  assert.match(html, /projectId: "rktentonline"/);
-  assert.match(html, /appId: "1:757846487046:web:1207debaa6b947523ad387"/);
+  assert.match(html, /databaseURL: IS_RK_PREVIEW \? "https:\/\/demo-rk-tenthouse-default-rtdb\.firebaseio\.com" : "https:\/\/rktentonline-default-rtdb\.firebaseio\.com"/);
+  assert.match(html, /projectId: IS_RK_PREVIEW \? "demo-rk-tenthouse" : "rktentonline"/);
+  assert.match(html, /appId: IS_RK_PREVIEW \? "1:000000000000:web:demo-preview" : "1:757846487046:web:1207debaa6b947523ad387"/);
   assert.doesNotMatch(html, /if \(!firebaseConfig\.databaseURL\) \{ console\.warn/);
   assert.match(html, /if \(!firebaseConfig\.databaseURL \|\| !navigator\.onLine/);
 });
@@ -1733,7 +1733,7 @@ test('Web and Android Google Admin login use Firebase credentials and the server
   assert.match(html, /__rkNativeGoogleAuthSuccess/);
   assert.match(html, /__rkNativeGoogleAuthFailure/);
   assert.match(html, /firebase\.auth\(\)\.signInWithCustomToken\(data\.customToken\)/);
-  assert.match(html, /authDomain: "rktentonline\.firebaseapp\.com"/);
+  assert.match(html, /authDomain: IS_RK_PREVIEW \? "demo-rk-tenthouse\.firebaseapp\.com" : "rktentonline\.firebaseapp\.com"/);
 });
 
 test('WhatsApp webhook verification secret is never published in setup documentation', () => {
