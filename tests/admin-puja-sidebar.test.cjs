@@ -40,3 +40,15 @@ test('all deployed HTML entry copies stay byte-identical', () => {
   assert.equal(sources[1], sources[0]);
   assert.equal(sources[2], sources[0]);
 });
+
+test('global button animation and duplicate dispatch toolbar implementation stay removed', () => {
+  for (const html of sources) {
+    assert.ok(!html.includes('rk-universal-button-motion-v1'));
+    assert.ok(!html.includes('__rkUniversalButtonMotionV1'));
+    assert.ok(!html.includes('rk-motion-'));
+    assert.equal((html.match(/id="rkDispatchComplete"/g) || []).length, 1);
+    assert.equal((html.match(/id="rkDispatchPrint"/g) || []).length, 1);
+    assert.equal((html.match(/id="rkDispatchWhatsApp"/g) || []).length, 1);
+    assert.ok(!html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+  }
+});
