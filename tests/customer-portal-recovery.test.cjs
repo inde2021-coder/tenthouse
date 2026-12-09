@@ -75,7 +75,9 @@ test('developer details and copyright footer remain in customer portal markup', 
 
 test('web Google login has a direct-click popup fallback when GIS cannot initialize', () => {
   const html = read(files[0]);
-  const handler = html.slice(html.indexOf('async function handleGoogleAdminLogin'), html.indexOf('window.__rkNativeGoogleAuthSuccess'));
+  const handlerStart = html.indexOf('async function handleGoogleAdminLogin');
+  const handlerEnd = html.indexOf('window.__rkNativeGoogleAuthSuccess=async function', handlerStart);
+  const handler = html.slice(handlerStart, handlerEnd);
   assert.match(handler, /phase='web-google-popup-fallback'/);
   assert.match(handler, /new firebase\.auth\.GoogleAuthProvider\(\)/);
   assert.match(handler, /firebase\.auth\(\)\.signInWithPopup\(fallbackProvider\)/);
