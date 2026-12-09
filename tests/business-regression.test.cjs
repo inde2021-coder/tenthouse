@@ -3689,16 +3689,19 @@ test('customer wordmark integrates a peacock feather and bansuri ornament on one
 });
 
 test('dispatch row actions are moved below the table and operate on the selected booking', () => {
-  const start = html.indexOf('<script id="rk-dispatch-return-billing-toolbar-v1-script">');
+  const start = html.indexOf('<script id="rk-dispatch-itemized-v2">');
   const end = html.indexOf('</script>', start);
-  assert.ok(start >= 0 && end > start, 'dispatch action toolbar script must exist');
+  assert.ok(start >= 0 && end > start, 'single dispatch item and action module must exist');
   const code = html.slice(start, end);
-  assert.ok(code.includes('dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling)'), 'toolbar must be inserted after the dispatch table');
-  assert.ok(code.includes('selectedDispatchId=String(selectedBooking.id)'));
-  assert.ok(code.includes('completeDispatch(selectedDispatchId)'));
-  assert.ok(code.includes('printDispatchSlip(selectedDispatchId)'));
-  assert.ok(code.includes("sendWhatsAppMessage(selectedDispatchId,'dispatch')"));
-  assert.ok(html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+  assert.ok(code.includes("wrap.insertAdjacentElement('afterend',bar)"), 'toolbar must be inserted after the dispatch table');
+  assert.ok(code.includes("const selectedId=()=>String($('dispatchSearchId')?.dataset?.selectedBookingId||'')"));
+  assert.ok(code.includes("completeDispatch(id)"));
+  assert.ok(code.includes("printDispatchSlip(id)"));
+  assert.ok(code.includes("sendWhatsAppMessage(id,'dispatch')"));
+  assert.equal((html.match(/id="rkDispatchComplete"/g) || []).length, 1);
+  assert.equal((html.match(/id="rkDispatchPrint"/g) || []).length, 1);
+  assert.equal((html.match(/id="rkDispatchWhatsApp"/g) || []).length, 1);
+  assert.ok(!html.includes('#dispatchTableBody td:last-child{display:none!important}'));
 });
 
 test('missing recovery stores booking source and avoids cross-source ID collisions', () => {
