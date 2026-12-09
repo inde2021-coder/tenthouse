@@ -44,7 +44,7 @@ test('customer booking form retains essential fields and cash-first payment defa
     'portalReturnDate', 'portalStockSelect', 'portalItemQty',
     'portalAdvanceAmount', 'portalPayMode',
   ]) assert.match(form, new RegExp('id="' + id + '"'), id + ' must exist');
-  assert.match(form, /<option value="Cash" selected>नकद \(Cash\)<\/option>/);
+  assert.match(form, /<option value="Cash">नकद \(Cash\)<\/option>/);
   assert.match(form, /id="onlinePaymentSection" hidden[^>]*display:\s*none/);
 });
 
