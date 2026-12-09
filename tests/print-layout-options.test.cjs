@@ -24,6 +24,7 @@ test('all three app entry points share the professional print and thermal layout
     assert.match(source,/rk-print-stamp/,file+': stamp layout is retained');
     assert.match(source,/function rkApplyHindiNamesToPrintTables\(root\)/,file+': printable item names are localized');
     assert.match(source,/getStockHindiName\(item\)\|\|item\.name/,file+': Return and business document rows use Hindi stock names');
+    assert.match(source,/const rawName=String\(entry\.itemName/,file+': the final effective Dispatch print handler localizes saved item names');
     assert.match(source,/rkApplyHindiNamesToPrintTables\(area\)/,file+': copied invoice and quotation print tables use Hindi stock names');
     assert.match(source,/getStockHindiName\(item\|\|\{name:e\.itemName/,file+': Dispatch slip prints Hindi stock names');
     assert.match(source,/hindiName=getStockHindiName\(sourceItem\|\|\{name,nameEn:name\}\)\|\|name/,file+': rental invoice resolves Hindi names from booking items');
