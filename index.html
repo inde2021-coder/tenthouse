@@ -10,6 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Great+Vibes&family=Kalam:wght@400;700&family=Tiro+Devanagari+Hindi&family=Yatra+One&family=Amita:wght@400;700&family=Tillana:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style id="rk-table-actions-and-payment-contrast-fix">
+/* GIS renders the primary Google button; suppress the legacy fallback while its inline state is hidden. */
+#welcomeOverlay #rkGoogleLoginBtn[style*="display: none"]{display:none!important}
+
 /* Keep every table action clickable and visible above decorative layers. */
 .table-responsive, .table-responsive table, .table-responsive tbody, .table-responsive tr, td.table-actions { position:relative; }
 .table-responsive td.table-actions { z-index:2; white-space:nowrap; }
