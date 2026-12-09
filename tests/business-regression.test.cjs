@@ -423,15 +423,15 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode, quality = 'Good', withDispatch = true) {
+async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin') {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
-    lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source: 'admin' }],
-    dispatchEntries: withDispatch ? [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100 }] : [] }];
+    lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source, partyName: source === 'third-party' ? 'Vendor A' : '' }],
+    dispatchEntries: withDispatch ? [{ itemIndex: 0, itemName: 'Chair', qty: 5, date: '2026-11-01', unitRent: 100, source, partyName: source === 'third-party' ? 'Vendor A' : '' }] : [] }];
   const store = {
     softwareBookings: bookings,
     missingItemsDatabase: [],
     realStockDatabase: [{ name: 'Chair', qty: 0 }],
-    thirdPartyDatabase: []
+    thirdPartyDatabase: [{ item: 'Chair', name: 'Chair', partyName: 'Vendor A', qty: 0 }]
   };
   const input = { dataset: { returnIndex: '0' }, value: '2' };
   const section = { style: { display: 'block' } };
@@ -453,7 +453,7 @@ async function runReturn(mode, quality = 'Good', withDispatch = true) {
   const code = sourceBetween('async function completeManualReturnProcess()', '        window.onload = function()');
   vm.runInNewContext(`${storageBatchSource()}\n${code}\nresult = completeManualReturnProcess();`, context);
   await context.result;
-  return { booking: store.softwareBookings[0], missing: store.missingItemsDatabase, stock: store.realStockDatabase[0] };
+  return { booking: store.softwareBookings[0], missing: store.missingItemsDatabase, stock: store.realStockDatabase[0], vendorStock: store.thirdPartyDatabase[0] };
 }
 
 test('partial return keeps unreturned items pending, not missing', async () => {
@@ -501,6 +501,21 @@ test('damaged and repairable return quantities stay out of available stock and r
   const repair = await runReturn('PARTIAL', 'Needs Repair');
   assert.equal(repair.stock.qty, 0);
   assert.equal(repair.stock.repairQty, 2);
+  assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
+});
+
+test('third-party return routes good, damaged, and repairable quantities to vendor stock correctly', async () => {
+  const good = await runReturn('PARTIAL', 'Good', true, 'third-party');
+  assert.equal(good.vendorStock.qty, 2);
+  assert.equal(good.vendorStock.damagedQty || 0, 0);
+  assert.equal(good.vendorStock.repairQty || 0, 0);
+  assert.equal(good.booking.returnEntries[0].items[0].source, 'third-party');
+  const damaged = await runReturn('PARTIAL', 'Damaged', true, 'third-party');
+  assert.equal(damaged.vendorStock.qty, 0);
+  assert.equal(damaged.vendorStock.damagedQty, 2);
+  const repair = await runReturn('PARTIAL', 'Needs Repair', true, 'third-party');
+  assert.equal(repair.vendorStock.qty, 0);
+  assert.equal(repair.vendorStock.repairQty, 2);
   assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
 });
 
