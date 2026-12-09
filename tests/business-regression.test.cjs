@@ -485,6 +485,18 @@ test('return and missing recovery fail when the source stock row is absent', () 
   assert.ok(!html.includes('m.qty*Math.max(0,Number(it.missingCharge'));
 });
 
+test('dispatch additions distinguish Firebase-confirmed saves from locally queued pending sync', () => {
+  const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
+  assert.match(transaction,/globalThis\.__rkLastInventoryCloudConfirmed=false/);
+  assert.match(transaction,/globalThis\.__rkLastInventoryCloudConfirmed=true/);
+  assert.match(admin,/Firebase Sync Pending/);
+  assert.match(vendor,/Firebase Sync Pending/);
+  assert.match(admin,/globalThis\.__rkLastInventoryCloudConfirmed===true/);
+  assert.match(vendor,/globalThis\.__rkLastInventoryCloudConfirmed===true/);
+});
+
 test('dispatch order additions report success only after booking storage succeeds', () => {
   const admin=html.slice(html.indexOf('async function addItemToPendingBookingDispatch()'),html.indexOf('async function addThirdPartyItemToDispatch()'));
   const vendor=html.slice(html.indexOf('async function addThirdPartyItemToDispatch()'),html.indexOf('function searchDispatchBooking()'));
@@ -3151,6 +3163,7 @@ test('confirmed Firebase batch persistence restores local state when cloud confi
     firebase: { apps: [{}], auth: () => ({ currentUser: { uid: 'test-admin' } }) },
     firebaseConfig: { databaseURL: 'https://example.invalid' },
     CLOUD_KEY_MAP: { stock: 'stock' },
+    compactPendingCloudQueue: () => false,
     sanitizeCloudValue: (_key, value) => value,
     dbRef: { update: async () => { throw new Error('simulated Firebase rejection'); } },
     safeGetStorage: (key, fallback) => {
@@ -3964,6 +3977,24 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
 });
 
+test('legacy pending queue compaction preserves earliest baselines and latest dataset values before local booking writes', () => {
+  const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
+  assert.match(html,/compactPendingCloudQueue\(\);/);
+  assert.match(compact,/stableCloudJson\(value\)===stableCloudJson\(latestUpdates\[key\]\)/);
+  assert.match(compact,/if\(!baselineSeen\.has\(key\)\)[\s\S]*?baselineSeen\.add\(key\)[\s\S]*?baseline\[key\]=batch\.baseline\[key\]/);
+  assert.match(compact,/updates\[key\]=value/);
+  assert.match(compact,/localStorage\.setItem\('rkPendingCloudBatches',JSON\.stringify\(compacted\)\)/);
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
+  assert.ok(batch.indexOf('compactPendingCloudQueue();') < batch.indexOf('safeSetStorageBatch(entries)'));
+});
+
+test('dispatch save failures expose the actual local storage cause instead of a misleading Firebase-only error', () => {
+  assert.match(html,/globalThis\.__rkLastStorageError = \{ key, name: e && e\.name/);
+  assert.match(html,/failure\.name==='QuotaExceededError'/);
+  assert.ok(!html.includes('सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।'));
+  assert.ok(!html.includes('वेंडर सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।'));
+});
+
 test('atomic dispatch batches store each dataset payload once and show queued batch keys as pending', () => {
   const queue=sourceBetween('function queuePendingCloudBatch(entries, expectedBaseline)', '        // Keep local writes immediate');
   assert.ok(queue.includes('delete pending[cloudKey];delete pendingBase[cloudKey]'));
@@ -3973,4 +4004,39 @@ test('atomic dispatch batches store each dataset payload once and show queued ba
   const status=sourceBetween('function updateRkSyncStatus()', '        // Serialize writes to the same dataset');
   assert.match(status,/rkPendingCloudBatches/);
   assert.ok(status.includes('pendingKeys.add(key)'));
+});
+
+
+test('pending queue compaction never substitutes a later baseline for a missing first baseline', () => {
+  const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
+  const storage=new Map();
+  const initial=[
+    {id:'first',updates:{stock:{items:[1]}},baseline:{} ,createdAt:'first-time'},
+    {id:'second',updates:{stock:{items:[1,2]}},baseline:{stock:{items:[1]}},createdAt:'second-time'}
+  ];
+  storage.set('rkPendingCloudBatches',JSON.stringify(initial));
+  storage.set('rkPendingCloudSync','{}');
+  storage.set('rkPendingCloudBase','{}');
+  const context={
+    safeGetStorage:(key,fallback)=>storage.has(key)?JSON.parse(storage.get(key)):fallback,
+    stableCloudJson:value=>JSON.stringify(value),
+    localStorage:{setItem:(key,value)=>storage.set(key,String(value))},
+    console:{warn:()=>{}},Date
+  };
+  vm.runInNewContext(compact+'; compactPendingCloudQueue();',context);
+  const compacted=JSON.parse(storage.get('rkPendingCloudBatches'));
+  assert.equal(compacted.length,1);
+  assert.deepEqual(compacted[0].updates.stock,{items:[1,2]});
+  assert.equal(Object.prototype.hasOwnProperty.call(compacted[0].baseline,'stock'),false,
+    'a later baseline must not replace the missing baseline from the first stock batch');
+
+  const earliest={items:[0]};
+  storage.set('rkPendingCloudBatches',JSON.stringify([
+    {id:'first',updates:{stock:{items:[1]}},baseline:{stock:earliest}},
+    {id:'second',updates:{stock:{items:[1,2]}},baseline:{stock:{items:[1]}}}
+  ]));
+  vm.runInNewContext(compact+'; compactPendingCloudQueue();',context);
+  const secondCompaction=JSON.parse(storage.get('rkPendingCloudBatches'));
+  assert.deepEqual(secondCompaction[0].baseline.stock,earliest,
+    'the earliest available baseline must be retained unchanged');
 });

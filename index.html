@@ -2940,6 +2940,52 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return true;
         }
         // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
+        // Safely compact legacy offline queues before another large booking snapshot is written.
+        // Keep each dataset's earliest baseline and latest local value for a correct three-way merge.
+        function compactPendingCloudQueue() {
+            try {
+                const batches=safeGetStorage('rkPendingCloudBatches',[]);
+                if(!Array.isArray(batches)||!batches.length)return false;
+                if(batches.some(batch=>!batch||!batch.updates||typeof batch.updates!=='object'||Array.isArray(batch.updates)))return false;
+                const pending=safeGetStorage('rkPendingCloudSync',{});
+                const pendingBase=safeGetStorage('rkPendingCloudBase',{});
+                const latestUpdates={};
+                for(const batch of batches)for(const [key,value] of Object.entries(batch.updates))latestUpdates[key]=value;
+                let pendingChanged=false;
+                for(const [key,value] of Object.entries(pending)){
+                    if(Object.prototype.hasOwnProperty.call(latestUpdates,key)&&stableCloudJson(value)===stableCloudJson(latestUpdates[key])){
+                        delete pending[key];delete pendingBase[key];pendingChanged=true;
+                    }
+                }
+                if(pendingChanged){
+                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
+                    localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
+                }
+                if(batches.length>1){
+                    const updates={},baseline={},baselineSeen=new Set();
+                    for(const batch of batches){
+                        for(const [key,value] of Object.entries(batch.updates)){
+                            // The baseline belongs to the first queued change for this dataset.
+                            // Never substitute a later baseline when the first batch lacks one:
+                            // that would silently change the three-way merge's comparison point.
+                            if(!baselineSeen.has(key)){
+                                baselineSeen.add(key);
+                                if(Object.prototype.hasOwnProperty.call(batch.baseline||{},key))baseline[key]=batch.baseline[key];
+                            }
+                            updates[key]=value;
+                        }
+                    }
+                    const compacted=[{id:batches[0].id||('rkcompact-'+Date.now()),updates,baseline,createdAt:batches[0].createdAt||new Date().toISOString()}];
+                    localStorage.setItem('rkPendingCloudBatches',JSON.stringify(compacted));
+                    return true;
+                }
+                return pendingChanged;
+            }catch(error){
+                console.warn('Pending inventory queue compaction skipped; original queue retained:',error);
+                return false;
+            }
+        }
+
         function queuePendingCloudBatch(entries, expectedBaseline) {
             const queueKeys=['rkPendingCloudSync','rkPendingCloudBase','rkPendingCloudBatches'];
             const previous=new Map(queueKeys.map(key=>[key,localStorage.getItem(key)]));
@@ -3087,12 +3133,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 localStorage.setItem(key, serialized);
                 // Verify write so quota/private-mode failures are visible to the user.
                 if (localStorage.getItem(key) !== serialized) throw new Error('लोकल सेव की पुष्टि नहीं हुई');
+                globalThis.__rkLastStorageError = null;
                 // Do not block the UI on network I/O; syncToCloud reports cloud failures explicitly.
                 syncToCloud(key, value);
                 return true;
             } catch(e) {
+                globalThis.__rkLastStorageError = { key, name: e && e.name || 'StorageError', message: e && e.message || String(e) };
                 console.error('Local storage save failed:', key, e);
-                if (typeof showActionMessage === 'function') showActionMessage('डेटा सेव नहीं हुआ ('+key+'): स्टोरेज भर सकता है। बैकअप लेकर जगह खाली करें।','error');
+                if (typeof showActionMessage === 'function') showActionMessage('डेटा सेव नहीं हुआ ('+key+'): '+(e && e.name==='QuotaExceededError'?'फोन की लोकल स्टोरेज जगह भर गई है।':'लोकल स्टोरेज त्रुटि ('+(e && e.name || 'StorageError')+')।'),'error');
                 return false;
             }
         }
@@ -3102,6 +3150,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
+            globalThis.__rkLastInventoryCloudConfirmed=false;
+            // Remove legacy duplicate snapshots before writing the next full bookings dataset.
+            compactPendingCloudQueue();
             const options=arguments[1]||{};
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
@@ -3129,7 +3180,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally {
                 globalThis.__rkAtomicCloudBatchInProgress = false;
             }
-            if (!localBatchSaved) return false;
+            if (!localBatchSaved) {
+                const failure=globalThis.__rkLastStorageError;
+                const detail=failure
+                    ? (failure.name==='QuotaExceededError'?'फोन की लोकल स्टोरेज जगह भर गई है; पुरानी Pending Queue compact करने के बाद भी जगह कम है।':'लोकल सेव विफल ('+failure.key+'): '+failure.name+' — '+failure.message)
+                    : 'लोकल स्टोरेज में Booking डेटा सेव नहीं हो सका।';
+                showActionMessage('Dispatch सामान सेव नहीं हुआ: '+detail+' पुराना रिकॉर्ड सुरक्षित रखा गया है।','error');
+                return false;
+            }
 
             // Offline/local-only sessions keep the complete batch locally and queue
             // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
@@ -3176,6 +3234,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline,options);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
                 cloudBatchCommitted=true;
+                globalThis.__rkLastInventoryCloudConfirmed=true;
 
                 const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
                 const confirmedBase=safeGetStorage('rkPendingCloudBase',{});
@@ -4688,9 +4747,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const singleRate=!!document.getElementById('dispatchSingleRateToggle')?.checked;
                 const chosenRate=singleRate?Math.max(0,Number(stockItem.singleRent)||0):getItemRentRate(stockItem,qty);
                 b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
-                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]])){showActionMessage('सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।','error');return;}
+                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage("सामान आर्डर में जोड़ा गया", "success");
+                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
@@ -4719,9 +4778,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(b) {
                 if(!b.items) b.items = [];
                 b.items.push({ name:itemName,qty,rentPrice:Number(charge)||600,vendorRentRate:Math.max(0,Number(vendorRow.costPrice)||0),vendorMissingCost:Math.max(0,Number(vendorRow.missingCost??vendorRow.vendorMissingCost)||0),missingCharge:Math.max(0,Number(vendorRow.missingCharge)||0),source:'third-party',partyName:selectedParty });
-                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]])){showActionMessage('वेंडर सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।','error');return;}
+                if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage("थर्ड-पार्टी सामान डिस्पैच में जोड़ा गया", "success");
+                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"थर्ड-पार्टी सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"थर्ड-पार्टी सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
