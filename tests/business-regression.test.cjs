@@ -423,14 +423,14 @@ test('base rent excludes missing-item fees', () => {
   assert.equal(total, 400);
 });
 
-async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin', dispatchQtys = [5], returnQty = 2) {
+async function runReturn(mode, quality = 'Good', withDispatch = true, source = 'admin', dispatchQtys = [5], returnQty = 2, stockRow = { name: 'Chair', qty: 0 }) {
   const bookings = [{ id: 42, status: 'Dispatched', date: '2026-11-01', returnDate: '2026-11-05',
     lastDispatchDate: '2026-11-01', items: [{ name: 'Chair', qty: 5, returnedQty: 0, source, partyName: source === 'third-party' ? 'Vendor A' : '' }],
     dispatchEntries: withDispatch ? dispatchQtys.map(qty => ({ itemIndex: 0, itemName: 'Chair', qty, date: '2026-11-01', unitRent: 100, source, partyName: source === 'third-party' ? 'Vendor A' : '' })) : [] }];
   const store = {
     softwareBookings: bookings,
     missingItemsDatabase: [],
-    realStockDatabase: [{ name: 'Chair', qty: 0 }],
+    realStockDatabase: [stockRow],
     thirdPartyDatabase: [{ item: 'Chair', name: 'Chair', partyName: 'Vendor A', qty: 0 }]
   };
   const input = { dataset: { returnIndex: '0' }, value: String(returnQty) };
@@ -475,12 +475,19 @@ test('final return records only the unreturned balance as missing quantity', asy
   assert.equal(result.stock.qty, 2);
 });
 
+test('return matches Admin stock by case-insensitive name, nameEn or item alias', async () => {
+  const result = await runReturn('PARTIAL', 'Good', true, 'admin', [5], 2, { name: 'Wooden Chair', nameEn: 'chair', qty: 0 });
+  assert.equal(result.booking.status, 'Partially Returned');
+  assert.equal(result.stock.qty, 2);
+});
+
 test('missing recovery has a separate quality selector and stores quality in the recovery ledger', () => {
   const recovery = sourceBetween('function renderMissingRecoveryRows(b)', 'async function recoverMissingItem(');
   assert.match(recovery, /recoverMissingQuality_/);
   const handler = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess()');
   assert.match(handler, /quality==='Good'\)row\.qty/);
   assert.match(handler, /qualityKey/);
+  assert.match(handler, /x\.name,x\.nameEn,x\.item/);
   assert.match(handler,/items:\[\{itemIndex,itemName:it\.name,source:it\.source==='third-party'\?'third-party':'admin',partyName:it\.partyName\|\|'',qty,quality\}\]/);
 });
 
