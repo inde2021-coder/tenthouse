@@ -3964,6 +3964,24 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
 });
 
+test('legacy pending queue compaction preserves earliest baselines and latest dataset values before local booking writes', () => {
+  const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
+  assert.match(html,/compactPendingCloudQueue\(\);/);
+  assert.match(compact,/stableCloudJson\(value\)===stableCloudJson\(latestUpdates\[key\]\)/);
+  assert.match(compact,/if\(!Object\.prototype\.hasOwnProperty\.call\(updates,key\)[\s\S]*?baseline\[key\]=batch\.baseline\[key\]/);
+  assert.match(compact,/updates\[key\]=value/);
+  assert.match(compact,/localStorage\.setItem\('rkPendingCloudBatches',JSON\.stringify\(compacted\)\)/);
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
+  assert.ok(batch.indexOf('compactPendingCloudQueue();') < batch.indexOf('safeSetStorageBatch(entries)'));
+});
+
+test('dispatch save failures expose the actual local storage cause instead of a misleading Firebase-only error', () => {
+  assert.match(html,/globalThis\.__rkLastStorageError = \{ key, name: e && e\.name/);
+  assert.match(html,/failure\.name==='QuotaExceededError'/);
+  assert.ok(!html.includes('सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।'));
+  assert.ok(!html.includes('वेंडर सामान Firebase में सेव नहीं हुआ; Dispatch सूची अपडेट नहीं की गई।'));
+});
+
 test('atomic dispatch batches store each dataset payload once and show queued batch keys as pending', () => {
   const queue=sourceBetween('function queuePendingCloudBatch(entries, expectedBaseline)', '        // Keep local writes immediate');
   assert.ok(queue.includes('delete pending[cloudKey];delete pendingBase[cloudKey]'));
