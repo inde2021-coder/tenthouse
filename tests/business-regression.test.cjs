@@ -696,7 +696,7 @@ test('return slip excludes items without matching dispatch history and clamps re
     activeReturnBookingId:null, activeReturnBookingSource:'admin',
     document:{getElementById:id=>id==='returnBarcodeInput'?{value:'42'}:id==='printableSlipArea'?area:null},
     bookingSourceKey:()=> 'admin', showActionMessage:(...args)=>messages.push(args), escapeHtml:value=>String(value??''),
-    getBookingDisplayNumber:()=>42, rkPrintStampHtml:()=>''
+    getBookingDisplayNumber:()=>42, getStockHindiName:item=>item?.name==='Glass'?'गिलास':String(item?.name||''), rkPrintStampHtml:()=>''
   };
   const unmatched={...base,safeGetStorage:key=>key==='softwareBookings'?[{id:42,name:'Demo',items:[{name:'Glass',qty:100,returnedQty:90,missingQty:10}],dispatchEntries:[{itemIndex:9,qty:100}]}]:{}};
   vm.runInNewContext(code+'\nprintReturnSlip();',unmatched);
@@ -704,7 +704,7 @@ test('return slip excludes items without matching dispatch history and clamps re
   assert.match(messages[0][0],/मेल खाती वास्तविक Dispatch History नहीं मिली/);
   const matched={...base,safeGetStorage:key=>key==='softwareBookings'?[{id:42,name:'Demo',items:[{name:'Glass',qty:100,returnedQty:90,missingQty:20}],dispatchEntries:[{itemIndex:0,qty:100}]}]:{}};
   vm.runInNewContext(code+'\nprintReturnSlip();',matched);
-  assert.match(area.innerHTML,/<td>Glass<\/td><td>100<\/td><td>90<\/td><td>10<\/td>/,
+  assert.match(area.innerHTML,/<td>गिलास<\/td><td>100<\/td><td>90<\/td><td>10<\/td>/,
     'matched dispatch history must show actual 100 dispatched, 90 returned, and missing quantity clamped to 10');
 });
 
