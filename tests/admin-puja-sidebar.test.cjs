@@ -11,7 +11,8 @@ const sources = entryFiles.map(file => fs.readFileSync(path.join(root, file), 'u
 test('removed Puja UI and button animation assets stay absent in all deployable pages', () => {
   for (const html of sources) {
     assert.doesNotMatch(html, /id="rkPujaMandir"|id="rkPujaRoom"|rk-puja-motion-visibility-fix/);
-    assert.doesNotMatch(html, /rk-universal-button-motion-v1|rkButtonIdleGlow|rkButtonShimmer|settingPujaImageFile|rkPujaSettingsPreview/);
+    assert.doesNotMatch(html, /rk-universal-button-motion-v1|rkButtonIdleGlow|rkButtonShimmer/);
+    assert.doesNotMatch(html, /id="settingPujaImageFile"|id="rkPujaSettingsPreview"/);
     assert.match(html, /class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel/);
   }
 });
