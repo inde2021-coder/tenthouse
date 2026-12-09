@@ -4730,6 +4730,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function searchDispatchBooking() {
             const input=document.getElementById('dispatchSearchId');
             const q=String(input?.value||'').trim();
+            if(typeof window.__rkSelectDispatchBooking==='function')window.__rkSelectDispatchBooking('');
             if(!q){showActionMessage("आईडी या मोबाइल नंबर दर्ज करें","error");return;}
             const resolved=resolveDispatchBookingQuery(q);
             if(resolved.multiple){
@@ -4740,6 +4741,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(found){
                 input.dataset.selectedBookingId=String(found.id??'');
                 input.dataset.selectedBookingQuery=normalizeDispatchBookingLookup(q);
+                if(typeof window.__rkSelectDispatchBooking==='function')window.__rkSelectDispatchBooking(found.id);
                 showActionMessage(`बुकिंग मिल गई: #${getBookingDisplayNumber(found)} (${found.name||'ग्राहक'})`,"success");
             }else{
                 delete input.dataset.selectedBookingId;delete input.dataset.selectedBookingQuery;
@@ -7403,8 +7405,7 @@ html,body,#customerFirstPortal,#adminPanel,
     const row=e.target.closest('tr');if(!row||!row.cells.length)return;
     const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
     const selectedBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.bookingNo||x.id)===displayId||String(x.id)===displayId);if(!selectedBooking)return;
-    selectedDispatchId=String(selectedBooking.id);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
-    const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
+    window.__rkSelectDispatchBooking(selectedBooking.id);
    });
   }
   const returnSection=byId('returnManualCountingSection');
@@ -7426,6 +7427,16 @@ html,body,#customerFirstPortal,#adminPanel,
    bar.querySelector('#rkBillWhatsApp').onclick=()=>{if(!preview.innerHTML.trim()){showActionMessage('पहले बिल खोजें','error');return;}const b=typeof currentPaymentBooking==='function'?currentPaymentBooking():null;if(!b){showActionMessage('बिल की सही Booking Source सहित खोज करें','error');return;}sendWhatsAppMessage(b.id,'bill');};
   }
  }
+ window.__rkSelectDispatchBooking=function(id){
+  selectedDispatchId=id?String(id):null;
+  const selectedBooking=selectedDispatchId?safeGetStorage('softwareBookings',[]).find(x=>String(x.id)===selectedDispatchId):null;
+  if(dispatchTable)dispatchTable.querySelectorAll('tr').forEach(row=>{
+   const displayId=(row.cells[0]?.textContent||'').replace(/^#/,'').trim();
+   row.classList.toggle('rk-row-selected',!!selectedBooking&&displayId===String(selectedBooking.bookingNo||selectedBooking.id));
+  });
+  const bar=byId('dispatchActionToolbar');
+  if(bar)bar.querySelector('.rk-toolbar-title').textContent=selectedBooking?'चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions':'पहले Booking चुनें';
+ };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
  const observer=new MutationObserver(install);observer.observe(document.body,{childList:true,subtree:true});
 })();
