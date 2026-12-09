@@ -36,7 +36,7 @@ test('Return Slip aggregates multiple Dispatch entries into one Hindi item row a
     rkPrintStampHtml:()=>'<span>STAMP</span>'
   };
   vm.runInNewContext(fn+';printReturnSlip()',context);
-  assert.match(area.innerHTML,/<th>Dispatch Qty<\\/th><th>Return Qty<\\/th><th>Missing Qty<\\/th>/);
-  assert.match(area.innerHTML,/<tr><td>1<\\/td><td>गिलास<\\/td><td>100<\\/td><td>90<\\/td><td>10<\\/td><\\/tr>/);
-  assert.equal((area.innerHTML.match(/<tr><td>1<\\/td>/g)||[]).length,1,'same item must print as one summary row');
+  assert.ok(area.innerHTML.includes('<th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th>'));
+  assert.ok(area.innerHTML.includes('<tr><td>1</td><td>गिलास</td><td>100</td><td>90</td><td>10</td></tr>'));
+  assert.equal(area.innerHTML.split('<tr><td>1</td>').length-1,1,'same item must print as one summary row');
 });
