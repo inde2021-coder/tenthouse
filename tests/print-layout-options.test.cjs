@@ -13,6 +13,8 @@ test('all three app entry points share the professional print and thermal layout
     assert.match(source,/function printWithStampImages\(format\)/,file+': print format chooser exists');
     assert.match(source,/data-print-format="80mm"/,file+': 80mm option exists');
     assert.match(source,/data-print-format="58mm"/,file+': 58mm option exists');
+    assert.match(source,/rk-print-format-note/,file+': thermal paper size instruction exists');
+    assert.match(source,/invoiceStamp\',\'INVOICE\'/,file+': unpaid invoices also retain an INVOICE stamp');
     assert.match(source,/@page\{size:A4 /,file+': A4 page sizing is selected per document');
     assert.match(source,/@page\{size:auto;margin:2mm\}/,file+': thermal print respects printer paper-size settings');
     assert.match(source,/data-label/,file+': thermal item rows receive readable labels');

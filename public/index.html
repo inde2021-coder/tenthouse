@@ -3554,7 +3554,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     picker=document.createElement('section');
                     picker.className='rk-print-format-picker no-print';
                     picker.setAttribute('aria-label','Print format');
-                    picker.innerHTML='<strong>प्रिंट का आकार चुनें</strong><button type="button" data-print-format="a4">A4 सामान्य</button><button type="button" data-print-format="80mm">80mm थर्मल (प्रिंटर पेपर सेटिंग)</button><button type="button" data-print-format="58mm">58mm थर्मल (प्रिंटर पेपर सेटिंग)</button>';
+                    picker.innerHTML='<strong>प्रिंट का आकार चुनें</strong><p class="rk-print-format-note">थर्मल प्रिंट के लिए Print Dialog में उसी प्रिंटर का 80mm या 58mm पेपर चुनें।</p><button type="button" data-print-format="a4">A4 सामान्य</button><button type="button" data-print-format="80mm">80mm थर्मल</button><button type="button" data-print-format="58mm">58mm थर्मल</button>';
                     area.insertBefore(picker,area.firstChild);
                     picker.querySelectorAll('[data-print-format]').forEach(button=>button.addEventListener('click',()=>printWithStampImages(button.dataset.printFormat)));
                 }
@@ -5684,7 +5684,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(document.getElementById('paymentAlreadyPaid'))document.getElementById('paymentAlreadyPaid').value=getBookingPaidAmount(b);
             updatePaymentTotals();
             const invoiceToday=new Date().toLocaleDateString('en-GB'),invoicePaid=getBookingPaidAmount(b),invoiceBalance=Math.max(0,totalRent-invoicePaid),invoiceFullyPaid=totalRent>0&&invoicePaid>=totalRent;
-            const stampHtml=invoiceFullyPaid?rkPrintStampHtml(settings,'paidStamp','PAID',invoiceToday):'';
+            const stampHtml=invoiceFullyPaid?rkPrintStampHtml(settings,'paidStamp','PAID',invoiceToday):rkPrintStampHtml(settings,'invoiceStamp','INVOICE',invoiceToday);
             preview.innerHTML = `
               <div class="rk-print-document rk-rental-invoice" style="background:#fff;color:#111;padding:16px;border:1px solid #333;font-family:Arial,'Noto Sans Devanagari',sans-serif">
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
@@ -8167,6 +8167,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 /* Professional compact print system: A4 plus 80mm/58mm receipt printers. */
 .rk-print-format-picker{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#172033;font:700 13px Arial,'Noto Sans Devanagari',sans-serif}
 .rk-print-format-picker strong{width:100%;text-align:center;font-size:14px}
+.rk-print-format-note{width:100%;margin:0!important;text-align:center;color:#475569;font-size:11px;font-weight:600}
 .rk-print-format-picker button{border:1px solid #1e40af;border-radius:8px;padding:9px 14px;background:#1e40af;color:#fff;font-weight:800;cursor:pointer}
 @media print{
   #printableSlipArea{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;overflow:visible!important}
@@ -8200,7 +8201,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   #printableSlipArea.rk-print-thermal-80 .rk-print-document table:not(:has(thead)) td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:not(:has(thead)) td{display:block!important;width:100%!important;padding:2px!important;border:0!important}
   #printableSlipArea.rk-print-thermal-80 .rk-print-stamp,#printableSlipArea.rk-print-thermal-58 .rk-print-stamp{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
   #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:120px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:120px"]{display:block!important;min-height:0!important;margin-top:7px!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{min-width:0!important;text-align:center!important;margin:6px 0!important}
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{display:block!important;min-width:0!important;width:100%!important;text-align:center!important;margin:8px auto!important}
   #printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
   #printableSlipArea.rk-print-thermal-80 .rk-print-document section,#printableSlipArea.rk-print-thermal-58 .rk-print-document section{margin:4px 0!important;padding:4px!important}
 }
