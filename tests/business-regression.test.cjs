@@ -2364,7 +2364,7 @@ test('vendor ledger separates customer rent, vendor rent cost, missing liability
     })[key]||[],
     getDispatchEntryRentalSlices:()=>[{entry,qty:3,endDate:'2026-11-03'}],
     calculateRentalDays:()=>2,escapeHtml:String,
-    document:{getElementById:id=>elements[id]||null},
+    document:{getElementById:id=>elements[id]||null,querySelectorAll:()=>[]},
     Number,String,Math,Array,Set,Date
   };
   vm.runInNewContext(code+'\nloadThirdPartyLedger()',context);
