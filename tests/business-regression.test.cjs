@@ -548,7 +548,7 @@ test('third-party return routes good, damaged, and repairable quantities to vend
   assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
 });
 
-test('return refuses to add planned booking quantity when actual dispatch history is missing', async () => {
+test('return date cannot precede the first dispatch date of an individual booking item', () => {\n  const handler = sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');\n  assert.match(handler,/const itemDispatchDates=Array\.isArray\(b\.dispatchEntries\)\?b\.dispatchEntries\.filter\(e=>Number\(e\.itemIndex\)===idx\)/);\n  assert.match(handler,/if\(itemFirstDispatchDate&&returnDate<itemFirstDispatchDate\)/);\n});\n\ntest('return refuses to add planned booking quantity when actual dispatch history is missing', async () => {
   const result = await runReturn('PARTIAL', 'Good', false);
   assert.equal(result.booking.status, 'Dispatched');
   assert.equal(result.booking.items[0].returnedQty, 0);
