@@ -4444,7 +4444,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
             if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-                if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);loadAllFirebaseData();return;}
+                if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ और Firebase rollback की पुष्टि नहीं मिली। Sync Status जाँचें; दोबारा Dispatch न करें।','error');return;}loadAllFirebaseData();return;}
             }
             loadAllFirebaseData();showActionMessage('Dispatch सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी','success');
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
