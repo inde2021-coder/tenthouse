@@ -6085,7 +6085,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!b){showActionMessage('बुकिंग नहीं मिली','error');return;}
             if(!['Dispatched','Partially Returned'].includes(b.status)){showActionMessage('Return से पहले सामान Dispatch होना आवश्यक है','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('वास्तविक Dispatch History नहीं मिली; Booking की तय मात्रा से Stock Return नहीं किया जा सकता।','error');return;}
-            const missing=safeGetStorage('missingItemsDatabase',[]),stock=safeGetStorage('realStockDatabase',[]),thirdParty=safeGetStorage('thirdPartyDatabase',[]);
+            const missing=safeGetStorage('missingItemsDatabase',[]);let stock=safeGetStorage('realStockDatabase',[]);const thirdParty=safeGetStorage('thirdPartyDatabase',[]);
+            const needsAdminInventory=b.items.some(item=>item?.source!=='third-party'&&Number(item?.qty)>0);
+            if(!stock.length&&needsAdminInventory&&typeof fetchAuthoritativeAdminStockSnapshotIfMissing==='function')stock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),adminStock:JSON.parse(JSON.stringify(stock)),vendorStock:JSON.parse(JSON.stringify(thirdParty))};
             const returnDate=prompt('वास्तविक Return की तारीख (YYYY-MM-DD)',new Date().toLocaleDateString('en-CA'));
             if(returnDate===null)return;
@@ -6153,7 +6155,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
             if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
-              if(!remoteSaved){safeSetStorageBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);loadAllFirebaseData();return;}
+              if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ और Firebase rollback की पुष्टि नहीं मिली। Sync Status जाँचें; दोबारा Return न करें।','error');return;}loadAllFirebaseData();return;}
             }
             activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
             showActionMessage(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें','success');
