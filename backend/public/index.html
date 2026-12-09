@@ -2962,10 +2962,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
                 }
                 if(batches.length>1){
-                    const updates={},baseline={};
+                    const updates={},baseline={},baselineSeen=new Set();
                     for(const batch of batches){
                         for(const [key,value] of Object.entries(batch.updates)){
-                            if(!Object.prototype.hasOwnProperty.call(updates,key)&&Object.prototype.hasOwnProperty.call(batch.baseline||{},key))baseline[key]=batch.baseline[key];
+                            // The baseline belongs to the first queued change for this dataset.
+                            // Never substitute a later baseline when the first batch lacks one:
+                            // that would silently change the three-way merge's comparison point.
+                            if(!baselineSeen.has(key)){
+                                baselineSeen.add(key);
+                                if(Object.prototype.hasOwnProperty.call(batch.baseline||{},key))baseline[key]=batch.baseline[key];
+                            }
                             updates[key]=value;
                         }
                     }
