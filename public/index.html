@@ -3554,7 +3554,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     picker=document.createElement('section');
                     picker.className='rk-print-format-picker no-print';
                     picker.setAttribute('aria-label','Print format');
-                    picker.innerHTML='<strong>प्रिंट का आकार चुनें</strong><button type="button" data-print-format="a4">A4 सामान्य</button><button type="button" data-print-format="80mm">80mm थर्मल</button><button type="button" data-print-format="58mm">58mm थर्मल</button>';
+                    picker.innerHTML='<strong>प्रिंट का आकार चुनें</strong><button type="button" data-print-format="a4">A4 सामान्य</button><button type="button" data-print-format="80mm">80mm थर्मल (प्रिंटर पेपर सेटिंग)</button><button type="button" data-print-format="58mm">58mm थर्मल (प्रिंटर पेपर सेटिंग)</button>';
                     area.insertBefore(picker,area.firstChild);
                     picker.querySelectorAll('[data-print-format]').forEach(button=>button.addEventListener('click',()=>printWithStampImages(button.dataset.printFormat)));
                 }
@@ -3578,7 +3578,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const wideDocument=!!area.querySelector('.rk-dispatch-slip,.rk-return-slip');
             pageStyle.textContent=format==='a4'
                 ? '@page{size:A4 '+(wideDocument?'landscape':'portrait')+';margin:8mm}'
-                : '@page{size:'+format+' auto;margin:2mm}';
+                : '@page{size:auto;margin:2mm}';
             const picker=area.querySelector('.rk-print-format-picker');
             if(picker)picker.remove();
             const barcodeActive=barcodeModal?.classList.contains('barcode-print-active');
