@@ -518,6 +518,12 @@ test('fully returned bookings cannot be processed a second time', () => {
   assert.match(handler, /Return से पहले सामान Dispatch होना आवश्यक है/);
 });
 
+test('backend validates return item and vendor identity against the booking item', () => {
+  assert.match(backend, /returned\\?\.itemName/);
+  assert.match(backend, /Return entry का सामान Booking item से मेल नहीं खाता/);
+  assert.match(backend, /Return entry का stock source Booking item से मेल नहीं खाता/);
+});
+
 test('return history keeps vendor identity and quality through Firebase serialization', () => {
   const htmlReturnMapper = sourceBetween('returnEntries:(booking.returnEntries||[]).map', 'actualReturnDate:booking.actualReturnDate');
   assert.match(htmlReturnMapper, /itemName:String\(i\.itemName\|\|''\)/);
