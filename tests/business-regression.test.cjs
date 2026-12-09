@@ -3943,11 +3943,16 @@ test('booking confirm/reject actions are single-flight per booking and backend s
   assert.ok(route.indexOf("} else if (parsed.data.status === 'Rejected')")>transitionAt);
 });
 
-test('dispatch actions preserve 16-digit booking IDs and resolve ID, booking number, or mobile safely', () => {
+test('Dispatch actions are outside the booking table and preserve selected booking ID resolution', () => {
   const table = sourceBetween('function loadDispatchTable()', 'async function completeDispatch(id)');
-  assert.ok(table.includes("completeDispatch('${escapeJs(String(b.id))}')"));
-  assert.ok(table.includes("printDispatchSlip('${escapeJs(String(b.id))}')"));
-  assert.ok(table.includes("sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')"));
+  assert.doesNotMatch(table, /completeDispatch\('\$\{escapeJs\(String\(b\.id\)\)\}'\)/);
+  assert.doesNotMatch(table, /printDispatchSlip\('\$\{escapeJs\(String\(b\.id\)\)\}'\)/);
+  assert.doesNotMatch(table, /sendWhatsAppMessage\('\$\{escapeJs\(String\(b\.id\)\)\}', 'dispatch'\)/);
+  assert.match(html, /<thead><tr><th>बुकिंग आईडी<\/th><th>कस्टमर<\/th><th>मोबाइल \/ कॉल<\/th><th>सामान<\/th><th>स्टेटस<\/th><\/tr><\/thead>\s*<tbody id="dispatchTableBody">/);
+  assert.match(html, /<tbody id="dispatchTableBody"><tr><td colspan="5"/);
+  const toolbar = sourceBetween('function ensureActions(){', 'window.printDispatchSlip=function(id){');
+  for (const id of ['rkDispatchComplete','rkDispatchPrint','rkDispatchWhatsApp']) assert.ok(toolbar.includes('id="'+id+'"'));
+  assert.ok(toolbar.includes('selectedId()'));
   const resolver = sourceBetween('function resolveDispatchBookingQuery(', 'async function addItemToPendingBookingDispatch()');
   assert.ok(resolver.includes("String(row?.id??'')===String(selectedId)"));
   assert.ok(resolver.includes('row?.bookingNo'));

@@ -1528,8 +1528,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         </div>
                         <div class="table-responsive">
                             <table>
-                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th><th>एक्शन</th></tr></thead>
-                                <tbody id="dispatchTableBody"><tr><td colspan="6" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
+                                <thead><tr><th>बुकिंग आईडी</th><th>कस्टमर</th><th>मोबाइल / कॉल</th><th>सामान</th><th>स्टेटस</th></tr></thead>
+                                <tbody id="dispatchTableBody"><tr><td colspan="5" style="text-align:center;">कोई डिस्पैच पेंडिंग नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -4454,11 +4454,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
-                        <td>
-                            <button type="button" onclick="completeDispatch('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--emerald-neon);">पूर्ण करें</button>
-                            <button type="button" onclick="printDispatchSlip('${escapeJs(String(b.id))}')" class="action-btn" style="color:var(--primary-blue);"><i class="fa-solid fa-print"></i> प्रिंट</button>
-                            <button type="button" onclick="sendWhatsAppMessage('${escapeJs(String(b.id))}', 'dispatch')" class="glass-btn-whatsapp" style="padding:4px 8px; font-size:11px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
-                        </td>
+                        
                     </tr>
                 `).join('');
             }
