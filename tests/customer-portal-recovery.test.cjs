@@ -72,7 +72,8 @@ test('customer booking form retains essential fields and cash-first payment defa
 test('Customer Panel hides the visible login entry and preserves secret-only admin access', () => {
   const html = read(files[0]);
   assert.doesNotMatch(html, /class="rk-customer-login-entry"/, 'Customer Panel must not show a Login button');
-  assert.match(html, /class="rk-customer-brand-mark"[^>]*onclick="openCustomerLogin\(event\)"/, 'the discreet brand-mark entry must remain available');
+  assert.match(html, /<div class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस">/, 'the logo remains visible but is not a clickable login control');
+  assert.doesNotMatch(html, /onclick="openCustomerLogin\(event\)"/, 'no visible element may directly open Admin login');
   assert.match(html, /function openCustomerLogin\(event\)[\s\S]{0,220}revealAdminGate\(\)/);
   assert.match(html, /function revealAdminGate\(\)[\s\S]{0,360}gate\.style\.display='flex'[\s\S]*?gate\.style\.visibility='visible'[\s\S]*?gate\.style\.opacity='1'/);
   assert.match(html, /id="welcomeOverlay"/);
@@ -81,7 +82,7 @@ test('Customer Panel hides the visible login entry and preserves secret-only adm
   assert.match(html, /setTimeout\(show,1200\)/, 'developer mark long-press must remain available');
   assert.match(html, /function saveCustomerBooking\(event\)/);
   assert.match(html, /onsubmit="saveCustomerBooking\(event\)"/);
-});;
+});
 
 test('developer details and copyright footer remain in customer portal markup', () => {
   const html = read(files[0]);
