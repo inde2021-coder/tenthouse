@@ -485,6 +485,18 @@ test('return and missing recovery fail when the source stock row is absent', () 
   assert.ok(!html.includes('m.qty*Math.max(0,Number(it.missingCharge'));
 });
 
+test('dispatch additions distinguish Firebase-confirmed saves from locally queued pending sync', () => {
+  const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
+  const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
+  const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
+  assert.match(transaction,/globalThis\.__rkLastInventoryCloudConfirmed=false/);
+  assert.match(transaction,/globalThis\.__rkLastInventoryCloudConfirmed=true/);
+  assert.match(admin,/Firebase Sync Pending/);
+  assert.match(vendor,/Firebase Sync Pending/);
+  assert.match(admin,/globalThis\.__rkLastInventoryCloudConfirmed===true/);
+  assert.match(vendor,/globalThis\.__rkLastInventoryCloudConfirmed===true/);
+});
+
 test('dispatch order additions report success only after booking storage succeeds', () => {
   const admin=html.slice(html.indexOf('async function addItemToPendingBookingDispatch()'),html.indexOf('async function addThirdPartyItemToDispatch()'));
   const vendor=html.slice(html.indexOf('async function addThirdPartyItemToDispatch()'),html.indexOf('function searchDispatchBooking()'));
