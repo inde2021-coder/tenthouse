@@ -36,3 +36,13 @@ test('all shipped print stylesheets stay identical and enforce crisp, content-si
   assert.match(css,/overflow-wrap:anywhere!important/,'long Hindi item names can wrap instead of clipping');
   assert.match(css,/Noto Sans Devanagari/,'Devanagari print font is selected');
 });
+
+test('dispatch, return, rental invoice and quotation print Hindi item names',()=>{
+  const source=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.ok(source.includes('function getHindiRentalItemName(value)'), 'Hindi item-name formatter exists');
+  for(const label of ['गिलास','स्टील बाल्टी','चूल्हा','कड़ाही','कटोरी','रोटी तवा']) assert.ok(source.includes(label),'Hindi catalog mapping missing: '+label);
+  assert.ok(source.includes('return {name:getHindiRentalItemName('), 'dispatch slip uses Hindi item names');
+  assert.ok(source.includes('escapeHtml(getHindiRentalItemName(item))}</td><td>${sent}'), 'return slip uses Hindi item names');
+  assert.ok(source.includes('escapeHtml(getHindiRentalItemName(name))}</td><td>${dispatchQty}'), 'rental invoice uses Hindi item names');
+  assert.ok(source.includes('currentDocumentItems.map(item=>type===\'tax-invoice\'?`<tr><td>${escapeHtml(getHindiRentalItemName(item))}'), 'quotation and tax invoice use Hindi item names');
+});
