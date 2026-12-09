@@ -23,3 +23,16 @@ test('all three app entry points share the professional print and thermal layout
     assert.match(source,/rk-print-stamp/,file+': stamp layout is retained');
   }
 });
+
+const themeFiles=['rk-reference-theme.css','public/rk-reference-theme.css','backend/public/rk-reference-theme.css'];
+test('all shipped print stylesheets stay identical and enforce crisp, content-sized print tables',()=>{
+  const styles=themeFiles.map(file=>fs.readFileSync(path.join(root,file),'utf8'));
+  assert.ok(styles.every(source=>source===styles[0]),'all deployed print stylesheets must remain identical');
+  const css=styles[0];
+  assert.match(css,/PRINT CLARITY FIX — A4\/thermal documents/,'print clarity patch is present');
+  assert.match(css,/filter:none!important/,'blur and inherited filters are removed in print');
+  assert.match(css,/text-shadow:none!important/,'text shadows are removed in print');
+  assert.match(css,/table-layout:auto!important/,'table columns size to their content');
+  assert.match(css,/overflow-wrap:anywhere!important/,'long Hindi item names can wrap instead of clipping');
+  assert.match(css,/Noto Sans Devanagari/,'Devanagari print font is selected');
+});
