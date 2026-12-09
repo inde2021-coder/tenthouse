@@ -1249,6 +1249,7 @@ html.rk-ref5 #customerFirstPortal .rk-hero-image{display:block!important;width:m
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits>h3{grid-column:1/-1!important}
 }
 
+
 /* PRINT CLARITY FIX — A4/thermal documents: crisp text and content-sized tables.
    Presentation-only: preserve booking, dispatch, return, stock and billing data. */
 @media print {
