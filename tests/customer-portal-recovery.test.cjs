@@ -131,7 +131,8 @@ test('Firebase auth/internal-error reveals a direct-click Google popup retry', (
   const end = html.indexOf('async function initializeGoogleIdentityServices', start);
   const callback = html.slice(start, end);
   assert.match(callback, /error\?\.code==='auth\/internal-error'/);
-  assert.match(callback, /gisContainer\.style\.display='none'/);\n  assert.match(callback, /loginButton\.style\.display='block'/);
+  assert.match(callback, /gisContainer\.style\.display='none'/);
+  assert.match(callback, /loginButton\.style\.display='block'/);
   assert.match(callback, /Google Popup से Login करें/);
 });
 
