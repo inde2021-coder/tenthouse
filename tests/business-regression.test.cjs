@@ -642,11 +642,12 @@ test('return slip preview offers print and close actions without changing return
   assert.match(html, /function closePrintableSlipPreview\(\)[\s\S]*?area\.innerHTML='';[\s\S]*?area\.style\.display='none';[\s\S]*?delete area\.dataset\.printRestore;/);
 });
 
-test('ERP menu contains 18 navigable modules; compact Puja controls live above Admin Panel', () => {
+test('ERP menu contains 18 navigable modules and no Puja controls remain', () => {
   const menuCount = [...html.matchAll(/<li class="menu-item(?: active)?"(?=[^>]*onclick="switchTab)/g)].length;
   assert.equal(menuCount, 18);
-  assert.ok(html.includes('id="rkPujaMandir"'));
-  assert.ok(html.indexOf('id="rkPujaMandir"') < html.indexOf('class="sidebar-panel-label"'));
+  assert.ok(!html.includes('id="rkPujaMandir"'));
+  assert.ok(!html.includes('id="rkPujaRoom"'));
+  assert.ok(!html.includes('id="settingPujaImageFile"'));
   assert.ok(!html.includes('id="puja-mandir"'));
   assert.ok(html.includes('id="business-card"'));
   assert.ok(html.includes('id="documents"'));

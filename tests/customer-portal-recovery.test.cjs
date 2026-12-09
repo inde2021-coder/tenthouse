@@ -14,6 +14,25 @@ function read(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
+function stripElementBlocks(source, tag) {
+  const openToken = '<' + tag;
+  const closeToken = '</' + tag + '>';
+  let cursor = 0;
+  let output = '';
+  while (cursor < source.length) {
+    const start = source.indexOf(openToken, cursor);
+    if (start < 0) {
+      output += source.slice(cursor);
+      break;
+    }
+    const end = source.indexOf(closeToken, start);
+    if (end < 0) throw new Error('Unclosed ' + tag + ' block in test HTML');
+    output += source.slice(cursor, start);
+    cursor = end + closeToken.length;
+  }
+  return output;
+}
+
 test('all deployable customer portal HTML copies stay identical', () => {
   const [first, ...rest] = files.map(read);
   for (const copy of rest) assert.equal(copy, first);
@@ -70,4 +89,84 @@ test('developer details and copyright footer remain in customer portal markup', 
   for (const className of ['rk-dev-title', 'rk-dev-name', 'rk-dev-byline', 'rk-dev-rights', 'rk-dev-contact']) {
     assert.ok(content.includes(className), className + ' must remain available');
   }
+});
+
+
+test('web Google login has a direct-click popup fallback when GIS cannot initialize', () => {
+  const html = read(files[0]);
+  const handlerStart = html.indexOf('async function handleGoogleAdminLogin');
+  const handlerEnd = html.indexOf('window.__rkNativeGoogleAuthSuccess=async function', handlerStart);
+  const handler = html.slice(handlerStart, handlerEnd);
+  assert.match(handler, /phase='web-google-popup-fallback'/);
+  assert.match(handler, /new firebase\.auth\.GoogleAuthProvider\(\)/);
+  assert.match(handler, /firebase\.auth\(\)\.signInWithPopup\(fallbackProvider\)/);
+  assert.match(handler, /completeAdminLogin\(popupResult\.user\|\|firebase\.auth\(\)\.currentUser\)/);
+  assert.match(handler, /if\(firebaseSessionCreated\)[\s\S]{0,180}firebase\.auth\(\)\.signOut\(\)/);
+  assert.doesNotMatch(handler, /web-google-identity-services-unavailable/);
+});
+
+test('every inline HTML event handler references a declared function or window export', () => {
+  const html = read(files[0]);
+  const declared = new Set();
+  for (const pattern of [
+    /function\s+([A-Za-z_$][\w$]*)\s*\(/g,
+    /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(/g,
+  ]) {
+    for (const match of html.matchAll(pattern)) declared.add(match[1]);
+  }
+  const browserGlobals = new Set([
+    'if','for','while','switch','function','return','setTimeout','setInterval',
+    'clearTimeout','clearInterval','confirm','alert','prompt','console','fetch',
+    'requestAnimationFrame','parseInt','parseFloat','Number','String','Date','Math',
+    'JSON','Array','Object','Promise','URL','encodeURIComponent','decodeURIComponent',
+  ]);
+  const missing = new Set();
+  for (const match of html.matchAll(/\bon(?:click|change|submit|input|keyup|keydown|blur|focus|load|error|dblclick|contextmenu)=["']([^"']+)["']/gi)) {
+    for (const call of match[1].matchAll(/(?:^|[;{}]\s*)([A-Za-z_$][\w$]*)\s*\(/g)) {
+      const name = call[1];
+      if (!browserGlobals.has(name) && !declared.has(name) && !html.includes('window.' + name)) missing.add(name);
+    }
+  }
+  assert.deepEqual([...missing], [], 'all inline event handler functions must exist');
+});
+
+test('every Admin sidebar navigation item resolves to a real page-section', () => {
+  const html = read(files[0]);
+  const targets = [...html.matchAll(/<li\b([^>]*)>/g)]
+    .map(match => match[1])
+    .filter(attrs => attrs.includes('switchTab('))
+    .map(attrs => attrs.match(/switchTab\(['"]([^'"]+)/)?.[1])
+    .filter(Boolean);
+  assert.ok(targets.length >= 15, 'expected the complete Admin navigation list');
+  for (const target of targets) {
+    assert.ok(new RegExp('<[^>]+id="' + target + '"[^>]*class="[^"]*page-section').test(html), target + ' must be a page-section');
+  }
+  assert.equal(new Set(targets).size, targets.length, 'Admin navigation targets must be unique');
+});
+
+test('Firebase auth/internal-error reveals a direct-click Google popup retry', () => {
+  const html = read(files[0]);
+  const start = html.indexOf('window.handleGoogleIdentityCredential=async function');
+  const end = html.indexOf('async function initializeGoogleIdentityServices', start);
+  const callback = html.slice(start, end);
+  assert.match(callback, /error\?\.code==='auth\/internal-error'/);
+  assert.match(callback, /gisContainer\.style\.display='none'/);
+  assert.match(callback, /loginButton\.style\.display='block'/);
+  assert.match(callback, /Google Popup से Login करें/);
+});
+
+test('removed unused Puja UI and global button animation code stay absent', () => {
+  const html = read(files[0]);
+  assert.doesNotMatch(html, /id="rkPujaRoom"|id="rkPujaMandir"|rk-puja-motion-visibility-fix/);
+  assert.doesNotMatch(html, /rk-universal-button-motion-v1|rkButtonIdleGlow|rkButtonShimmer/);
+  assert.match(html, /<div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel<\/div>/);
+  assert.match(html, /function switchTab\(tabId, element\)/);
+});
+
+test('every static Admin/customer button has a click action or form-submit role', () => {
+  const html = stripElementBlocks(stripElementBlocks(read(files[0]), 'script'), 'style');
+  const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
+  assert.ok(buttons.length >= 60, 'expected the shipped page controls');
+  const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]));
+  assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
 });
