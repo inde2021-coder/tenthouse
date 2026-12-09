@@ -5,55 +5,52 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const entryFiles = [
-  'index.html',
-  'public/index.html',
-  'backend/public/index.html'
-];
+const entryFiles = ['index.html', 'public/index.html', 'backend/public/index.html'];
 const sources = entryFiles.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
 
-test('puja controls are embedded above Admin Panel in the sidebar', () => {
+test('Pooja feature markup, controls, settings, and handlers are fully removed', () => {
   for (const html of sources) {
-    const puja = html.indexOf('id="rkPujaMandir"');
-    const adminLabel = html.indexOf('class="sidebar-panel-label"');
-    assert.ok(puja >= 0, 'compact puja module exists');
-    assert.ok(adminLabel > puja, 'puja module appears before Admin Panel label');
-    assert.ok(!html.includes('id="puja-mandir"'), 'separate puja page is absent');
-    assert.ok(!html.includes("switchTab('puja-mandir'"), 'separate puja navigation item is absent');
-  }
-});
-
-test('puja actions remain icon-only and accessible', () => {
-  for (const html of sources) {
-    assert.match(html, /class="rk-puja-mini-actions"/);
-    for (const action of ['flowers','coconut','break','diya','incense','bell','aarti','pranam']) {
-      assert.match(html, new RegExp('data-puja="' + action + '"'));
-      assert.match(html, new RegExp('rkPujaPerform\\(' + "'" + action + "'" + '\\)'));
+    for (const marker of [
+      'rkPuja', 'rk-puja', 'pujaImage', 'settingPujaImageFile',
+      'rkPujaPerform(', 'rkPujaApplyImage(', 'id="rkPujaMandir"',
+      'id="rkPujaRoom"', 'id="rkPujaSettingsPreview"'
+    ]) {
+      assert.ok(!html.includes(marker), marker + ' must not remain');
     }
-    assert.match(html, /title="दिया जलाएँ"/);
-    assert.ok(!html.includes('<strong>फूल-माला चढ़ाएँ</strong>'));
-  }
-});
-
-test('deity image upload persists through software settings and renders in the sidebar', () => {
-  for (const html of sources) {
-    assert.match(html, /id="settingPujaImageFile"/);
-    assert.ok(html.includes("handleImageUpload(event, 'pujaImage')"));
-    assert.ok(html.includes("settings[fieldName] = dataUrl"));
-    assert.ok(html.includes("rkPujaApplyImage(s.pujaImage)"));
-    assert.match(html, /id="rkPujaSettingsPreview"/);
-  }
-});
-
-test('puja interactions include visible action-specific animation keyframes', () => {
-  for (const html of sources) {
-    for (const animation of ['rkDiyaFlicker','rkAartiOrbit','rkOffering','rkCoconutBreak','rkIncense','rkPranam']) {
-      assert.ok(html.includes('@keyframes ' + animation), animation + ' animation exists');
+    for (const animation of [
+      'rkDiyaFlicker','rkAartiOrbit','rkOffering','rkCoconutBreak','rkIncense','rkPranam'
+    ]) {
+      assert.ok(!html.includes('@keyframes ' + animation), animation + ' keyframe must be removed');
     }
+  }
+});
+
+test('customer home panel keeps the full booking form visible', () => {
+  for (const html of sources) {
+    assert.match(html, /<form class="rk-customer-form"[^>]*aria-label="नई ग्राहक बुकिंग"/);
+    assert.match(html, /id="portalCustName"/);
+    assert.match(html, /id="portalCustMob"/);
+    assert.match(html, /id="portalCustAddress"/);
+    assert.match(html, /id="rk-customer-booking-options-visible"/);
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important}'));
   }
 });
 
 test('all deployed HTML entry copies stay byte-identical', () => {
   assert.equal(sources[1], sources[0]);
   assert.equal(sources[2], sources[0]);
+});
+
+test('global button animation and duplicate dispatch toolbar implementation stay removed', () => {
+  for (const html of sources) {
+    assert.ok(!html.includes('rk-universal-button-motion-v1'));
+    assert.ok(!html.includes('__rkUniversalButtonMotionV1'));
+    assert.ok(!html.includes('rk-motion-'));
+    assert.equal((html.match(/id="rkDispatchComplete"/g) || []).length, 1);
+    assert.equal((html.match(/id="rkDispatchPrint"/g) || []).length, 1);
+    assert.equal((html.match(/id="rkDispatchWhatsApp"/g) || []).length, 1);
+    assert.ok(!html.includes('#dispatchTableBody td:last-child{display:none!important}'));
+    assert.equal((html.match(/id="rk-dispatch-itemized-v2-style"/g) || []).length, 1);
+    assert.equal((html.match(/id="rk-dispatch-itemized-v2"/g) || []).length, 1);
+  }
 });
