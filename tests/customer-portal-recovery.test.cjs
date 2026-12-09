@@ -82,7 +82,7 @@ test('Customer Panel hides the visible login entry and preserves secret-only adm
   assert.match(html, /setTimeout\(show,1200\)/, 'developer mark long-press must remain available');
   assert.match(html, /function saveCustomerBooking\(event\)/);
   assert.match(html, /onsubmit="saveCustomerBooking\(event\)"/);
-});;
+});
 
 test('developer details and copyright footer remain in customer portal markup', () => {
   const html = read(files[0]);
