@@ -4138,3 +4138,11 @@ test('pending queue compaction never substitutes a later baseline for a missing 
   assert.deepEqual(secondCompaction[0].baseline.stock,earliest,
     'the earliest available baseline must be retained unchanged');
 });
+
+test('dispatch never invents a ₹500 rent when the stock item has no configured rate',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  assert.match(html,/rentPrice:chosenRate, missingCharge:/);
+  assert.doesNotMatch(html,/rentPrice:chosenRate>0\?chosenRate:500/);
+  assert.doesNotMatch(html,/id="stockItemSetRent"[^>]*placeholder="500"/);
+  assert.doesNotMatch(html,/id="stockItemSingleRent"[^>]*placeholder="700"/);
+});
