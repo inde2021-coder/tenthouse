@@ -4005,3 +4005,38 @@ test('atomic dispatch batches store each dataset payload once and show queued ba
   assert.match(status,/rkPendingCloudBatches/);
   assert.ok(status.includes('pendingKeys.add(key)'));
 });
+
+
+test('pending queue compaction never substitutes a later baseline for a missing first baseline', () => {
+  const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
+  const storage=new Map();
+  const initial=[
+    {id:'first',updates:{stock:{items:[1]}},baseline:{} ,createdAt:'first-time'},
+    {id:'second',updates:{stock:{items:[1,2]}},baseline:{stock:{items:[1]}},createdAt:'second-time'}
+  ];
+  storage.set('rkPendingCloudBatches',JSON.stringify(initial));
+  storage.set('rkPendingCloudSync','{}');
+  storage.set('rkPendingCloudBase','{}');
+  const context={
+    safeGetStorage:(key,fallback)=>storage.has(key)?JSON.parse(storage.get(key)):fallback,
+    stableCloudJson:value=>JSON.stringify(value),
+    localStorage:{setItem:(key,value)=>storage.set(key,String(value))},
+    console:{warn:()=>{}},Date
+  };
+  vm.runInNewContext(compact+'; compactPendingCloudQueue();',context);
+  const compacted=JSON.parse(storage.get('rkPendingCloudBatches'));
+  assert.equal(compacted.length,1);
+  assert.deepEqual(compacted[0].updates.stock,{items:[1,2]});
+  assert.equal(Object.prototype.hasOwnProperty.call(compacted[0].baseline,'stock'),false,
+    'a later baseline must not replace the missing baseline from the first stock batch');
+
+  const earliest={items:[0]};
+  storage.set('rkPendingCloudBatches',JSON.stringify([
+    {id:'first',updates:{stock:{items:[1]}},baseline:{stock:earliest}},
+    {id:'second',updates:{stock:{items:[1,2]}},baseline:{stock:{items:[1]}}}
+  ]));
+  vm.runInNewContext(compact+'; compactPendingCloudQueue();',context);
+  const secondCompaction=JSON.parse(storage.get('rkPendingCloudBatches'));
+  assert.deepEqual(secondCompaction[0].baseline.stock,earliest,
+    'the earliest available baseline must be retained unchanged');
+});
