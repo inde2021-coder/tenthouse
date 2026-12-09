@@ -1561,8 +1561,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <div><label>सामान का नाम (हिंदी) — अपने-आप अनुवाद</label><input type="text" id="stockItemNameHi" required placeholder="कुर्सी" oninput="this.dataset.manual='true'"></div>
                                 <div><label>Item Code (4 अंक)</label><input type="text" id="stockItemCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0001"></div>
                                 <div><label>मात्रा</label><input type="number" id="stockItemQty" required min="1" placeholder="10"></div>
-                                <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="500"></div>
-                                <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="700"></div>
+                                <div><label>सेट रेंट</label><input type="number" id="stockItemSetRent" required min="0" placeholder="राशि दर्ज करें"></div>
+                                <div><label>सिंगल रेंट</label><input type="number" id="stockItemSingleRent" required min="0" placeholder="राशि दर्ज करें"></div>
                                 <div><label>मिसिंग चार्ज</label><input type="number" id="stockItemMissing" required min="0" placeholder="100"></div>
                                 <div><label>सामान की गुणवत्ता</label><select id="stockItemQuality"><option value="अच्छा">अच्छा</option><option value="सामान्य">सामान्य</option><option value="मरम्मत योग्य">मरम्मत योग्य</option><option value="खराब">खराब</option></select></div>
                                 <button id="stockEntrySubmit" type="submit" class="glass-btn-green" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer">सेव करें</button><button id="stockEntryCancel" type="button" class="glass-btn-blue" onclick="cancelStockEdit()" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer;display:none">रद्द करें</button>
@@ -4798,7 +4798,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const canonicalName=String(stockItem.name||stockItem.nameEn||stockItem.item||itemName).trim();
                 const singleRate=!!document.getElementById('dispatchSingleRateToggle')?.checked;
                 const chosenRate=singleRate?Math.max(0,Number(stockItem.singleRent)||0):getItemRentRate(stockItem,qty);
-                b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate>0?chosenRate:500, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
+                b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
                 showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
