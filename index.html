@@ -8317,6 +8317,7 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
       }else if(error?.code==='auth/internal-error' && loginButton){
         // GIS delivered a token but Firebase could not exchange it. Reveal a
         // direct-click popup fallback so the user can retry via Firebase OAuth.
+        if(gisContainer)gisContainer.style.display='none';
         loginButton.style.display='block';
         loginButton.textContent='Google Popup से Login करें';
       }
