@@ -1248,3 +1248,147 @@ html.rk-ref5 #customerFirstPortal .rk-hero-image{display:block!important;width:m
  }
  html.rk-ref2 #customerFirstPortal .rk-reference-benefits>h3{grid-column:1/-1!important}
 }
+
+
+/* PRINT CLARITY + DOCUMENT LAYOUT — Dispatch, Return, Invoice and Quotation.
+   Keep print output crisp and high-contrast; screen theme effects must not leak into paper. */
+@media print {
+  @page { margin: 8mm; }
+  html, body {
+    background: #fff !important;
+    color: #111 !important;
+    height: auto !important;
+    overflow: visible !important;
+    filter: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #printableSlipArea.print-area-active {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  #printableSlipArea.print-area-active,
+  #printableSlipArea.print-area-active * {
+    box-sizing: border-box !important;
+    color: #111 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    filter: none !important;
+    text-shadow: none !important;
+    -webkit-text-fill-color: #111 !important;
+    -webkit-font-smoothing: antialiased !important;
+    text-rendering: optimizeLegibility !important;
+    font-family: Arial, "Noto Sans Devanagari", Mangal, sans-serif !important;
+    font-weight: 500;
+  }
+  #printableSlipArea .rk-print-document,
+  #printableSlipArea .rk-slip {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 3mm !important;
+    background: #fff !important;
+    color: #111 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    line-height: 1.45 !important;
+    font-size: 10.5pt !important;
+    overflow: visible !important;
+  }
+  #printableSlipArea h1 { font-size: 21pt !important; line-height: 1.2 !important; margin: 0 0 7pt !important; font-weight: 800 !important; }
+  #printableSlipArea h2 { font-size: 16pt !important; line-height: 1.25 !important; margin: 5pt 0 !important; font-weight: 800 !important; }
+  #printableSlipArea h3 { font-size: 13pt !important; line-height: 1.3 !important; margin: 5pt 0 !important; font-weight: 700 !important; }
+  #printableSlipArea p { margin: 3pt 0 !important; line-height: 1.45 !important; font-size: 10pt !important; }
+  #printableSlipArea b, #printableSlipArea strong, #printableSlipArea th { font-weight: 800 !important; }
+  #printableSlipArea table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    margin: 6pt 0 !important;
+    page-break-inside: auto !important;
+  }
+  #printableSlipArea thead { display: table-header-group !important; }
+  #printableSlipArea tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+  #printableSlipArea th, #printableSlipArea td {
+    border: 1px solid #555 !important;
+    padding: 6pt 7pt !important;
+    font-size: 9.5pt !important;
+    line-height: 1.4 !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  #printableSlipArea th {
+    background: #e8eef5 !important;
+    text-align: center !important;
+    font-weight: 800 !important;
+  }
+  #printableSlipArea .no-print,
+  #printableSlipArea .rk-print-format-picker { display: none !important; }
+  #printableSlipArea img, #printableSlipArea canvas, #printableSlipArea svg {
+    max-width: 100% !important;
+    height: auto !important;
+    image-rendering: auto !important;
+    filter: none !important;
+  }
+  #printableSlipArea .rk-print-stamp,
+  #printableSlipArea [class*="stamp"] { break-inside: avoid !important; page-break-inside: avoid !important; }
+  #printableSlipArea .rk-dispatch-slip,
+  #printableSlipArea .rk-return-slip { font-size: 10pt !important; }
+  #printableSlipArea .rk-dispatch-slip th,
+  #printableSlipArea .rk-return-slip th,
+  #printableSlipArea .rk-dispatch-slip td,
+  #printableSlipArea .rk-return-slip td { padding: 7pt 8pt !important; font-size: 10pt !important; }
+}
+
+
+/* PRINT TABLE AUTO-FIT — natural content sizing within printable page width. */
+@media print {
+  #printableSlipArea table {
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+  }
+  #printableSlipArea th,
+  #printableSlipArea td {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    hyphens: auto !important;
+  }
+  #printableSlipArea th:has(+ th),
+  #printableSlipArea td:has(+ td) {
+    vertical-align: middle !important;
+  }
+  #printableSlipArea .rk-dispatch-slip table,
+  #printableSlipArea .rk-return-slip table,
+  #printableSlipArea .rk-print-document table {
+    table-layout: auto !important;
+    border-spacing: 0 !important;
+  }
+}
