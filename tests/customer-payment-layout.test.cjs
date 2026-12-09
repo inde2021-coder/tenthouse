@@ -18,7 +18,7 @@ test('customer advance amount is stacked below payment mode and online-only fiel
   assert.ok(gridStart >= 0 && gridEnd > amount, 'payment fields must share the dedicated payment grid');
   assert.match(page.slice(gridStart, gridEnd), /grid-template-columns:minmax\(0,1fr\)/,
     'payment mode and amount must be vertically stacked in one column');
-  assert.match(page.slice(gridStart, gridEnd), /grid-template-columns:minmax\\(0,1fr\\) !important/,
+  assert.match(page.slice(gridStart, gridEnd), /grid-template-columns:minmax\(0,1fr\) !important/,
     'payment grid must override the global two-column customer form rule');
   const online = page.indexOf('<div id="onlinePaymentSection" hidden');
   assert.ok(online > amount, 'QR and UTR area must remain after the payment fields and hidden by default');
