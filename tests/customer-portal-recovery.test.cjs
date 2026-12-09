@@ -82,6 +82,7 @@ test('web Google login has a direct-click popup fallback when GIS cannot initial
   assert.match(handler, /new firebase\.auth\.GoogleAuthProvider\(\)/);
   assert.match(handler, /firebase\.auth\(\)\.signInWithPopup\(fallbackProvider\)/);
   assert.match(handler, /completeAdminLogin\(popupResult\.user\|\|firebase\.auth\(\)\.currentUser\)/);
+  assert.match(handler, /if\(firebaseSessionCreated\)[\s\S]{0,180}firebase\.auth\(\)\.signOut\(\)/);
   assert.doesNotMatch(handler, /web-google-identity-services-unavailable/);
 });
 
