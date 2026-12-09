@@ -2120,7 +2120,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   });
   const returnSchema=z.object({
     date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),mode:z.enum(['FINAL','PARTIAL','MISSING_RECOVERY']),
-    items:z.array(z.object({itemIndex:z.number().int().min(0),qty:z.number().int().min(0),quality:z.enum(['Good','Damaged','Needs Repair']).optional().default('Good')})).max(100),
+    items:z.array(z.object({itemIndex:z.number().int().min(0),itemName:z.string().max(120).optional().default(''),source:z.enum(['admin','third-party']).optional().default('admin'),partyName:z.string().max(120).optional().default(''),qty:z.number().int().min(0),quality:z.enum(['Good','Damaged','Needs Repair']).optional().default('Good')})).max(100),
     createdAt:z.string().optional()
   });
   const parsed=z.object({
