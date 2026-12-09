@@ -655,7 +655,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-marquee-track{animation:none;transform:none}}
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-cta{transition:none}}
 </style>
-    <link rel="stylesheet" href="./rk-reference-theme.css?v=16">
+    <link rel="stylesheet" href="./rk-reference-theme.css?v=17">
 <script id="rk-reference-design-activation-v2">
 (function(){
  'use strict';
@@ -1962,6 +1962,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(!source || !source.innerHTML.trim()){showActionMessage('पहले बिल खोजें, फिर प्रिंट करें','error');return}
             area.dataset.printRestore='invoice'; area.style.display='block';
             area.innerHTML=source.innerHTML.replace(/<div[^>]*class=["']no-print["'][^>]*>[\s\S]*?<\/div>/gi,'');
+            if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
             const upiId=String(billSettings.upiId||'').trim();
             if(upiId){
@@ -3545,6 +3546,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const area = document.getElementById('printableSlipArea');
             const barcodeModal=document.getElementById('barcodePrintModal');
             if (!area || !area.innerHTML.trim()) return;
+            if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             if (!format) {
                 let picker=area.querySelector('.rk-print-format-picker');
                 if(!picker){
@@ -4562,6 +4564,36 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             } finally { globalThis.__rkDispatchInProgress=false; }
         }
 
+        // Apply Hindi stock labels to item-name columns in printable documents.
+        function rkApplyHindiNamesToPrintTables(root) {
+            if(!root)return;
+            const stock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            const names=new Map();
+            stock.forEach(item=>{
+                const hindi=getStockHindiName(item);
+                [item?.name,item?.nameEn].forEach(value=>{
+                    const key=String(value||'').trim().toLocaleLowerCase();
+                    if(key&&hindi)names.set(key,hindi);
+                });
+            });
+            root.querySelectorAll('table').forEach(table=>{
+                const headers=[...table.querySelectorAll('thead tr:last-child th, thead tr:last-child td')];
+                if(!headers.length)return;
+                const nameIndex=headers.findIndex(cell=>/सामान|item(?:\s*\/\s*सामान)?|product|वस्तु|विवरण/i.test(cell.textContent||''));
+                if(nameIndex<0)return;
+                table.querySelectorAll('tbody tr').forEach(row=>{
+                    const cells=[...row.cells];
+                    if(!cells.length||cells.some(cell=>cell.hasAttribute('colspan')))return;
+                    const cell=cells[nameIndex];
+                    if(!cell)return;
+                    const raw=String(cell.textContent||'').trim();
+                    if(!raw)return;
+                    const mapped=names.get(raw.toLocaleLowerCase())||getStockHindiName({name:raw,nameEn:raw});
+                    if(mapped)cell.textContent=mapped;
+                });
+            });
+        }
+
         function printDispatchSlip(id) {
             const source=arguments.length>1?arguments[1]:'';
             const candidates=safeGetStorage('softwareBookings',[]).filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob)===String(id))&&(!source||bookingSourceKey(x)===String(source).toLowerCase()));
@@ -4575,7 +4607,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const rows=entries.map(e=>{
               const itemIndex=Number(e.itemIndex),item=Number.isInteger(itemIndex)?b.items?.[itemIndex]:null;
               const qty=Number(e.qty);
-              return {name:String(e.itemName||item?.name||'सामान'),source:e.source==='third-party'?'वेंडर: '+(e.partyName||'-'):'एडमिन स्टॉक',qty:Number.isSafeInteger(qty)&&qty>0?qty:0,date:e.date||b.date||'-'};
+              return {name:getStockHindiName(item||{name:e.itemName,nameEn:e.itemName})||getStockHindiName({name:e.itemName,nameEn:e.itemName})||String(e.itemName||item?.name||'सामान'),source:e.source==='third-party'?'वेंडर: '+(e.partyName||'-'):'एडमिन स्टॉक',qty:Number.isSafeInteger(qty)&&qty>0?qty:0,date:e.date||b.date||'-'};
             });
             if(rows.some(e=>e.qty<1)){showActionMessage('Dispatch इतिहास में गलत मात्रा मिली। रिकॉर्ड सुधारने तक स्लिप प्रिंट नहीं होगी।','error');return;}
             const area=document.getElementById('printableSlipArea');area.dataset.printRestore='dispatch';area.style.display='block';
@@ -5709,7 +5741,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <div class="rk-print-document rk-rental-invoice" style="background:#fff;color:#111;padding:16px;border:1px solid #333;font-family:Arial,'Noto Sans Devanagari',sans-serif">
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="width:52%;padding:8px;border:1px solid #333"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'')}</p></td><td style="padding:8px;border:1px solid #333"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
                 <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Invoice No.:</b> INV-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="padding:8px;border:1px solid #333"><b>Date:</b> ${invoiceToday}</td></tr><tr><td colspan="2" style="padding:8px;border:1px solid #333;text-align:center"><h2>RENTAL INVOICE / किराया बिल</h2></td></tr></table>
-                <table class="rk-invoice-compact-table" style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>Dispatch Qty</th><th>Missing Qty</th><th>किराया ₹</th><th>Missing Charge ₹</th></tr></thead><tbody>${Array.from(new Set([...(b.items||[]).filter((item,index)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.some(e=>Number(e.itemIndex)===index&&Number(e.qty)>0):Number(item.qty)>0).map(item=>String(item.name||'')),...invoiceRentRows.map(e=>String(e.name||'')),...missingChargeRows.map(row=>String(row.item||''))])).filter(Boolean).map((name,i)=>{const rent=invoiceRentRows.filter(e=>String(e.name)===name).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0)*Math.max(0,Number(e.rate)||0)*calculateRentalDays(e.date,e.endDate),0),missingRows=missingChargeRows.filter(row=>String(row.item)===name),missingQty=missingRows.reduce((sum,row)=>sum+Math.max(0,Number(row.qty)||0),0),missingCharge=missingRows.reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0),itemIndex=(b.items||[]).findIndex(x=>String(x.name)===name),dispatchQty=itemIndex<0?0:(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===itemIndex).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(b.items[itemIndex].qty)||0));return `<tr><td>${i+1}</td><td>${escapeHtml(name)}</td><td>${dispatchQty}</td><td>${missingQty}</td><td>${rent.toFixed(2)}</td><td>${missingCharge.toFixed(2)}</td></tr>`;}).join('')||'<tr><td colspan="6">कोई किराया या Missing विवरण नहीं</td></tr>'}</tbody></table>
+                <table class="rk-invoice-compact-table" style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>Dispatch Qty</th><th>Missing Qty</th><th>किराया ₹</th><th>Missing Charge ₹</th></tr></thead><tbody>${Array.from(new Set([...(b.items||[]).filter((item,index)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.some(e=>Number(e.itemIndex)===index&&Number(e.qty)>0):Number(item.qty)>0).map(item=>String(item.name||'')),...invoiceRentRows.map(e=>String(e.name||'')),...missingChargeRows.map(row=>String(row.item||''))])).filter(Boolean).map((name,i)=>{const rent=invoiceRentRows.filter(e=>String(e.name)===name).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0)*Math.max(0,Number(e.rate)||0)*calculateRentalDays(e.date,e.endDate),0),missingRows=missingChargeRows.filter(row=>String(row.item)===name),missingQty=missingRows.reduce((sum,row)=>sum+Math.max(0,Number(row.qty)||0),0),missingCharge=missingRows.reduce((sum,row)=>sum+Math.max(0,Number(row.penalty)||((Number(row.qty)||0)*Math.max(0,Number(row.unitCharge)||0))),0),itemIndex=(b.items||[]).findIndex(x=>String(x.name)===name),dispatchQty=itemIndex<0?0:(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===itemIndex).reduce((sum,e)=>sum+Math.max(0,Number(e.qty)||0),0):Math.max(0,Number(b.items[itemIndex].qty)||0));const sourceItem=itemIndex<0?null:b.items[itemIndex],hindiName=getStockHindiName(sourceItem||{name,nameEn:name})||name;return `<tr><td>${i+1}</td><td>${escapeHtml(hindiName)}</td><td>${dispatchQty}</td><td>${missingQty}</td><td>${rent.toFixed(2)}</td><td>${missingCharge.toFixed(2)}</td></tr>`;}).join('')||'<tr><td colspan="6">कोई किराया या Missing विवरण नहीं</td></tr>'}</tbody></table>
                 ${unpricedRentalItems.length?`<p class="rk-rate-warning">ध्यान दें: ${unpricedRentalItems.length} सामान की किराया दर दर्ज नहीं है; उन पर कोई किराया नहीं जोड़ा गया है।</p>`:''}
 
                 <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Terms &amp; Conditions</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions||'सामान सही स्थिति में वापस करें।')}</p></td><td style="width:30%;padding:8px;border:1px solid #333;vertical-align:top"><p>किराया: ₹${Math.max(0,totalRent-(Number(b.otherCharges)||0)+(Number(b.discountAmount)||0)).toFixed(2)}</p><p>Missing सामान का लागू शुल्क: ₹${missingChargeTotal.toFixed(2)}</p><p>अन्य चार्ज: ₹${(Number(b.otherCharges)||0).toFixed(2)}</p><p>छूट: ₹${(Number(b.discountAmount)||0).toFixed(2)}</p><hr><h3>कुल देय: ₹${totalRent.toFixed(2)}</h3><p>जमा: ₹${invoicePaid.toFixed(2)}</p><h3>बाकी: ₹${invoiceBalance.toFixed(2)}</h3></td></tr></table>
@@ -5816,7 +5848,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
               <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Return No.:</b> RET-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Return Date:</b> ${escapeHtml(returnPrintDate)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>RETURN RECEIVED SLIP / सामान वापसी पर्ची</h2></td></tr></table>
               <p><b>Dispatch Date:</b> ${escapeHtml(b.date||'-')}</p>
-              <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th></tr></thead><tbody>${returnRows.map(({index,item,sent,returned,missing})=>`<tr><td>${index+1}</td><td>${escapeHtml(item.name)}</td><td>${sent}</td><td>${returned}</td><td>${missing}</td></tr>`).join('')}</tbody></table>
+              <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th></tr></thead><tbody>${returnRows.map(({index,item,sent,returned,missing})=>`<tr><td>${index+1}</td><td>${escapeHtml(getStockHindiName(item)||item.name)}</td><td>${sent}</td><td>${returned}</td><td>${missing}</td></tr>`).join('')}</tbody></table>
 
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
@@ -6206,7 +6238,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         function addBusinessDocumentItem(){
             const name=(document.getElementById('docItemName')?.value||'').trim(),qty=Number(document.getElementById('docItemQty')?.value),rate=Number(document.getElementById('docItemRate')?.value),hsn=(document.getElementById('docItemHsn')?.value||'').trim(),gstRaw=document.getElementById('docItemGstRate')?.value,gstRate=gstRaw===''?null:Number(gstRaw);
             if(!name||!Number.isInteger(qty)||qty<1||!Number.isFinite(rate)||rate<0||(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>28))){showActionMessage('सामान, सही मात्रा, दर और GST दर भरें','error');return;}
-            currentDocumentItems.push({name,qty,rate:Math.round(rate*100)/100,hsn,gstRate});
+            const stockRows=normalizeStockRows(safeGetStorage('realStockDatabase',[])),key=name.toLocaleLowerCase(),stockItem=stockRows.find(item=>[item.name,item.nameEn,item.nameHi].some(value=>String(value||'').trim().toLocaleLowerCase()===key)),nameHi=getStockHindiName(stockItem||{name,nameEn:name})||(/[\u0900-\u097F]/.test(name)?name:'');currentDocumentItems.push({name,nameHi,qty,rate:Math.round(rate*100)/100,hsn,gstRate});
             document.getElementById('docItemName').value='';document.getElementById('docItemQty').value='1';document.getElementById('docItemRate').value='0';document.getElementById('docItemHsn').value='';document.getElementById('docItemGstRate').value='';
             renderBusinessDocumentItems();renderBusinessDocumentPreview();
         }
@@ -6218,7 +6250,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const s=safeGetStorage('softwareSettings',{}),type=document.getElementById('docType')?.value||'quotation',tax=businessDocumentTotals();
             const numberInput=document.getElementById('docNumber'),numberKey=type==='quotation'?'quotationDatabase':'taxInvoiceDatabase',numberRows=safeGetStorage(numberKey,[]);let number=(numberInput?.value||'').trim();if(!number){number=createUniqueBusinessDocumentNumber(type,numberRows);if(numberInput)numberInput.value=number;}
             const title=type==='quotation'?'QUOTATION / कोटेशन':'TAX INVOICE / टैक्स इनवॉइस';
-            const rows=currentDocumentItems.map(item=>type==='tax-invoice'?`<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.hsn||'-')}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>${Number((item.gstRate??tax.rate)||0)}%</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`:`<tr><td>${escapeHtml(item.name)}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`).join('');
+            const rows=currentDocumentItems.map(item=>type==='tax-invoice'?`<tr><td>${escapeHtml(getStockHindiName(item)||item.name)}</td><td>${escapeHtml(item.hsn||'-')}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>${Number((item.gstRate??tax.rate)||0)}%</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`:`<tr><td>${escapeHtml(getStockHindiName(item)||item.name)}</td><td>${Number(item.qty)||0}</td><td>₹${(Number(item.rate)||0).toFixed(2)}</td><td>₹${((Number(item.qty)||0)*(Number(item.rate)||0)).toFixed(2)}</td></tr>`).join('');
             const taxRows=type==='tax-invoice'?(tax.taxType==='intra'?`<tr><td colspan="5">CGST</td><td>₹${tax.cgst.toFixed(2)}</td></tr><tr><td colspan="5">SGST</td><td>₹${tax.sgst.toFixed(2)}</td></tr>`:`<tr><td colspan="5">IGST</td><td>₹${tax.igst.toFixed(2)}</td></tr>`):'';
             preview.innerHTML=`<article class="rk-slip" style="background:#fff;color:#111;padding:20px;border-radius:12px"><header style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px"><h2>${escapeHtml(s.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>${escapeHtml(s.businessCardAddress||'')} · ${escapeHtml(s.contactNo||'')}</p><h3>${title}</h3></header><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p><b>Document:</b> ${escapeHtml(number)}<br><b>Date:</b> ${escapeHtml(document.getElementById('docDate')?.value||'-')}</p><p><b>Customer:</b> ${escapeHtml(document.getElementById('docCustomerName')?.value||'-')}<br><b>Mobile:</b> ${escapeHtml(document.getElementById('docCustomerPhone')?.value||'-')}<br><b>Address:</b> ${escapeHtml(document.getElementById('docCustomerAddress')?.value||'-')}</p></div>${type==='tax-invoice'?`<p><b>Seller GSTIN:</b> ${escapeHtml(s.businessGstin||'Not provided')} · <b>Customer GSTIN:</b> ${escapeHtml(document.getElementById('docCustomerGstin')?.value||'Not provided')}</p>`:''}<table class="rk-document-preview-table" style="width:100%;border-collapse:collapse;table-layout:fixed" border="1"><thead><tr><th>Item / सामान</th>${type==='tax-invoice'?'<th>HSN/SAC</th>':''}<th>Qty</th><th>Rate</th>${type==='tax-invoice'?'<th>GST%</th>':''}<th>Amount</th></tr></thead><tbody>${rows||(type==='tax-invoice'?'<tr><td colspan="6">कोई सामान नहीं</td></tr>':'<tr><td colspan="4">कोई सामान नहीं</td></tr>')}</tbody><tfoot><tr><td colspan="${type==='tax-invoice'?5:3}">Subtotal / उप-योग</td><td>₹${tax.subtotal.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Discount / छूट</td><td>₹${tax.discount.toFixed(2)}</td></tr><tr><td colspan="${type==='tax-invoice'?5:3}">Other Charges / अन्य</td><td>₹${tax.other.toFixed(2)}</td></tr>${taxRows}<tr><th colspan="${type==='tax-invoice'?5:3}">Grand Total / कुल राशि</th><th>₹${tax.total.toFixed(2)}</th></tr></tfoot></table>${type==='quotation'?`<p>Valid Until / मान्य तिथि: ${escapeHtml(document.getElementById('docValidUntil')?.value||'-')}</p>`:''}<p style="white-space:pre-wrap">${escapeHtml(s.termsConditions||'धन्यवाद! Thank you for your business.')}</p></article>`;
         }
@@ -6251,7 +6283,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             el.innerHTML=rows.length?rows.slice(0,20).map(item=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #cbd5e1"><span><b>${escapeHtml(item.documentNumber||item.id)}</b> · ${escapeHtml(item.customerName||'')} · ₹${(Number(item.total)||0).toFixed(2)} · ${item._type==='quotation'?'Quotation':'Tax Invoice'}</span><button type="button" class="action-btn" onclick="loadBusinessDocument('${item._type}','${escapeJs(item.id)}')">खोलें</button></div>`).join(''):'अभी कोई दस्तावेज़ सेव नहीं है।';
         }
         function clearBusinessDocument(){editingBusinessDocumentId=null;currentDocumentItems=[];['docNumber','docCustomerName','docCustomerPhone','docCustomerAddress','docCustomerGstin','docValidUntil'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('docType').value='quotation';document.getElementById('docTaxType').value='intra';document.getElementById('docDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('docGstRate').value='0';document.getElementById('docDiscount').value='0';document.getElementById('docOtherCharges').value='0';renderBusinessDocumentPreview();}
-        function printBusinessDocument(){const preview=document.getElementById('businessDocumentPreview'),area=document.getElementById('printableSlipArea');if(!preview||!preview.innerHTML){showActionMessage('पहले दस्तावेज़ तैयार करें','error');return;}area.dataset.printRestore='document';area.innerHTML=preview.innerHTML;area.style.display='block';printWithStampImages();}
+        function printBusinessDocument(){const preview=document.getElementById('businessDocumentPreview'),area=document.getElementById('printableSlipArea');if(!preview||!preview.innerHTML){showActionMessage('पहले दस्तावेज़ तैयार करें','error');return;}area.dataset.printRestore='document';area.innerHTML=preview.innerHTML;if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);area.style.display='block';printWithStampImages();}
 
         window.onload = function() {
             // Local-first admin data; public customers load the safe stock catalog from the backend.
