@@ -490,6 +490,8 @@ test('dispatch order additions report success only after booking storage succeed
   const vendor=html.slice(html.indexOf('async function addThirdPartyItemToDispatch()'),html.indexOf('function searchDispatchBooking()'));
   assert.ok(admin.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))"),'admin dispatch add must check storage result');
   assert.ok(vendor.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))"),'vendor dispatch add must check storage result');
+  assert.ok(admin.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;"),'admin dispatch must mutate the booking object that is actually persisted');
+  assert.ok(vendor.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;"),'vendor dispatch must mutate the booking object that is actually persisted');
   assert.ok(!admin.includes("safeSetStorage('softwareBookings', bookings);\n                loadDispatchTable();"),'admin add must not announce success after unchecked save');
   assert.ok(!vendor.includes("safeSetStorage('softwareBookings', bookings);\n                loadDispatchTable();"),'vendor add must not announce success after unchecked save');
 });

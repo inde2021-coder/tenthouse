@@ -4664,7 +4664,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
             let bookings = safeGetStorage('softwareBookings', []);
             const selectedId=dispatchInput?.dataset?.selectedBookingQuery===normalizeDispatchBookingLookup(searchId)?dispatchInput.dataset.selectedBookingId:'';
-            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking;
+            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;
             if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
             if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
             if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
@@ -4705,7 +4705,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let [itemName, charge] = itemVal.split('|');
             let bookings = safeGetStorage('softwareBookings', []);
             const selectedId=dispatchInput?.dataset?.selectedBookingQuery===normalizeDispatchBookingLookup(searchId)?dispatchInput.dataset.selectedBookingId:'';
-            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking;
+            const resolved=resolveDispatchBookingQuery(searchId,selectedId); let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;
             if(resolved.multiple){showActionMessage('एक से अधिक बुकिंग मिली हैं। सही Booking ID या Booking Number डालें।','warning');return;}
             if(b&&!['Confirmed','Dispatched','Partially Returned'].includes(b.status)){showActionMessage('सामान जोड़ने से पहले बुकिंग Confirm होना आवश्यक है।','error');return;}
             if(b&&b.fullyReturnedAt){showActionMessage('पूरी तरह Returned बुकिंग में नया Dispatch नहीं जोड़ा जा सकता।','error');return;}
