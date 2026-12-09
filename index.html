@@ -7342,36 +7342,14 @@ html,body,#customerFirstPortal,#adminPanel,
 .rk-page-action-toolbar button{min-height:42px}
 #dispatchTableBody tr.rk-row-selected{outline:2px solid #3b82f6;outline-offset:-2px;background:#eff6ff}
 #dispatchTableBody tr{cursor:pointer}
-#dispatchTableBody td:last-child{display:none!important}
 @media(max-width:600px){.rk-page-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rk-page-action-toolbar .rk-toolbar-title{grid-column:1/-1}.rk-page-action-toolbar button{width:100%;margin:0}}
 </style>
 <script id="rk-dispatch-return-billing-toolbar-v1-script">
 (function(){
  if(window.__rkActionToolbarV1)return;window.__rkActionToolbarV1=true;
- let selectedDispatchId=null;
- const byId=id=>document.getElementById(id);
+  const byId=id=>document.getElementById(id);
  function toolbar(id,title,buttons){let el=byId(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='rk-page-action-toolbar no-print';el.innerHTML='<span class="rk-toolbar-title">'+title+'</span>'+buttons;return el;}
  function install(){
-  const dispatchTable=byId('dispatchTableBody'),dispatchWrap=document.querySelector('#dispatch .table-responsive');
-  if(dispatchWrap&&!byId('dispatchActionToolbar')){
-   const bar=toolbar('dispatchActionToolbar','चुनी हुई Booking के Actions',
-    '<button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch पूर्ण करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Dispatch Slip प्रिंट</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>');
-   dispatchWrap.parentNode.insertBefore(bar,dispatchWrap.nextSibling);
-   bar.querySelector('#rkDispatchComplete').onclick=()=>selectedDispatchId&&completeDispatch(selectedDispatchId);
-   bar.querySelector('#rkDispatchPrint').onclick=()=>selectedDispatchId&&printDispatchSlip(selectedDispatchId);
-   bar.querySelector('#rkDispatchWhatsApp').onclick=()=>selectedDispatchId&&sendWhatsAppMessage(selectedDispatchId,'dispatch');
-  }
-  if(dispatchTable&&!dispatchTable.dataset.rkSelectBound){
-   dispatchTable.dataset.rkSelectBound='1';
-   dispatchTable.addEventListener('click',e=>{
-    if(e.target.closest('button,a,input'))return;
-    const row=e.target.closest('tr');if(!row||!row.cells.length)return;
-    const displayId=(row.cells[0].textContent||'').replace(/^#/,'').trim();if(!displayId)return;
-    const selectedBooking=safeGetStorage('softwareBookings',[]).find(x=>String(x.bookingNo||x.id)===displayId||String(x.id)===displayId);if(!selectedBooking)return;
-    selectedDispatchId=String(selectedBooking.id);dispatchTable.querySelectorAll('tr').forEach(r=>r.classList.toggle('rk-row-selected',r===row));
-    const bar=byId('dispatchActionToolbar');if(bar)bar.querySelector('.rk-toolbar-title').textContent='चुनी हुई Booking #'+getBookingDisplayNumber(selectedBooking)+' के Actions';
-   });
-  }
   const returnSection=byId('returnManualCountingSection');
   if(returnSection&&!byId('rkReturnWhatsApp')){
    const row=document.createElement('div');row.className='rk-page-action-toolbar no-print';row.innerHTML='<span class="rk-toolbar-title">Return Actions</span>';
@@ -7622,34 +7600,7 @@ html,body,#customerFirstPortal,#adminPanel,
 #adminPanel .table-responsive tbody tr:hover td.table-actions { background: #172337 !important; }
 </style>
 
-<script id="rk-universal-button-motion-v1">
-(function(){
-  if(window.__rkUniversalButtonMotionV1)return;
-  window.__rkUniversalButtonMotionV1=true;
-  const selector='button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],a.btn,.btn';
-  function decorate(root){
-    const nodes=[];
-    if(root&&root.matches&&root.matches(selector))nodes.push(root);
-    if(root&&root.querySelectorAll)nodes.push(...root.querySelectorAll(selector));
-    nodes.forEach(el=>{
-      if(el.dataset.rkMotionDecorated==="1")return;
-      const label=((el.innerText||el.value||el.getAttribute("aria-label")||el.title||"")+" "+(el.id||"")+" "+(el.className||"")).toLowerCase();
-      let kind="";
-      if(/print|प्रिंट|छाप|slip|bill/.test(label))kind="print";
-      else if(/send|whatsapp|share|भेज|सेंड/.test(label))kind="send";
-      else if(/save|download|export|सहेज|डाउनलोड/.test(label))kind="save";
-      else if(/edit|update|modify|सुधार|बदल/.test(label))kind="edit";
-      else if(/delete|remove|cancel|हटाएं|मिटाएं|रद्द/.test(label))kind="delete";
-      else if(/add|new|create|जोड़ें|नया/.test(label))kind="add";
-      else if(/back|next|open|close|return|dispatch|आगे|वापस/.test(label))kind="nav";
-      if(kind)el.classList.add("rk-motion-"+kind);
-      el.dataset.rkMotionDecorated="1";
-    });
-  }
-  function start(){decorate(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)decorate(n)}))).observe(document.documentElement,{childList:true,subtree:true});}
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-})();
-</script>
+
 <script id="rk-customer-connection-dot-v1-script">
 (function(){
  if(window.__rkCustomerConnectionDotV1)return;
