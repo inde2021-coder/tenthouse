@@ -44,7 +44,9 @@ test('customer booking form retains essential fields and cash-first payment defa
     'portalReturnDate', 'portalStockSelect', 'portalItemQty',
     'portalAdvanceAmount', 'portalPayMode',
   ]) assert.match(form, new RegExp('id="' + id + '"'), id + ' must exist');
-  assert.match(form, /<option value="Cash">नकद \(Cash\)<\/option>/);
+  const paymentSelect = form.slice(form.indexOf('id="portalPayMode"'));
+  assert.match(paymentSelect, /^id="portalPayMode"[^>]*>[\s\S]*?<option value="Cash">नकद \(Cash\)<\/option>/);
+  assert.ok(paymentSelect.indexOf('<option value="Cash">') < paymentSelect.indexOf('<option value="UPI">'), 'Cash must be the first native select option and therefore the default');
   assert.match(form, /id="onlinePaymentSection" hidden[^>]*display:\s*none/);
 });
 
@@ -53,7 +55,10 @@ test('visible customer login entry and logo both open the existing admin gate', 
   assert.match(html, /class="rk-customer-login-entry"[^>]*onclick="openCustomerLogin\(event\)"/);
   assert.match(html, /class="rk-customer-brand-mark"[^>]*onclick="openCustomerLogin\(event\)"/);
   assert.match(html, /function openCustomerLogin\(event\)[\s\S]{0,220}revealAdminGate\(\)/);
+  assert.match(html, /function revealAdminGate\(\)[\s\S]{0,360}gate\.style\.display='flex'[\s\S]*?gate\.style\.visibility='visible'[\s\S]*?gate\.style\.opacity='1'/);
   assert.match(html, /id="welcomeOverlay"/);
+  assert.match(html, /function saveCustomerBooking\(event\)/);
+  assert.match(html, /onsubmit="saveCustomerBooking\(event\)"/);
 });
 
 test('developer details and copyright footer remain in customer portal markup', () => {
