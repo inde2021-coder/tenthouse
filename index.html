@@ -8256,6 +8256,24 @@ html body #rkPujaRoom .rk-puja-stage.aarti-on .rk-puja-aarti-thali{animation:rkP
 html body #rkPujaRoom .rk-puja-stage.bell-on .rk-puja-bell{animation:rkBellShake .13s ease-in-out 8!important}
 html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkPranam .9s ease-in-out 2!important}
 </style>
+<style id="rk-customer-panel-visibility-recovery-2026-12">
+/* Restore the customer booking workflow hidden by the legacy home-view rules. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell,
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{
+  grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:1120px!important;margin:0 auto!important;
+}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section,
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-submit,
+#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}}
+</style>
+
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
@@ -8477,23 +8495,5 @@ html body #rkPujaRoom .rk-puja-stage.pranam-on .rk-puja-room-image{animation:rkP
 </script>
 
 
-
-<style id="rk-customer-panel-visibility-recovery-2026-12">
-/* Restore the customer booking workflow hidden by the legacy home-view rules. */
-#customerFirstPortal[data-customer-view="home"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell,
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form{
-  display:grid!important;visibility:visible!important;opacity:1!important;
-}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{
-  grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:1120px!important;margin:0 auto!important;
-}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section,
-#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-submit,
-#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important;visibility:visible!important;opacity:1!important}
-@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}}
-</style>
 
 </body></html>
