@@ -165,8 +165,8 @@ test('removed unused Puja UI and global button animation code stay absent', () =
 
 test('every static Admin/customer button has a click action or form-submit role', () => {
   const html = stripElementBlocks(stripElementBlocks(read(files[0]), 'script'), 'style');
-  const buttons = [...html.matchAll(/<button\\b([^>]*)>/gi)];
+  const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
   assert.ok(buttons.length >= 60, 'expected the shipped page controls');
-  const inert = buttons.filter(match => !/\\bonclick=/.test(match[1]) && !/\\btype="submit"/.test(match[1]));
+  const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]));
   assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
 });
