@@ -71,3 +71,39 @@ test('developer details and copyright footer remain in customer portal markup', 
     assert.ok(content.includes(className), className + ' must remain available');
   }
 });
+
+
+test('web Google login has a direct-click popup fallback when GIS cannot initialize', () => {
+  const html = read(files[0]);
+  const handler = html.slice(html.indexOf('async function handleGoogleAdminLogin'), html.indexOf('window.__rkNativeGoogleAuthSuccess'));
+  assert.match(handler, /phase='web-google-popup-fallback'/);
+  assert.match(handler, /new firebase\.auth\.GoogleAuthProvider\(\)/);
+  assert.match(handler, /firebase\.auth\(\)\.signInWithPopup\(fallbackProvider\)/);
+  assert.match(handler, /completeAdminLogin\(popupResult\.user\|\|firebase\.auth\(\)\.currentUser\)/);
+  assert.doesNotMatch(handler, /web-google-identity-services-unavailable/);
+});
+
+test('every inline HTML event handler references a declared function or window export', () => {
+  const html = read(files[0]);
+  const declared = new Set();
+  for (const pattern of [
+    /function\s+([A-Za-z_$][\w$]*)\s*\(/g,
+    /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(/g,
+  ]) {
+    for (const match of html.matchAll(pattern)) declared.add(match[1]);
+  }
+  const browserGlobals = new Set([
+    'if','for','while','switch','function','return','setTimeout','setInterval',
+    'clearTimeout','clearInterval','confirm','alert','prompt','console','fetch',
+    'requestAnimationFrame','parseInt','parseFloat','Number','String','Date','Math',
+    'JSON','Array','Object','Promise','URL','encodeURIComponent','decodeURIComponent',
+  ]);
+  const missing = new Set();
+  for (const match of html.matchAll(/\bon(?:click|change|submit|input|keyup|keydown|blur|focus|load|error|dblclick|contextmenu)=["']([^"']+)["']/gi)) {
+    for (const call of match[1].matchAll(/(?:^|[;{}]\s*)([A-Za-z_$][\w$]*)\s*\(/g)) {
+      const name = call[1];
+      if (!browserGlobals.has(name) && !declared.has(name) && !html.includes('window.' + name)) missing.add(name);
+    }
+  }
+  assert.deepEqual([...missing], [], 'all inline event handler functions must exist');
+});
