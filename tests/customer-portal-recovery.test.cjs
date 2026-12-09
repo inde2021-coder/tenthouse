@@ -107,3 +107,17 @@ test('every inline HTML event handler references a declared function or window e
   }
   assert.deepEqual([...missing], [], 'all inline event handler functions must exist');
 });
+
+test('every Admin sidebar navigation item resolves to a real page-section', () => {
+  const html = read(files[0]);
+  const targets = [...html.matchAll(/<li\\b([^>]*)>/g)]
+    .map(match => match[1])
+    .filter(attrs => attrs.includes('switchTab('))
+    .map(attrs => attrs.match(/switchTab\\(['"]([^'"]+)/)?.[1])
+    .filter(Boolean);
+  assert.ok(targets.length >= 15, 'expected the complete Admin navigation list');
+  for (const target of targets) {
+    assert.ok(new RegExp('<[^>]+id="' + target + '"[^>]*class="[^"]*page-section').test(html), target + ' must be a page-section');
+  }
+  assert.equal(new Set(targets).size, targets.length, 'Admin navigation targets must be unique');
+});
