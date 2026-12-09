@@ -141,6 +141,19 @@ test('Firebase rules allow an authenticated admin to read only their own UID gra
   assert.equal(rules.erp_admins['$uid']['.read'], 'auth != null && auth.uid === $uid');
   assert.equal(rules.erp_admins['$uid']['.write'], false);
 });
+test('secret Admin entry opens by triple click and keeps the gate secret-only', () => {
+  const access=sourceBetween('<script id="rk-secret-admin-entry">', '</script>');
+  assert.ok(access.includes("document.addEventListener('click'"));
+  assert.ok(access.includes('clickCount>=3'));
+  assert.ok(access.includes('.rk-customer-brand-mark, #portalShopTitle'));
+  assert.ok(access.includes('setTimeout(show,1200)'));
+  assert.ok(html.includes('id="rk-secret-admin-only-ui"'));
+  assert.ok(html.includes('#welcomeOverlay #rkGoogleLoginBtn'));
+  assert.ok(html.includes('#welcomeOverlay #rkLocalLoginBtn{display:none!important}'));
+  assert.ok(html.includes('placeholder="Admin Secret दर्ज करें — Enter दबाएँ"'));
+  assert.ok(html.includes("onkeydown=\"if(event.key==='Enter')handleLocalAdminLogin(event)\""));
+  assert.ok(html.includes('httpStatus=response.status'));
+});
 test('local Admin login exchanges a server password for a Firebase custom token before revealing admin data', () => {
   const completion = sourceBetween('async function completeAdminLogin(signedInUser)', '// Never send credentials');
   assert.ok(completion.includes("'/api/admin/session'"));
