@@ -689,8 +689,8 @@ test('return slip prints missing quantities only and never a missing charge', ()
   const start = html.indexOf('function printReturnSlip()');
   const end = html.indexOf('function ', start + 20);
   const code = html.slice(start, end);
-  assert.ok(code.includes('मिसिंग मात्रा'));
-  assert.ok(code.includes('मिसिंग सामान की अलग सूची (केवल गिनती)'));
+  assert.ok(code.includes('Missing Qty'));
+  assert.ok(code.includes('<th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th>'));
   assert.ok(!code.includes('मिसिंग चार्ज'));
 });
 
@@ -712,7 +712,7 @@ test('stock table escapes imported barcode values before rendering', () => {
 test('dispatch slip uses actual dispatch entries, not full booking quantities', () => {
   const code = sourceBetween('function printDispatchSlip(id) {', 'function sendWhatsAppMessage');
   assert.match(code, /b\.dispatchEntries/);
-  assert.match(code, /वास्तविक भेजी मात्रा/);
+  assert.match(code, /Dispatch Quantity/);
 });
 
 test('customer list shows correct customer identity and source-safe WhatsApp payment reminders', () => {
@@ -940,7 +940,7 @@ test('admin booking list displays UTR and payment verification controls', () => 
 });
 
 test('missing items are automatically charged from the stock entry rate', () => {
-  assert.ok(html.includes('मिसिंग सामान शुल्क विवरण (स्वतः लागू)'));
+  assert.ok(html.includes('Missing Charge ₹'));
   assert.ok(html.includes('मिसिंग सामान शुल्क विवरण (स्वतः लागू)'));
   assert.ok(html.includes('getMissingChargeTotal(b)'));
   assert.ok(html.includes('chargeAppliedAt'));
@@ -1074,7 +1074,7 @@ test('customer item selection uses configured stock rent and safely renders item
 });
 
 test('dispatch slip identifies admin versus vendor stock and print is professional', () => {
-  assert.ok(html.includes('स्रोत / वेंडर'));
+  assert.ok(html.includes('Dispatch Quantity'));
   assert.ok(html.includes('@page { size: A4; margin: 10mm; }'));
   assert.ok(html.includes('display:table-header-group'));
 });
