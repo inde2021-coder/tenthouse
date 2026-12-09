@@ -54,3 +54,27 @@ test('global button animation and duplicate dispatch toolbar implementation stay
     assert.equal((html.match(/id="rk-dispatch-itemized-v2"/g) || []).length, 1);
   }
 });
+
+test('customer booking form, booking tracking, developer details and secret admin entry are visible and wired', () => {
+  for (const html of sources) {
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}'));
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important}'));
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important'));
+    assert.ok(html.includes('#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important'));
+    assert.ok(html.includes('id="portalCustName"'));
+    assert.ok(html.includes('id="portalCustMob"'));
+    assert.ok(html.includes('id="portalCustAddress"'));
+    assert.ok(html.includes('function lookupCustomerBookingStatus()'));
+    assert.ok(html.includes('function openCustomerLogin(event)'));
+    assert.ok(html.includes('return revealAdminGate()'));
+    assert.ok(html.includes('function showAdminLoginDeveloperDetails'));
+    assert.ok(html.includes('onclick="openCustomerLogin(event)"'));
+  }
+});
+test('no button animation, hover motion or hover decoration remains', () => {
+  for (const html of sources) {
+    assert.ok(!html.includes('rk-universal-button-motion-v1'));
+    assert.ok(!html.includes('@keyframes rkButton'));
+    assert.ok(html.includes('html body *:hover{transition:none!important;transform:none!important;filter:none!important;box-shadow:none!important;}'));
+  }
+});
