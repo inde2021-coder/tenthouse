@@ -1181,6 +1181,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-customer-brand{flex-wrap:wrap!important}
 @media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}#customerFirstPortal .rk-customer-login-entry{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}}
 </style>
+<style id="rk-screen-consistency-fix-v1">
+/* Keep the customer announcement visually aligned with the navy-and-gold brand. */
+#customerFirstPortal .rk-hero-marquee{min-height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:7px 14px!important;border:1px solid rgba(220,168,94,.62)!important;background:linear-gradient(105deg,#101a30,#1c2944 55%,#26334a)!important;color:#f7dfad!important;box-shadow:0 8px 22px rgba(0,0,0,.2)!important}
+#customerFirstPortal .rk-hero-marquee-track{display:block!important;width:100%!important;min-width:0!important;animation:none!important;transform:none!important;text-align:center!important}
+#customerFirstPortal .rk-hero-marquee-track span{display:block!important;width:100%!important;padding:5px 4px!important;color:#f7dfad!important;font-size:clamp(12px,1.55vw,16px)!important;font-weight:800!important;line-height:1.45!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
+#customerFirstPortal .rk-customer-hero{align-items:center!important}
+#customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;padding-bottom:8px!important}
+#customerFirstPortal .rk-hero-copy h2{line-height:1.18!important;overflow-wrap:anywhere!important}
+@media(max-width:700px){#customerFirstPortal .rk-hero-marquee{padding:5px 9px!important}#customerFirstPortal .rk-hero-marquee-track span{font-size:13px!important}#customerFirstPortal .rk-hero-copy{padding-bottom:14px!important}}
+</style>
 </head>
 <body>
 
@@ -1244,7 +1254,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
-<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
 <div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
@@ -8210,6 +8220,29 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 }
 </style>
 
+<style id="rk-hero-viewport-fit-v2">
+/* Use universally supported accordion glyphs so Settings controls never show missing-font boxes. */
+html[class] body #adminPanel .rk-settings-collapsible>summary::after{content:"+"!important;font-family:Arial,sans-serif!important;font-size:22px!important;line-height:1!important;font-weight:700!important}
+html[class] body #adminPanel .rk-settings-collapsible[open]>summary::after{content:"−"!important}
+/* Normalize the shared search/export toolbars used by Purchase, Ledger, Installments and Documents. */
+html[class] body #adminPanel .rk-shared-table-toolbar{background:linear-gradient(110deg,#0b1d36,#102b50 55%,#0a1a31)!important;border:1px solid rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important}
+html[class] body #adminPanel .rk-shared-table-toolbar .rk-toolbar-title,html[class] body #adminPanel .rk-shared-table-toolbar label{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+/* Keep action toolbars on the same dark surface as the Admin workspace. */
+html[class] body #adminPanel .rk-page-action-toolbar{background:linear-gradient(110deg,#0b1d36,#102b50 55%,#0a1a31)!important;border:1px solid rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important}
+html[class] body #adminPanel .rk-page-action-toolbar .rk-toolbar-title{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+/* Keep Devanagari glyphs readable in the Admin theme, whose Latin display fonts lack Hindi glyph coverage. */
+html[class] body #adminPanel :not(i):not(svg):not(path){font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+html[class] body #adminPanel input,html[class] body #adminPanel select,html[class] body #adminPanel textarea,html[class] body #adminPanel button{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+html[class] body #adminPanel #pageTitle{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+/* Final cascade guard: keep the full hero headline visible above the booking cards. */
+html[class] body #customerFirstPortal .rk-customer-hero{min-height:360px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-items:center!important;box-sizing:border-box!important}
+html[class] body #customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;align-self:center!important;overflow:visible!important}
+html[class] body #customerFirstPortal .rk-hero-copy h2{margin-block:8px 14px!important;line-height:1.2!important;overflow:visible!important;text-wrap:balance}
+html body #customerFirstPortal .rk-hero-description{line-height:1.55!important;margin-block:8px!important}
+html[class] body #customerFirstPortal .rk-hero-art{min-width:0!important;max-height:none!important;overflow:visible!important;align-self:center!important}
+html[class] body #customerFirstPortal .rk-hero-image{max-height:clamp(150px,28vh,260px)!important;object-fit:contain!important}
+@media(max-width:760px){html[class] body #customerFirstPortal .rk-customer-hero{min-height:0!important;height:auto!important;overflow:visible!important;grid-template-rows:auto auto!important}html[class] body #customerFirstPortal .rk-hero-copy h2{font-size:clamp(23px,7vw,34px)!important}html[class] body #customerFirstPortal .rk-hero-art{max-height:190px!important}html[class] body #customerFirstPortal .rk-hero-image{max-height:180px!important}}
+</style>
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
@@ -8299,7 +8332,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   else initializeGoogleIdentityServices();
 })();
 </script>
-<style id="rk-dispatch-itemized-v2">
+<style id="rk-dispatch-itemized-v2-style">
 #dispatch .rk-booking-summary{margin:10px 0 14px;padding:14px;border:1px solid #bfdbfe;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#fff);display:none}
 #dispatch .rk-booking-summary h4{margin:0 0 8px;color:#1e40af}
 #dispatch .rk-booking-summary .rk-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
