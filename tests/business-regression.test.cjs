@@ -51,7 +51,7 @@ test('customer booking workflow accepts missing-item recovery mode used by the U
   assert.notEqual(workflowStart, -1);
   const workflowRoute = backend.slice(workflowStart, backend.indexOf("app.get('/api/customer/bookings/:id/status'", workflowStart));
   assert.match(workflowRoute, /mode:z\.enum\(\['FINAL','PARTIAL','MISSING_RECOVERY'\]\)/);
-  assert.match(html, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
+  assert.match(html, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
 });
 
 test('Firebase settings sync strips admin tokens, API keys, and payment gateway secrets', () => {
@@ -476,7 +476,7 @@ test('final return records only the unreturned balance as missing quantity', asy
 });
 
 test('missing recovery has a separate quality selector and stores quality in the recovery ledger', () => {
-  const recovery = sourceBetween('function renderMissingRecoveryRows(b)', 'let activeReturnBookingId');
+  const recovery = sourceBetween('function renderMissingRecoveryRows(b)', 'async function recoverMissingItem(');
   assert.match(recovery, /recoverMissingQuality_/);
   const handler = sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess()');
   assert.match(handler, /quality==='Good'\)row\.qty/);
@@ -486,7 +486,7 @@ test('missing recovery has a separate quality selector and stores quality in the
 
 test('duplicate stock row merging preserves unavailable damaged and repair quantities', () => {
   const helper = sourceBetween('function mergeDuplicateStockRows(rows)', 'let barcodeCameraStream');
-  const result = vm.runInNewContext(helper + '\\nmergeDuplicateStockRows([{name:"Chair",qty:3,damagedQty:2,repairQty:1},{name:"Chair",qty:4,damagedQty:5,repairQty:2}]);', {Map,Number,String,Array});
+  const result = vm.runInNewContext(helper + '; mergeDuplicateStockRows([{name:"Chair",qty:3,damagedQty:2,repairQty:1},{name:"Chair",qty:4,damagedQty:5,repairQty:2}]);', {Map,Number,String,Array});
   assert.equal(result.length, 1);
   assert.equal(result[0].qty, 7);
   assert.equal(result[0].damagedQty, 7);
@@ -577,7 +577,7 @@ test('missing recovery preserves prior recovery history and blocks duplicate sub
   assert.ok(recovery.includes('globalThis.__rkMissingRecoveryInProgress'));
   assert.ok(recovery.includes('finally{globalThis.__rkMissingRecoveryInProgress=false;}'));
   assert.ok(html.includes('recoveryEntries:Array.isArray(existing?.recoveryEntries)?existing.recoveryEntries:[]'));
-  assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,createdAt:recoveredAt})'));
+  assert.ok(recovery.includes('m.recoveryEntries.push({qty,date:recoveryDate,quality,createdAt:recoveredAt})'));
 });
 
 test('dispatch decrements admin stock by the actual dispatched quantity', async () => {
@@ -2131,9 +2131,9 @@ test('missing recovery uses the exact item index and records the real recovery d
   const code=sourceBetween('async function recoverMissingItem(', 'async function completeManualReturnProcess');
   assert.match(code,/const itemIndex=hasItemIndex\?Number\(m\.itemIndex\):matches\[0\]\.index/);
   assert.match(code,/String\(it\.name\)!==String\(m\.item\)/);
-  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,createdAt:recoveredAt\}\)/);
-  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
-  assert.match(code,/row\.qty=currentStockQty\+qty/);
+  assert.match(code,/m\.recoveryEntries\.push\(\{qty,date:recoveryDate,quality,createdAt:recoveredAt\}\)/);
+  assert.match(code,/mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(code,/if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code,/syncCustomerBookingWorkflow\(b,false\)/);
 });
 
@@ -2477,8 +2477,8 @@ test('missing recovery validates the outstanding balance and updates stock plus 
   assert.match(code, /it\.missingQty=Math\.max\(0,\(Number\(it\.missingQty\)\|\|0\)-qty\)/);
   assert.match(code, /it\.returnedQty=\(Number\(it\.returnedQty\)\|\|0\)\+qty/);
   assert.match(code, /m\.recoveryEntries\.push\(\{qty,date:recoveryDate/);
-  assert.match(code, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty\}\]/);
-  assert.match(code, /row\.qty=currentStockQty\+qty/);
+  assert.match(code, /mode:'MISSING_RECOVERY',items:\[\{itemIndex,qty,quality\}\]/);
+  assert.match(code, /if\(quality==='Good'\)row\.qty=currentStockQty\+qty/);
   assert.match(code, /persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
 });
 
@@ -3119,9 +3119,9 @@ test('rental calculations construct ISO dates from local calendar fields, not lo
 test('return stock prevalidation aggregates quantities by physical row before updating balances', () => {
   const code=sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems = []');
   assert.match(code,/const returnRequirements=new Map\(\)/);
-  assert.match(code,/previous\.qty\+=qty/);
-  assert.match(code,/total=available\+requirement\.qty/);
-  assert.match(code,/Number\.isSafeInteger\(total\)/);
+  assert.match(code,/previous\[key\]\+=qty/);
+  assert.match(code,/available\+requirement\.goodQty/);
+  assert.match(code,/totals\.every\(Number\.isSafeInteger\)/);
   assert.ok(code.indexOf('for(const requirement of returnRequirements.values())')<code.indexOf('inputs.forEach(input=>'));
 });
 
