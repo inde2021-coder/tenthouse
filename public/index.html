@@ -5925,7 +5925,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 m.bookingSource=bookingSource;m.itemIndex=itemIndex;m.id=bookingSource+'-'+m.bookingId+'-'+itemIndex;
                 m.qty=remaining-qty;m.unitCharge=Math.max(0,Number(m.unitCharge)||getEffectiveMissingCharge(it));m.penalty=Math.round(m.unitCharge*m.qty*100)/100;m.resolved=m.qty===0;m.resolvedAt=m.resolved?recoveredAt:null;
                 m.recoveryEntries=Array.isArray(m.recoveryEntries)?m.recoveryEntries:[];m.recoveryEntries.push({qty,date:recoveryDate,quality,createdAt:recoveredAt});
-                b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,qty,quality}],createdAt:recoveredAt});
+                b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];b.returnEntries.push({date:recoveryDate,mode:'MISSING_RECOVERY',items:[{itemIndex,itemName:it.name,source:it.source==='third-party'?'third-party':'admin',partyName:it.partyName||'',qty,quality}],createdAt:recoveredAt});
                 if(quality==='Good')row.qty=currentStockQty+qty;else row[qualityKey]=qualityCurrent+qty;
                 if(!await persistInventoryBatch([['softwareBookings',bookings],['missingItemsDatabase',missing],[stockKey,stock]])){showActionMessage('Missing Recovery सेव नहीं हुआ; कोई बदलाव लागू नहीं रखा गया','error');return;}
                 if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
