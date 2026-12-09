@@ -4875,8 +4875,10 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const prior=byName.get(key);
                 if(prior){
                     const priorQty=Number(prior.qty),combined=priorQty+qty;
-                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)){merged.push(x);return;}
+                    const qualityCounts=['damagedQty','repairQty'].map(k=>({key:k,prior:Number(prior[k]??0),incoming:Number(x[k]??0)}));
+                    if(!Number.isSafeInteger(priorQty)||priorQty<0||!Number.isSafeInteger(combined)||qualityCounts.some(v=>!Number.isSafeInteger(v.prior)||v.prior<0||!Number.isSafeInteger(v.incoming)||v.incoming<0||!Number.isSafeInteger(v.prior+v.incoming))){merged.push(x);return;}
                     prior.qty=combined;
+                    qualityCounts.forEach(v=>{prior[v.key]=v.prior+v.incoming;});
                     ['singleRent','setRent','missingCharge','missingUnitPrice'].forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')prior[k]=Number(x[k])||0});
                     if(!prior.barcode&&x.barcode)prior.barcode=x.barcode;
                 }else{
