@@ -3875,10 +3875,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     await completeAdminLogin(nativeCredential.user||firebase.auth().currentUser);
                     return true;
                 }
-                // Web sign-in is handled by the rendered Google Identity Services button.
-                // Do not fall back to Firebase redirect: its cross-site auth iframe is the failing path.
-                phase='web-google-identity-services-unavailable';
-                throw new Error('Google का सुरक्षित Sign-in बटन अभी लोड नहीं हुआ। पेज refresh करके फिर प्रयास करें।');
+                // GIS may be blocked by a browser extension or a transient Google script failure.
+                // This handler runs from a direct user click, so Firebase popup is a valid web fallback.
+                phase='web-google-popup-fallback';
+                const fallbackProvider=new firebase.auth.GoogleAuthProvider();
+                fallbackProvider.setCustomParameters({prompt:'select_account'});
+                const popupResult=await firebase.auth().signInWithPopup(fallbackProvider);
+                phase='admin-session-verification';
+                await completeAdminLogin(popupResult.user||firebase.auth().currentUser);
+                return true;
             }catch(error){
                 console.error('Google Admin Login failed:',error);
                 showAdminLoginDeveloperDetails(error,phase,httpStatus);
