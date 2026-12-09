@@ -504,6 +504,15 @@ test('damaged and repairable return quantities stay out of available stock and r
   assert.equal(repair.booking.returnEntries[0].items[0].quality, 'Needs Repair');
 });
 
+test('return history keeps vendor identity and quality through Firebase serialization', () => {
+  const htmlReturnMapper = sourceBetween('returnEntries:(booking.returnEntries||[]).map', 'actualReturnDate:booking.actualReturnDate');
+  assert.match(htmlReturnMapper, /itemName:String\(i\.itemName\|\|''\)/);
+  assert.match(htmlReturnMapper, /source:i\.source==='third-party'\?'third-party':'admin'/);
+  assert.match(htmlReturnMapper, /partyName:String\(i\.partyName\|\|''\)/);
+  assert.match(backend, /itemName:z\.string\(\)\.max\(120\)\.optional\(\)\.default\(''\),source:z\.enum\(\['admin','third-party'\]\)/);
+  assert.match(backend, /partyName:z\.string\(\)\.max\(120\)\.optional\(\)\.default\(''\),qty:z\.number\(\)\.int\(\)\.min\(0\),quality:z\.enum/);
+});
+
 test('third-party return routes good, damaged, and repairable quantities to vendor stock correctly', async () => {
   const good = await runReturn('PARTIAL', 'Good', true, 'third-party');
   assert.equal(good.vendorStock.qty, 2);
