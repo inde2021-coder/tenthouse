@@ -8395,7 +8395,8 @@ function ensureActions(){
   if(!entries.length){showActionMessage('पहले सामान Dispatch करें। बिना Dispatch रिकॉर्ड के Slip प्रिंट नहीं होगी।','error');return;}
   const rows=entries.map(entry=>{
    const ix=Number(entry.itemIndex),item=Number.isInteger(ix)?b.items?.[ix]:null,qty=Number(entry.qty);
-   return {name:String(entry.itemName||item?.name||'सामान'),source:entry.source==='third-party'?'वेंडर: '+(entry.partyName||'-'):'ओनर स्टॉक',qty,date:String(entry.date||b.lastDispatchDate||'-')};
+   const rawName=String(entry.itemName||item?.name||'सामान'),hindiName=typeof getStockHindiName==='function'?(getStockHindiName(item||{name:rawName,nameEn:rawName})||getStockHindiName({name:rawName,nameEn:rawName})):'';
+   return {name:String(hindiName||rawName),source:entry.source==='third-party'?'वेंडर: '+(entry.partyName||'-'):'ओनर स्टॉक',qty,date:String(entry.date||b.lastDispatchDate||'-')};
   });
   if(rows.some(row=>!Number.isSafeInteger(row.qty)||row.qty<1)){showActionMessage('Dispatch रिकॉर्ड में मात्रा गलत है; Slip नहीं बनी।','error');return;}
   const area=$('printableSlipArea');if(!area){showActionMessage('Print Slip का क्षेत्र नहीं मिला।','error');return;}
