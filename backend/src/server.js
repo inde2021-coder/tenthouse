@@ -18,8 +18,9 @@ import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
-const isProd = process.env.NODE_ENV === 'production';
-const deploymentEnvironment = process.env.VERCEL_ENV || (isProd ? 'production' : 'development');
+const deploymentEnvironment = process.env.VERCEL_ENV || (process.env.NODE_ENV === 'production' ? 'production' : 'development');
+const isPreview = deploymentEnvironment === 'preview';
+const isProd = process.env.NODE_ENV === 'production' && !isPreview;
 app.disable('x-powered-by');
 // Vercel terminates TLS/proxies requests; trust the single platform proxy so rate-limit
 // keys use the client address instead of throwing on X-Forwarded-For.
@@ -436,6 +437,10 @@ async function ensureAdminGrant(uid) {
 const authAdmin = async (req, res, next) => {
   try {
     const authorization = String(req.header('authorization') || '');
+    if (isPreview && (req.header('x-tenthouse-demo') === '1' || authorization === 'Bearer demo-preview-token')) {
+      req.actor = { type: 'preview-demo', id: 'preview-demo' };
+      return next();
+    }
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     const localToken = String(req.header('x-admin-token') || '');
     const configuredLocalToken = String(process.env.ADMIN_API_TOKEN || '');
@@ -915,6 +920,7 @@ app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
 });
 
 async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
+  if (isPreview) throw new Error('WhatsApp sending is disabled in Vercel Preview Demo Mode.');
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
@@ -938,6 +944,7 @@ async function sendWhatsAppButtons(to, body, buttons, phoneIdOverride) {
 }
 
 async function sendWhatsAppText(to, body, phoneIdOverride) {
+  if (isPreview) throw new Error('WhatsApp sending is disabled in Vercel Preview Demo Mode.');
   const token = process.env.WHATSAPP_ACCESS_TOKEN, phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
@@ -950,6 +957,7 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   return data;
 }
 async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
+  if (isPreview) throw new Error('WhatsApp sending is disabled in Vercel Preview Demo Mode.');
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');

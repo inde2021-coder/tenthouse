@@ -1843,6 +1843,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     </div>
 
     <script>
+        const IS_RK_PREVIEW = window.location.hostname.endsWith('.vercel.app') && window.location.hostname !== 'tenthouse2026.vercel.app';
         const isHostedWebOrigin = /^https?:$/.test(window.location.protocol) && !['localhost','127.0.0.1'].includes(window.location.hostname) && !window.location.hostname.endsWith('appassets.androidplatform.net');
         const DEFAULT_BACKEND_API_URL = isHostedWebOrigin ? window.location.origin : 'https://tenthouse2026.vercel.app';
         function getBackendApiUrl(settings = {}) {
@@ -1853,16 +1854,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return !configured || configured === 'https://tenthouse2026.vercel.app' ? DEFAULT_BACKEND_API_URL : configured;
         }
         const firebaseConfig = {
-            apiKey: "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8",
+            // Preview uses a deliberately non-existent Firebase project. Never connect a Vercel Preview to the live ERP database.
+            apiKey: IS_RK_PREVIEW ? "demo-preview-no-api-key" : "AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8",
             // Use the Firebase project's default Auth domain. The app is hosted on Vercel,
             // so do not treat the Vercel domain as a Firebase Hosting custom auth domain.
-            authDomain: "rktentonline.firebaseapp.com",
-            databaseURL: "https://rktentonline-default-rtdb.firebaseio.com",
-            projectId: "rktentonline",
-            storageBucket: "rktentonline.firebasestorage.app",
-            messagingSenderId: "757846487046",
-            appId: "1:757846487046:web:1207debaa6b947523ad387",
-            measurementId: "G-ZMMVHW4D5H"
+            authDomain: IS_RK_PREVIEW ? "demo-rk-tenthouse.firebaseapp.com" : "rktentonline.firebaseapp.com",
+            databaseURL: IS_RK_PREVIEW ? "https://demo-rk-tenthouse-default-rtdb.firebaseio.com" : "https://rktentonline-default-rtdb.firebaseio.com",
+            projectId: IS_RK_PREVIEW ? "demo-rk-tenthouse" : "rktentonline",
+            storageBucket: IS_RK_PREVIEW ? "demo-rk-tenthouse.firebasestorage.app" : "rktentonline.firebasestorage.app",
+            messagingSenderId: IS_RK_PREVIEW ? "000000000000" : "757846487046",
+            appId: IS_RK_PREVIEW ? "1:000000000000:web:demo-preview" : "1:757846487046:web:1207debaa6b947523ad387",
+            measurementId: IS_RK_PREVIEW ? "G-DEMO000000" : "G-ZMMVHW4D5H"
         };
 
         let firebaseApp, dbRef = null;
@@ -2083,6 +2085,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         function initFirebaseConnection() {
+            if (IS_RK_PREVIEW) { dbRef = null; updateRkSyncStatus(); return false; }
             try {
                 if (!window.firebase || !firebase.database || !firebase.auth) throw new Error('Firebase SDK लोड नहीं हुआ');
                 if (!firebase.apps.length) firebaseApp = firebase.initializeApp(firebaseConfig);
@@ -2349,12 +2352,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         let publicCustomerStockCatalog = null;
 
         async function getFirebaseAdminIdToken(){
+            if (IS_RK_PREVIEW) return 'demo-preview-token';
             const user=window.firebase?.auth?.().currentUser;
             if(!user)throw new Error('पहले Local Admin Login पूरा करें; Firebase Admin session उपलब्ध नहीं है।');
             return await user.getIdToken();
         }
         async function firebaseAdminHeaders(extra={}){
-            return {...extra,Authorization:'Bearer '+await getFirebaseAdminIdToken()};
+            const headers={...extra,Authorization:'Bearer '+await getFirebaseAdminIdToken()};
+            if(IS_RK_PREVIEW)headers['x-tenthouse-demo']='1';
+            return headers;
         }
         async function syncCustomerBookingsFromBackend(options={}){
             if(window.__rkCustomerBookingSyncInFlight)return {ok:false,skipped:true};
@@ -2591,6 +2597,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
 
         async function completeAdminLogin(signedInUser){
+            if(IS_RK_PREVIEW){
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                const response=await fetch(api.replace(/\\/+$/,'')+'/api/admin/session',{headers:{Authorization:'Bearer demo-preview-token','x-tenthouse-demo':'1',Accept:'application/json'},cache:'no-store'});
+                if(!response.ok)throw new Error('Preview Demo Admin session उपलब्ध नहीं है।');
+                const gate=document.getElementById('welcomeOverlay');if(gate)gate.style.display='none';
+                const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='none';
+                const panel=document.getElementById('adminPanel');if(panel)panel.style.display='block';
+                loadAllFirebaseData();
+                showActionMessage('Preview Demo Mode: बदलाव केवल इस browser के local data में रहेंगे।','success');
+                return true;
+            }
             if(!signedInUser)throw new Error('Admin Login पूरा नहीं हुआ।');
             const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
             if(!api)throw new Error('ERP Backend उपलब्ध नहीं है।');
@@ -2850,6 +2867,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             return 'safe-to-retry';
         }
         async function commitCloudSyncUpdates(updates, expectedBaseline, options = {}) {
+            if(IS_RK_PREVIEW)return {committed:true,conflictKeys:[],values:updates||{},demo:true};
             const keys=Object.keys(updates||{});
             const run=async()=>{
                 const baseline=expectedBaseline&&typeof expectedBaseline==='object'
@@ -3539,6 +3557,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function handleLocalAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
+            if(IS_RK_PREVIEW){try{await completeAdminLogin({});}catch(error){showActionMessage(error.message,'error');}return false;}
             const input=document.getElementById('rkLocalPasswordInput'),button=document.getElementById('rkLocalLoginBtn');
             const password=String(input?.value||'');
             let phase='client-initialization',httpStatus=null;
@@ -3614,6 +3633,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
+            if(IS_RK_PREVIEW){showActionMessage('Google Login Preview में बंद है; Demo Admin Login इस्तेमाल करें।','warning');return false;}
             let phase='google-client-initialization',httpStatus=null,firebaseSessionCreated=false;
             const button=document.getElementById('rkGoogleLoginBtn');
             try{
@@ -3690,6 +3710,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(button){button.disabled=false;button.textContent='Google से Admin Login';}
         };
         async function returnToCustomerPortal() {
+            if(IS_RK_PREVIEW){
+                const panel=document.getElementById('adminPanel');if(panel)panel.style.display='none';
+                const portal=document.getElementById('customerFirstPortal');if(portal)portal.style.display='flex';
+                showActionMessage('Demo Admin से बाहर आ गए।','success');return;
+            }
             if (window.__rkAdminLogoutPending) return;
             window.__rkAdminLogoutPending = true;
             try {
@@ -8219,4 +8244,18 @@ function ensureActions(){
 </script>
 
 
+
+<script id="rk-preview-demo-banner">
+(function(){
+  if(!IS_RK_PREVIEW)return;
+  const show=()=>{
+    if(document.getElementById('rkPreviewDemoBanner'))return;
+    const banner=document.createElement('div');banner.id='rkPreviewDemoBanner';
+    banner.textContent='DEMO PREVIEW — नकली डेटा • Firebase Production बंद • WhatsApp/वास्तविक भुगतान बंद';
+    banner.style.cssText='position:sticky;top:0;z-index:2147483000;background:#7c2d12;color:#fff;text-align:center;padding:9px 12px;font:600 13px/1.4 Arial,sans-serif;box-shadow:0 2px 8px #0003';
+    document.body.prepend(banner);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+})();
+</script>
 </body></html>
