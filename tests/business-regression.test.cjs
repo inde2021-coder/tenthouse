@@ -1274,6 +1274,13 @@ test('dispatch, return and missing recovery await customer backend workflow sync
   assert.match(html, /syncToCloud\(key, previous === null \? null : JSON\.parse\(previous\)\)/);
 });
 
+test('customer workflow sync failure rolls the Firebase inventory batch back with confirmation', () => {
+  const dispatch=sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
+  assert.match(dispatch,/if\(!remoteSaved\)\{const rollbackSaved=await persistInventoryBatch\(\[\['softwareBookings',previousState\.bookings\],\['realStockDatabase',previousState\.adminStock\],\['thirdPartyDatabase',previousState\.vendorStock\]\]\);/);
+  assert.match(dispatch,/if\(!rollbackSaved\)\{showActionMessage\([\s\S]*?Firebase rollback की पुष्टि नहीं मिली/);
+  assert.doesNotMatch(dispatch,/if\(!remoteSaved\)\{safeSetStorageBatch\(/);
+});
+
 test('dispatch and return reject impossible calendar dates before changing stock', () => {
   assert.match(html, /function isValidCalendarDate\(value\)/);
   const dispatch = sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
