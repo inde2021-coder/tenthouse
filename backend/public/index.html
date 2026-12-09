@@ -3751,7 +3751,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
         }
         async function handleGoogleAdminLogin(event){
             if(event){event.preventDefault();event.stopPropagation();}
-            let phase='google-client-initialization',httpStatus=null;
+            let phase='google-client-initialization',httpStatus=null,firebaseSessionCreated=false;
             const button=document.getElementById('rkGoogleLoginBtn');
             try{
                 if(!window.firebase)throw new Error('Firebase SDK लोड नहीं हुआ।');
@@ -3774,6 +3774,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     }
                     // Keep Admin authorization outside the native transport fallback:
                     // an authenticated but unauthorized Google account must not trigger another sign-in loop.
+                    firebaseSessionCreated=!!(nativeCredential.user||firebase.auth().currentUser);
                     phase='admin-session-verification';
                     await completeAdminLogin(nativeCredential.user||firebase.auth().currentUser);
                     return true;
@@ -3784,10 +3785,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 const fallbackProvider=new firebase.auth.GoogleAuthProvider();
                 fallbackProvider.setCustomParameters({prompt:'select_account'});
                 const popupResult=await firebase.auth().signInWithPopup(fallbackProvider);
+                firebaseSessionCreated=!!(popupResult.user||firebase.auth().currentUser);
                 phase='admin-session-verification';
                 await completeAdminLogin(popupResult.user||firebase.auth().currentUser);
                 return true;
             }catch(error){
+                if(firebaseSessionCreated){
+                    try{await firebase.auth().signOut();}catch(signOutError){console.warn('Unauthorized popup Google session cleanup failed:',signOutError);}
+                }
                 console.error('Google Admin Login failed:',error);
                 showAdminLoginDeveloperDetails(error,phase,httpStatus);
                 showActionMessage(error.message||'Google Admin Login विफल।','error');
