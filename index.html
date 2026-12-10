@@ -8281,6 +8281,22 @@ html body #customerFirstPortal .rk-hero-description{line-height:1.55!important;m
 html[class] body #customerFirstPortal .rk-hero-art{min-width:0!important;max-height:none!important;overflow:visible!important;align-self:center!important}
 html[class] body #customerFirstPortal .rk-hero-image{max-height:clamp(150px,28vh,260px)!important;object-fit:contain!important}
 @media(max-width:760px){html[class] body #customerFirstPortal .rk-customer-hero{min-height:0!important;height:auto!important;overflow:visible!important;grid-template-rows:auto auto!important}html[class] body #customerFirstPortal .rk-hero-copy h2{font-size:clamp(23px,7vw,34px)!important}html[class] body #customerFirstPortal .rk-hero-art{max-height:190px!important}html[class] body #customerFirstPortal .rk-hero-image{max-height:180px!important}}
+
+/* Hover legibility: keep decorative shimmer behind labels and use opaque, high-contrast hover surfaces. */
+html body #adminPanel .menu-item{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+html body #adminPanel .menu-item::after{z-index:0!important;opacity:.22!important;pointer-events:none!important}
+html body #adminPanel .menu-item:hover::after{opacity:.16!important}
+html body #adminPanel .menu-item>*{position:relative!important;z-index:1!important}
+html body #adminPanel .menu-item:hover,html body #adminPanel .menu-item:focus-visible{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:0 1px 2px rgba(0,0,0,.5)!important}
+html body #adminPanel .menu-item:nth-child(6n+1):hover,html body #adminPanel .menu-item:nth-child(6n+1).active{background:linear-gradient(135deg,#3478d4,#174b9d)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+2):hover,html body #adminPanel .menu-item:nth-child(6n+2).active{background:linear-gradient(135deg,#138f87,#08665f)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+3):hover,html body #adminPanel .menu-item:nth-child(6n+3).active{background:linear-gradient(135deg,#7650c7,#4b2a91)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+4):hover,html body #adminPanel .menu-item:nth-child(6n+4).active{background:linear-gradient(135deg,#c66a20,#8e3e0b)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+5):hover,html body #adminPanel .menu-item:nth-child(6n+5).active{background:linear-gradient(135deg,#25844a,#145b31)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n):hover,html body #adminPanel .menu-item:nth-child(6n).active{background:linear-gradient(135deg,#b53e78,#81234f)!important;color:#fff!important}
+html body #adminPanel .menu-item:hover :is(span,strong,i,svg){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #adminPanel button:not(:disabled):hover,html body #adminPanel .action-btn:hover{filter:brightness(1.035) saturate(1.03)!important}
+html body #customerFirstPortal button:not(:disabled):hover{filter:brightness(1.035) saturate(1.03)!important}
 </style>
 <script id="rk-google-identity-services-web-login">
 (function(){
