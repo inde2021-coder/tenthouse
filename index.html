@@ -8115,6 +8115,12 @@ html body #documents #businessDocumentPreview .rk-slip header{border-color:#8fb6
 html body #documents #businessDocumentPreview .rk-document-preview-table th{background:#24466b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #7894b4!important}
 html body #documents #businessDocumentPreview .rk-document-preview-table td{background:#142b45!important;color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important;border:1px solid #607b9b!important}
 html body #documents #businessDocumentPreview .rk-document-preview-table tfoot td,html body #documents #businessDocumentPreview .rk-document-preview-table tfoot th{background:#1d3b5c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Cross-page theme unification: remove isolated white header/toolbar strips in the Admin workspace. */
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header,.rk-page-toolbar,.rk-page-action-toolbar,.rk-shared-table-toolbar,.rk-table-toolbar,.toolbar-strip){background:linear-gradient(110deg,#0b1d36 0%,#102b50 55%,#0a1a31 100%)!important;border-color:rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 7px 20px rgba(0,0,0,.20)!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header,.rk-page-toolbar,.rk-page-action-toolbar,.rk-shared-table-toolbar,.rk-table-toolbar,.toolbar-strip) :is(h1,h2,h3,h4,strong,label,span,p){color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header) :is(button,a){color:#f2f7ff!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header) :is(input,select){background:#102b50!important;color:#f2f7ff!important;border-color:#52749b!important}
 </style>
 
 
