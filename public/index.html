@@ -8297,6 +8297,30 @@ html body #adminPanel .menu-item:nth-child(6n):hover,html body #adminPanel .menu
 html body #adminPanel .menu-item:hover :is(span,strong,i,svg){color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body #adminPanel button:not(:disabled):hover,html body #adminPanel .action-btn:hover{filter:brightness(1.035) saturate(1.03)!important}
 html body #customerFirstPortal button:not(:disabled):hover{filter:brightness(1.035) saturate(1.03)!important}
+/* Professional login card */
+html body #welcomeOverlay .rk-admin-gate-card{width:min(92vw,448px)!important;padding:30px!important;border:1px solid rgba(201,174,116,.45)!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 0%,rgba(76,126,190,.28),transparent 54%),linear-gradient(155deg,#172b45,#0d1b2e 56%,#091321)!important;box-shadow:0 32px 90px #000b,inset 0 1px 0 #ffffff20!important}
+html body #welcomeOverlay .rk-admin-gate-mark{width:88px!important;height:88px!important;margin:0 auto 15px!important;padding:9px!important;border-radius:24px!important;background:linear-gradient(145deg,#f3d99c,#b9873e)!important;box-shadow:0 9px 26px #0006!important}
+html body #welcomeOverlay .rk-admin-gate-mark img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:16px!important}
+html body #welcomeOverlay #rkAdminGateTitle{margin:5px 0!important;color:#fff!important;font-size:30px!important;font-weight:900!important}
+html body #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid #92b1d633!important;border-radius:17px!important;background:#040c1766!important}
+html body #welcomeOverlay #rkLocalPasswordInput{width:100%!important;box-sizing:border-box!important;min-height:48px!important;background:#081626!important;border:1px solid #48617f!important;border-radius:12px!important;color:#fff!important}
+html body #welcomeOverlay .rk-gate-local{margin-top:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#d9b875,#a87935)!important;border:1px solid #f2d79e!important;color:#172235!important}
+html body #welcomeOverlay .rk-admin-cancel{margin-top:15px!important;background:#7a97b81f!important;border:1px solid #a4bedc40!important;color:#dce8f7!important}
+/* Business identity panel on slips: premium navy-and-gold business-card treatment. */
+html body #printableSlipArea .rk-print-document>table:first-of-type{border-collapse:separate!important;border-spacing:0!important;border:1px solid #9a7b48!important;border-radius:13px!important;overflow:hidden!important;background:linear-gradient(135deg,#193653,#0d1c2e)!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td{background:#142b45!important;color:#f7f2e8!important;border:1px solid #c4a67080!important;padding:12px!important;vertical-align:middle!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td:first-child{background:linear-gradient(145deg,#203f5e,#10243a)!important;border-left:4px solid #d2ad68!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td:first-child h2{margin:0 0 8px!important;color:#f5d99e!important;font-size:18px!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td p{margin:4px 0!important;color:#e6eef8!important}
+/* Dark print-slip surface and legible tables. */
+html body #printableSlipArea .rk-print-document{background:linear-gradient(145deg,#142b45,#091827)!important;color:#edf4ff!important;border:1px solid #607b9b!important;border-radius:14px!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+html body #printableSlipArea .rk-print-document :is(h1,h2,h3,h4,p,span,b,strong,div,small){color:#edf4ff!important;-webkit-text-fill-color:#edf4ff!important}
+html body #printableSlipArea .rk-print-document table{background:#10233a!important;border-color:#607b9b!important}
+html body #printableSlipArea .rk-print-document th{background:#24466b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#7894b4!important}
+html body #printableSlipArea .rk-print-document td{background:#142b45!important;color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important;border-color:#607b9b!important}
+html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3b5c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+@media print{html body #printableSlipArea .rk-print-document{background:#10233a!important;color:#f5f8ff!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}html body #printableSlipArea .rk-print-document :is(th,td){print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}html body #printableSlipArea .rk-print-document .no-print{display:none!important}}
+
 </style>
 <script id="rk-google-identity-services-web-login">
 (function(){
