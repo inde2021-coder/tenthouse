@@ -17,10 +17,10 @@ test('customer booking form remains visible on the home view in every HTML entry
     assert.notEqual(overrideEnd, -1, `${entrypoints[index]} should close the visibility override style`);
     const finalCss = html.slice(overrideAt, overrideEnd);
 
-    assert.match(finalCss, /#customerFirstPortal\\[data-customer-view="home"\\] \\.rk-customer-form\\{display:grid!important/, 'the booking form must be displayed on home');
-    assert.match(finalCss, /\\.rk-customer-form \\.rk-customer-section\\{display:block!important/, 'booking sections must remain visible');
-    assert.match(finalCss, /\\.rk-customer-submit[^}]*display:inline-flex!important/, 'the booking submit action must remain visible');
-    assert.match(finalCss, /@media\\(max-width:760px\\)[\\s\\S]*grid-template-columns:minmax\\(0,1fr\\)!important/, 'the form must stack on mobile');
+    assert.ok(finalCss.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important'), 'the booking form must be displayed on home');
+    assert.ok(finalCss.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section{display:block!important'), 'booking sections must remain visible');
+    assert.ok(finalCss.includes('#customerFirstPortal[data-customer-view="home"] .rk-customer-submit,#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important'), 'the booking submit action must remain visible');
+    assert.ok(finalCss.includes('@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}}'), 'the form must stack on mobile');
   }
 
   assert.equal(sources[0], sources[1], 'index.html and public/index.html must stay identical');
