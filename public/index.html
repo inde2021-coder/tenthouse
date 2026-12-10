@@ -8488,6 +8488,45 @@ html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3
 @media(max-width:700px){#customerFirstPortal .rk-customer-brand h1{font-size:clamp(25px,6.5vw,34px)!important;white-space:normal!important}}
 .rk-return-compact-table,.rk-invoice-compact-table{font-size:11px!important}.rk-return-compact-table th,.rk-return-compact-table td,.rk-invoice-compact-table th,.rk-invoice-compact-table td{padding:4px 5px!important}
 @media print{.rk-return-slip table,.rk-invoice-compact-table{page-break-inside:avoid}}
+
+/* Return booking-search result panels must stay in the Admin dark theme. */
+#adminPanel #return .rk-return-booking-summary{
+  background:linear-gradient(145deg,#1a2d47,#0c1b2e)!important;
+  border:1px solid rgba(143,176,225,.28)!important;
+  color:#edf4ff!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.24)!important;
+}
+#adminPanel #return .rk-return-booking-summary :is(strong,span,small){
+  color:#eaf2ff!important;
+  -webkit-text-fill-color:#eaf2ff!important;
+}
+#adminPanel #return #returnManualCountingSection{
+  background:linear-gradient(145deg,#172a43,#0b192b)!important;
+  border:1px solid rgba(143,176,225,.25)!important;
+  color:#eaf2ff!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.22)!important;
+}
+#adminPanel #return #returnManualCountingSection>h4:first-child{
+  color:#dceaff!important;
+  -webkit-text-fill-color:#dceaff!important;
+}
+#adminPanel #return #returnManualCountingSection>h4:nth-of-type(2){
+  color:#ffb4b4!important;
+  -webkit-text-fill-color:#ffb4b4!important;
+}
+#adminPanel #return #returnManualCountingSection p,
+#adminPanel #return #returnManualCountingSection small{
+  color:#bdcce0!important;
+  -webkit-text-fill-color:#bdcce0!important;
+}
+#adminPanel #return #returnManualCountingSection hr{
+  border:0!important;
+  border-top:1px solid rgba(143,176,225,.25)!important;
+}
+#adminPanel #return #returnManualCountingSection .table-responsive{
+  background:rgba(7,15,27,.45)!important;
+  border:1px solid rgba(143,176,225,.18)!important;
+}
 </style>
 <script id="rk-dispatch-itemized-v2">
 (function(){
