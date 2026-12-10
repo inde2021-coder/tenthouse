@@ -1181,6 +1181,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-customer-brand{flex-wrap:wrap!important}
 @media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}#customerFirstPortal .rk-customer-login-entry{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}}
 </style>
+<style id="rk-screen-consistency-fix-v1">
+/* Keep the customer announcement visually aligned with the navy-and-gold brand. */
+#customerFirstPortal .rk-hero-marquee{min-height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:7px 14px!important;border:1px solid rgba(220,168,94,.62)!important;background:linear-gradient(105deg,#101a30,#1c2944 55%,#26334a)!important;color:#f7dfad!important;box-shadow:0 8px 22px rgba(0,0,0,.2)!important}
+#customerFirstPortal .rk-hero-marquee-track{display:block!important;width:100%!important;min-width:0!important;animation:none!important;transform:none!important;text-align:center!important}
+#customerFirstPortal .rk-hero-marquee-track span{display:block!important;width:100%!important;padding:5px 4px!important;color:#f7dfad!important;font-size:clamp(12px,1.55vw,16px)!important;font-weight:800!important;line-height:1.45!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
+#customerFirstPortal .rk-customer-hero{align-items:center!important}
+#customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;padding-bottom:8px!important}
+#customerFirstPortal .rk-hero-copy h2{line-height:1.18!important;overflow-wrap:anywhere!important}
+@media(max-width:700px){#customerFirstPortal .rk-hero-marquee{padding:5px 9px!important}#customerFirstPortal .rk-hero-marquee-track span{font-size:13px!important}#customerFirstPortal .rk-hero-copy{padding-bottom:14px!important}}
+</style>
 </head>
 <body>
 
@@ -1244,7 +1254,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
-<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
 <div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
@@ -7925,6 +7935,26 @@ html,body,#customerFirstPortal,#adminPanel,
 #third-party .rk-vendor-card h4{margin:0 0 12px;color:#173d70!important;font-size:17px}
 #third-party .rk-vendor-card .table-responsive{border:1px solid #e2e8f0;border-radius:10px}
 #third-party .rk-vendor-card table{min-width:680px}
+/* Vendor page follows the same dark navy admin surface as the rest of the ERP. */
+#third-party .rk-vendor-page-head{background:linear-gradient(110deg,#0b1d36,#102b50 55%,#0a1a31)!important;border-color:rgba(148,181,220,.28)!important;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#third-party .rk-vendor-page-head h2{color:#f2f7ff!important}
+#third-party .rk-vendor-page-head p{color:#c0d0e5!important}
+#third-party .rk-vendor-live-label{background:rgba(37,99,235,.22)!important;color:#bfdbfe!important;border:1px solid rgba(96,165,250,.35)}
+#third-party .rk-vendor-metric{background:linear-gradient(145deg,rgba(26,40,61,.96),rgba(12,21,35,.98))!important;border-color:rgba(148,181,220,.24)!important;box-shadow:0 5px 16px rgba(0,0,0,.18)!important}
+#third-party .rk-vendor-metric>span{background:rgba(37,99,235,.2)!important;color:#93c5fd!important}
+#third-party .rk-vendor-metric small{color:#b7c7dc!important}
+#third-party .rk-vendor-metric strong{color:#f2f7ff!important}
+#third-party .rk-vendor-search-wrap{background:linear-gradient(145deg,rgba(26,40,61,.94),rgba(12,21,35,.97))!important;border-color:rgba(148,181,220,.24)!important}
+#third-party .rk-vendor-search-wrap label{color:#e5eefb!important}
+#third-party #tpVendorSearch{background:#101f34!important;border-color:#49617f!important;color:#f2f7ff!important}
+#third-party #tpVendorSearch::placeholder{color:#9aacc3!important}
+#third-party #tpVendorSearchCount{color:#b7c7dc!important}
+#third-party .rk-vendor-card{background:linear-gradient(145deg,rgba(26,40,61,.96),rgba(12,21,35,.98))!important;border-color:rgba(148,181,220,.24)!important;box-shadow:0 5px 18px rgba(0,0,0,.2)!important;color:#edf4ff!important}
+#third-party .rk-vendor-card h4{color:#f2f7ff!important}
+#third-party .rk-vendor-card .table-responsive{border-color:rgba(148,181,220,.24)!important}
+#third-party .rk-vendor-card th{background:#183454!important;color:#edf4ff!important}
+#third-party .rk-vendor-card td{background:#10233b!important;color:#e5eefb!important;border-color:rgba(148,181,220,.16)!important}
+#third-party .rk-vendor-card tr:nth-child(even) td{background:#142a45!important}
 @media(max-width:760px){#third-party .rk-vendor-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#third-party .rk-vendor-search-wrap{grid-template-columns:1fr}#third-party #tpVendorSearchCount{white-space:normal}}
 @media(max-width:420px){#third-party .rk-vendor-page-head{padding:14px}#third-party .rk-vendor-metric{padding:10px}#third-party .rk-vendor-metric strong{font-size:16px}}
 </style>
@@ -8072,6 +8102,25 @@ html,body,#customerFirstPortal,#adminPanel,
 #customer-list .rk-page-action-toolbar button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
 #customer-list .customer-list-summary>span{border-radius:10px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.08)}
 @media(max-width:760px){#customer-list .customer-table-tools{align-items:stretch!important}#customer-list .customer-table-tools input{width:100%;min-width:100%!important}#customer-list .rk-page-action-toolbar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.16)}#customer-list .rk-page-action-toolbar button{flex:1 1 140px}}
+html body #customerFirstPortal{background:linear-gradient(145deg,#102b49,#071321)!important;color:#edf4ff!important}
+html body #customerFirstPortal .customer-scroll-wrap{background:transparent!important;color:#edf4ff!important}
+html body #customerFirstPortal .customer-scroll-wrap>div,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-blue,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-green,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-purple,html body #customerFirstPortal .customer-scroll-wrap>.glass-card-blue{background:linear-gradient(145deg,#182d48,#0c1b2e)!important;border:1px solid #45617f!important;color:#edf4ff!important;box-shadow:0 12px 30px #0005!important}
+html body #customerFirstPortal .customer-scroll-wrap label,html body #customerFirstPortal .customer-scroll-wrap p,html body #customerFirstPortal .customer-scroll-wrap h1,html body #customerFirstPortal .customer-scroll-wrap h2,html body #customerFirstPortal .customer-scroll-wrap h3,html body #customerFirstPortal .customer-scroll-wrap small{color:#edf4ff!important;-webkit-text-fill-color:#edf4ff!important}
+html body #customerFirstPortal .customer-scroll-wrap input,html body #customerFirstPortal .customer-scroll-wrap select,html body #customerFirstPortal .customer-scroll-wrap textarea{background:#0b1b2e!important;color:#f4f8ff!important;border:1px solid #527092!important}
+html body #customerFirstPortal .customer-scroll-wrap input::placeholder,html body #customerFirstPortal .customer-scroll-wrap textarea::placeholder{color:#aebed1!important;opacity:1!important}
+html body #customerFirstPortal .customer-scroll-wrap option{background:#10243c!important;color:#f4f8ff!important}
+html body #documents #businessDocumentPreview .rk-slip{background:linear-gradient(145deg,#152b45,#0d1d31)!important;color:#f5f8ff!important;border:1px solid #527092!important}
+html body #documents #businessDocumentPreview .rk-slip :is(h1,h2,h3,h4,p,span,b,strong,td,th,div,small){color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important}
+html body #documents #businessDocumentPreview .rk-slip header{border-color:#8fb6e2!important}
+html body #documents #businessDocumentPreview .rk-document-preview-table th{background:#24466b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #7894b4!important}
+html body #documents #businessDocumentPreview .rk-document-preview-table td{background:#142b45!important;color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important;border:1px solid #607b9b!important}
+html body #documents #businessDocumentPreview .rk-document-preview-table tfoot td,html body #documents #businessDocumentPreview .rk-document-preview-table tfoot th{background:#1d3b5c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Cross-page theme unification: remove isolated white header/toolbar strips in the Admin workspace. */
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header,.rk-page-toolbar,.rk-page-action-toolbar,.rk-shared-table-toolbar,.rk-table-toolbar,.toolbar-strip){background:linear-gradient(110deg,#0b1d36 0%,#102b50 55%,#0a1a31 100%)!important;border-color:rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 7px 20px rgba(0,0,0,.20)!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header,.rk-page-toolbar,.rk-page-action-toolbar,.rk-shared-table-toolbar,.rk-table-toolbar,.toolbar-strip) :is(h1,h2,h3,h4,strong,label,span,p){color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header) :is(button,a){color:#f2f7ff!important}
+html body #adminPanel :is(.page-header,.page-header-bar,.content-header,.page-title-bar,.section-header,.section-title,.rk-page-header,.rk-section-header) :is(input,select){background:#102b50!important;color:#f2f7ff!important;border-color:#52749b!important}
 </style>
 
 
@@ -8210,6 +8259,69 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 }
 </style>
 
+<style id="rk-hero-viewport-fit-v2">
+/* Use universally supported accordion glyphs so Settings controls never show missing-font boxes. */
+html[class] body #adminPanel .rk-settings-collapsible>summary::after{content:"+"!important;font-family:Arial,sans-serif!important;font-size:22px!important;line-height:1!important;font-weight:700!important}
+html[class] body #adminPanel .rk-settings-collapsible[open]>summary::after{content:"−"!important}
+/* Normalize the shared search/export toolbars used by Purchase, Ledger, Installments and Documents. */
+html[class] body #adminPanel .rk-shared-table-toolbar{background:linear-gradient(110deg,#0b1d36,#102b50 55%,#0a1a31)!important;border:1px solid rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important}
+html[class] body #adminPanel .rk-shared-table-toolbar .rk-toolbar-title,html[class] body #adminPanel .rk-shared-table-toolbar label{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+/* Keep action toolbars on the same dark surface as the Admin workspace. */
+html[class] body #adminPanel .rk-page-action-toolbar{background:linear-gradient(110deg,#0b1d36,#102b50 55%,#0a1a31)!important;border:1px solid rgba(86,151,224,.58)!important;color:#edf5ff!important;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important}
+html[class] body #adminPanel .rk-page-action-toolbar .rk-toolbar-title{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
+/* Keep Devanagari glyphs readable in the Admin theme, whose Latin display fonts lack Hindi glyph coverage. */
+html[class] body #adminPanel :not(i):not(svg):not(path){font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+html[class] body #adminPanel input,html[class] body #adminPanel select,html[class] body #adminPanel textarea,html[class] body #adminPanel button{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+html[class] body #adminPanel #pageTitle{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
+/* Final cascade guard: keep the full hero headline visible above the booking cards. */
+html[class] body #customerFirstPortal .rk-customer-hero{min-height:360px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-items:center!important;box-sizing:border-box!important}
+html[class] body #customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;align-self:center!important;overflow:visible!important}
+html[class] body #customerFirstPortal .rk-hero-copy h2{margin-block:8px 14px!important;line-height:1.2!important;overflow:visible!important;text-wrap:balance}
+html body #customerFirstPortal .rk-hero-description{line-height:1.55!important;margin-block:8px!important}
+html[class] body #customerFirstPortal .rk-hero-art{min-width:0!important;max-height:none!important;overflow:visible!important;align-self:center!important}
+html[class] body #customerFirstPortal .rk-hero-image{max-height:clamp(150px,28vh,260px)!important;object-fit:contain!important}
+@media(max-width:760px){html[class] body #customerFirstPortal .rk-customer-hero{min-height:0!important;height:auto!important;overflow:visible!important;grid-template-rows:auto auto!important}html[class] body #customerFirstPortal .rk-hero-copy h2{font-size:clamp(23px,7vw,34px)!important}html[class] body #customerFirstPortal .rk-hero-art{max-height:190px!important}html[class] body #customerFirstPortal .rk-hero-image{max-height:180px!important}}
+
+/* Hover legibility: keep decorative shimmer behind labels and use opaque, high-contrast hover surfaces. */
+html body #adminPanel .menu-item{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+html body #adminPanel .menu-item::after{z-index:0!important;opacity:.22!important;pointer-events:none!important}
+html body #adminPanel .menu-item:hover::after{opacity:.16!important}
+html body #adminPanel .menu-item>*{position:relative!important;z-index:1!important}
+html body #adminPanel .menu-item:hover,html body #adminPanel .menu-item:focus-visible{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:0 1px 2px rgba(0,0,0,.5)!important}
+html body #adminPanel .menu-item:nth-child(6n+1):hover,html body #adminPanel .menu-item:nth-child(6n+1).active{background:linear-gradient(135deg,#3478d4,#174b9d)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+2):hover,html body #adminPanel .menu-item:nth-child(6n+2).active{background:linear-gradient(135deg,#138f87,#08665f)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+3):hover,html body #adminPanel .menu-item:nth-child(6n+3).active{background:linear-gradient(135deg,#7650c7,#4b2a91)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+4):hover,html body #adminPanel .menu-item:nth-child(6n+4).active{background:linear-gradient(135deg,#c66a20,#8e3e0b)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n+5):hover,html body #adminPanel .menu-item:nth-child(6n+5).active{background:linear-gradient(135deg,#25844a,#145b31)!important;color:#fff!important}
+html body #adminPanel .menu-item:nth-child(6n):hover,html body #adminPanel .menu-item:nth-child(6n).active{background:linear-gradient(135deg,#b53e78,#81234f)!important;color:#fff!important}
+html body #adminPanel .menu-item:hover :is(span,strong,i,svg){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #adminPanel button:not(:disabled):hover,html body #adminPanel .action-btn:hover{filter:brightness(1.035) saturate(1.03)!important}
+html body #customerFirstPortal button:not(:disabled):hover{filter:brightness(1.035) saturate(1.03)!important}
+/* Professional login card */
+html body #welcomeOverlay .rk-admin-gate-card{width:min(92vw,448px)!important;padding:30px!important;border:1px solid rgba(201,174,116,.45)!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 0%,rgba(76,126,190,.28),transparent 54%),linear-gradient(155deg,#172b45,#0d1b2e 56%,#091321)!important;box-shadow:0 32px 90px #000b,inset 0 1px 0 #ffffff20!important}
+html body #welcomeOverlay .rk-admin-gate-mark{width:88px!important;height:88px!important;margin:0 auto 15px!important;padding:9px!important;border-radius:24px!important;background:linear-gradient(145deg,#f3d99c,#b9873e)!important;box-shadow:0 9px 26px #0006!important}
+html body #welcomeOverlay .rk-admin-gate-mark img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:16px!important}
+html body #welcomeOverlay #rkAdminGateTitle{margin:5px 0!important;color:#fff!important;font-size:30px!important;font-weight:900!important}
+html body #welcomeOverlay .rk-admin-local-option{padding:16px!important;border:1px solid #92b1d633!important;border-radius:17px!important;background:#040c1766!important}
+html body #welcomeOverlay #rkLocalPasswordInput{width:100%!important;box-sizing:border-box!important;min-height:48px!important;background:#081626!important;border:1px solid #48617f!important;border-radius:12px!important;color:#fff!important}
+html body #welcomeOverlay .rk-gate-local{margin-top:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#d9b875,#a87935)!important;border:1px solid #f2d79e!important;color:#172235!important}
+html body #welcomeOverlay .rk-admin-cancel{margin-top:15px!important;background:#7a97b81f!important;border:1px solid #a4bedc40!important;color:#dce8f7!important}
+/* Business identity panel on slips: premium navy-and-gold business-card treatment. */
+html body #printableSlipArea .rk-print-document>table:first-of-type{border-collapse:separate!important;border-spacing:0!important;border:1px solid #9a7b48!important;border-radius:13px!important;overflow:hidden!important;background:linear-gradient(135deg,#193653,#0d1c2e)!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td{background:#142b45!important;color:#f7f2e8!important;border:1px solid #c4a67080!important;padding:12px!important;vertical-align:middle!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td:first-child{background:linear-gradient(145deg,#203f5e,#10243a)!important;border-left:4px solid #d2ad68!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td:first-child h2{margin:0 0 8px!important;color:#f5d99e!important;font-size:18px!important}
+html body #printableSlipArea .rk-print-document>table:first-of-type td p{margin:4px 0!important;color:#e6eef8!important}
+/* Dark print-slip surface and legible tables. */
+html body #printableSlipArea .rk-print-document{background:linear-gradient(145deg,#142b45,#091827)!important;color:#edf4ff!important;border:1px solid #607b9b!important;border-radius:14px!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+html body #printableSlipArea .rk-print-document :is(h1,h2,h3,h4,p,span,b,strong,div,small){color:#edf4ff!important;-webkit-text-fill-color:#edf4ff!important}
+html body #printableSlipArea .rk-print-document table{background:#10233a!important;border-color:#607b9b!important}
+html body #printableSlipArea .rk-print-document th{background:#24466b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#7894b4!important}
+html body #printableSlipArea .rk-print-document td{background:#142b45!important;color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important;border-color:#607b9b!important}
+html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3b5c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+@media print{html body #printableSlipArea .rk-print-document{background:#10233a!important;color:#f5f8ff!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}html body #printableSlipArea .rk-print-document :is(th,td){print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}html body #printableSlipArea .rk-print-document .no-print{display:none!important}}
+
+</style>
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
@@ -8299,7 +8411,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   else initializeGoogleIdentityServices();
 })();
 </script>
-<style id="rk-dispatch-itemized-v2">
+<style id="rk-dispatch-itemized-v2-style">
 #dispatch .rk-booking-summary{margin:10px 0 14px;padding:14px;border:1px solid #bfdbfe;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#fff);display:none}
 #dispatch .rk-booking-summary h4{margin:0 0 8px;color:#1e40af}
 #dispatch .rk-booking-summary .rk-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
@@ -8513,5 +8625,6 @@ function ensureActions(){
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
 </body>
 </html>
