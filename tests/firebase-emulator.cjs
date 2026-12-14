@@ -99,7 +99,6 @@ async function compareAndMerge(database, baseline, updates) {
           normalizeCloudSyncMergeValue(key, updates[key]),
           normalizeCloudSyncMergeValue(key, remote)
         );
-      if (key === 'stock') console.log('EMULATOR_DEBUG: stock-transaction-callback', JSON.stringify({ current, remote, normalizedRemote: normalizeCloudSyncMergeValue(key, remote), merged }));
       if (!merged.ok) return;
       const value = JSON.parse(JSON.stringify(merged.value));
       committedValues = { [key]: value };
@@ -406,21 +405,21 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     return state;
   };
   const adminClientDb = backendEnv.authenticatedContext('tenthouse-local-admin').database();
+  // Production keeps an RTDB onValue listener active; seed the client SDK's
+  // transaction cache the same way before invoking runTransaction. A one-shot
+  // get() alone does not initialize that cache, so the first updater sees null.
+  let stopAdminStockListener = () => {};
+  await new Promise((resolve, reject) => {
+    stopAdminStockListener = onValue(ref(adminClientDb, 'tent_erp_data/stock'), snapshot => resolve(snapshot.val()), reject);
+  });
+  t.after(() => stopAdminStockListener());
   const applyStockDelta = async delta => {
     const baseline = (await get(ref(adminClientDb, 'tent_erp_data/stock'))).val();
     const rows = Array.isArray(baseline) ? baseline.map(row => ({ ...row })) : Object.values(baseline || {}).map(row => ({ ...row }));
     assert.ok(rows[0], 'Admin stock fixture must exist');
     rows[0] = { ...rows[0], qty: Number(rows[0].qty) + delta };
-    const normalizedBaseline = normalizeCloudSyncMergeValue('stock', baseline);
-    const normalizedRows = normalizeCloudSyncMergeValue('stock', rows);
-    const mergePreview = mergeCloudValuesThreeWay(normalizedBaseline, normalizedRows, normalizedBaseline);
-    // Verify the authenticated test identity can write under the same parent
-    // before attributing a failed transaction to the merge algorithm.
-    const writeProbe = ref(adminClientDb, 'tent_erp_data/_workflowWriteProbe');
-    await assertSucceeds(set(writeProbe, true));
-    await assertSucceeds(set(writeProbe, null));
     const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
-    assert.equal(result.committed, true, `authenticated client stock update must commit through the production three-way merge helper; baseline=${JSON.stringify(baseline)} normalized=${JSON.stringify(normalizedBaseline)} local=${JSON.stringify(normalizedRows)} preview=${JSON.stringify(mergePreview)} result=${JSON.stringify(result)}`);
+    assert.equal(result.committed, true, 'authenticated client stock update must commit through the production three-way merge helper');
   };
 
   const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
