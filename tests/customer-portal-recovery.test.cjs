@@ -75,6 +75,7 @@ test('Customer Panel hides the visible login entry and preserves secret-only adm
   assert.match(html, /<div class="rk-customer-brand-mark" role="button" tabindex="0" aria-label="Secret Admin Login/, 'the brand mark remains an accessible secret Admin login control');
   assert.doesNotMatch(html, /onclick="openCustomerLogin\(event\)"/, 'no visible element may directly open Admin login');
   assert.match(html, /function openCustomerLogin\(event\)[\s\S]{0,220}revealAdminGate\(\)/);
+  assert.match(html, /window\\.handleGoogleAdminLogin\\s*=\\s*handleGoogleAdminLogin/);
   assert.match(html, /function revealAdminGate\(\)[\s\S]{0,360}gate\.style\.display='flex'[\s\S]*?gate\.style\.visibility='visible'[\s\S]*?gate\.style\.opacity='1'/);
   assert.match(html, /id="welcomeOverlay"/);
   assert.match(html, /Alt\+Shift\+K/);
