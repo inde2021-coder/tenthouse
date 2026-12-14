@@ -15,6 +15,7 @@ import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
+import { getBookingNotificationBillAmounts } from './booking-billing.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -2229,7 +2230,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
           ]);
         } catch (notifyError) { console.error('WhatsApp return template failed:', notifyError.message); }
       }
-      const dueNow = Number(updated.dueAmount || 0);
+      const { total: billTotal, paid, due: dueNow } = getBookingNotificationBillAmounts(updated);
       const dueBefore = Number(before?.dueAmount || 0);
       if (dueNow > 0 && dueNow !== dueBefore) {
         try {
@@ -2237,13 +2238,9 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
             updated.name || 'Customer', bookingLabel, dueNow.toFixed(2)
           ]);
         } catch (notifyError) { console.error('WhatsApp due reminder template failed:', notifyError.message); }
-        const total = (Array.isArray(updated.items) ? updated.items : []).reduce((sum, item) =>
-          sum + Math.max(0, Number(item.qty) || 0) * Math.max(0, Number(item.rentPrice) || 0), 0)
-          + Math.max(0, Number(updated.otherCharges) || 0) - Math.max(0, Number(updated.discountAmount) || 0);
-        const paid = Math.max(0, Number(updated.totalPaid ?? updated.paidAmt) || 0);
         try {
           await queueCustomerWhatsAppTemplate(updated, 'bill-' + eventSuffix, 'bill', [
-            updated.name || 'Customer', bookingLabel, Math.max(0, total).toFixed(2), paid.toFixed(2), dueNow.toFixed(2)
+            updated.name || 'Customer', bookingLabel, billTotal.toFixed(2), paid.toFixed(2), dueNow.toFixed(2)
           ]);
         } catch (notifyError) { console.error('WhatsApp bill template failed:', notifyError.message); }
       }

@@ -659,3 +659,65 @@ test('legacy customer booking keys resolve by Booking ID and Source instead of r
   assert.equal(publicStatus.status,200);
   assert.equal((await publicStatus.json()).booking.status,'Confirmed');
 });
+
+ 
+test('booking workflow enforces dispatch and return quantity/date invariants end to end', async () => {
+  const id = '1234567898765';
+  await seedCustomerBooking(id, 'customer-portal', 'workflow-invariants');
+  const headers = { 'x-admin-token': adminToken };
+  const item = {
+    name: 'Steel Thali', qty: 10, rentPrice: 5, missingCharge: 20,
+    source: 'third-party', partyName: 'Workflow Test Vendor', returnedQty: 0, missingQty: 0
+  };
+  const update = async payload => request(`/api/customer/bookings/${id}/workflow`, {
+    method: 'PUT', headers, body: JSON.stringify({ source: 'customer-portal', ...payload })
+  });
+
+  const overDispatch = await update({
+    status: 'Confirmed', items: [item],
+    dispatchEntries: [{ itemIndex: 0, itemName: item.name, qty: 11, date: '2026-12-14', unitRent: 5, source: 'third-party', partyName: item.partyName }]
+  });
+  assert.equal(overDispatch.status, 400, 'dispatch cannot exceed the booked quantity');
+
+  const dispatchEntries = [{
+    itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14',
+    unitRent: 5, source: 'third-party', partyName: item.partyName
+  }];
+  const dispatched = await update({ status: 'Dispatched', items: [item], dispatchEntries, lastDispatchDate: '2026-12-14' });
+  assert.equal(dispatched.status, 200);
+
+  const overReturn = await update({
+    status: 'Partially Returned', items: [{ ...item, returnedQty: 11, missingQty: 0 }], dispatchEntries,
+    returnEntries: [{ date: '2026-12-14', mode: 'PARTIAL', items: [{ itemIndex: 0, itemName: item.name, qty: 11, source: 'third-party', partyName: item.partyName }] }]
+  });
+  assert.equal(overReturn.status, 400, 'return cannot exceed actual dispatched quantity');
+
+  const earlyReturn = await update({
+    status: 'Partially Returned', items: [{ ...item, returnedQty: 5, missingQty: 5 }], dispatchEntries,
+    returnEntries: [{ date: '2026-12-13', mode: 'PARTIAL', items: [{ itemIndex: 0, itemName: item.name, qty: 5, source: 'third-party', partyName: item.partyName }] }]
+  });
+  assert.equal(earlyReturn.status, 400, 'return cannot predate the dispatch');
+
+  const partialEntries = [{ date: '2026-12-14', mode: 'PARTIAL', items: [{ itemIndex: 0, itemName: item.name, qty: 5, source: 'third-party', partyName: item.partyName }] }];
+  const partial = await update({
+    status: 'Partially Returned', items: [{ ...item, returnedQty: 5, missingQty: 5 }],
+    dispatchEntries, returnEntries: partialEntries, lastReturnDate: '2026-12-14'
+  });
+  assert.equal(partial.status, 200, 'a valid partial return should save');
+
+  const completed = await update({
+    status: 'Returned', items: [{ ...item, returnedQty: 8, missingQty: 2 }], dispatchEntries,
+    returnEntries: [...partialEntries, { date: '2026-12-14', mode: 'FINAL', items: [{ itemIndex: 0, itemName: item.name, qty: 3, source: 'third-party', partyName: item.partyName }] }],
+    lastDispatchDate: '2026-12-14', lastReturnDate: '2026-12-14', actualReturnDate: '2026-12-14',
+    fullyReturnedAt: '2026-12-14T12:00:00.000Z', partPayments: [{ amount: 500, method: 'Cash', date: '2026-12-14', note: 'sandbox fixture' }],
+    totalPaid: 500, paidAmt: 500, dueAmount: 0
+  });
+  assert.equal(completed.status, 200, 'a valid final return and payment snapshot should save');
+  const result = await completed.json();
+  assert.equal(result.booking.status, 'Returned');
+  assert.equal(result.booking.items[0].returnedQty, 8);
+  assert.equal(result.booking.items[0].missingQty, 2);
+  assert.equal(result.booking.dispatchEntries.length, 1);
+  assert.equal(result.booking.returnEntries.length, 2);
+  assert.equal(result.booking.partPayments[0].amount, 500);
+});
