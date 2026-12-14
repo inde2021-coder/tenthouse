@@ -3468,7 +3468,7 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   assert.match(workflow, /node-version: 24/);
   assert.match(workflow, /firebase-emulator:[\\s\\S]*node-version: 24/);
   assert.match(workflow, /npm install --prefix backend/);
-  assert.match(circleci, /image: cimg\\/node:24\\.12\\.0/);
+  assert.ok(circleci.includes('image: cimg/node:24.12.0'));
 });
 
 test('Admin login diagnostics show total, customer-visible, and unrated stock counts', () => {
