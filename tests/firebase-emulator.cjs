@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { ref, get, set, runTransaction, onValue, goOffline, goOnline } = require('firebase/database');
 
@@ -311,4 +313,146 @@ test('RTDB emulator: admin rules, stale replay, atomic batches and transaction c
   });
   assert.equal(rejectedBatch.committed, false);
   assert.deepEqual((await get(ref(adminA, 'tent_erp_data/thirdPartyDatabase'))).val(), beforeVendor ?? null);
+});
+
+
+test('RTDB emulator: client stock transactions and backend dispatch/return/payment workflow', { timeout: 180_000 }, async t => {
+  const backendEnv = await initializeTestEnvironment({
+    projectId,
+    database: { host: '127.0.0.1', port: 9000, rules }
+  });
+  let server;
+  let stderr = '';
+  t.after(async () => {
+    if (server && server.exitCode === null) {
+      server.kill('SIGTERM');
+      await new Promise(resolve => server.once('exit', resolve));
+    }
+    await backendEnv.cleanup();
+  });
+
+  const port = await new Promise((resolve, reject) => {
+    const listener = net.createServer();
+    listener.once('error', reject);
+    listener.listen(0, '127.0.0.1', () => {
+      const value = listener.address().port;
+      listener.close(error => error ? reject(error) : resolve(value));
+    });
+  });
+  const adminToken = 'firebase-emulator-workflow-admin-token-123456789';
+  const childEnv = {
+    ...process.env,
+    NODE_ENV: 'test', PORT: String(port), ADMIN_API_TOKEN: adminToken,
+    OTP_HMAC_SECRET: 'firebase-emulator-workflow-otp-secret-123456789',
+    FIREBASE_PROJECT_ID: projectId,
+    FIREBASE_DATABASE_URL: `http://127.0.0.1:9000/?ns=${projectId}`,
+    FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:9000',
+    GOOGLE_CLOUD_PROJECT: projectId
+  };
+  const bookingId = '1234567898765';
+  const item = { name: 'Steel Thali', qty: 10, rentPrice: 5, missingCharge: 20, source: 'admin', partyName: '', returnedQty: 0, missingQty: 0 };
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const database = context.database();
+    // The client-side production rules authorize stock writes only for UIDs
+    // explicitly present in erp_admins. Seed that identity in this isolated
+    // emulator fixture before exercising the authenticated merge helper.
+    await set(ref(database, 'erp_admins/tenthouse-local-admin'), true);
+    await set(ref(database, 'tent_erp_data/stock'), [
+      { id: 'steel-thali', name: 'Steel Thali', qty: 50, rentPrice: 5, missingCharge: 20 }
+    ]);
+    await set(ref(database, `erpData/customerBookings/${bookingId}`), {
+      id: bookingId, source: 'customer-portal', name: 'Sandbox E2E Customer', mob: '9876543210',
+      status: 'Confirmed', date: '2026-12-14', returnDate: '2026-12-14', items: [item],
+      dispatchEntries: [], returnEntries: [], advanceAmount: 0, totalPaid: 0, paidAmt: 0, dueAmount: 50
+    });
+  });
+
+  server = spawn(process.execPath, [path.join(__dirname, '..', 'backend', 'src', 'server.js')], {
+    cwd: path.join(__dirname, '..'), env: childEnv, stdio: ['ignore', 'pipe', 'pipe']
+  });
+  server.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-6000); });
+  const base = `http://127.0.0.1:${port}`;
+  let ready = false;
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (server.exitCode !== null) throw new Error(`Backend exited before ready. ${stderr}`);
+    try {
+      const response = await fetch(`${base}/api/ready`);
+      const body = await response.json();
+      if (response.ok && body.persistentDatabaseReady === true) { ready = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(ready, true, `Backend did not become Firebase-ready. ${stderr}`);
+
+  const update = async payload => {
+    const response = await fetch(`${base}/api/customer/bookings/${bookingId}/workflow`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ source: 'customer-portal', ...payload })
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const readState = async () => {
+    let state;
+    await backendEnv.withSecurityRulesDisabled(async context => {
+      const database = context.database();
+      const [booking, stock] = await Promise.all([
+        get(ref(database, `erpData/customerBookings/${bookingId}`)), get(ref(database, 'tent_erp_data/stock'))
+      ]);
+      const stockValue = stock.val();
+      const stockRows = Array.isArray(stockValue) ? stockValue : Object.values(stockValue || {});
+      state = { booking: booking.val(), stock: stockRows[0] };
+    });
+    return state;
+  };
+  const adminClientDb = backendEnv.authenticatedContext('tenthouse-local-admin').database();
+  // Production keeps an RTDB onValue listener active; seed the client SDK's
+  // transaction cache the same way before invoking runTransaction. A one-shot
+  // get() alone does not initialize that cache, so the first updater sees null.
+  let stopAdminStockListener = () => {};
+  await new Promise((resolve, reject) => {
+    stopAdminStockListener = onValue(ref(adminClientDb, 'tent_erp_data/stock'), snapshot => resolve(snapshot.val()), reject);
+  });
+  t.after(() => stopAdminStockListener());
+  const applyStockDelta = async delta => {
+    const baseline = (await get(ref(adminClientDb, 'tent_erp_data/stock'))).val();
+    const rows = Array.isArray(baseline) ? baseline.map(row => ({ ...row })) : Object.values(baseline || {}).map(row => ({ ...row }));
+    assert.ok(rows[0], 'Admin stock fixture must exist');
+    rows[0] = { ...rows[0], qty: Number(rows[0].qty) + delta };
+    const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
+    assert.equal(result.committed, true, 'authenticated client stock update must commit through the production three-way merge helper');
+  };
+
+  const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
+  const overDispatch = await update({ status: 'Confirmed', items: [item], dispatchEntries: [{ ...dispatchEntries[0], qty: 11 }] });
+  assert.equal(overDispatch.status, 400, 'dispatch above booked quantity must be rejected');
+  assert.equal((await readState()).stock.qty, 50, 'rejected dispatch must not mutate stock');
+
+  await applyStockDelta(-10);
+  const dispatched = await update({ status: 'Dispatched', items: [item], dispatchEntries, lastDispatchDate: '2026-12-14' });
+  assert.equal(dispatched.status, 200, JSON.stringify(dispatched.body));
+  assert.equal((await readState()).stock.qty, 40, 'dispatch must deduct actual dispatched quantity');
+
+  const partialEntries = [{ date: '2026-12-14', mode: 'PARTIAL', items: [{ itemIndex: 0, itemName: item.name, qty: 5, source: 'admin', partyName: '', quality: 'Good' }] }];
+  await applyStockDelta(5);
+  const partial = await update({ status: 'Partially Returned', items: [{ ...item, returnedQty: 5, missingQty: 5 }], dispatchEntries, returnEntries: partialEntries, lastDispatchDate: '2026-12-14', lastReturnDate: '2026-12-14' });
+  assert.equal(partial.status, 200, JSON.stringify(partial.body));
+  assert.equal((await readState()).stock.qty, 45, 'partial return restores only received quantity');
+
+  await applyStockDelta(3);
+  const final = await update({
+    status: 'Returned', items: [{ ...item, returnedQty: 8, missingQty: 2 }], dispatchEntries,
+    returnEntries: [...partialEntries, { date: '2026-12-14', mode: 'FINAL', items: [{ itemIndex: 0, itemName: item.name, qty: 3, source: 'admin', partyName: '', quality: 'Good' }] }],
+    lastDispatchDate: '2026-12-14', lastReturnDate: '2026-12-14', actualReturnDate: '2026-12-14',
+    fullyReturnedAt: '2026-12-14T12:00:00.000Z', partPayments: [{ amount: 50, method: 'Cash', date: '2026-12-14', note: 'emulator fixture' }],
+    totalPaid: 50, paidAmt: 50, dueAmount: 0
+  });
+  assert.equal(final.status, 200, JSON.stringify(final.body));
+  const saved = await readState();
+  assert.equal(saved.booking.status, 'Returned');
+  assert.equal(saved.booking.items[0].returnedQty, 8);
+  assert.equal(saved.booking.items[0].missingQty, 2);
+  assert.equal(saved.booking.dispatchEntries.length, 1);
+  assert.equal(saved.booking.returnEntries.length, 2);
+  assert.equal(saved.booking.partPayments[0].amount, 50);
+  assert.equal(saved.stock.qty, 48, 'final return restores 8 received items and leaves 2 missing');
 });

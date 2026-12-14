@@ -77,6 +77,8 @@ let adminDb = null;
 let adminAuth = null;
 let adminCredential = null;
 let firebaseDatabaseURL = '';
+const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
+const isFirebaseDatabaseEmulator = process.env.NODE_ENV !== 'production' && Boolean(process.env.FIREBASE_DATABASE_EMULATOR_HOST) && configuredFirebaseProjectId.startsWith('demo-');
 try {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   const databaseURL = process.env.FIREBASE_DATABASE_URL;
@@ -91,13 +93,18 @@ try {
           private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
         }
       : null);
-  const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
   if (serviceAccount?.project_id && configuredFirebaseProjectId && serviceAccount.project_id !== configuredFirebaseProjectId) {
     throw new Error('Firebase service-account project_id does not match FIREBASE_PROJECT_ID.');
   }
   if (serviceAccount && databaseURL) {
     adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL });
     adminCredential = adminApp.options.credential;
+    firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
+    adminDb = getDatabase(adminApp);
+    adminAuth = getAuth(adminApp);
+  } else if (databaseURL && isFirebaseDatabaseEmulator) {
+    // Demo-project emulator runs do not need a production service-account key.
+    adminApp = getApps().length ? getApps()[0] : initializeApp({ projectId: configuredFirebaseProjectId, databaseURL });
     firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
     adminDb = getDatabase(adminApp);
     adminAuth = getAuth(adminApp);
@@ -110,6 +117,22 @@ try {
 // Admin SDK's realtime transport can remain pending for minutes on cold Vercel
 // instances; a bounded one-shot request avoids tying up customer requests.
 async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
+  // Demo-project emulator reads use the Admin SDK directly; they must not request Google OAuth tokens.
+  if (isFirebaseDatabaseEmulator) {
+    if (!adminDb) throw new Error('Firebase database emulator is not configured.');
+    let timeout;
+    try {
+      const snapshot = await Promise.race([
+        adminDb.ref(path).get(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error(`Firebase database read timed out after ${timeoutMs}ms.`)), timeoutMs);
+        })
+      ]);
+      return snapshot.exists() ? snapshot.val() : null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
   const tokenResult = await adminCredential.getAccessToken();
   const accessToken = tokenResult?.access_token;
