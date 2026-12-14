@@ -4047,7 +4047,7 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
   assert.ok(start>=0&&end>start,'final customer calligraphy style must exist');
   const style=html.slice(start,end);
   assert.match(style, /font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important/);
-  assert.match(style, /font-size:clamp\(17px,8\.5cqi,35px\)!important/);
+  assert.match(style, /font-size:clamp\(20px,9\.5cqi,40px\)!important/);
   assert.match(style, /white-space:nowrap!important/);
   assert.match(style, /text-overflow:clip!important/);
   assert.match(style, /container-type:inline-size!important/);
