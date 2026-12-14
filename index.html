@@ -8469,6 +8469,200 @@ html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3
 #customerFirstPortal[data-customer-view="home"] .rk-customer-submit,#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}}
 </style>
+<style id="rk-customer-panel-layout-recovery-v1">
+/* Customer Panel layout recovery: one final responsive layout contract, scoped to the customer view. */
+#customerFirstPortal .customer-scroll-wrap{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;max-width:1480px!important;min-width:0!important;margin:0 auto!important;
+  padding:14px clamp(14px,2.2vw,28px) 24px!important;gap:14px!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+#customerFirstPortal .rk-customer-brand{
+  display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;
+  gap:clamp(10px,1.5vw,16px)!important;width:100%!important;max-width:100%!important;
+  min-height:78px!important;height:auto!important;padding:10px 16px!important;box-sizing:border-box!important;
+}
+#customerFirstPortal .rk-customer-brand-mark{
+  flex:0 0 clamp(48px,5vw,64px)!important;width:clamp(48px,5vw,64px)!important;
+  height:clamp(48px,5vw,64px)!important;min-width:0!important;overflow:hidden!important;
+}
+#customerFirstPortal .rk-customer-brand-copy{
+  container-type:normal!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;
+  max-width:none!important;overflow:visible!important;position:relative!important;
+}
+#customerFirstPortal #portalShopTitle{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:0!important;line-height:1.28!important;white-space:nowrap!important;
+  overflow:visible!important;text-overflow:clip!important;
+}
+#customerFirstPortal #portalShopTitle #displayShopName{
+  display:block!important;width:auto!important;max-width:100%!important;min-width:0!important;
+  font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important;
+  font-size:clamp(20px,5.4vw,34px)!important;font-weight:700!important;line-height:1.3!important;
+  letter-spacing:0!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+  color:#ffe7a0!important;-webkit-text-fill-color:#ffe7a0!important;
+  text-shadow:0 2px 2px rgba(0,0,0,.82),0 0 6px rgba(255,218,125,.58),0 0 15px rgba(255,190,65,.32)!important;
+}
+#customerFirstPortal .rk-shop-tagline{
+  display:block!important;margin:3px 0 0!important;font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
+  font-size:clamp(12px,3.2vw,16px)!important;font-weight:700!important;line-height:1.35!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+}
+#customerFirstPortal #rkCustomerConnectionDot{flex:0 0 10px!important;width:10px!important;height:10px!important;}
+#customerFirstPortal .rk-customer-search-row{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:100%!important;max-width:1180px!important;min-width:0!important;min-height:42px!important;
+  margin:0 auto!important;box-sizing:border-box!important;
+}
+#customerFirstPortal .rk-hero-marquee{
+  width:100%!important;max-width:1180px!important;min-width:0!important;min-height:42px!important;
+  margin:0 auto 4px!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+#customerFirstPortal .rk-customer-hero{
+  display:grid!important;position:relative!important;isolation:isolate!important;
+  width:100%!important;max-width:1180px!important;min-width:0!important;
+  min-height:clamp(320px,29vw,390px)!important;height:auto!important;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;
+  align-items:center!important;justify-items:stretch!important;gap:clamp(14px,2vw,24px)!important;
+  margin:0 auto!important;padding:clamp(22px,3.2vw,42px)!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-copy{
+  position:relative!important;z-index:2!important;grid-column:1!important;align-self:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  overflow-wrap:anywhere!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-copy h2{
+  margin:8px 0 12px!important;font-size:clamp(30px,4vw,48px)!important;
+  line-height:1.16!important;letter-spacing:-.02em!important;overflow-wrap:anywhere!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-desc,
+#customerFirstPortal .rk-customer-hero .rk-hero-description{
+  max-width:62ch!important;font-size:clamp(14px,1.25vw,17px)!important;line-height:1.5!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-art{
+  display:grid!important;grid-column:2!important;place-items:center!important;align-self:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;
+  max-height:280px!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-image{
+  display:block!important;width:100%!important;max-width:100%!important;height:auto!important;
+  max-height:270px!important;object-fit:contain!important;object-position:center!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{
+  position:relative!important;z-index:2!important;grid-column:1/-1!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex-wrap:wrap!important;gap:8px 14px!important;width:100%!important;margin:4px 0 0!important;
+}
+#customerFirstPortal .rk-customer-form,
+#customerFirstPortal .rk-booking-tracker{
+  width:100%!important;max-width:1180px!important;min-width:0!important;margin-inline:auto!important;
+  box-sizing:border-box!important;
+}
+#customerFirstPortal .rk-customer-form>*{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+#customerFirstPortal .rk-developer-footer{
+  display:grid!important;width:calc(100% - 8px)!important;max-width:1180px!important;
+  min-width:0!important;margin:18px auto 24px!important;box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:720px){
+  #customerFirstPortal .customer-scroll-wrap{padding:10px 12px 20px!important;gap:12px!important;}
+  #customerFirstPortal .rk-customer-brand{min-height:68px!important;padding:8px 10px!important;gap:9px!important;}
+  #customerFirstPortal .rk-customer-brand-mark{flex-basis:48px!important;width:48px!important;height:48px!important;}
+  #customerFirstPortal #portalShopTitle #displayShopName{font-size:clamp(20px,5.4vw,24px)!important;line-height:1.3!important;}
+  #customerFirstPortal .rk-shop-tagline{font-size:12px!important;line-height:1.3!important;margin-top:2px!important;}
+  #customerFirstPortal .rk-customer-hero{
+    min-height:300px!important;height:auto!important;grid-template-columns:minmax(0,1fr)!important;
+    align-items:start!important;gap:7px!important;padding:18px 16px 42px!important;border-radius:22px!important;
+  }
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
+  #customerFirstPortal .rk-customer-hero .rk-hero-art{grid-column:1!important;width:100%!important;max-width:100%!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy h2{font-size:clamp(25px,7vw,31px)!important;line-height:1.18!important;margin:5px 0 7px!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-desc,
+  #customerFirstPortal .rk-customer-hero .rk-hero-description{font-size:13px!important;line-height:1.42!important;margin:0 0 7px!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:112px!important;overflow:hidden!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-image{max-height:110px!important;width:100%!important;object-fit:contain!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-cta{min-height:40px!important;padding:8px 14px!important;}
+  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{gap:6px 10px!important;margin-top:0!important;font-size:10px!important;}
+  #customerFirstPortal .rk-customer-search-row{min-height:40px!important;}
+  #customerFirstPortal .rk-customer-form{gap:12px!important;}
+  #customerFirstPortal .rk-customer-section{width:100%!important;max-width:100%!important;}
+  #customerFirstPortal .rk-developer-footer{width:100%!important;margin:14px auto 20px!important;padding:14px!important;}
+}
+@media(max-width:360px){
+  #customerFirstPortal .rk-customer-brand{gap:7px!important;padding-inline:7px!important;}
+  #customerFirstPortal .rk-customer-brand-mark{flex-basis:44px!important;width:44px!important;height:44px!important;}
+  #customerFirstPortal #portalShopTitle #displayShopName{font-size:20px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  #customerFirstPortal .rk-hero-marquee-track{animation:none!important;transform:none!important;}
+  #customerFirstPortal .rk-customer-hero *{scroll-behavior:auto!important;transition:none!important;}
+}
+/* Beat legacy html.rk-ref* overrides that were collapsing the hero's grid rows. */
+html[class] body #customerFirstPortal .rk-customer-hero{
+  min-height:clamp(340px,30vw,400px)!important;height:auto!important;
+  grid-template-rows:auto auto!important;grid-auto-rows:auto!important;align-content:start!important;
+}
+@media(max-width:720px){
+  html[class] body #customerFirstPortal .rk-customer-hero{
+    min-height:380px!important;height:auto!important;
+    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;
+    grid-auto-rows:auto!important;align-content:start!important;gap:7px!important;
+  }
+  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-copy{grid-column:1!important;grid-row:1!important;}
+  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{grid-column:1!important;grid-row:2!important;}
+  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{grid-column:1!important;grid-row:3!important;}
+}
+/* Keep peacock/flute artwork decorative instead of letting flex pseudo-elements squeeze the title. */
+html[class] body #customerFirstPortal .rk-customer-brand-copy{container-type:normal!important;flex:1 1 auto!important;min-width:0!important;padding:5px 5px 4px!important;}
+html[class] body #customerFirstPortal #portalShopTitle{
+  display:block!important;position:relative!important;width:100%!important;min-width:0!important;
+  padding:12px 0 3px!important;overflow:visible!important;white-space:nowrap!important;
+}
+html[class] body #customerFirstPortal #portalShopTitle:before{
+  position:absolute!important;left:0!important;top:-5px!important;display:block!important;
+  width:18px!important;height:22px!important;min-width:18px!important;flex:none!important;
+}
+html[class] body #customerFirstPortal #portalShopTitle:after{
+  position:absolute!important;right:0!important;top:-2px!important;display:block!important;
+  width:28px!important;height:10px!important;min-width:28px!important;flex:none!important;
+}
+html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{
+  position:relative!important;height:auto!important;min-height:120px!important;align-self:stretch!important;
+}
+@media(max-width:720px){
+  html[class] body #customerFirstPortal .rk-customer-brand-copy{padding:4px 3px 3px!important;}
+  html[class] body #customerFirstPortal #portalShopTitle{padding-top:10px!important;}
+  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{min-height:110px!important;height:110px!important;}
+}
+/* Restore the intended single-screen flow; legacy html.rk-ref* rules must not reveal inactive panels. */
+html[class] body #customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important;}
+html[class] body #customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important;}
+html[class] body #customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:none!important;}
+html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
+html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
+html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
+html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-reference-quick{display:none!important;}
+html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important;}
+html[class] body #customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
+html[class] body #customerFirstPortal[data-customer-view="track"] .rk-customer-form,
+html[class] body #customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
+html[class] body #customerFirstPortal[data-customer-view="track"] .rk-reference-quick{display:none!important;}
+html[class] body #customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;}
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important;}
+html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:grid!important;width:100%!important;max-width:900px!important;margin:20px auto!important;}
+
+/* Final sizing for the actual Hindi title text, after the legacy mobile rules. */
+html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
+  display:inline-block!important;width:auto!important;max-width:100%!important;
+  font-size:clamp(22px,6.2vw,34px)!important;line-height:1.3!important;
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+}
+</style>
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
