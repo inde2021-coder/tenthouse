@@ -410,8 +410,11 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     const rows = Array.isArray(baseline) ? baseline.map(row => ({ ...row })) : Object.values(baseline || {}).map(row => ({ ...row }));
     assert.ok(rows[0], 'Admin stock fixture must exist');
     rows[0] = { ...rows[0], qty: Number(rows[0].qty) + delta };
+    const normalizedBaseline = normalizeCloudSyncMergeValue('stock', baseline);
+    const normalizedRows = normalizeCloudSyncMergeValue('stock', rows);
+    const mergePreview = mergeCloudValuesThreeWay(normalizedBaseline, normalizedRows, normalizedBaseline);
     const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
-    assert.equal(result.committed, true, 'authenticated client stock update must commit through the production three-way merge helper');
+    assert.equal(result.committed, true, `authenticated client stock update must commit through the production three-way merge helper; baseline=${JSON.stringify(baseline)} normalized=${JSON.stringify(normalizedBaseline)} local=${JSON.stringify(normalizedRows)} preview=${JSON.stringify(mergePreview)} result=${JSON.stringify(result)}`);
   };
 
   const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
