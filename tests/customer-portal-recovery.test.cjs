@@ -72,7 +72,7 @@ test('customer booking form retains essential fields and cash-first payment defa
 test('Customer Panel hides the visible login entry and preserves secret-only admin access', () => {
   const html = read(files[0]);
   assert.doesNotMatch(html, /class="rk-customer-login-entry"/, 'Customer Panel must not show a Login button');
-  assert.match(html, /<div class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस">/, 'the logo remains visible but is not a clickable login control');
+  assert.match(html, /<div class="rk-customer-brand-mark" role="button" tabindex="0" aria-label="Secret Admin Login/, 'the brand mark remains an accessible secret Admin login control');
   assert.doesNotMatch(html, /onclick="openCustomerLogin\(event\)"/, 'no visible element may directly open Admin login');
   assert.match(html, /function openCustomerLogin\(event\)[\s\S]{0,220}revealAdminGate\(\)/);
   assert.match(html, /function revealAdminGate\(\)[\s\S]{0,360}gate\.style\.display='flex'[\s\S]*?gate\.style\.visibility='visible'[\s\S]*?gate\.style\.opacity='1'/);
@@ -173,4 +173,17 @@ test('every static Admin/customer button has a click action or form-submit role'
   assert.ok(buttons.length >= 60, 'expected the shipped page controls');
   const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]));
   assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
+});
+
+test('Customer Panel booking search, stable hero, compact developer details and Cash-only visibility are protected', () => {
+  const html = read(files[0]);
+  assert.match(html, /class="rk-customer-booking-search"[^>]*onclick="setCustomerPanelView\('track'\)/);
+  assert.match(html, /id="rk-customer-portal-fix-2026-12-14"/);
+  assert.match(html, /#customerFirstPortal \.rk-customer-payment #onlinePaymentSection\[hidden\]\{display:none!important/);
+  assert.match(html, /#customerFirstPortal #rkDeveloperDetails\.rk-developer-footer\{display:grid!important/);
+  assert.match(html, /grid-template-areas:"copy" "art" "bottom"/);
+  assert.match(html, /clickCount>=3/);
+  assert.match(html, /e\.key==='Enter'\|\|e\.key===' '/);
+  const sw = read(path.join(root, 'sw.js'));
+  assert.match(sw, /rk-tent-erp-shell-v6/);
 });
