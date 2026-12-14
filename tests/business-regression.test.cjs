@@ -3462,11 +3462,13 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   const packageJson = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'package.json'), 'utf8'));
   const docker = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'Dockerfile'), 'utf8');
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  const circleci = fs.readFileSync(require('node:path').join(__dirname, '..', '.circleci', 'config.yml'), 'utf8');
   assert.equal(packageJson.engines.node, '24.x');
   assert.match(docker, /FROM node:24-alpine/);
   assert.match(workflow, /node-version: 24/);
   assert.match(workflow, /firebase-emulator:[\\s\\S]*node-version: 24/);
   assert.match(workflow, /npm install --prefix backend/);
+  assert.match(circleci, /image: cimg\\/node:24\\.12\\.0/);
 });
 
 test('Admin login diagnostics show total, customer-visible, and unrated stock counts', () => {
