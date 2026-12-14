@@ -3465,6 +3465,8 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   assert.equal(packageJson.engines.node, '24.x');
   assert.match(docker, /FROM node:24-alpine/);
   assert.match(workflow, /node-version: 24/);
+  assert.match(workflow, /firebase-emulator:[\\s\\S]*node-version: 24/);
+  assert.match(workflow, /npm install --prefix backend/);
 });
 
 test('Admin login diagnostics show total, customer-visible, and unrated stock counts', () => {
