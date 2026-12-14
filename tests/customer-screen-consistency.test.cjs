@@ -10,7 +10,7 @@ test('customer announcement renders once, wraps cleanly, and uses the shared nav
   for (const [index, html] of sources.entries()) {
     const spans = [...html.matchAll(/<div class="rk-hero-marquee-track">([\s\S]*?)<\/div>/g)];
     assert.equal(spans.length, 1, `${entrypoints[index]} should contain one announcement track`);
-    assert.equal((spans[0][1].match(/<span\b/g) || []).length, 1, `${entrypoints[index]} should not duplicate the announcement text`);
+    assert.equal((spans[0][1].match(/<span\b/g) || []).length, 2, `${entrypoints[index]} should include visible text and its aria-hidden loop copy`);
     assert.match(html, /rk-screen-consistency-fix-v1/, `${entrypoints[index]} should load the screen consistency overrides`);
     assert.match(html, /rk-page-action-toolbar\{background:linear-gradient\(110deg,#0b1d36,#102b50 55%,#0a1a31\)!important/, `${entrypoints[index]} should keep Admin action toolbars on the dark theme`);
     assert.match(html, /rk-shared-table-toolbar\{background:linear-gradient\(110deg,#0b1d36,#102b50 55%,#0a1a31\)!important/, `${entrypoints[index]} should keep shared table toolbars on the dark theme`);

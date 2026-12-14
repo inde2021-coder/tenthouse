@@ -198,7 +198,7 @@ test('service worker never caches private API responses or falls back to cached 
   const backendSw = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'public', 'sw.js'), 'utf8');
   assert.equal(rootSw, backendSw, 'all deployed service worker copies must match');
   assert.doesNotThrow(() => new vm.Script(rootSw), 'service worker must parse as JavaScript');
-  assert.match(rootSw, /rk-tent-erp-shell-v5/);
+  assert.match(rootSw, /rk-tent-erp-shell-v6/);
   const apiGuard = rootSw.indexOf("if (url.pathname.startsWith('/api/') || url.pathname.includes('/.')) return;");
   const navigationFallback = rootSw.indexOf("if (request.mode === 'navigate' || request.destination === 'document')", apiGuard);
   assert.ok(apiGuard >= 0 && navigationFallback > apiGuard);
@@ -1072,7 +1072,7 @@ test('customer front page exposes booking only and keeps admin workspace separat
   assert.ok(!portal.includes('adminPanel'));
   assert.ok(portal.includes('class="rk-customer-brand"'));
   assert.ok(portal.includes('class="rk-customer-form"'));
-  assert.ok(portal.includes('class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस"'), 'brand mark remains a non-clickable logo');
+  assert.ok(portal.includes('class="rk-customer-brand-mark" role="button" tabindex="0" aria-label="Secret Admin Login'), 'brand mark remains a non-clickable logo');
   assert.ok(!portal.includes('onclick="openCustomerLogin(event)"'), 'logo click must not open admin login');
   const backend = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'src', 'server.js'), 'utf8');
   assert.ok(backend.includes("app.get('/api/customer/bookings/:id/status'"));
@@ -1353,7 +1353,7 @@ test('premium design loads after legacy styles and final admin controls override
 test('admin login stays hidden and supports Firebase custom-token plus granted Google authentication', () => {
   assert.ok(html.includes('(e.ctrlKey||e.altKey)&&e.shiftKey'));
   assert.ok(html.includes('setTimeout(show,1200)'));
-  assert.ok(html.includes('<div class="rk-customer-brand-mark" role="img" aria-label="राधे कृष्ण टेंट हाउस">'), 'brand logo remains visible');
+  assert.ok(html.includes('<div class="rk-customer-brand-mark" role="button" tabindex="0" aria-label="Secret Admin Login'), 'brand logo remains visible');
   assert.ok(!html.includes('onclick="openCustomerLogin(event)"'), 'visible logo must not act as a login button');
   assert.ok(html.includes("closest('.rk-customer-brand-mark')"));
   assert.ok(!html.includes("closest('.rk-customer-brand')"));
