@@ -178,6 +178,7 @@ test('every static Admin/customer button has a click action or form-submit role'
 test('Customer Panel booking search, stable hero, compact developer details and Cash-only visibility are protected', () => {
   const html = read(files[0]);
   assert.match(html, /class="rk-customer-booking-search"[^>]*onclick="setCustomerPanelView\('track'\)[\s\S]*rk-view-track/);
+  assert.match(html, /class="rk-tracker-back"[^>]*setCustomerPanelView\('booking'\)[\s\S]*rk-view-booking/);
   assert.match(html, /id="rk-customer-portal-fix-2026-12-14"/);
   assert.match(html, /#customerFirstPortal \.rk-customer-payment #onlinePaymentSection\[hidden\]\{display:none!important/);
   assert.match(html, /#customerFirstPortal #rkDeveloperDetails\.rk-developer-footer\{display:grid!important/);
