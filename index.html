@@ -1229,6 +1229,89 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-customer-brand-mark[role="button"]{cursor:pointer!important;touch-action:pan-y!important;outline-offset:4px!important}
 #customerFirstPortal .rk-customer-brand-mark[role="button"]:focus-visible{outline:2px solid #f5d56b!important}
 </style>
+<style id="rk-customer-brand-marquee-polish-2026-12-14">
+/* Stronger, clearer shop identity in a balanced navy / champagne-gold palette. */
+#customerFirstPortal #portalShopTitle{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+  max-width:100%!important;
+  font-family:'Tiro Devanagari Hindi','Noto Sans Devanagari',serif!important;
+  font-size:clamp(23px,6vw,37px)!important;
+  font-weight:800!important;
+  line-height:1.22!important;
+  letter-spacing:0!important;
+  color:#ffe6a3!important;
+  -webkit-text-fill-color:#ffe6a3!important;
+  text-shadow:0 2px 0 #68491c,0 4px 13px rgba(0,0,0,.55),0 0 16px rgba(246,199,104,.22)!important;
+}
+#customerFirstPortal #displayShopName{color:inherit!important;-webkit-text-fill-color:inherit!important}
+#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important}
+#customerFirstPortal .rk-shop-tagline{
+  color:#e8f2ff!important;
+  font-size:clamp(13px,3.2vw,17px)!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+  margin:5px 0 0!important;
+  text-shadow:0 2px 7px rgba(0,0,0,.55)!important;
+}
+@media(max-width:420px){
+ #customerFirstPortal #portalShopTitle{font-size:clamp(22px,6.1vw,27px)!important}
+ #customerFirstPortal .rk-shop-tagline{font-size:13px!important}
+}
+/* Seamless marquee: duplicate content creates a continuous half-track loop. */
+#customerFirstPortal .rk-hero-marquee{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  min-height:48px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:1px solid rgba(238,194,111,.78)!important;
+  border-radius:14px!important;
+  background:linear-gradient(105deg,#071a32 0%,#123b5d 48%,#252b49 100%)!important;
+  box-shadow:0 7px 20px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.12)!important;
+  color:#ffe7a7!important;
+}
+#customerFirstPortal .rk-hero-marquee-track{
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  text-align:left!important;
+  transform:translate3d(0,0,0)!important;
+  animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
+  will-change:transform!important;
+}
+#customerFirstPortal .rk-hero-marquee-track span{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  padding:12px 34px!important;
+  color:#ffe7a7!important;
+  -webkit-text-fill-color:#ffe7a7!important;
+  font-size:clamp(14px,3.4vw,17px)!important;
+  font-weight:850!important;
+  line-height:1.45!important;
+  letter-spacing:.01em!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-align:left!important;
+}
+#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
+#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
+  animation-play-state:paused!important;
+}
+@keyframes rkCustomerMarqueeContinuous{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-50%,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ #customerFirstPortal .rk-hero-marquee-track{animation:rkCustomerMarqueeContinuous 30s linear infinite!important}
+}
+</style>
 </head>
 <body>
 
@@ -1297,7 +1380,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> बुकिंग खोजें
   </button>
 </div>
-<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
 <div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
