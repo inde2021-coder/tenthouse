@@ -71,7 +71,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Setup Java for Realtime Database Emulator
         uses: actions/setup-java@v4
         with:
@@ -79,6 +79,8 @@ jobs:
           java-version: "21"
       - name: Install isolated Firebase test dependencies
         run: npm install --no-save --no-package-lock --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
+      - name: Install backend dependencies for API emulator tests
+        run: npm install --prefix backend --no-audit --no-fund
       - name: Run Realtime Database Emulator integration tests
         run: timeout 300s npm run test:firebase-emulator
 
