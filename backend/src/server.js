@@ -101,6 +101,12 @@ try {
     firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
     adminDb = getDatabase(adminApp);
     adminAuth = getAuth(adminApp);
+  } else if (databaseURL && process.env.FIREBASE_DATABASE_EMULATOR_HOST && configuredFirebaseProjectId) {
+    // Demo-project emulator runs do not need a production service-account key.
+    adminApp = getApps().length ? getApps()[0] : initializeApp({ projectId: configuredFirebaseProjectId, databaseURL });
+    firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
+    adminDb = getDatabase(adminApp);
+    adminAuth = getAuth(adminApp);
   }
 } catch (error) {
   console.error('Firebase Admin initialization failed:', error.message);
@@ -110,6 +116,22 @@ try {
 // Admin SDK's realtime transport can remain pending for minutes on cold Vercel
 // instances; a bounded one-shot request avoids tying up customer requests.
 async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
+  // Demo-project emulator reads use the Admin SDK directly; they must not request Google OAuth tokens.
+  if (process.env.FIREBASE_DATABASE_EMULATOR_HOST) {
+    if (!adminDb) throw new Error('Firebase database emulator is not configured.');
+    let timeout;
+    try {
+      const snapshot = await Promise.race([
+        adminDb.ref(path).get(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error(`Firebase database read timed out after ${timeoutMs}ms.`)), timeoutMs);
+        })
+      ]);
+      return snapshot.exists() ? snapshot.val() : null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
   const tokenResult = await adminCredential.getAccessToken();
   const accessToken = tokenResult?.access_token;
