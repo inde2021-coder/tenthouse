@@ -3994,7 +3994,7 @@ test('billing, payment and missing charges resolve bookings by source without cr
   const fixtureBooking={id:'invoice-e2e',source:'customer-portal',items:[{name:'Steel Thali',source:'admin',partyName:''}]};
   const fixtureMissing=[{bookingId:'invoice-e2e',bookingSource:'customer-portal',itemIndex:0,item:'Steel Thali',source:'admin',partyName:'',qty:2,unitCharge:20,penalty:40,resolved:false}];
   const context={safeGetStorage:(key,fallback)=>key==='softwareBookings'?[JSON.parse(JSON.stringify(fixtureBooking))]:key==='missingItemsDatabase'?[JSON.parse(JSON.stringify(fixtureMissing[0]))]:fallback};
-  vm.runInNewContext(identityHelpers+'\\n'+missing,context);
+  vm.runInNewContext(identityHelpers+'\n'+missing,context);
   assert.equal(context.getMissingChargeTotal(fixtureBooking),40,
     'missing charge matching must work when each localStorage read returns a fresh object graph');
   const invoice=html.slice(html.indexOf('async function applyInvoiceAdjustments('),html.indexOf('// Bill adjustment fields'));
