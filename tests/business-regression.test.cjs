@@ -3462,9 +3462,9 @@ test('backend Node engine matches the Node version used by CI and Docker', () =>
   const packageJson = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'package.json'), 'utf8'));
   const docker = fs.readFileSync(require('node:path').join(__dirname, '..', 'backend', 'Dockerfile'), 'utf8');
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.equal(packageJson.engines.node, '22.x');
-  assert.match(docker, /FROM node:22-alpine/);
-  assert.match(workflow, /node-version: 22/);
+  assert.equal(packageJson.engines.node, '24.x');
+  assert.match(docker, /FROM node:24-alpine/);
+  assert.match(workflow, /node-version: 24/);
 });
 
 test('Admin login diagnostics show total, customer-visible, and unrated stock counts', () => {
