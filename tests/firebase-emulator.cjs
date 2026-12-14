@@ -413,6 +413,11 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     const normalizedBaseline = normalizeCloudSyncMergeValue('stock', baseline);
     const normalizedRows = normalizeCloudSyncMergeValue('stock', rows);
     const mergePreview = mergeCloudValuesThreeWay(normalizedBaseline, normalizedRows, normalizedBaseline);
+    // Verify the authenticated test identity can write under the same parent
+    // before attributing a failed transaction to the merge algorithm.
+    const writeProbe = ref(adminClientDb, 'tent_erp_data/_workflowWriteProbe');
+    await assertSucceeds(set(writeProbe, true));
+    await assertSucceeds(set(writeProbe, null));
     const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
     assert.equal(result.committed, true, `authenticated client stock update must commit through the production three-way merge helper; baseline=${JSON.stringify(baseline)} normalized=${JSON.stringify(normalizedBaseline)} local=${JSON.stringify(normalizedRows)} preview=${JSON.stringify(mergePreview)} result=${JSON.stringify(result)}`);
   };
