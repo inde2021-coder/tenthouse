@@ -353,6 +353,10 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   const item = { name: 'Steel Thali', qty: 10, rentPrice: 5, missingCharge: 20, source: 'admin', partyName: '', returnedQty: 0, missingQty: 0 };
   await backendEnv.withSecurityRulesDisabled(async context => {
     const database = context.database();
+    // The client-side production rules authorize stock writes only for UIDs
+    // explicitly present in erp_admins. Seed that identity in this isolated
+    // emulator fixture before exercising the authenticated merge helper.
+    await set(ref(database, 'erp_admins/tenthouse-local-admin'), true);
     await set(ref(database, 'tent_erp_data/stock'), [
       { id: 'steel-thali', name: 'Steel Thali', qty: 50, rentPrice: 5, missingCharge: 20 }
     ]);
