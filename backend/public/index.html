@@ -1196,6 +1196,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-customer-search-row{display:flex!important;justify-content:flex-end!important;align-items:center!important;width:100%!important;max-width:1180px!important;margin:0 auto!important;padding:0 clamp(12px,3vw,28px)!important;box-sizing:border-box!important}
 #customerFirstPortal .rk-customer-booking-search{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;min-height:42px!important;padding:9px 17px!important;border:1px solid rgba(111,178,255,.75)!important;border-radius:999px!important;background:linear-gradient(135deg,#174d9b,#10294f)!important;color:#f5f9ff!important;font:800 13px/1.2 'Noto Sans Devanagari',sans-serif!important;box-shadow:0 7px 18px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.16)!important;cursor:pointer!important}
 #customerFirstPortal .rk-customer-booking-search:focus-visible{outline:3px solid #f5d56b!important;outline-offset:3px!important}
+#customerFirstPortal .rk-tracker-back{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:38px!important;margin:0 0 14px!important;padding:8px 13px!important;border:1px solid rgba(111,178,255,.55)!important;border-radius:10px!important;background:rgba(35,75,132,.3)!important;color:#eaf3ff!important;font:700 12px/1.3 'Noto Sans Devanagari',sans-serif!important;cursor:pointer!important}
 /* Prevent old theme presets from overriding the native hidden state of online-only payment fields. */
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important;visibility:hidden!important;min-height:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important}
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important;visibility:visible!important;height:auto!important}
@@ -1351,6 +1352,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 </form>
                 <section class="rk-customer-section rk-booking-tracker" aria-labelledby="rkTrackerTitle">
                   <div class="rk-customer-section-title" id="rkTrackerTitle"><i class="fa-solid fa-route"></i> अपनी बुकिंग ट्रैक करें</div>
+                  <button type="button" class="rk-tracker-back" onclick="setCustomerPanelView('booking');const p=document.getElementById('customerFirstPortal');p?.classList.remove('rk-view-home','rk-view-track','rk-view-developer');p?.classList.add('rk-view-booking');setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),100);"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> नई बुकिंग पर वापस जाएँ</button>
                                     <div class="rk-tracker-fields">
                     <label>बुकिंग नंबर<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग नंबर (1000 से)"></label>
                     <label>मोबाइल नंबर<input id="rkTrackMobile" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल"></label>
