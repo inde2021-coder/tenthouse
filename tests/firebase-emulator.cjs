@@ -400,19 +400,15 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     });
     return state;
   };
-  const applyStockDelta = async delta => backendEnv.withSecurityRulesDisabled(async context => {
-    const database = context.database();
-    const stockRef = ref(database, 'tent_erp_data/stock');
-    const baseline = (await get(stockRef)).val();
-    const result = await runTransaction(stockRef, current => {
-      const source = current === null || current === undefined ? baseline : current;
-      const rows = Array.isArray(source) ? source.map(row => ({ ...row })) : Object.values(source || {}).map(row => ({ ...row }));
-      if (!rows[0]) return;
-      rows[0] = { ...rows[0], qty: Number(rows[0].qty) + delta };
-      return rows;
-    }, { applyLocally: false });
-    assert.equal(result.committed, true, 'client-side Admin stock transaction must commit');
-  });
+  const adminClientDb = backendEnv.authenticatedContext('tenthouse-local-admin').database();
+  const applyStockDelta = async delta => {
+    const baseline = (await get(ref(adminClientDb, 'tent_erp_data/stock'))).val();
+    const rows = Array.isArray(baseline) ? baseline.map(row => ({ ...row })) : Object.values(baseline || {}).map(row => ({ ...row }));
+    assert.ok(rows[0], 'Admin stock fixture must exist');
+    rows[0] = { ...rows[0], qty: Number(rows[0].qty) + delta };
+    const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
+    assert.equal(result.committed, true, 'authenticated client stock update must commit through the production three-way merge helper');
+  };
 
   const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
   const overDispatch = await update({ status: 'Confirmed', items: [item], dispatchEntries: [{ ...dispatchEntries[0], qty: 11 }] });
