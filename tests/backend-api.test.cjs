@@ -524,6 +524,7 @@ test('frontend Content Security Policy permits only the required inline legacy U
   assert.match(csp, /script-src[^;]*'unsafe-inline'/);
   assert.match(csp, /script-src[^;]*https:\/\/cdnjs\.cloudflare\.com/);
   assert.match(csp, /script-src[^;]*https:\/\/www\.gstatic\.com/);
+  assert.match(csp, /style-src[^;]*https:\/\/accounts\.google\.com/);
   assert.match(csp, /script-src-attr 'unsafe-inline'/);
   assert.match(csp, /connect-src[^;]*https:\/\/\*\.firebaseio\.com/);
   assert.match(csp, /connect-src[^;]*wss:\/\/\*\.firebaseio\.com/);
