@@ -1292,7 +1292,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
 <div class="rk-customer-search-row">
-  <button type="button" class="rk-customer-booking-search" aria-label="पुरानी बुकिंग खोजें" onclick="setCustomerPanelView('track');setTimeout(()=>document.querySelector('#customerFirstPortal .rk-booking-tracker')?.scrollIntoView({behavior:'smooth',block:'start'}),80);">
+  <button type="button" class="rk-customer-booking-search" aria-label="पुरानी बुकिंग खोजें" onclick="setCustomerPanelView('track');const p=document.getElementById('customerFirstPortal');p?.classList.remove('rk-view-home','rk-view-booking','rk-view-developer');p?.classList.add('rk-view-track');setTimeout(()=>document.querySelector('#customerFirstPortal .rk-booking-tracker')?.scrollIntoView({behavior:'smooth',block:'start'}),80);">
     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> बुकिंग खोजें
   </button>
 </div>
