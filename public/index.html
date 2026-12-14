@@ -616,7 +616,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-hero-trust{display:flex;flex-wrap:wrap;gap:18px;margin-top:24px;color:rgba(255,255,255,.72);font-size:11px;font-weight:700}
 #customerFirstPortal .rk-hero-trust i{margin-right:6px;color:#f2c987}
 #customerFirstPortal .rk-hero-art{position:relative;min-height:300px;display:grid;place-items:center}
-#customerFirstPortal .rk-hero-image{position:relative;z-index:1;display:block;width:min(100%,430px);height:auto;aspect-ratio:480/194;object-fit:cover;border:1px solid rgba(255,255,255,.24);border-radius:20px;box-shadow:0 22px 48px rgba(0,0,0,.3),0 0 34px rgba(242,198,111,.12);transform:perspective(900px) rotateY(-6deg) rotateX(2deg);transition:transform .25s ease,box-shadow .25s ease}#customerFirstPortal .rk-hero-image:hover{transform:perspective(900px) rotateY(0) translateY(-3px);box-shadow:0 28px 55px rgba(0,0,0,.34)}
+#customerFirstPortal .rk-hero-image{position:relative;z-index:1;display:block;width:min(100%,520px);height:auto;aspect-ratio:480/194;object-fit:cover;border:1px solid rgba(255,255,255,.24);border-radius:20px;box-shadow:0 22px 48px rgba(0,0,0,.3),0 0 34px rgba(242,198,111,.12);transform:perspective(900px) rotateY(-6deg) rotateX(2deg);transition:transform .25s ease,box-shadow .25s ease}#customerFirstPortal .rk-hero-image:hover{transform:perspective(900px) rotateY(0) translateY(-3px);box-shadow:0 28px 55px rgba(0,0,0,.34)}
 #customerFirstPortal .rk-hero-orbit{position:absolute;width:min(31vw,330px);aspect-ratio:1;border:1px solid rgba(245,207,147,.2);border-radius:50%;transform:rotate(-25deg) scaleY(.72)}
 #customerFirstPortal .rk-hero-stage{position:relative;width:min(100%,390px);height:260px;filter:drop-shadow(0 25px 25px rgba(0,0,0,.28))}
 #customerFirstPortal .rk-stage-roof{position:absolute;left:5%;right:5%;top:18px;height:45px;background:linear-gradient(180deg,#f9e4b7,#c88e54);clip-path:polygon(0 100%,10% 25%,25% 0,75% 0,90% 25%,100% 100%)}
@@ -652,7 +652,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-hero-marquee-track span{flex:0 0 auto;padding:12px 38px;font-size:clamp(12px,1.35vw,15px);font-weight:800;letter-spacing:.01em;white-space:nowrap}
 #customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track{animation-play-state:paused}
 @keyframes rkHeroMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-marquee-track{animation:none;transform:none}}
+@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-marquee-track{animation:rkHeroMarquee 24s linear infinite!important}}
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-cta{transition:none}}
 </style>
     <link rel="stylesheet" href="./rk-reference-theme.css?v=17">
@@ -8303,7 +8303,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   margin:0!important;
   padding:2px 0 5px!important;
   font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important;
-  font-size:clamp(17px,8.5cqi,35px)!important;
+  font-size:clamp(20px,9.5cqi,40px)!important;
   font-weight:400!important;
   line-height:1.35!important;
   letter-spacing:-.015em!important;
@@ -8330,7 +8330,7 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 @media(max-width:420px){
   #customerFirstPortal #portalShopTitle,
   #customerFirstPortal #portalShopTitle #displayShopName{
-    font-size:clamp(16px,8.2cqi,25px)!important;
+    font-size:clamp(19px,9.2cqi,31px)!important;
   }
 }
 </style>
