@@ -1382,7 +1382,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
 <div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
-<div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
+<div class="rk-hero-art"><div class="rk-hero-carousel" id="rkHeroCarousel" aria-roledescription="carousel" aria-label="किराये के टेंट और बर्तन के सामान की तस्वीरें">
+ <img class="rk-hero-image" id="rkHeroSlideImage" src="./bartan-hero.svg" alt="स्टील थाली, प्लेट, कटोरी और समारोह के बर्तन" width="600" height="260" loading="eager" fetchpriority="high">
+ <span class="rk-hero-slide-caption" id="rkHeroSlideCaption" aria-live="polite">समारोह के लिए स्टील बर्तन</span>
+ <button class="rk-hero-carousel-arrow rk-hero-carousel-prev" type="button" data-rk-carousel-step="-1" aria-label="पिछली तस्वीर">‹</button>
+ <div class="rk-hero-carousel-controls" role="group" aria-label="तस्वीर चुनें">
+  <button class="rk-hero-carousel-dot is-active" type="button" data-rk-slide="0" aria-label="तस्वीर 1" aria-current="true"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="1" aria-label="तस्वीर 2"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="2" aria-label="तस्वीर 3"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="3" aria-label="तस्वीर 4"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="4" aria-label="तस्वीर 5"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="5" aria-label="तस्वीर 6"></button>
+ </div>
+ <button class="rk-hero-carousel-arrow rk-hero-carousel-next" type="button" data-rk-carousel-step="1" aria-label="अगली तस्वीर">›</button>
+</div></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
                 <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
@@ -9008,4 +9021,47 @@ function ensureActions(){
 
 
 
-</body></html>
+<style id="rk-customer-utensil-carousel-layout-final">
+#customerFirstPortal .rk-customer-hero .rk-hero-art{display:grid!important;position:relative!important;z-index:3!important;width:100%!important;height:250px!important;min-height:250px!important;max-height:250px!important;overflow:visible!important;}
+#customerFirstPortal .rk-hero-carousel{position:relative!important;z-index:4!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:250px!important;min-height:230px!important;max-height:250px!important;overflow:hidden!important;border:1px solid rgba(255,224,165,.28)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(8,18,40,.92),rgba(35,26,55,.78))!important;box-shadow:0 14px 28px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.12)!important;pointer-events:auto!important;}
+#customerFirstPortal .rk-hero-carousel .rk-hero-image{display:block!important;width:100%!important;height:100%!important;max-height:250px!important;object-fit:contain!important;object-position:center!important;padding:5px 22px 20px!important;box-sizing:border-box!important;transition:opacity .25s ease!important;}
+#customerFirstPortal .rk-hero-slide-caption{position:absolute!important;z-index:3!important;top:9px!important;left:10px!important;max-width:calc(100% - 20px)!important;padding:5px 9px!important;border:1px solid rgba(255,226,170,.35)!important;border-radius:999px!important;background:rgba(7,15,31,.72)!important;color:#ffedc2!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important;}
+#customerFirstPortal .rk-hero-carousel-controls{position:absolute!important;z-index:4!important;left:50%!important;bottom:9px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;transform:translateX(-50%)!important;}
+#customerFirstPortal .rk-hero-carousel-dot{width:8px!important;height:8px!important;min-width:8px!important;min-height:8px!important;padding:0!important;margin:0!important;border:1px solid #f8dfac!important;border-radius:50%!important;background:rgba(255,255,255,.45)!important;cursor:pointer!important;}
+#customerFirstPortal .rk-hero-carousel-dot.is-active{width:20px!important;border-radius:9px!important;background:#ffd889!important;}
+#customerFirstPortal .rk-hero-carousel-arrow{position:absolute!important;z-index:5!important;top:50%!important;display:grid!important;place-items:center!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,235,196,.58)!important;border-radius:50%!important;background:rgba(7,15,31,.72)!important;color:#fff1cf!important;font-size:23px!important;font-weight:700!important;line-height:1!important;transform:translateY(-50%)!important;cursor:pointer!important;}
+#customerFirstPortal .rk-hero-carousel-prev{left:7px!important;}#customerFirstPortal .rk-hero-carousel-next{right:7px!important;}
+#customerFirstPortal .rk-hero-carousel-arrow:focus-visible,#customerFirstPortal .rk-hero-carousel-dot:focus-visible{outline:2px solid #fff!important;outline-offset:3px!important;}
+#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:1!important;pointer-events:none!important;}
+@media(max-width:720px){
+ html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{display:grid!important;height:170px!important;min-height:170px!important;max-height:170px!important;}
+ html[class] body #customerFirstPortal .rk-hero-carousel{height:164px!important;min-height:154px!important;max-height:164px!important;border-radius:14px!important;}
+ #customerFirstPortal .rk-hero-carousel .rk-hero-image{max-height:164px!important;padding:3px 20px 18px!important;}
+ #customerFirstPortal .rk-hero-slide-caption{top:6px!important;left:7px!important;padding:4px 7px!important;font-size:9px!important;}
+ #customerFirstPortal .rk-hero-carousel-controls{bottom:6px!important;gap:6px!important;}
+ #customerFirstPortal .rk-hero-carousel-dot{width:7px!important;height:7px!important;min-width:7px!important;min-height:7px!important;}
+ #customerFirstPortal .rk-hero-carousel-dot.is-active{width:17px!important;}
+ #customerFirstPortal .rk-hero-carousel-arrow{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;font-size:20px!important;}
+}
+@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-carousel .rk-hero-image{transition:none!important;}}
+</style><script id="rk-customer-utensil-carousel">
+(function(){
+ const root=document.getElementById('rkHeroCarousel'),image=document.getElementById('rkHeroSlideImage'),caption=document.getElementById('rkHeroSlideCaption');
+ if(!root||!image||root.dataset.initialized==='true')return;root.dataset.initialized='true';
+ const slides=[
+ {src:'./bartan-hero.svg',alt:'समारोह के लिए स्टील बर्तन और थाली का सेट',label:'समारोह के लिए स्टील बर्तन'},
+ {src:'./bartan-slide-plates.svg',alt:'स्टील थाली, प्लेट और कटोरी का किराये का सेट',label:'स्टील थाली, प्लेट और कटोरी'},
+ {src:'./bartan-slide-glassware.svg',alt:'स्टील गिलास और पानी के ग्लास',label:'स्टील गिलास और ग्लास सेट'},
+ {src:'./bartan-slide-cookware.svg',alt:'बड़ी कड़ाही, भगोने और ढक्कन वाले बर्तन',label:'बड़ी कड़ाही और भगोने'},
+ {src:'./bartan-slide-serving.svg',alt:'सर्विंग चम्मच, कलछी और स्टील बाल्टी',label:'चम्मच, कलछी और सर्विंग सेट'},
+ {src:'./bartan-slide-jugs.svg',alt:'पानी के जग, स्टील बाल्टी और बड़े कंटेनर',label:'पानी के जग और बड़े कंटेनर'}];
+ const dots=[...root.querySelectorAll('[data-rk-slide]')];let active=0,timer=null;
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function show(index){active=(index+slides.length)%slides.length;const slide=slides[active];image.style.opacity='.18';const preload=new Image();preload.onload=()=>{image.src=slide.src;image.alt=slide.alt;image.style.opacity='1';};preload.onerror=()=>{image.src='./bartan-hero.svg';image.alt='समारोह के लिए स्टील बर्तन';image.style.opacity='1';};preload.src=slide.src;if(caption)caption.textContent=slide.label;dots.forEach((dot,i)=>{const selected=i===active;dot.classList.toggle('is-active',selected);if(selected)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});}
+ function stop(){if(timer){clearInterval(timer);timer=null;}}function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),4800);}
+ root.querySelectorAll('[data-rk-carousel-step]').forEach(button=>button.addEventListener('click',()=>{show(active+Number(button.dataset.rkCarouselStep||0));start();}));
+ dots.forEach(dot=>dot.addEventListener('click',()=>{show(Number(dot.dataset.rkSlide));start();}));
+ root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);root.addEventListener('focusin',stop);root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget))start();});
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());show(0);start();
+})();
+</script></body></html>
