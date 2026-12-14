@@ -99,6 +99,7 @@ async function compareAndMerge(database, baseline, updates) {
           normalizeCloudSyncMergeValue(key, updates[key]),
           normalizeCloudSyncMergeValue(key, remote)
         );
+      if (key === 'stock') console.log('EMULATOR_DEBUG: stock-transaction-callback', JSON.stringify({ current, remote, normalizedRemote: normalizeCloudSyncMergeValue(key, remote), merged }));
       if (!merged.ok) return;
       const value = JSON.parse(JSON.stringify(merged.value));
       committedValues = { [key]: value };
