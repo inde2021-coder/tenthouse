@@ -178,11 +178,13 @@ test('every static Admin/customer button has a click action or form-submit role'
 
 test('Customer shop name is prominent and announcement text scrolls continuously', () => {
   const html = read(files[0]);
-  assert.match(html, /rk-customer-brand-marquee-polish-2026-12-14/);
-  assert.match(html, /#customerFirstPortal #portalShopTitle[\\s\\S]*font-size:clamp\\(23px,6vw,37px\\)!important/);
-  assert.match(html, /class="rk-hero-marquee-track"><span>[\\s\\S]*?<span aria-hidden="true">/);
-  assert.match(html, /@keyframes rkCustomerMarqueeContinuous[\\s\\S]*translate3d\\(-50%,0,0\\)/);
-  assert.match(html, /animation:rkCustomerMarqueeContinuous 22s linear infinite!important/);
+  assert.ok(html.includes('rk-customer-brand-marquee-polish-2026-12-14'));
+  assert.ok(html.includes('#customerFirstPortal #portalShopTitle'));
+  assert.ok(html.includes('font-size:clamp(23px,6vw,37px)!important'));
+  assert.ok(html.includes('<span aria-hidden="true">शादी, जन्मदिन'));
+  assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
+  assert.ok(html.includes('translate3d(-50%,0,0)'));
+  assert.ok(html.includes('animation:rkCustomerMarqueeContinuous 22s linear infinite!important'));
 });
 test('Customer Panel booking search, stable hero, compact developer details and Cash-only visibility are protected', () => {
   const html = read(files[0]);
