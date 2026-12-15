@@ -4093,6 +4093,15 @@ test('Admin dashboard branding is displayed once in the responsive top banner', 
   assert.ok(!dashboard.includes('class="rk-admin-hero"'), 'duplicate lower hero must stay removed');
 });
 
+test('Customer booking and search actions live in the hero and switch exclusive views', () => {
+  assert.ok(html.includes('class="rk-hero-actions"'));
+  assert.ok(html.includes('class="rk-hero-booking-cta" onclick="setCustomerPanelView(\'booking\')"'));
+  assert.ok(html.includes('class="rk-hero-search-cta" onclick="setCustomerPanelView(\'track\')"'));
+  assert.doesNotMatch(html, /<div class="rk-customer-search-row">/);
+  assert.match(html, /portal\.classList\.remove\('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer'\)/);
+  assert.match(html, /rk-view-booking \.rk-booking-tracker[\s\S]*?rk-view-track \.rk-customer-form\{display:none!important\}/);
+});
+
 test('Customer booking lookup page stays compact and responsive', () => {
   assert.ok(html.includes('id="rk-booking-tracker-compact-2026-12"'));
   assert.match(html, /rk-view-track \.rk-booking-tracker\{[\s\S]*?max-width:660px!important/);
