@@ -4099,7 +4099,7 @@ test('Customer booking and search actions live in the hero and switch exclusive 
   assert.ok(html.includes('class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView(\'track\')"'));
   assert.doesNotMatch(html, /<div class="rk-customer-search-row">/);
   assert.match(html, /portal\.classList\.remove\('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer'\)/);
-  assert.match(html, /rk-view-booking \.rk-booking-tracker[\s\S]*?rk-view-track \.rk-customer-form\{display:none!important\}/);
+  assert.match(html, /rk-view-booking \.rk-booking-tracker[\s\S]*?rk-view-track \.rk-customer-form\{\s*display:none!important\}/);
 });
 
 test('Customer booking lookup page stays compact and responsive in the final CSS cascade', () => {
@@ -4108,8 +4108,8 @@ test('Customer booking lookup page stays compact and responsive in the final CSS
   assert.ok(start>html.lastIndexOf('rk-customer-panel-final-layout-2026-12-15'));
   assert.ok(end>start);
   const css=html.slice(start,end);
-  assert.match(css, /rk-view-booking \.rk-booking-tracker\{display:none!important/);
-  assert.match(css, /rk-view-track \.rk-customer-form\{display:none!important/);
+  assert.match(css, /rk-view-booking \.rk-booking-tracker\{\s*display:none!important/);
+  assert.match(css, /rk-view-track \.rk-customer-form\{\s*display:none!important/);
   assert.match(css, /rk-view-track \.rk-booking-tracker\{[\s\S]*?max-width:660px!important/);
   assert.match(css, /rk-view-track \.rk-tracker-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
   assert.match(css, /rk-view-track \.rk-tracker-result:empty\{[\s\S]*?display:none!important/);
