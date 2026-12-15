@@ -1,9 +1,8 @@
 /*
- * DEVELOPER NOTE (हिंदी): Shared presentation-only theme layer।
- * यह existing HTML DOM, IDs, JavaScript handlers और Firebase business rules को बदलने के लिए नहीं है।
- * CSS variables :root में हैं; उसके बाद selectors customer/Admin sections को style करते हैं।
- * बदलाव के बाद desktop/mobile/print और duplicate theme copies की parity जाँचें।
- * किसी animated element के keyframe transform को !important transform से override न करें।
+ * DEVELOPER NOTE (हिंदी): Shared presentation-only theme layer.
+ * CSS variables, selectors, responsive and print rules define visual styling only.
+ * Keep all deployable copies byte-for-byte identical; tests depend on this parity.
+ * Scope customer/Admin selectors carefully and avoid !important transform on marquee tracks.
  */
 /* Radhe Krishn Bartan Rental — reference-matched royal UI layer.
    Presentation only: existing ERP DOM, IDs, handlers, Firebase and business rules stay intact. */
