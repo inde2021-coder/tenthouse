@@ -1450,6 +1450,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  #printableSlipArea .rk-invoice-stamp-cell .rk-print-stamp{width:60px!important;height:60px!important;max-width:60px!important;max-height:60px!important}
 }
 </style>
+<style id="rk-admin-top-brand-2026">
+#adminPanel .rk-admin-top-brand{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:190px;margin:10px 5px 14px;padding:24px 28px;overflow:hidden;border:1px solid rgba(166,198,244,.34);border-radius:18px;background:linear-gradient(105deg,#071426 0%,#102d50 58%,#183d58 100%);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+#adminPanel .rk-admin-top-brand:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 82% 12%,rgba(237,190,105,.2),transparent 34%),linear-gradient(90deg,rgba(4,12,24,.12),transparent)}
+#adminPanel .rk-admin-top-brand-copy{position:relative;z-index:2;max-width:720px}
+#adminPanel .rk-admin-top-brand-copy>span{display:block;margin-bottom:8px;color:#f4d58d;font-size:clamp(15px,2vw,20px);font-weight:900;letter-spacing:.02em}
+#adminPanel .rk-admin-top-brand h1{margin:0 0 8px;color:#fff;font-size:clamp(25px,3.2vw,38px);font-weight:900;line-height:1.2}
+#adminPanel .rk-admin-top-brand p{margin:0;color:#d7e5f5;font-size:clamp(12px,1.4vw,15px);font-weight:700;letter-spacing:.04em}
+#adminPanel .rk-admin-top-brand>img{position:absolute;right:1%;top:50%;width:min(42%,440px);height:92%;transform:translateY(-50%);object-fit:contain;opacity:.88;pointer-events:none}
+@media(max-width:640px){#adminPanel .rk-admin-top-brand{min-height:150px;padding:18px 16px;margin:8px 2px 12px}#adminPanel .rk-admin-top-brand>img{right:-8%;width:48%;opacity:.48}#adminPanel .rk-admin-top-brand-copy{max-width:85%}#adminPanel .rk-admin-top-brand h1{font-size:clamp(21px,6vw,29px)}}
+@media(prefers-reduced-motion:reduce){#adminPanel .rk-admin-top-brand{scroll-behavior:auto}}
+</style>
 </head>
 <body>
 
@@ -1647,17 +1658,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <div class="header">
                     <div style="display:flex;align-items:center;gap:10px;min-width:0"><button id="menuToggleBtn" type="button" class="no-print" onclick="toggleAppMenu()" aria-label="मेन्यू खोलें या छिपाएँ"><i class="fa-solid fa-bars"></i></button><h3 id="pageTitle" style="font-size:15px;color:var(--primary-blue);font-weight:700;">डैशबोर्ड</h3></div>
                 </div>
+                <section class="rk-admin-top-brand" aria-label="राधे कृष्ण टेंट हाउस">
+                  <div class="rk-admin-top-brand-copy">
+                    <span>राधे कृष्ण टेंट हाउस</span>
+                    <h1>बर्तन किराया प्रबंधन</h1>
+                    <p>बुकिंग • डिस्पैच • रिटर्न • स्टॉक</p>
+                  </div>
+                  <img src="./bartan-hero.svg" alt="" aria-hidden="true" loading="eager">
+                </section>
                 <div class="content-body">
                     <!-- Dashboard -->
                     <div id="dashboard" class="page-section active">
-                        <section class="rk-admin-hero" aria-label="राधे कृष्ण टेंट हाउस डैशबोर्ड">
-                          <div class="rk-admin-hero-copy">
-                            <span class="rk-admin-hero-kicker">राधे कृष्ण टेंट हाउस</span>
-                            <h2>बर्तन किराया प्रबंधन</h2>
-                            <p>बुकिंग, डिस्पैच, रिटर्न और स्टॉक — सब एक ही जगह।</p>
-                          </div>
-                          <div class="rk-admin-hero-art" aria-hidden="true"><img src="./bartan-hero.svg" alt="" loading="eager"></div>
-                        </section>
                         <section class="rk-admin-kpi-grid" aria-label="मुख्य कारोबार सारांश">
                           <article class="rk-admin-kpi" data-tone="gold"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-calendar-check"></i></span><span class="rk-admin-kpi-copy"><small>कुल बुकिंग</small><strong id="rkKpiBookings">0</strong></span></article>
                           <article class="rk-admin-kpi" data-tone="purple"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span><span class="rk-admin-kpi-copy"><small>पेंडिंग बुकिंग</small><strong id="rkKpiPending">0</strong></span></article>
