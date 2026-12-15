@@ -1,3 +1,4 @@
+<!-- DEVELOPER NOTE (हिंदी): PWA/browser app icon served from backend/public. Keep dimensions/viewBox consistent with manifest icon declarations. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
 <title id="title">Radhe Krishn Tent House Manager</title><desc id="desc">Royal navy and gold tent house emblem with peacock feather and decorated wedding mandap</desc>
 <defs>
