@@ -113,7 +113,9 @@ test('customer header navigation is removed while booking form remains available
     assert.doesNotMatch(html, /<nav class="rk-reference-nav"/);
     assert.doesNotMatch(html, /class="rk-nav-(?:home|book|track|developer)"/);
     assert.match(html, /class="rk-customer-form"/);
-    assert.match(html, /class="rk-hero-cta"/);
+    assert.match(html, /class="rk-hero-cta rk-hero-booking-cta"/);
+    assert.match(html, /class="rk-hero-cta rk-hero-search-cta"/);
+    assert.doesNotMatch(html, /<div class="rk-customer-search-row">/);
   }
 });
 

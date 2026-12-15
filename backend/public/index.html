@@ -1191,10 +1191,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:700px){#customerFirstPortal .rk-hero-marquee{padding:5px 9px!important}#customerFirstPortal .rk-hero-marquee-track span{font-size:13px!important}#customerFirstPortal .rk-hero-copy{padding-bottom:14px!important}}
 </style>
 <style id="rk-customer-portal-fix-2026-12-14">
-/* Keep the Customer booking-search action reachable without restoring the removed navigation strip. */
-#customerFirstPortal .rk-customer-search-row{position:relative!important;z-index:1201!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;width:100%!important;max-width:1180px!important;margin:0 auto!important;padding:0 clamp(12px,3vw,28px)!important;box-sizing:border-box!important}
-#customerFirstPortal .rk-customer-booking-search{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;min-height:42px!important;padding:9px 17px!important;border:1px solid rgba(111,178,255,.75)!important;border-radius:999px!important;background:linear-gradient(135deg,#174d9b,#10294f)!important;color:#f5f9ff!important;font:800 13px/1.2 'Noto Sans Devanagari',sans-serif!important;box-shadow:0 7px 18px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.16)!important;cursor:pointer!important}
-#customerFirstPortal .rk-customer-booking-search:focus-visible{outline:3px solid #f5d56b!important;outline-offset:3px!important}
 #customerFirstPortal .rk-tracker-back{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:38px!important;margin:0 0 14px!important;padding:8px 13px!important;border:1px solid rgba(111,178,255,.55)!important;border-radius:10px!important;background:rgba(35,75,132,.3)!important;color:#eaf3ff!important;font:700 12px/1.3 'Noto Sans Devanagari',sans-serif!important;cursor:pointer!important}
 /* Prevent old theme presets from overriding the native hidden state of online-only payment fields. */
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important;visibility:hidden!important;min-height:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important}
@@ -1214,8 +1210,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  #customerFirstPortal .rk-hero-art{grid-area:art!important;display:grid!important;width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;overflow:visible!important}
  #customerFirstPortal .rk-hero-image{width:min(100%,420px)!important;max-height:170px!important;aspect-ratio:480/194!important;object-fit:contain!important}
  #customerFirstPortal .rk-hero-bottomline{grid-area:bottom!important;position:static!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;font-size:8px!important;line-height:1.4!important}
- #customerFirstPortal .rk-customer-search-row{justify-content:flex-end!important;padding-inline:12px!important}
- #customerFirstPortal .rk-customer-booking-search{min-height:38px!important;padding:8px 13px!important;font-size:12px!important}
 }
 /* Compact, readable developer/copyright block with predictable wrapping on phones. */
 #customerFirstPortal #rkDeveloperDetails.rk-developer-footer{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;align-content:start!important;gap:5px!important;width:calc(100% - 24px)!important;max-width:900px!important;min-width:0!important;margin:14px auto 20px!important;padding:14px clamp(12px,3vw,22px)!important;box-sizing:border-box!important;text-align:center!important;line-height:1.45!important}
@@ -1450,6 +1444,79 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  #printableSlipArea .rk-invoice-stamp-cell .rk-print-stamp{width:60px!important;height:60px!important;max-width:60px!important;max-height:60px!important}
 }
 </style>
+<style id="rk-admin-top-brand-2026">
+#adminPanel .rk-admin-top-brand{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:190px;margin:10px 5px 14px;padding:24px 28px;overflow:hidden;border:1px solid rgba(166,198,244,.34);border-radius:18px;background:linear-gradient(105deg,#071426 0%,#102d50 58%,#183d58 100%);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+#adminPanel .rk-admin-top-brand:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 82% 12%,rgba(237,190,105,.2),transparent 34%),linear-gradient(90deg,rgba(4,12,24,.12),transparent)}
+#adminPanel .rk-admin-top-brand-copy{position:relative;z-index:2;max-width:720px}
+#adminPanel .rk-admin-top-brand-copy>span{display:block;margin-bottom:8px;color:#f4d58d;font-size:clamp(15px,2vw,20px);font-weight:900;letter-spacing:.02em}
+#adminPanel .rk-admin-top-brand h1{margin:0 0 8px;color:#fff;font-size:clamp(25px,3.2vw,38px);font-weight:900;line-height:1.2}
+#adminPanel .rk-admin-top-brand p{margin:0;color:#d7e5f5;font-size:clamp(12px,1.4vw,15px);font-weight:700;letter-spacing:.04em}
+#adminPanel .rk-admin-top-brand>img{position:absolute;right:1%;top:50%;width:min(42%,440px);height:92%;transform:translateY(-50%);object-fit:contain;opacity:.88;pointer-events:none}
+@media(max-width:640px){#adminPanel .rk-admin-top-brand{min-height:150px;padding:18px 16px;margin:8px 2px 12px}#adminPanel .rk-admin-top-brand>img{right:-8%;width:48%;opacity:.48}#adminPanel .rk-admin-top-brand-copy{max-width:85%}#adminPanel .rk-admin-top-brand h1{font-size:clamp(21px,6vw,29px)}}
+@media(prefers-reduced-motion:reduce){#adminPanel .rk-admin-top-brand{scroll-behavior:auto}}
+</style>
+<style id="rk-booking-tracker-compact-2026-12">
+/* Keep the booking lookup screen limited to the controls and result it needs. */
+html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker{
+  display:block!important;width:calc(100% - 24px)!important;max-width:660px!important;
+  min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  margin:12px auto 20px!important;padding:14px!important;box-sizing:border-box!important;
+  align-self:start!important;justify-self:center!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker #rkTrackerTitle{
+  margin:0 0 10px!important;padding:0!important;font-size:16px!important;line-height:1.35!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker .rk-tracker-back{
+  min-height:34px!important;margin:0 0 10px!important;padding:6px 10px!important;font-size:12px!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
+  align-items:end!important;gap:9px!important;margin:0!important;padding:0!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields label{
+  display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;
+  margin:0!important;font-size:12px!important;line-height:1.3!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields input{
+  width:100%!important;min-width:0!important;min-height:38px!important;height:38px!important;
+  margin:0!important;padding:7px 9px!important;box-sizing:border-box!important;font-size:13px!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-submit{
+  min-height:38px!important;height:38px!important;margin:0!important;padding:7px 13px!important;
+  white-space:nowrap!important;font-size:12px!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:empty{
+  display:none!important;margin:0!important;padding:0!important;border:0!important;
+}
+html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empty){
+  margin:10px 0 0!important;padding:10px!important;min-height:0!important;
+}
+@media(max-width:560px){
+  html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker{
+    width:calc(100% - 16px)!important;margin:8px auto 16px!important;padding:11px!important;
+  }
+  html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields{
+    grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
+  }
+  html[class] body #customerFirstPortal.rk-view-track .rk-tracker-submit{width:100%!important}
+}
+</style>
+<style id="rk-customer-hero-booking-actions-2026-12">
+/* Booking and lookup actions belong together inside the hero. */
+#customerFirstPortal .rk-hero-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;margin:0 0 4px!important}
+#customerFirstPortal .rk-hero-actions .rk-hero-cta{margin:0!important;min-height:46px!important}
+#customerFirstPortal .rk-hero-actions .rk-hero-search-cta{border:1px solid rgba(255,255,255,.58)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.18)!important}
+#customerFirstPortal .rk-hero-actions .rk-hero-booking-cta{background:linear-gradient(135deg,#f8d99f,#dca85e)!important;color:#241b24!important}
+#customerFirstPortal.rk-view-home .rk-customer-hero{display:grid!important}
+#customerFirstPortal.rk-view-booking .rk-customer-hero,#customerFirstPortal.rk-view-track .rk-customer-hero{display:none!important}
+#customerFirstPortal.rk-view-booking .rk-customer-form{display:grid!important}
+#customerFirstPortal.rk-view-booking .rk-booking-tracker,#customerFirstPortal.rk-view-track .rk-customer-form{display:none!important}
+#customerFirstPortal.rk-view-track .rk-booking-tracker{display:block!important}
+@media(max-width:560px){
+ #customerFirstPortal .rk-hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:8px!important}
+ #customerFirstPortal .rk-hero-actions .rk-hero-cta{width:100%!important;justify-content:center!important}
+}
+</style>
 </head>
 <body>
 
@@ -1513,14 +1580,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
-<div class="rk-customer-search-row">
-  <button type="button" class="rk-customer-booking-search" aria-label="पुरानी बुकिंग खोजें" onclick="setCustomerPanelView('track');const p=document.getElementById('customerFirstPortal');p?.classList.remove('rk-view-home','rk-view-booking','rk-view-developer');p?.classList.add('rk-view-track');setTimeout(()=>document.querySelector('#customerFirstPortal .rk-booking-tracker')?.scrollIntoView({behavior:'smooth',block:'start'}),80);">
-    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> बुकिंग खोजें
-  </button>
-</div>
 <div class="rk-hero-marquee" role="region" aria-label="शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।"><div class="rk-hero-marquee-track"><span>शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span><span aria-hidden="true">शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
-<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> UTENSILS ON RENT FOR YOUR CELEBRATION</div><h2 class="rk-hero-title">हर समारोह के लिए <em>बर्तन किराये पर</em></h2><p class="rk-hero-description">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद किराया सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
+<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> UTENSILS ON RENT FOR YOUR CELEBRATION</div><h2 class="rk-hero-title">हर समारोह के लिए <em>बर्तन किराये पर</em></h2><p class="rk-hero-description">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</p><div class="rk-hero-actions" role="group" aria-label="बुकिंग विकल्प">
+<button type="button" class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> बुकिंग करें</button>
+<button type="button" class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> पुरानी बुकिंग खोजें</button>
+</div><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद किराया सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
 <div class="rk-hero-art"><div class="rk-hero-carousel" id="rkHeroCarousel" aria-roledescription="carousel" aria-label="किराये के टेंट और बर्तन के सामान की तस्वीरें">
  <img class="rk-hero-image" id="rkHeroSlideImage" src="./bartan-hero.svg" alt="स्टील थाली, प्लेट, कटोरी और समारोह के बर्तन" width="600" height="260" loading="eager" fetchpriority="high">
  <span class="rk-hero-slide-caption" id="rkHeroSlideCaption" aria-live="polite">समारोह के लिए स्टील बर्तन</span>
@@ -1647,18 +1712,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 <div class="header">
                     <div style="display:flex;align-items:center;gap:10px;min-width:0"><button id="menuToggleBtn" type="button" class="no-print" onclick="toggleAppMenu()" aria-label="मेन्यू खोलें या छिपाएँ"><i class="fa-solid fa-bars"></i></button><h3 id="pageTitle" style="font-size:15px;color:var(--primary-blue);font-weight:700;">डैशबोर्ड</h3></div>
                 </div>
+                <section class="rk-admin-top-brand" aria-label="राधे कृष्ण टेंट हाउस">
+                  <div class="rk-admin-top-brand-copy">
+                    <span>राधे कृष्ण टेंट हाउस</span>
+                    <h1>बर्तन किराया प्रबंधन</h1>
+                    <p>बुकिंग • डिस्पैच • रिटर्न • स्टॉक</p>
+                  </div>
+                  <img src="./bartan-hero.svg" alt="" aria-hidden="true" loading="eager">
+                </section>
                 <div class="content-body">
                     <!-- Dashboard -->
                     <div id="dashboard" class="page-section active">
-                        <section class="rk-admin-hero" aria-label="Admin dashboard welcome">
-                          <div class="rk-admin-hero-copy">
-                            <span class="rk-admin-hero-kicker">ADMIN PANEL</span>
-                            <h2>आपका बिज़नेस, अब एक ही जगह</h2>
-                            <p>बुकिंग, डिस्पैच, रिटर्न और स्टॉक को आसानी से मैनेज करें।</p>
-                            <div class="rk-admin-hero-chips"><span>सुरक्षित रिकॉर्ड</span><span>लाइव स्टॉक</span><span>स्मार्ट मैनेजमेंट</span></div>
-                          </div>
-                          <div class="rk-admin-hero-art" aria-hidden="true"><img src="./bartan-hero.svg" alt="" loading="eager"></div>
-                        </section>
                         <section class="rk-admin-kpi-grid" aria-label="मुख्य कारोबार सारांश">
                           <article class="rk-admin-kpi" data-tone="gold"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-calendar-check"></i></span><span class="rk-admin-kpi-copy"><small>कुल बुकिंग</small><strong id="rkKpiBookings">0</strong></span></article>
                           <article class="rk-admin-kpi" data-tone="purple"><span class="rk-admin-kpi-icon"><i class="fa-solid fa-hourglass-half"></i></span><span class="rk-admin-kpi-copy"><small>पेंडिंग बुकिंग</small><strong id="rkKpiPending">0</strong></span></article>
@@ -4387,6 +4451,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const portal=document.getElementById('customerFirstPortal');
             if(!portal||!['home','booking','track','developer'].includes(view))return false;
             portal.dataset.customerView=view;
+            portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
+            portal.classList.add('rk-view-'+view);
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-developer'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
@@ -8713,11 +8779,6 @@ html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3
   white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
 }
 #customerFirstPortal #rkCustomerConnectionDot{flex:0 0 10px!important;width:10px!important;height:10px!important;}
-#customerFirstPortal .rk-customer-search-row{
-  display:flex!important;align-items:center!important;justify-content:flex-end!important;
-  width:100%!important;max-width:1180px!important;min-width:0!important;min-height:42px!important;
-  margin:0 auto!important;box-sizing:border-box!important;
-}
 #customerFirstPortal .rk-hero-marquee{
   width:100%!important;max-width:1180px!important;min-width:0!important;min-height:42px!important;
   margin:0 auto 4px!important;overflow:hidden!important;box-sizing:border-box!important;
@@ -8788,7 +8849,6 @@ html body #printableSlipArea .rk-print-document tfoot :is(td,th){background:#1d3
   #customerFirstPortal .rk-customer-hero .rk-hero-image{max-height:110px!important;width:100%!important;object-fit:contain!important;}
   #customerFirstPortal .rk-customer-hero .rk-hero-cta{min-height:40px!important;padding:8px 14px!important;}
   #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{gap:6px 10px!important;margin-top:0!important;font-size:10px!important;}
-  #customerFirstPortal .rk-customer-search-row{min-height:40px!important;}
   #customerFirstPortal .rk-customer-form{gap:12px!important;}
   #customerFirstPortal .rk-customer-section{width:100%!important;max-width:100%!important;}
   #customerFirstPortal .rk-developer-footer{width:100%!important;margin:14px auto 20px!important;padding:14px!important;}
@@ -9466,16 +9526,6 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-shop-tagline{
   line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{display:none!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-search-row{
-  order:1!important;display:flex!important;flex:0 0 auto!important;visibility:visible!important;
-  justify-content:flex-end!important;align-items:center!important;width:100%!important;
-  max-width:1180px!important;margin:0 auto!important;padding:0 2px!important;
-  position:relative!important;z-index:1201!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-booking-search{
-  display:inline-flex!important;visibility:visible!important;align-items:center!important;
-  justify-content:center!important;min-height:40px!important;padding:8px 15px!important;
-}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee{order:2!important;flex:0 0 auto!important}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero{
   order:3!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.92fr)!important;
@@ -9588,6 +9638,67 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-payme
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-form .form-grid{grid-template-columns:minmax(0,1fr)!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-reference-benefits{grid-template-columns:minmax(0,1fr)!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{justify-content:center!important;text-align:center!important;font-size:9px!important}
+}
+</style>
+<style id="rk-customer-view-mode-final-2026-12-15">
+/* Final view-mode rules are deliberately last so the authoritative layout cannot
+   override the booking/search exclusivity or compact lookup dimensions. */
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero{
+  display:grid!important;visibility:visible!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-customer-hero,
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-customer-hero{
+  display:none!important;visibility:hidden!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-customer-form{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-booking-tracker{
+  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-customer-form{
+  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker{
+  display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  width:calc(100% - 24px)!important;max-width:660px!important;min-width:0!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  margin:12px auto 20px!important;padding:14px!important;box-sizing:border-box!important;
+  align-self:start!important;justify-self:center!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker #rkTrackerTitle{
+  margin:0 0 10px!important;padding:0!important;font-size:16px!important;line-height:1.35!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
+  align-items:end!important;gap:9px!important;margin:0!important;padding:0!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields label{
+  display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;
+  margin:0!important;font-size:12px!important;line-height:1.3!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields input{
+  width:100%!important;min-width:0!important;min-height:38px!important;height:38px!important;
+  margin:0!important;padding:7px 9px!important;box-sizing:border-box!important;font-size:13px!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-submit{
+  min-height:38px!important;height:38px!important;margin:0!important;padding:7px 13px!important;
+  white-space:nowrap!important;font-size:12px!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-result:empty{
+  display:none!important;margin:0!important;padding:0!important;border:0!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-result:not(:empty){
+  margin:10px 0 0!important;padding:10px!important;min-height:0!important;
+}
+@media(max-width:560px){
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker{
+    width:calc(100% - 16px)!important;margin:8px auto 16px!important;padding:11px!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields{
+    grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-submit{width:100%!important}
 }
 </style>
 <script id="rk-customer-utensil-carousel">

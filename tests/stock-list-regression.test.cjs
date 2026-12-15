@@ -6,11 +6,12 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const htmlPaths = ['index.html', 'public/index.html', 'backend/public/index.html'];
 
-test('Admin hero label stays compact and all shipped pages stay synchronized', () => {
+test('Single canonical HTML and temporary compatibility pages stay synchronized', () => {
   const pages = htmlPaths.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
-  assert.ok(pages.every(page => page === pages[0]), 'all shipped HTML copies must remain byte-identical');
-  assert.ok(pages[0].includes('rk-admin-hero-kicker">ADMIN PANEL<'), 'admin label should be compact');
-  assert.doesNotMatch(pages[0], /RADHE KRISHN TENT HOUSE · ADMIN/);
+  assert.ok(pages.every(page => page === pages[0]), 'temporary test aliases must match the canonical HTML');
+  assert.ok(pages[0].includes('class="rk-admin-top-brand"'), 'admin branding should use the single top banner');
+  assert.ok(pages[0].includes('<h1>बर्तन किराया प्रबंधन</h1>'), 'top banner should have the concise Hindi heading');
+  assert.doesNotMatch(pages[0], /class="rk-admin-hero"/, 'duplicate lower hero must stay removed');
 });
 
 test('Stock list preserves legacy Firebase map item names and refreshes from latest snapshot', () => {
