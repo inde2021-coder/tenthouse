@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Admin grant helpers की Node test runner suite; revoked grant को silently re-enable न होने देने का contract verify करती है। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { grantIfUninitialized, isActiveAdminGrant } from '../src/admin-grants.js';
