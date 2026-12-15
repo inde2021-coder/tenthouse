@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-hidden="true"><defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#211a3c"/><stop offset=".48" stop-color="#0d1a35"/><stop offset="1" stop-color="#050b18"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#9fb1c3"/><stop offset=".36" stop-color="#f8fcff"/><stop offset=".62" stop-color="#6b8095"/><stop offset=".82" stop-color="#e9f0f6"/><stop offset="1" stop-color="#40536a"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff2b6"/><stop offset=".5" stop-color="#d5a13e"/><stop offset="1" stop-color="#70420f"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffdc91" stop-opacity=".7"/><stop offset="1" stop-color="#ffb65b" stop-opacity="0"/></radialGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="15"/></filter></defs>
+ <rect width="1200" height="520" fill="url(#bg)"/><path d="M0 0H1200V80Q900 20 650 80T0 65Z" fill="#682d62" opacity=".42"/>
+ <g fill="url(#glow)"><circle cx="170" cy="120" r="140"/><circle cx="1000" cy="100" r="160"/></g>
+ <g fill="#ffe6ad" opacity=".85"><circle cx="140" cy="75" r="4"/><circle cx="340" cy="48" r="3"/><circle cx="850" cy="60" r="4"/><circle cx="1080" cy="85" r="3"/></g>
+ <path d="M0 430Q300 390 600 430T1200 420V520H0Z" fill="#081327"/><path d="M0 435Q300 410 600 435T1200 425" fill="none" stroke="#b98b4b" stroke-width="3" opacity=".55"/>
+ <ellipse cx="600" cy="455" rx="430" ry="38" fill="#000" opacity=".3" filter="url(#shadow)"/><g transform="translate(600 295)">
+ <ellipse cx="0" cy="145" rx="410" ry="35" fill="#000" opacity=".48"/>
+ <g transform="translate(-250 -15) rotate(-22)"><path d="M-15 -205Q-90 -180 -85 -120Q-80 -55 0 -40Q80 -55 85 -120Q90 -180 15 -205Z" fill="url(#steel)" stroke="#fff" stroke-width="8"/><path d="M0 -40V205" stroke="url(#steel)" stroke-width="25" stroke-linecap="round"/><path d="M-4 -180L-4 -55" stroke="#fff" stroke-width="8"/></g>
+ <g transform="translate(-45 -20) rotate(15)"><path d="M-15 -205Q-90 -180 -85 -120Q-80 -55 0 -40Q80 -55 85 -120Q90 -180 15 -205Z" fill="url(#steel)" stroke="#fff" stroke-width="8"/><path d="M0 -40V205" stroke="url(#steel)" stroke-width="25" stroke-linecap="round"/><path d="M-4 -180L-4 -55" stroke="#fff" stroke-width="8"/></g>
+ <g transform="translate(185 18) rotate(30)"><path d="M-125 -30H125L105 150Q0 180 -105 150Z" fill="url(#steel)" stroke="#fff" stroke-width="10"/><ellipse cy="-30" rx="125" ry="35" fill="#dce6ef" stroke="#fff" stroke-width="10"/><ellipse cy="-30" rx="94" ry="23" fill="#687e94" stroke="#d9e5ef" stroke-width="6"/></g>
+ <g transform="translate(375 30) scale(.72)"><path d="M-125 -30H125L105 150Q0 180 -105 150Z" fill="url(#steel)" stroke="#fff" stroke-width="10"/><ellipse cy="-30" rx="125" ry="35" fill="#dce6ef" stroke="#fff" stroke-width="10"/><path d="M-125 5H-190Q-210 5 -210 38Q-210 65 -110 58M125 5H190Q210 5 210 38Q210 65 110 58" fill="none" stroke="url(#steel)" stroke-width="20"/></g>
+</g></svg>

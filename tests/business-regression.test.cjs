@@ -4068,17 +4068,19 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
   assert.match(style, /container-type:inline-size!important/);
 });
 
-test('customer advance payment defaults to cash and reveals QR and UTR only for online mode', () => {
+test('customer payment defaults to Cash and reveals advance amount or QR only for the selected mode', () => {
   const portal=sourceBetween('<!-- Customer Portal -->', '<!-- Admin Panel -->');
   const updater=sourceBetween('function updateDynamicPaymentQR()', 'function togglePaymentFields()');
   const toggler=sourceBetween('function togglePaymentFields()', 'function normalizeDispatchBookingLookup');
-  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><\/select>/);
+  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><option value="Advance">एडवांस पेमेंट \(नकद\)<\/option><\/select>/);
   assert.match(portal, /id="onlinePaymentSection" hidden aria-hidden="true"/);
   assert.match(updater, /onlineSelected=document\.getElementById\('portalPayMode'\)\?\.value==='UPI'/);
   assert.match(updater, /section\.hidden=!onlineSelected/);
   assert.match(updater, /utr\.required=shouldRequireUtr/);
+  assert.match(toggler, /amountField\.hidden=!amountSelected/);
   assert.match(toggler, /sec\.hidden=!onlineSelected/);
   assert.match(toggler, /sec\.style\.display=onlineSelected\?'block':'none'/);
+  assert.match(portal, /id="portalAdvanceAmountField" hidden/);
   assert.match(html, /#onlinePaymentSection\[hidden\]\{display:none!important\}/);
 });
 
@@ -4219,4 +4221,21 @@ test('dispatch never invents a ₹500 rent when the stock item has no configured
   assert.doesNotMatch(html,/rentPrice:chosenRate>0\?chosenRate:500/);
   assert.doesNotMatch(html,/id="stockItemSetRent"[^>]*placeholder="500"/);
   assert.doesNotMatch(html,/id="stockItemSingleRent"[^>]*placeholder="700"/);
+});
+
+test('invoice print removes no-print blocks as DOM nodes instead of truncating nested markup', () => {
+  assert.ok(html.includes("const invoiceClone=source.cloneNode(true);"));
+  assert.ok(html.includes("invoiceClone.querySelectorAll('.no-print,[data-no-print]')"));
+  assert.ok(html.includes('area.replaceChildren(invoiceClone);'));
+  assert.doesNotMatch(html, /area\.innerHTML=source\.innerHTML\.replace\(/);
+});
+
+test('invoice and slip print stylesheet wins over legacy admin display rules and keeps page content printable', () => {
+  assert.match(html, /id="rk-reliable-invoice-slip-print-fix"/);
+  assert.match(html, /#adminPanel #printableSlipArea\.print-area-active\s*\{\s*display:block !important/);
+  assert.match(html, /#adminPanel #printableSlipArea\s*\{\s*display:none !important/);
+  assert.match(html, /#printableSlipArea thead\s*\{\s*display:table-header-group !important/);
+  assert.match(html, /#printableSlipArea tr\s*\{\s*page-break-inside:avoid !important; break-inside:avoid !important/);
+  assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-80/);
+  assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-58/);
 });

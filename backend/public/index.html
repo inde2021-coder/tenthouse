@@ -14,17 +14,17 @@
 #welcomeOverlay #rkGoogleLoginBtn[style*="display: none"]{display:none!important}
 
 /* Keep every table action clickable and visible above decorative layers. */
-.table-responsive, .table-responsive table, .table-responsive tbody, .table-responsive tr, td.table-actions { position:relative; }
-.table-responsive td.table-actions { z-index:2; white-space:nowrap; }
-.table-responsive td.table-actions button, td.table-actions button, table button.action-btn { position:relative; z-index:3; pointer-events:auto!important; cursor:pointer!important; opacity:1!important; filter:none; }
+#adminPanel .table-responsive, #adminPanel .table-responsive table, #adminPanel .table-responsive tbody, #adminPanel .table-responsive tr, #adminPanel td.table-actions { position:relative; }
+#adminPanel .table-responsive td.table-actions { z-index:2; white-space:nowrap; }
+#adminPanel .table-responsive td.table-actions button, #adminPanel td.table-actions button, #adminPanel table button.action-btn { position:relative; z-index:3; pointer-events:auto!important; cursor:pointer!important; opacity:1!important; filter:none; }
 /* High-contrast totals: strong text on clear surfaces, not pale/neon-on-neon. */
-.rk-payment-total-card { flex:1; min-width:160px; padding:12px 16px; border-radius:12px; border:2px solid; box-shadow:0 2px 7px rgba(15,23,42,.12); }
-.rk-payment-total-card span { display:block; color:#172033!important; font-size:14px; font-weight:800; }
-.rk-payment-total-card h3 { margin:7px 0 0; font-size:24px; line-height:1.25; font-weight:900; text-shadow:none!important; opacity:1!important; }
-.rk-cash-total { background:#fff7d6!important; border-color:#b77900!important; }
-.rk-cash-total h3 { color:#713f12!important; }
-.rk-online-total { background:#dcfce7!important; border-color:#15803d!important; }
-.rk-online-total h3 { color:#14532d!important; }
+#adminPanel .rk-payment-total-card { flex:1; min-width:160px; padding:12px 16px; border-radius:12px; border:2px solid; box-shadow:0 2px 7px rgba(15,23,42,.12); }
+#adminPanel .rk-payment-total-card span { display:block; color:#172033!important; font-size:14px; font-weight:800; }
+#adminPanel .rk-payment-total-card h3 { margin:7px 0 0; font-size:24px; line-height:1.25; font-weight:900; text-shadow:none!important; opacity:1!important; }
+#adminPanel .rk-cash-total { background:#fff7d6!important; border-color:#b77900!important; }
+#adminPanel .rk-cash-total h3 { color:#713f12!important; }
+#adminPanel .rk-online-total { background:#dcfce7!important; border-color:#15803d!important; }
+#adminPanel .rk-online-total h3 { color:#14532d!important; }
 button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 
 /* Customer brand heading: elegant Devanagari calligraphy, one line, always contained. */
@@ -59,7 +59,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 /* Keep a single sync indicator; the global status dot remains authoritative. */
 #customerFirstPortal #rkCustomerConnectionDot{display:none!important}
 
-.rk-settings-logout{display:flex;justify-content:flex-end;margin-top:12px}.rk-settings-logout button{background:#7f1d1d;color:white;border:1px solid #ef444477;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}
+#adminPanel .rk-settings-logout{display:flex;justify-content:flex-end;margin-top:12px}#adminPanel .rk-settings-logout button{background:#7f1d1d;color:white;border:1px solid #ef444477;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
@@ -151,7 +151,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
         .glass-btn-cyan { background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%) !important; }
         .glass-btn-green { background: linear-gradient(135deg, #10b981 0%, #047857 100%) !important; }
         .glass-btn-whatsapp { background: linear-gradient(135deg, #25D366 0%, #128C7E 100%) !important; }
-        
+
         .action-btn { padding: 7px 14px !important; border-radius: 12px !important; font-size: 11.5px !important; background: #e4ebf5; border: none; cursor: pointer; font-weight: 700; color: var(--amber-neon); box-shadow: 4px 4px 8px rgba(163,177,198,0.5), -4px -4px 8px rgba(255,255,255,0.8); display: inline-flex; align-items: center; gap: 5px; }
 
         .table-responsive { width: 100%; max-height: 360px; overflow-x: auto; overflow-y: auto; background: #e4ebf5 !important; border-radius: 16px !important; margin-top: 10px; margin-bottom: 20px; padding: 10px; box-shadow: inset 3px 3px 6px rgba(163,177,198,0.6), inset -3px -3px 6px rgba(255,255,255,0.95) !important; }
@@ -164,13 +164,13 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 
         #adminPanel { display: none; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; z-index: 20; background: linear-gradient(135deg, #e4ebf5, #c7d2fe); }
         .admin-container { display: flex; width: 100%; height: 100%; overflow: hidden; position: relative; }
-        
+
         .sidebar { width: 250px; background: #e4ebf5; border-right: 1px solid rgba(255,255,255,0.8); display: flex; flex-direction: column; padding: 10px 0; height: 100%; }
         .menu-list { list-style: none; padding: 0 8px 60px 8px; overflow-y: auto; flex: 1; }
         .sidebar-brand { font-size: 14px; font-weight: 800; padding: 12px 14px; color: var(--primary-blue); display: flex; flex-direction: column; margin: 8px 10px; border-radius: 14px; background: #e4ebf5; box-shadow: 5px 5px 10px rgba(163,177,198,0.5); }
         .menu-item { padding: 10px 14px; margin-bottom: 6px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 10px; background: #e4ebf5; color: var(--text-muted); }
         .menu-item.active { background: linear-gradient(135deg, #2b6cb0, #1a365d); color: #fff; }
-        
+
         .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
         .header { height: 55px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.4); }
         .content-body { flex: 1; padding: 18px; padding-bottom: 80px; overflow-y: auto; }
@@ -178,7 +178,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
         .page-section.active { display: block; }
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; width: 100%; }
         label { color: var(--primary-blue); font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
-    
+
         @media print { @page { margin: 8mm; } #printableSlipArea { color:#111 !important; font-family:Arial,sans-serif !important; } #printableSlipArea table { width:100%; border-collapse:collapse; } #printableSlipArea th,#printableSlipArea td { border:1px solid #777; padding:5px; font-size:11px; } #printableSlipArea h2,#printableSlipArea h3 { color:#111 !important; } }
         @media(max-width:600px){#rkDigitalClock{font-size:11px;padding:8px 10px;margin:6px 8px}}
 
@@ -231,7 +231,7 @@ input[type="checkbox"],input[type="radio"] { width:auto !important; flex:0 0 aut
  #barcodePrintModal.barcode-print-active svg { display:block !important; max-width:100% !important; }
 }
 
-        
+
         .backend-settings-clean{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
         .backend-settings-clean input,.backend-settings-clean select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
         .backend-settings-clean small{display:block;line-height:1.5;overflow-wrap:anywhere;margin:0 0 6px;color:var(--text-muted,#9ca3af)}
@@ -288,39 +288,39 @@ button:focus-visible, input[type="button"]:focus-visible, input[type="submit"]:f
 </style>
 
 <style id="rk-systematic-layout-overrides">
-:root{--rk-control-height:42px;--rk-radius:12px}
-button,.btn,.action-btn,input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{box-sizing:border-box;font:inherit;border-radius:var(--rk-radius)}
-button,.btn,.action-btn{min-height:var(--rk-control-height);max-width:100%;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.25;padding:9px 14px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
-input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-width:0;min-height:var(--rk-control-height);padding:10px 12px;border:1px solid rgba(72,112,151,.28);background:rgba(255,255,255,.88);color:#18344c;outline-offset:2px}
-textarea{min-height:90px;resize:vertical}
-.form-grid{align-items:end;gap:12px}
-.glass-card-blue,.glass-card-purple,.glass-card-green{min-width:0;overflow-wrap:anywhere}
-.table-responsive{width:100%;max-width:100%;overflow-x:auto;border-radius:12px}
-table{width:100%;border-collapse:collapse}th,td{padding:9px 10px;vertical-align:middle}td.table-actions{min-width:210px;display:table-cell}td.table-actions button{margin:2px;min-height:34px;padding:6px 9px;font-size:12px}.danger-action{color:#b42318!important;border:1px solid rgba(180,35,24,.25)!important;background:rgba(254,226,226,.7)!important}
-.settings-section{margin:12px 0;border:1px solid rgba(43,108,176,.22);border-radius:14px;background:rgba(255,255,255,.55);overflow:hidden}.settings-section>summary{padding:13px 15px;font-weight:800;cursor:pointer;color:#214d76;background:rgba(219,239,255,.6);list-style:none}.settings-section>summary::-webkit-details-marker{display:none}.settings-section>summary:after{content:'＋';float:right}.settings-section[open]>summary:after{content:'−'}.settings-section-body{padding:14px;display:grid;gap:10px}.settings-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.file-button{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;padding:9px 14px!important;width:auto!important}.dispatch-search-top{grid-template-columns:minmax(0,1fr) auto!important}.dispatch-search-top .search-action{display:flex;align-items:end}.dispatch-search-top .search-action button{margin:0;min-width:90px}
-@media(max-width:650px){.dispatch-search-top{grid-template-columns:minmax(0,1fr)!important}.dispatch-search-top .search-action button{width:auto}.form-grid{grid-template-columns:minmax(0,1fr)!important}.settings-actions>*{max-width:100%}td.table-actions{min-width:190px}}
-@media print{#printableSlipArea{display:block!important;color:#111!important;background:#fff!important}#printableSlipArea svg{display:block!important;max-width:100%!important}#printableSlipArea table{width:100%;border-collapse:collapse}#printableSlipArea th,#printableSlipArea td{border:1px solid #555;padding:6px;color:#111}#printableSlipArea th{background:#e8eef5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#adminPanel{--rk-control-height:42px;--rk-radius:12px}
+#adminPanel button, #adminPanel .btn, #adminPanel .action-btn, #adminPanel input:not([type=checkbox]):not([type=radio]):not([type=file]), #adminPanel select, #adminPanel textarea{box-sizing:border-box;font:inherit;border-radius:var(--rk-radius)}
+#adminPanel button, #adminPanel .btn, #adminPanel .action-btn{min-height:var(--rk-control-height);max-width:100%;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.25;padding:9px 14px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#adminPanel input:not([type=checkbox]):not([type=radio]):not([type=file]), #adminPanel select, #adminPanel textarea{width:100%;min-width:0;min-height:var(--rk-control-height);padding:10px 12px;border:1px solid rgba(72,112,151,.28);background:rgba(255,255,255,.88);color:#18344c;outline-offset:2px}
+#adminPanel textarea{min-height:90px;resize:vertical}
+#adminPanel .form-grid{align-items:end;gap:12px}
+#adminPanel .glass-card-blue, #adminPanel .glass-card-purple, #adminPanel .glass-card-green{min-width:0;overflow-wrap:anywhere}
+#adminPanel .table-responsive{width:100%;max-width:100%;overflow-x:auto;border-radius:12px}
+#adminPanel table{width:100%;border-collapse:collapse}#adminPanel th, #adminPanel td{padding:9px 10px;vertical-align:middle}#adminPanel td.table-actions{min-width:210px;display:table-cell}#adminPanel td.table-actions button{margin:2px;min-height:34px;padding:6px 9px;font-size:12px}#adminPanel .danger-action{color:#b42318!important;border:1px solid rgba(180,35,24,.25)!important;background:rgba(254,226,226,.7)!important}
+#adminPanel .settings-section{margin:12px 0;border:1px solid rgba(43,108,176,.22);border-radius:14px;background:rgba(255,255,255,.55);overflow:hidden}#adminPanel .settings-section>summary{padding:13px 15px;font-weight:800;cursor:pointer;color:#214d76;background:rgba(219,239,255,.6);list-style:none}#adminPanel .settings-section>summary::-webkit-details-marker{display:none}#adminPanel .settings-section>summary:after{content:'＋';float:right}#adminPanel .settings-section[open]>summary:after{content:'−'}#adminPanel .settings-section-body{padding:14px;display:grid;gap:10px}#adminPanel .settings-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#adminPanel .file-button{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;padding:9px 14px!important;width:auto!important}#adminPanel .dispatch-search-top{grid-template-columns:minmax(0,1fr) auto!important}#adminPanel .dispatch-search-top .search-action{display:flex;align-items:end}#adminPanel .dispatch-search-top .search-action button{margin:0;min-width:90px}
+@media(max-width:650px){#adminPanel .dispatch-search-top{grid-template-columns:minmax(0,1fr)!important}#adminPanel .dispatch-search-top .search-action button{width:auto}#adminPanel .form-grid{grid-template-columns:minmax(0,1fr)!important}#adminPanel .settings-actions>*{max-width:100%}#adminPanel td.table-actions{min-width:190px}}
+@media print{#adminPanel #printableSlipArea{display:block!important;color:#111!important;background:#fff!important}#adminPanel #printableSlipArea svg{display:block!important;max-width:100%!important}#adminPanel #printableSlipArea table{width:100%;border-collapse:collapse}#adminPanel #printableSlipArea th, #adminPanel #printableSlipArea td{border:1px solid #555;padding:6px;color:#111}#adminPanel #printableSlipArea th{background:#e8eef5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* Neumorphic inset/outset balance: keep controls visibly recessed where users enter data. */
-:root{--rk-inset-bg:#e4ebf5;--rk-inset-dark:rgba(145,161,184,.62);--rk-inset-light:rgba(255,255,255,.96);--rk-outset-dark:rgba(145,161,184,.42);--rk-outset-light:rgba(255,255,255,.88)}
-input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea,.search-input,.form-control,.input-field{
+#adminPanel{--rk-inset-bg:#e4ebf5;--rk-inset-dark:rgba(145,161,184,.62);--rk-inset-light:rgba(255,255,255,.96);--rk-outset-dark:rgba(145,161,184,.42);--rk-outset-light:rgba(255,255,255,.88)}
+#adminPanel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), #adminPanel select, #adminPanel textarea, #adminPanel .search-input, #adminPanel .form-control, #adminPanel .input-field{
  background:var(--rk-inset-bg)!important;border:1px solid rgba(255,255,255,.7)!important;
  box-shadow:inset 4px 4px 8px var(--rk-inset-dark),inset -4px -4px 8px var(--rk-inset-light)!important;
 }
-input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,select:focus,textarea:focus,.search-input:focus,.form-control:focus,.input-field:focus{
+#adminPanel input:not([type=checkbox]):not([type=radio]):not([type=file]):focus, #adminPanel select:focus, #adminPanel textarea:focus, #adminPanel .search-input:focus, #adminPanel .form-control:focus, #adminPanel .input-field:focus{
  box-shadow:inset 3px 3px 6px var(--rk-inset-dark),inset -3px -3px 6px var(--rk-inset-light),0 0 0 2px rgba(37,99,235,.18)!important;outline:none!important;
 }
-.table-responsive,.form-card,.form-section,.content-card,.settings-section-body,.modal-content,.input-group{
+#adminPanel .table-responsive, #adminPanel .form-card, #adminPanel .form-section, #adminPanel .content-card, #adminPanel .settings-section-body, #adminPanel .modal-content, #adminPanel .input-group{
  box-shadow:inset 3px 3px 7px rgba(145,161,184,.28),inset -3px -3px 7px rgba(255,255,255,.68)!important;
 }
-button:not(.menu-item):not(#menuToggleBtn):not(.action-btn),.btn:not(.action-btn),.glass-btn-blue,.glass-btn-cyan,.glass-btn-green,.glass-btn-whatsapp{
+#adminPanel button:not(.menu-item):not(#menuToggleBtn):not(.action-btn), #adminPanel .btn:not(.action-btn), #adminPanel .glass-btn-blue, #adminPanel .glass-btn-cyan, #adminPanel .glass-btn-green, #adminPanel .glass-btn-whatsapp{
  box-shadow:5px 5px 10px var(--rk-outset-dark),-5px -5px 10px var(--rk-outset-light)!important;
 }
-button:not(:disabled):active,.btn:not(:disabled):active,.glass-btn-blue:active,.glass-btn-cyan:active,.glass-btn-green:active,.glass-btn-whatsapp:active,.action-btn:active{
+#adminPanel button:not(:disabled):active, #adminPanel .btn:not(:disabled):active, #adminPanel .glass-btn-blue:active, #adminPanel .glass-btn-cyan:active, #adminPanel .glass-btn-green:active, #adminPanel .glass-btn-whatsapp:active, #adminPanel .action-btn:active{
  transform:translateY(1px);box-shadow:inset 3px 3px 6px rgba(15,23,42,.22),inset -3px -3px 6px rgba(255,255,255,.22)!important;
 }
-.action-btn{box-shadow:3px 3px 6px var(--rk-outset-dark),-3px -3px 6px var(--rk-outset-light)!important}
-@media(max-width:600px){input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{min-height:40px}}
+#adminPanel .action-btn{box-shadow:3px 3px 6px var(--rk-outset-dark),-3px -3px 6px var(--rk-outset-light)!important}
+@media(max-width:600px){#adminPanel input:not([type=checkbox]):not([type=radio]):not([type=file]), #adminPanel select, #adminPanel textarea{min-height:40px}}
 
 </style>
 
@@ -531,7 +531,7 @@ button:not(:disabled):hover::before,.btn:hover::before,.action-btn:hover::before
 
 
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
 
 
 <style id="rk-enterprise-customer-and-erp-design">
@@ -1311,6 +1311,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  #customerFirstPortal .rk-hero-marquee-track{animation:rkCustomerMarqueeContinuous 30s linear infinite!important}
 }
 </style>
+
+
+
 </head>
 <body>
 
@@ -1366,12 +1369,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <header class="rk-customer-brand">
                 <div class="rk-customer-brand-mark" role="button" tabindex="0" aria-label="Secret Admin Login खोलने के लिए लोगो पर देर तक दबाएँ या तीन बार टैप करें"><img src="/radhe-krishna-logo.svg" alt="राधे कृष्ण" width="66" height="66"></div>
                 <div class="rk-customer-brand-copy">
-                    
+
                     <h1 id="portalShopTitle"><span id="displayShopName">राधे कृष्ण टेंट हाउस</span></h1>
                     <p class="rk-shop-tagline">यादगार समारोह की शानदार शुरुआत</p>
-                    
+
                 </div>
-                
+
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
 <div class="rk-customer-search-row">
@@ -1379,10 +1382,23 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> बुकिंग खोजें
   </button>
 </div>
-<div class="rk-hero-marquee" role="region" aria-label="शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।"><div class="rk-hero-marquee-track"><span>शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span><span aria-hidden="true">शादी, जन्मदिन और हर खास अवसर के लिए टेंट सामान की आसान बुकिंग करें।</span></div></div>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।"><div class="rk-hero-marquee-track"><span>शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span><span aria-hidden="true">शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
-<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> YOUR CELEBRATION, OUR ARRANGEMENT</div><h2 class="rk-hero-title">आपके हर आयोजन की <em>पूरी तैयारी</em></h2><p class="rk-hero-description">टेंट, सजावट और समारोह की हर जरूरत — भरोसेमंद सेवा के साथ।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
-<div class="rk-hero-art"><img class="rk-hero-image" src="./bartan-hero.svg" alt="Radhe Krishn Tent House celebration arrangement artwork" width="480" height="194" loading="eager"></div>
+<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> UTENSILS ON RENT FOR YOUR CELEBRATION</div><h2 class="rk-hero-title">हर समारोह के लिए <em>बर्तन किराये पर</em></h2><p class="rk-hero-description">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</p><button type="button" class="rk-hero-cta" onclick="setCustomerPanelView('booking');document.getElementById('portalCustName').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('portalCustName').focus();">बुकिंग शुरू करें <i class="fa-solid fa-arrow-down"></i></button><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद किराया सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
+<div class="rk-hero-art"><div class="rk-hero-carousel" id="rkHeroCarousel" aria-roledescription="carousel" aria-label="किराये के टेंट और बर्तन के सामान की तस्वीरें">
+ <img class="rk-hero-image" id="rkHeroSlideImage" src="./bartan-hero.svg" alt="स्टील थाली, प्लेट, कटोरी और समारोह के बर्तन" width="600" height="260" loading="eager" fetchpriority="high">
+ <span class="rk-hero-slide-caption" id="rkHeroSlideCaption" aria-live="polite">समारोह के लिए स्टील बर्तन</span>
+ <button class="rk-hero-carousel-arrow rk-hero-carousel-prev" type="button" data-rk-carousel-step="-1" aria-label="पिछली तस्वीर">‹</button>
+ <div class="rk-hero-carousel-controls" role="group" aria-label="तस्वीर चुनें">
+  <button class="rk-hero-carousel-dot is-active" type="button" data-rk-slide="0" aria-label="तस्वीर 1" aria-current="true"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="1" aria-label="तस्वीर 2"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="2" aria-label="तस्वीर 3"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="3" aria-label="तस्वीर 4"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="4" aria-label="तस्वीर 5"></button>
+  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="5" aria-label="तस्वीर 6"></button>
+ </div>
+ <button class="rk-hero-carousel-arrow rk-hero-carousel-next" type="button" data-rk-carousel-step="1" aria-label="अगली तस्वीर">›</button>
+</div></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
                 <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
@@ -1421,8 +1437,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                     <div class="glass-card-blue rk-customer-section rk-customer-payment">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-credit-card"></i> एडवांस पेमेंट</div>
                         <div class="form-grid rk-customer-payment-grid" style="grid-template-columns:minmax(0,1fr) !important">
-                            <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option></select></div>
-                            <div><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
+                            <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option><option value="Advance">एडवांस पेमेंट (नकद)</option></select></div>
+                            <div id="portalAdvanceAmountField" hidden style="display:none"><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
                         </div>
                         <div id="onlinePaymentSection" hidden aria-hidden="true" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
@@ -1467,7 +1483,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <div class="admin-container sidebar-collapsed">
             <div class="sidebar" id="appSidebar">
                 <div id="rkDigitalClock" class="no-print"><span id="rkClockTime">--:--:--</span> · <span id="rkClockDate">----</span></div>
-                
+
                 <div class="sidebar-panel-label" aria-label="Admin Panel">Admin Panel</div>
                 <ul class="menu-list">
                     <li class="menu-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> डैशबोर्ड</li>
@@ -1536,7 +1552,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                                 <p id="dashboardGraphEmpty" style="display:none;font-size:12px;color:#64748b;text-align:center;padding:10px">ग्राफ दिखाने के लिए आमदनी/खर्च के रिकॉर्ड जोड़ें।</p>
                             </div>
                         </div>
-                    
+
 
                     <div class="glass-card-blue" id="stockShortageDashboard" style="margin-top:12px;border:1px solid #f59e0b">
                       <h3 style="color:#b45309;font-size:16px;margin-bottom:8px">⚠️ कम स्टॉक / थर्ड-पार्टी से मँगाने वाला सामान</h3>
@@ -2113,7 +2129,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const area=document.getElementById('printableSlipArea');
             if(!source || !source.innerHTML.trim()){showActionMessage('पहले बिल खोजें, फिर प्रिंट करें','error');return}
             area.dataset.printRestore='invoice'; area.style.display='block';
-            area.innerHTML=source.innerHTML.replace(/<div[^>]*class=["']no-print["'][^>]*>[\s\S]*?<\/div>/gi,'');
+            const invoiceClone=source.cloneNode(true); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
             const upiId=String(billSettings.upiId||'').trim();
@@ -4098,7 +4114,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             renderDocumentRecentList();
             // Table search is initialized by the later addTableSearch() script.
             // Do not call the removed installStickyTableSearch() function here; it aborts page initialization.
-            
+
             let today = new Date().toLocaleDateString('en-CA');
             if(document.getElementById('purDate')) document.getElementById('purDate').value = today;
         }
@@ -4253,7 +4269,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const advance=Number(document.getElementById('portalAdvanceAmount')?.value||0);
             if(!Number.isFinite(advance)||advance<0){showActionMessage('एडवांस राशि शून्य या उससे अधिक होनी चाहिए','error');return;}
             const otpSettings=safeGetStorage('softwareSettings',{}),otpMode=otpSettings.otpChannel||'off',phoneForOtp=document.getElementById('portalCustMob').value.trim();
-            const payMode=document.getElementById('portalPayMode').value,utrNumber=String(document.getElementById('portalUtrNumber')?.value||'').trim();
+            const selectedPayMode=document.getElementById('portalPayMode').value,payMode=selectedPayMode==='Advance'?'Cash':selectedPayMode,utrNumber=String(document.getElementById('portalUtrNumber')?.value||'').trim();
             if(payMode==='UPI'&&advance>0&&customerCart.length===0){showActionMessage('ऑनलाइन एडवांस भुगतान के लिए पहले कम-से-कम एक सामान चुनें','error');document.getElementById('portalStockSelect')?.focus();return;}
             if(payMode==='UPI'&&advance>0&&utrNumber.length<6){showActionMessage('ऑनलाइन एडवांस भुगतान के बाद UTR नंबर (कम-से-कम 6 अक्षर) दर्ज करें','error');return;}
             if(payMode==='UPI'&&advance>0&&!String(otpSettings.upiId||'').trim()){showActionMessage('ऑनलाइन QR बनाने के लिए Admin Settings में UPI ID दर्ज करें','error');return;}
@@ -4590,7 +4606,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                         <td>${phoneCallLink(b.mob)}</td>
                         <td>${b.items ? b.items.map((item,index)=>{const sent=(Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);const returned=Math.max(0,Number(item.returnedQty)||0);const planned=Math.max(0,Number(item.qty)||0);return escapeHtml(item.name)+' · कुल '+planned+' · भेजा '+sent+' · बाकी '+Math.max(0,planned-sent)+' · वापस '+returned;}).join('<br>') : '-'}</td>
                         <td>${b.status}</td>
-                        
+
                     </tr>
                 `).join('');
             }
@@ -4708,7 +4724,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             loadAllFirebaseData();showActionMessage('Dispatch सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी','success');
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
-        
+
             } finally { globalThis.__rkDispatchInProgress=false; }
         }
 
@@ -4801,7 +4817,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
               }
             }
             const api=getBackendApiUrl(settings);
-            
+
             if(api&&navigator.onLine){
               try{
                 const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:String(b.mob||'').startsWith('+')?String(b.mob):'+91'+String(b.mob||'').replace(/\D/g,''),message})});
@@ -4916,8 +4932,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(hint)hint.textContent='QR स्कैन करके ₹'+amount.toFixed(2)+' का भुगतान करें। फिर UTR डालकर बुकिंग सबमिट करें।';
         }
         function togglePaymentFields() {
-            const mode=document.getElementById('portalPayMode')?.value,sec=document.getElementById('onlinePaymentSection');
+            const mode=document.getElementById('portalPayMode')?.value;
+            const amountField=document.getElementById('portalAdvanceAmountField');
+            const sec=document.getElementById('onlinePaymentSection');
+            const amountSelected=mode==='UPI'||mode==='Advance';
             const onlineSelected=mode==='UPI';
+            if(amountField){amountField.hidden=!amountSelected;amountField.style.display=amountSelected?'block':'none';}
             if(sec){sec.hidden=!onlineSelected;sec.setAttribute('aria-hidden',onlineSelected?'false':'true');sec.style.display=onlineSelected?'block':'none';}
             updateDynamicPaymentQR();
         }
@@ -5930,7 +5950,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
                 <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><td style="padding:8px;border:1px solid #333"><b>Terms &amp; Conditions</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions||'सामान सही स्थिति में वापस करें।')}</p></td><td style="width:30%;padding:8px;border:1px solid #333;vertical-align:top"><p>किराया: ₹${Math.max(0,totalRent-(Number(b.otherCharges)||0)+(Number(b.discountAmount)||0)).toFixed(2)}</p><p>Missing सामान का लागू शुल्क: ₹${missingChargeTotal.toFixed(2)}</p><p>अन्य चार्ज: ₹${(Number(b.otherCharges)||0).toFixed(2)}</p><p>छूट: ₹${(Number(b.discountAmount)||0).toFixed(2)}</p><hr><h3>कुल देय: ₹${totalRent.toFixed(2)}</h3><p>जमा: ₹${invoicePaid.toFixed(2)}</p><h3>बाकी: ₹${invoiceBalance.toFixed(2)}</h3></td></tr></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:18px;min-height:110px"><div><b>ग्राहक हस्ताक्षर</b><br><br>______________________</div><div style="text-align:center;min-width:170px">${stampHtml}<b>For ${escapeHtml(settings.businessName||'Radhe Krishn Tent House')}</b><br><br>Authorised Signatory</div></div>
-                
+
               </div>`;
 ;
         }
@@ -5956,7 +5976,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             let backendPaymentId=null;
             if(v.online>0){
                 const api=getBackendApiUrl(settings);
-                
+
                 if(!api){showActionMessage('Online भुगतान सत्यापन के लिए Backend API URL सेट करें','error');return;}
                 try{
                     const response=await fetch(api+'/api/payments/record-utr',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({bookingId:String(b.id),bookingSource:bookingSourceKey(b),amount:v.online,utr,method:'upi',phone:(b.mob||'').startsWith('+')?b.mob:'+91'+String(b.mob||'').replace(/\D/g,'')})});
@@ -6374,7 +6394,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }
             activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
             showActionMessage(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें','success');
-        
+
             } finally { globalThis.__rkReturnInProgress=false; }
         }
 
@@ -6496,7 +6516,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             refreshPublicCustomerStock();
             clearBusinessDocument();
         };
-    
+
         // Explicit global exports for inline onclick handlers throughout every table.
         try { if (typeof addItemToPendingBookingDispatch === "function") window.addItemToPendingBookingDispatch = addItemToPendingBookingDispatch; } catch (_) {}
         try { if (typeof addSelectedItemToCart === "function") window.addSelectedItemToCart = addSelectedItemToCart; } catch (_) {}
@@ -7063,7 +7083,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
  .table-responsive td.table-actions{min-width:155px}
  .table-responsive td.table-actions button,.table-responsive td button.action-btn{min-height:36px!important;padding:7px 10px!important;font-size:12px!important;white-space:nowrap}
  @media(max-width:600px){.table-responsive{padding:5px!important}.table-responsive table{min-width:720px}.customer-table-tools{position:relative}.customer-table-tools span{line-height:1.8}}
- 
+
 /* Durable UI polish: AI controls, invoice payment summary, developer footer */
 
 
@@ -7199,7 +7219,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
       @media(max-width:600px){.content-body{padding:13px;padding-bottom:92px}.header{height:56px;padding:0 12px}.sidebar{width:min(82vw,285px)}.form-grid{grid-template-columns:minmax(0,1fr);gap:12px}.welcome-card,.glass-card-blue,.glass-card-green,.glass-card-purple{padding:16px;border-radius:17px!important}.page-section h2{font-size:21px}button:not(:disabled),.glass-btn-blue,.glass-btn-cyan,.glass-btn-green,.glass-btn-whatsapp{min-height:40px;padding:9px 13px}.table-responsive{max-width:100%;overflow-x:auto}}
       @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
       @media print{html,body{background:#fff!important;color:#111!important}#printableSlipArea,#printableSlipArea *{color:#111!important;background:#fff!important;box-shadow:none!important;text-shadow:none!important}}
-    
+
       /* Enterprise data tables: clear hierarchy, restrained contrast, high-density readability. */
       .table-responsive{position:relative;isolation:isolate;overflow:auto!important;max-height:min(62vh,620px)!important;padding:10px!important;margin:14px 0 22px!important;border:1px solid rgba(126,164,211,.2)!important;border-radius:18px!important;background:linear-gradient(155deg,rgba(7,14,25,.94),rgba(13,23,38,.91))!important;box-shadow:inset 0 2px 12px rgba(0,0,0,.42),0 12px 28px rgba(0,0,0,.16)!important;scrollbar-width:thin;scrollbar-color:#456181 rgba(255,255,255,.035)}
       .table-responsive::-webkit-scrollbar{width:9px;height:9px}.table-responsive::-webkit-scrollbar-track{background:rgba(255,255,255,.035);border-radius:20px}.table-responsive::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#55799e,#304b6c);border:2px solid #101b2b;border-radius:20px}
@@ -8097,6 +8117,29 @@ html,body,#customerFirstPortal,#adminPanel,
 @media(max-width:760px){#third-party .rk-vendor-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#third-party .rk-vendor-search-wrap{grid-template-columns:1fr}#third-party #tpVendorSearchCount{white-space:normal}}
 @media(max-width:420px){#third-party .rk-vendor-page-head{padding:14px}#third-party .rk-vendor-metric{padding:10px}#third-party .rk-vendor-metric strong{font-size:16px}}
 </style>
+<style id="rk-reliable-invoice-slip-print-fix">
+@media print {
+
+  html, body { width:100% !important; min-width:0 !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; overflow:visible !important; background:#fff !important; }
+  body * { visibility:hidden !important; }
+  #printableSlipArea, #printableSlipArea * { visibility:visible !important; }
+  #printableSlipArea, #adminPanel #printableSlipArea { display:none !important; }
+  #printableSlipArea.print-area-active, #adminPanel #printableSlipArea.print-area-active { display:block !important; position:absolute !important; inset:0 auto auto 0 !important; width:100% !important; max-width:100% !important; min-width:0 !important; height:auto !important; min-height:0 !important; overflow:visible !important; box-sizing:border-box !important; margin:0 !important; padding:0 !important; border:0 !important; box-shadow:none !important; transform:none !important; background:#fff !important; color:#111 !important; font-family:Arial,"Noto Sans Devanagari",sans-serif !important; font-size:10pt !important; }
+  #adminPanel { position:static !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; transform:none !important; }
+  #printableSlipArea .rk-print-document { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 auto !important; box-sizing:border-box !important; overflow:visible !important; }
+  #printableSlipArea table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; table-layout:auto !important; page-break-inside:auto !important; break-inside:auto !important; }
+  #printableSlipArea thead { display:table-header-group !important; }
+  #printableSlipArea tfoot { display:table-footer-group !important; }
+  #printableSlipArea tr { page-break-inside:avoid !important; break-inside:avoid !important; }
+  #printableSlipArea th, #printableSlipArea td { white-space:normal !important; overflow-wrap:anywhere !important; word-break:normal !important; vertical-align:top !important; }
+  #printableSlipArea img, #printableSlipArea canvas, #printableSlipArea svg { max-width:100% !important; height:auto !important; object-fit:contain !important; }
+  #printableSlipArea .rk-print-stamp { width:112px !important; height:112px !important; object-fit:contain !important; break-inside:avoid !important; }
+  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none !important; visibility:hidden !important; }
+  #adminPanel #printableSlipArea.rk-print-thermal-80 { width:80mm !important; max-width:80mm !important; }
+  #adminPanel #printableSlipArea.rk-print-thermal-58 { width:58mm !important; max-width:58mm !important; }
+  #printableSlipArea.rk-print-thermal-80 table, #printableSlipArea.rk-print-thermal-58 table { table-layout:fixed !important; }
+}
+</style>
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
@@ -8662,6 +8705,29 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
   font-size:clamp(22px,6.2vw,34px)!important;line-height:1.3!important;
   white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
 }
+
+/* Six-slide rental-utensil carousel; controls remain reachable on touch screens. */
+#customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:290px!important;overflow:visible!important;}
+#customerFirstPortal .rk-hero-carousel{position:relative!important;isolation:isolate!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:230px!important;max-height:280px!important;overflow:hidden!important;border:1px solid rgba(255,224,165,.28)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(8,18,40,.92),rgba(35,26,55,.78))!important;box-shadow:0 14px 28px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.12)!important;}
+#customerFirstPortal .rk-hero-carousel .rk-hero-image{display:block!important;width:100%!important;height:100%!important;max-height:280px!important;object-fit:contain!important;object-position:center!important;padding:5px 22px 20px!important;box-sizing:border-box!important;transition:opacity .25s ease!important;}
+#customerFirstPortal .rk-hero-slide-caption{position:absolute!important;z-index:3!important;top:9px!important;left:10px!important;max-width:calc(100% - 20px)!important;padding:5px 9px!important;border:1px solid rgba(255,226,170,.35)!important;border-radius:999px!important;background:rgba(7,15,31,.72)!important;color:#ffedc2!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important;backdrop-filter:blur(5px)!important;}
+#customerFirstPortal .rk-hero-carousel-controls{position:absolute!important;z-index:4!important;left:50%!important;bottom:9px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;transform:translateX(-50%)!important;}
+#customerFirstPortal .rk-hero-carousel-dot{width:8px!important;height:8px!important;min-width:8px!important;min-height:8px!important;padding:0!important;margin:0!important;border:1px solid #f8dfac!important;border-radius:50%!important;background:rgba(255,255,255,.45)!important;cursor:pointer!important;}
+#customerFirstPortal .rk-hero-carousel-dot.is-active{width:20px!important;border-radius:9px!important;background:#ffd889!important;}
+#customerFirstPortal .rk-hero-carousel-arrow{position:absolute!important;z-index:5!important;top:50%!important;display:grid!important;place-items:center!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,235,196,.58)!important;border-radius:50%!important;background:rgba(7,15,31,.72)!important;color:#fff1cf!important;font-size:23px!important;font-weight:700!important;line-height:1!important;transform:translateY(-50%)!important;cursor:pointer!important;}
+#customerFirstPortal .rk-hero-carousel-prev{left:7px!important;}#customerFirstPortal .rk-hero-carousel-next{right:7px!important;}
+#customerFirstPortal .rk-hero-carousel-arrow:focus-visible,#customerFirstPortal .rk-hero-carousel-dot:focus-visible{outline:2px solid #fff!important;outline-offset:3px!important;}
+@media(max-width:720px){
+ #customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:170px!important;}
+ #customerFirstPortal .rk-hero-carousel{min-height:154px!important;max-height:164px!important;border-radius:14px!important;}
+ #customerFirstPortal .rk-hero-carousel .rk-hero-image{max-height:164px!important;padding:3px 20px 18px!important;}
+ #customerFirstPortal .rk-hero-slide-caption{top:6px!important;left:7px!important;padding:4px 7px!important;font-size:9px!important;}
+ #customerFirstPortal .rk-hero-carousel-controls{bottom:6px!important;gap:6px!important;}
+ #customerFirstPortal .rk-hero-carousel-dot{width:7px!important;height:7px!important;min-width:7px!important;min-height:7px!important;}
+ #customerFirstPortal .rk-hero-carousel-dot.is-active{width:17px!important;}
+ #customerFirstPortal .rk-hero-carousel-arrow{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;font-size:20px!important;}
+}
+@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-carousel .rk-hero-image{transition:none!important;}}
 </style>
 <script id="rk-google-identity-services-web-login">
 (function(){
@@ -9006,6 +9072,59 @@ function ensureActions(){
 })();
 </script>
 
+
+
+
+<style id="rk-customer-utensil-carousel-layout-final">
+/* Last cascade layer: reserve real space for the carousel and keep its controls above the hero footer. */
+#customerFirstPortal .rk-customer-hero .rk-hero-art{position:relative!important;z-index:3!important;height:250px!important;min-height:250px!important;max-height:250px!important;overflow:visible!important;}
+#customerFirstPortal .rk-hero-carousel{position:relative!important;z-index:4!important;height:250px!important;min-height:250px!important;max-height:250px!important;pointer-events:auto!important;}
+#customerFirstPortal .rk-hero-carousel-arrow,#customerFirstPortal .rk-hero-carousel-dot{z-index:6!important;pointer-events:auto!important;}
+#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:1!important;pointer-events:none!important;}
+@media(max-width:720px){
+ html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{display:grid!important;height:170px!important;min-height:170px!important;max-height:170px!important;}
+ html[class] body #customerFirstPortal .rk-hero-carousel{height:164px!important;min-height:154px!important;max-height:164px!important;}
+}
+</style>
+<script id="rk-customer-utensil-carousel">
+(function(){
+ const root=document.getElementById('rkHeroCarousel');
+ const image=document.getElementById('rkHeroSlideImage');
+ const caption=document.getElementById('rkHeroSlideCaption');
+ if(!root||!image||root.dataset.initialized==='true')return;
+ root.dataset.initialized='true';
+ const slides=[
+  {src:'./bartan-hero.svg',alt:'समारोह के लिए स्टील बर्तन और थाली का सेट',label:'समारोह के लिए स्टील बर्तन'},
+  {src:'./bartan-slide-plates.svg',alt:'स्टील थाली, प्लेट और कटोरी का किराये का सेट',label:'स्टील थाली, प्लेट और कटोरी'},
+  {src:'./bartan-slide-glassware.svg',alt:'स्टील गिलास और पानी के ग्लास',label:'स्टील गिलास और ग्लास सेट'},
+  {src:'./bartan-slide-cookware.svg',alt:'बड़ी कड़ाही, भगोने और ढक्कन वाले बर्तन',label:'बड़ी कड़ाही और भगोने'},
+  {src:'./bartan-slide-serving.svg',alt:'सर्विंग चम्मच, कलछी और स्टील बाल्टी',label:'चम्मच, कलछी और सर्विंग सेट'},
+  {src:'./bartan-slide-jugs.svg',alt:'पानी के जग, स्टील बाल्टी और बड़े कंटेनर',label:'पानी के जग और बड़े कंटेनर'}
+ ];
+ const dots=[...root.querySelectorAll('[data-rk-slide]')];
+ let active=0,timer=null;
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function show(index){
+  active=(index+slides.length)%slides.length;
+  const slide=slides[active];
+  image.style.opacity='.18';
+  const preload=new Image();
+  preload.onload=()=>{image.src=slide.src;image.alt=slide.alt;image.style.opacity='1';};
+  preload.onerror=()=>{image.src='./bartan-hero.svg';image.alt='समारोह के लिए स्टील बर्तन';image.style.opacity='1';};
+  preload.src=slide.src;
+  if(caption)caption.textContent=slide.label;
+  dots.forEach((dot,i)=>{const selected=i===active;dot.classList.toggle('is-active',selected);if(selected)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
+ }
+ function stop(){if(timer){clearInterval(timer);timer=null;}}
+ function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),4800);}
+ root.querySelectorAll('[data-rk-carousel-step]').forEach(button=>button.addEventListener('click',()=>{show(active+Number(button.dataset.rkCarouselStep||0));start();}));
+ dots.forEach((dot)=>dot.addEventListener('click',()=>{show(Number(dot.dataset.rkSlide));start();}));
+ root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
+ root.addEventListener('focusin',stop);root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget))start();});
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ show(0);start();
+})();
+</script>
 
 
 </body></html>
