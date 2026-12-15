@@ -9709,7 +9709,8 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:h
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
   display:flex!important;width:max-content!important;min-width:max-content!important;
   animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
-  animation-play-state:running!important;transform:translate3d(0,0,0)!important;
+  animation-play-state:running!important;
+  /* Do not set transform here: it would override the keyframe transform. */
   will-change:transform!important;
 }
 @media(prefers-reduced-motion:reduce){
