@@ -8880,6 +8880,43 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
   #printableSlipArea.rk-print-thermal-58 th, #printableSlipArea.rk-print-thermal-58 td { font-size:7.5pt !important; padding:2px !important; }
   #printableSlipArea.rk-print-thermal-80 td:before, #printableSlipArea.rk-print-thermal-58 td:before { content:attr(data-label) !important; display:block !important; color:#111 !important; -webkit-text-fill-color:#111 !important; font-weight:800 !important; }
 }
+
+/* Print-only ink saving: remove decorative fills while retaining readable black text and table borders. */
+@media print {
+  @page { size:A4 portrait; margin:4mm; }
+  html,body { background:#fff!important; margin:0!important; padding:0!important; }
+  #printableSlipArea,
+  #printableSlipArea * {
+    -webkit-print-color-adjust:economy!important;
+    print-color-adjust:economy!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    background-image:none!important;
+  }
+  #printableSlipArea { background:#fff!important; color:#111!important; }
+  #printableSlipArea * { background-color:transparent!important; }
+  #printableSlipArea .rk-slip,
+  #printableSlipArea .rk-invoice,
+  #printableSlipArea #billingInvoicePreview {
+    background:#fff!important; color:#111!important; border-color:#222!important;
+    border-radius:0!important; box-shadow:none!important;
+  }
+  #printableSlipArea h1,#printableSlipArea h2,#printableSlipArea h3,
+  #printableSlipArea p,#printableSlipArea span,#printableSlipArea strong,
+  #printableSlipArea label,#printableSlipArea th,#printableSlipArea td {
+    color:#111!important;
+  }
+  #printableSlipArea th,#printableSlipArea td {
+    background:transparent!important; border:1px solid #555!important;
+  }
+  #printableSlipArea section,#printableSlipArea div { box-shadow:none!important; }
+  #printableSlipArea .no-print { display:none!important; }
+  #printableSlipArea[data-print-restore="invoice"] {
+    break-inside:avoid!important; page-break-inside:avoid!important;
+    transform-origin:top left!important;
+  }
+}
+
 </style>
 <script id="rk-google-identity-services-web-login">
 (function(){
@@ -9279,41 +9316,5 @@ function ensureActions(){
 </script>
 
 
-<style id="rk-invoice-one-page-monochrome-print-v1">
-/* Print-only ink saving: remove decorative fills while retaining readable black text and table borders. */
-@media print {
-  @page { size:A4 portrait; margin:4mm; }
-  html,body { background:#fff!important; margin:0!important; padding:0!important; }
-  #printableSlipArea,
-  #printableSlipArea * {
-    -webkit-print-color-adjust:economy!important;
-    print-color-adjust:economy!important;
-    box-shadow:none!important;
-    text-shadow:none!important;
-    background-image:none!important;
-  }
-  #printableSlipArea { background:#fff!important; color:#111!important; }
-  #printableSlipArea * { background-color:transparent!important; }
-  #printableSlipArea .rk-slip,
-  #printableSlipArea .rk-invoice,
-  #printableSlipArea #billingInvoicePreview {
-    background:#fff!important; color:#111!important; border-color:#222!important;
-    border-radius:0!important; box-shadow:none!important;
-  }
-  #printableSlipArea h1,#printableSlipArea h2,#printableSlipArea h3,
-  #printableSlipArea p,#printableSlipArea span,#printableSlipArea strong,
-  #printableSlipArea label,#printableSlipArea th,#printableSlipArea td {
-    color:#111!important;
-  }
-  #printableSlipArea th,#printableSlipArea td {
-    background:transparent!important; border:1px solid #555!important;
-  }
-  #printableSlipArea section,#printableSlipArea div { box-shadow:none!important; }
-  #printableSlipArea .no-print { display:none!important; }
-  #printableSlipArea[data-print-restore="invoice"] {
-    break-inside:avoid!important; page-break-inside:avoid!important;
-    transform-origin:top left!important;
-  }
-}
-</style>
+
 </body></html>
