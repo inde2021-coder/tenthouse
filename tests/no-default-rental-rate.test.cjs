@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Rental rate safety regression; missing/unknown item rate पर काल्पनिक default rent charge न लगाया जाए। */
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
