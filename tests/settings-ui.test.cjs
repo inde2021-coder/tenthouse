@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Settings UI regression suite; persisted settings, control visibility, QR/stamp configuration और settings interactions verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
