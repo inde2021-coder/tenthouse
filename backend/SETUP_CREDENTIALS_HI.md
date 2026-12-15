@@ -98,3 +98,10 @@ Firebase Console में लागू करने के चरण:
 5. दूसरे किसी account को UID allowlist में न जोड़ें। `erp_admins` को client-side app से लिखने की अनुमति न दें; rules में उसका read/write बंद है। Admin SDK/server-side Firebase credentials ही allowlist provision/update करें।
 
 महत्वपूर्ण: यह repository में सुरक्षित template है, Production Firebase Console पर अपने-आप लागू नहीं हुआ है। UID allowlist provision किए बिना ये rules सभी browser clients के लिए cloud read/write deny करेंगे। Production में apply करने के बाद admin Google login, cloud read, cloud write और cross-device sync को वास्तविक account से जाँचना आवश्यक है।
+
+
+---
+
+## नए डेवलपर के लिए विस्तृत हिंदी coding guide
+
+पूरे repository की file-by-file architecture, backend modules, frontend function groups, Android WebView, Firebase rules, CI workflows, test suite, security invariants और safe change process के लिए [`docs/DEVELOPER_GUIDE_HI.md`](docs/DEVELOPER_GUIDE_HI.md) देखें। यह internal developer documentation है; customer/Admin UI में render नहीं होती।
