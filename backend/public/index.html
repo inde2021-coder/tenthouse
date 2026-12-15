@@ -1603,6 +1603,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
                 <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
+                    <button type="button" class="rk-booking-back-home" onclick="setCustomerPanelView('home')" aria-label="मुख्य पेज पर वापस जाएँ"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> मुख्य पेज पर वापस जाएँ</button>
                     <div class="glass-card-blue rk-customer-section rk-customer-identity">
                         <div style="font-size: 14px; font-weight: 800; color: var(--primary-blue); margin-bottom: 8px;"><i class="fa-solid fa-user"></i> ग्राहक विवरण</div>
                         <div class="form-grid">
@@ -9699,6 +9700,43 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-
     grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
   }
   html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-submit{width:100%!important}
+}
+</style>
+<style id="rk-customer-motion-and-back-2026-12-15">
+/* Keep this low-intensity horizontal text ticker moving as requested. */
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track,
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
+  display:flex!important;width:max-content!important;min-width:max-content!important;
+  animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
+  animation-play-state:running!important;transform:translate3d(0,0,0)!important;
+  will-change:transform!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track,
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
+    animation:rkCustomerMarqueeContinuous 30s linear infinite!important;
+    animation-play-state:running!important;
+  }
+}
+#customerFirstPortal#customerFirstPortal .rk-booking-back-home{
+  display:inline-flex!important;grid-column:1/-1!important;justify-self:start!important;
+  align-items:center!important;gap:8px!important;min-height:40px!important;
+  width:auto!important;max-width:100%!important;margin:0 0 4px!important;padding:9px 15px!important;
+  border:1px solid rgba(111,178,255,.65)!important;border-radius:11px!important;
+  background:linear-gradient(135deg,#174d9b,#10294f)!important;color:#f5f9ff!important;
+  font:800 13px/1.35 'Noto Sans Devanagari',sans-serif!important;
+  box-shadow:0 6px 16px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.16)!important;
+  cursor:pointer!important;
+}
+#customerFirstPortal#customerFirstPortal .rk-booking-back-home:focus-visible{
+  outline:3px solid #f5d56b!important;outline-offset:3px!important;
+}
+@media(max-width:560px){
+  #customerFirstPortal#customerFirstPortal .rk-booking-back-home{
+    width:100%!important;justify-content:center!important;
+  }
 }
 </style>
 <script id="rk-customer-utensil-carousel">

@@ -42,6 +42,17 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(portal, /class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView\('booking'\)"/);
   assert.match(portal, /class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView\('track'\)"/);
   assert.doesNotMatch(portal, /<div class="rk-customer-search-row">/);
+  assert.match(portal, /class="rk-booking-back-home" onclick="setCustomerPanelView\('home'\)"/);
+  assert.match(portal, /मुख्य पेज पर वापस जाएँ/);
+  assert.match(html, /id="rk-customer-motion-and-back-2026-12-15"/);
+  const motionStart=html.lastIndexOf('<style id="rk-customer-motion-and-back-2026-12-15">');
+  const motionEnd=html.indexOf('</style>',motionStart);
+  assert.ok(motionStart>html.lastIndexOf('rk-customer-view-mode-final-2026-12-15'));
+  const motionCss=html.slice(motionStart,motionEnd);
+  assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
+  assert.match(motionCss, /animation-play-state:running!important/);
+  assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
+  assert.match(motionCss, /rk-booking-back-home/);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(html, /rk-customer-sync-dot-visible-v1/);
   assert.ok(html.includes("#rkCustomerConnectionDot.is-syncing"));
