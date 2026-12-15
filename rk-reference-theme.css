@@ -1,3 +1,4 @@
+/* DEVELOPER NOTE (हिंदी): Root-level compatibility copy of the shared reference theme. Canonical/deployed authority को Vercel/Firebase config और tests से verify करें; styling बदलने पर copies की parity जाँचें। CSS business logic या DOM event handlers न रखें। */
 /* Radhe Krishn Bartan Rental — reference-matched royal UI layer.
    Presentation only: existing ERP DOM, IDs, handlers, Firebase and business rules stay intact. */
 :root{
