@@ -53,11 +53,9 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
   assert.match(motionCss, /animation-play-state:running!important/);
   assert.doesNotMatch(motionCss, /transform:translate3d\(0,0,0\)!important/);
-  // Inspect only the final high-specificity marquee rules. Earlier legacy rules are
-  // intentionally superseded by this final block and may contain retired transform resets.
-  const marqueeTrackRules = [...html.matchAll(/#customerFirstPortal#customerFirstPortal\s+\.rk-hero-marquee-track\s*\{([^}]*)\}/g)].map(match => match[1]);
-  assert.ok(marqueeTrackRules.length > 0, 'final marquee track CSS rules must exist');
-  assert.ok(marqueeTrackRules.every(rule => !/transform\s*:[^;]*!important/i.test(rule)), 'final marquee rules must not pin transform and block keyframes');
+  // The final motion style block owns the active marquee animation. A direct
+  // transform declaration with !important would override its keyframe movement.
+  assert.doesNotMatch(motionCss, /(?:^|[;{])\s*transform\s*:[^;]*!important/i, 'final marquee motion CSS must not pin transform');
   assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
   assert.ok(html.includes('to{transform:translate3d(-50%,0,0)}'));
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
