@@ -52,6 +52,9 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
   assert.match(motionCss, /animation-play-state:running!important/);
   assert.doesNotMatch(motionCss, /transform:translate3d\\(0,0,0\\)!important/);
+  const marqueeTrackRules = [...html.matchAll(/#customerFirstPortal[^{}]*\\.rk-hero-marquee-track\\s*\\{([^}]*)\\}/g)].map(match => match[1]);
+  assert.ok(marqueeTrackRules.length > 0, 'marquee track CSS rules must exist');
+  assert.ok(marqueeTrackRules.every(rule => !/transform\\s*:[^;]*!important/i.test(rule)), 'no important transform may pin the marquee track and block keyframes');
   assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
   assert.ok(html.includes('to{transform:translate3d(-50%,0,0)}'));
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
