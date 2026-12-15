@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Admin sidebar regression test; removed/legacy navigation UI दोबारा अनचाहे तरीके से न लौटे, इसका source contract जाँचती है। */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
