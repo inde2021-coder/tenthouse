@@ -39,8 +39,8 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   for (const id of ['portalCustName','portalCustMob','portalCustAddress','portalEventType','portalGuestCount','portalEventDate','portalReturnDate','portalStockSelect','portalItemQty','portalPayMode','rkTrackBookingId','rkTrackMobile','rkDeveloperDetails']) {
     assert.ok(portal.includes('id="' + id + '"'), id + ' must remain in Customer Panel');
   }
-  assert.match(portal, /class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView\\('booking'\\)"/);
-  assert.match(portal, /class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView\\('track'\\)"/);
+  assert.match(portal, /class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView\('booking'\)"/);
+  assert.match(portal, /class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView\('track'\)"/);
   assert.doesNotMatch(portal, /<div class="rk-customer-search-row">/);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(html, /rk-customer-sync-dot-visible-v1/);
