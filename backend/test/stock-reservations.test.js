@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Stock reservation invariants tests; reserved/undispatched quantity, availability और concurrent reservation cases cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
