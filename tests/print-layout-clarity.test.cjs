@@ -14,8 +14,8 @@ test('only the canonical deployed HTML entry point is tracked; legacy aliases ar
   assert.equal(trackedHtmlAliases, '', 'duplicate HTML entry points must not be tracked in the repository');
   for (const relative of ['index.html', 'public/index.html']) {
     const alias = path.join(root, relative);
-    assert.ok(fs.statSync(alias).isFile(), relative + ' must exist only as a temporary test fixture');
-    assert.equal(fs.readFileSync(alias, 'utf8'), html, relative + ' test fixture must match production HTML');
+    const aliasHtml = fs.readFileSync(alias, 'utf8');
+    assert.equal(aliasHtml, html, relative + ' test fixture must match production HTML');
   }
 });
 
