@@ -4901,6 +4901,16 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 else message+=` आपका Online भुगतान ₹${online.toFixed(2)} सत्यापित नहीं हुआ है। कृपया दुकान से संपर्क करें। नकद जमा ₹${cash.toFixed(2)}।`;
               }
             }
+            const digits=String(b.mob||'').replace(/\\D/g,'');
+            if(['dispatch','bill','return'].includes(type)){
+              if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
+              const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
+              const waWindow=window.open(waUrl,'_blank');
+              if(!waWindow){showActionMessage('WhatsApp खोलने के लिए Browser में Pop-ups की अनुमति दें।','warning');return;}
+              showActionMessage('WhatsApp खुल रहा है। Slip/Invoice PDF या प्रिंट कॉपी वहाँ Attach करके भेजें।','success');
+              return;
+            }
+
             const api=getBackendApiUrl(settings);
 
             if(api&&navigator.onLine){
