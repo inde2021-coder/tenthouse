@@ -104,7 +104,6 @@ test('slip and invoice print isolates the printable area and excludes the custom
   const css=html.slice(start,end);
   assert.match(css,/@media print/);
   assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
-  assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
   assert.match(css,/body\.rk-print-isolated > #printableSlipArea\{[\s\S]*display:block!important/);
   assert.match(html,/if\(!barcodeActive\) document\.body\.classList\.add\('rk-print-isolated'\)/);
   assert.match(html,/afterprint',\(\)=>\{document\.body\.classList\.remove\('rk-print-isolated'\)/);
