@@ -1,3 +1,4 @@
+/* DEVELOPER NOTE (हिंदी): Public static compatibility copy of the shared theme. यह CSS-only presentation layer है; selector scope और mobile/print cascade verify करें। बदलाव के बाद backend/public वाली copy और alias tests भी जाँचें। */
 /* Radhe Krishn Bartan Rental — reference-matched royal UI layer.
    Presentation only: existing ERP DOM, IDs, handlers, Firebase and business rules stay intact. */
 :root{
