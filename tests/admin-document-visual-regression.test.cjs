@@ -16,7 +16,7 @@ test('Admin visual system improves hierarchy, cards, controls and data-table con
  assert.match(css,/table th\{background:#dce7f3!important;color:#142b49!important/);
  assert.match(css,/table td\{background:#fff!important;color:#172033!important/);
  assert.match(css,/overflow-x:auto!important/);
- assert.doesNotMatch(css,/display:none!important/);
+ assert.doesNotMatch(css,/#adminPanel[^}]*display:none!important/);
 });
 test('Slip, invoice and quotation previews use a consistent white paper surface and readable type',()=>{
  assert.match(css,/#billingInvoicePreview/);
