@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Admin-grant module के source-level/unit tests। Revocation sticky रहने और केवल uninitialized grant initialize होने के invariants यहाँ verify करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
