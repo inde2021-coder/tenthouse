@@ -5,13 +5,12 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const canonical = path.join(root, 'backend', 'public', 'index.html');
-const marker = path.join(root, '.test-html-aliases.json');
+const marker = path.join(root, '.test-html-aliases-ready');
 const aliases = ['index.html', path.join('public', 'index.html')];
 
 function cleanup() {
   if (!fs.existsSync(marker)) return;
-  const created = JSON.parse(fs.readFileSync(marker, 'utf8'));
-  for (const relative of created) {
+  for (const relative of aliases) {
     const target = path.join(root, relative);
     if (fs.existsSync(target)) fs.unlinkSync(target);
   }
@@ -21,15 +20,13 @@ function cleanup() {
 function prepare() {
   if (!fs.existsSync(canonical)) throw new Error('Canonical deployed HTML is missing: ' + canonical);
   cleanup();
-  const created = [];
   for (const relative of aliases) {
     const target = path.join(root, relative);
     if (fs.existsSync(target)) throw new Error('Refusing to overwrite existing path while preparing test aliases: ' + relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(canonical, target);
-    created.push(relative);
   }
-  fs.writeFileSync(marker, JSON.stringify(created), 'utf8');
+  fs.writeFileSync(marker, 'temporary test aliases prepared', 'utf8');
 }
 
 const action = process.argv[2];
