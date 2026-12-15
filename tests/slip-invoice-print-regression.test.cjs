@@ -77,3 +77,22 @@ test('slip and invoice preview has no hover effects and print is plain white wit
   assert.match(printCss,/print-color-adjust:economy!important/);
   assert.match(printCss,/\.rk-invoice-balance[\s\S]*background:transparent!important/);
 });
+
+test('quotation and tax invoice preview overrides dark theme and removes hover effects',()=>{
+  assert.match(html,/rk-quotation-preview-print-clean-2026-12-15/);
+  assert.match(html,/html body #documents #businessDocumentPreview \.rk-slip\{[\s\S]*background:#f5f8fc!important/);
+  assert.match(html,/html body #documents #businessDocumentPreview \.rk-document-preview-table th\{[\s\S]*background:#e8eef6!important/);
+  assert.match(html,/html body #documents #businessDocumentPreview :is\(\*\):hover/);
+  assert.match(html,/html body #documents #businessDocumentPreview :is\(\*\):hover::before/);
+});
+test('quotation print output forces white paper, black text and removes all colored backgrounds',()=>{
+  const styleStart=html.indexOf('rk-quotation-preview-print-clean-2026-12-15');
+  const printStart=html.indexOf('@media print',styleStart);
+  const styleEnd=html.indexOf('</style>',printStart);
+  const printCss=html.slice(printStart,styleEnd);
+  assert.match(printCss,/#printableSlipArea\[data-print-restore="document"\][\s\S]*background:#fff!important/);
+  assert.match(printCss,/background-image:none!important/);
+  assert.match(printCss,/-webkit-text-fill-color:#111!important/);
+  assert.match(printCss,/print-color-adjust:economy!important/);
+  assert.match(html,/area\.dataset\.printRestore='document'/);
+});
