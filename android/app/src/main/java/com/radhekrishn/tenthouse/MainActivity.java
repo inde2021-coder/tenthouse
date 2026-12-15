@@ -1,3 +1,10 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Android wrapper की मुख्य Activity।
+ * यह production web app को WebView में चलाती है और native lifecycle/navigation,
+ * progress/error UI, WebChrome permissions तथा Google Credential Manager bridge संभालती है।
+ * WebView JavaScript bridge केवल trusted app origin के लिए रखें; SSL errors bypass न करें;
+ * tokens/credentials Logcat में न लिखें। Native बदलाव के बाद Android build और real device test करें।
+ */
 package com.radhekrishn.tenthouse;
 
 import android.Manifest;
