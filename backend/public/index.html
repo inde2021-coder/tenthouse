@@ -2368,7 +2368,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const billSettings=safeGetStorage('softwareSettings',{});
             const printQr=area.querySelector("#rkInvoicePreviewQr");
             if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
-            printWithStampImages('a4');
+            printWithStampImages();
         }
         window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
@@ -3982,19 +3982,24 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if(img.decode)return img.decode().catch(()=>Promise.resolve());
                 return new Promise(resolve=>{img.onload=img.onerror=resolve;setTimeout(resolve,2500);});
             }));
-            // Fit the complete invoice (including optional UPI QR) onto one A4 page.
+            // Only A4 invoices are scaled to one page. Thermal invoices keep their native width.
             if(area.dataset.printRestore==='invoice'){
-                area.style.zoom='1';
-                area.style.setProperty('width','100%','important');
-                const invoiceContent=area.querySelector('.rk-rental-invoice')||area.firstElementChild||area;
-                const contentHeight=Math.max(invoiceContent.scrollHeight,invoiceContent.getBoundingClientRect().height);
-                const contentWidth=Math.max(invoiceContent.scrollWidth,invoiceContent.getBoundingClientRect().width);
-                const availableHeight=1015; // A4 printable height after compact margins.
-                const availableWidth=760; // A4 printable width at 96dpi after compact margins.
-                const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1),availableWidth/Math.max(contentWidth,1));
-                area.style.zoom=String(fitScale);
-                area.style.setProperty('width',(100/fitScale)+'%','important');
-                area.dataset.rkInvoiceFitScale=String(fitScale);
+                area.style.zoom='';
+                area.style.removeProperty('width');
+                delete area.dataset.rkInvoiceFitScale;
+                if(format==='a4'){
+                    area.style.zoom='1';
+                    area.style.setProperty('width','100%','important');
+                    const invoiceContent=area.querySelector('.rk-rental-invoice')||area.firstElementChild||area;
+                    const contentHeight=Math.max(invoiceContent.scrollHeight,invoiceContent.getBoundingClientRect().height);
+                    const contentWidth=Math.max(invoiceContent.scrollWidth,invoiceContent.getBoundingClientRect().width);
+                    const availableHeight=1015;
+                    const availableWidth=760;
+                    const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1),availableWidth/Math.max(contentWidth,1));
+                    area.style.zoom=String(fitScale);
+                    area.style.setProperty('width',(100/fitScale)+'%','important');
+                    area.dataset.rkInvoiceFitScale=String(fitScale);
+                }
             }
             window.print();
         }
@@ -5016,12 +5021,14 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               return {name:getStockHindiName(item||{name:e.itemName,nameEn:e.itemName})||getStockHindiName({name:e.itemName,nameEn:e.itemName})||String(e.itemName||item?.name||'सामान'),source:e.source==='third-party'?'वेंडर: '+(e.partyName||'-'):'एडमिन स्टॉक',qty:Number.isSafeInteger(qty)&&qty>0?qty:0,date:e.date||b.date||'-'};
             });
             if(rows.some(e=>e.qty<1)){showActionMessage('Dispatch इतिहास में गलत मात्रा मिली। रिकॉर्ड सुधारने तक स्लिप प्रिंट नहीं होगी।','error');return;}
+            const dispatchDates=[...new Set(rows.map(row=>row.date).filter(date=>date&&date!=='-'))];
+            const dispatchDateLabel=dispatchDates.length?dispatchDates.join(', '):'-';
             const area=document.getElementById('printableSlipArea');area.dataset.printRestore='dispatch';area.style.display='block';
             area.innerHTML=`
               <div class="rk-slip rk-dispatch-slip rk-print-document" style="background:#fff;color:#111;font-family:Arial,'Noto Sans Devanagari',sans-serif">
                 <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
-                <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Dispatch No.:</b> DSP-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Date:</b> ${new Date().toLocaleDateString('en-GB')}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>DISPATCH SLIP / सामान रवाना पर्ची</h2></td></tr></table>
-                <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान का नाम</th><th>Dispatch Quantity</th></tr></thead><tbody>${rows.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${e.qty}</td></tr>`).join('')}</tbody></table>
+                <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Dispatch No.:</b> DSP-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Dispatch Date(s):</b> ${escapeHtml(dispatchDateLabel)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>DISPATCH SLIP / सामान रवाना पर्ची</h2></td></tr></table>
+                <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>Dispatch Date</th><th>सामान का नाम</th><th>Stock Source</th><th>Dispatch Quantity</th></tr></thead><tbody>${rows.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(e.date)}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.source)}</td><td>${e.qty}</td></tr>`).join('')}</tbody></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>प्राप्तकर्ता हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'dispatchStamp','DISPATCH',new Date().toLocaleDateString('en-GB'))}<b>अधिकृत हस्ताक्षर</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
                 ${settings.termsConditions?`<section style="margin-top:14px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
                 <div class="no-print" style="margin-top:20px;text-align:center"><button onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button onclick="document.getElementById('printableSlipArea').style.display='none'" class="action-btn">बंद करें</button></div>
@@ -6301,10 +6308,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const returnRows=(b.items||[]).map((item,index)=>{const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;const returned=Math.min(sent,Math.max(0,Number(item.returnedQty)||0));const missing=Math.min(Math.max(0,sent-returned),Math.max(0,Number(item.missingQty)||0));return {index,item,sent,returned,missing};}).filter(row=>row.sent>0);if(!returnRows.length){showActionMessage('बुकिंग के सामान से मेल खाती वास्तविक Dispatch History नहीं मिली; Return Slip प्रिंट नहीं हुई।','error');return;}
             const settings=safeGetStorage('softwareSettings',{}),area=document.getElementById('printableSlipArea');area.dataset.printRestore='return';area.style.display='block';
             const returnPrintDate=b.actualReturnDate||new Date().toLocaleDateString('en-GB');
+            const returnDispatchDates=[...new Set(b.dispatchEntries.map(entry=>String(entry.date||b.date||'-')).filter(date=>date&&date!=='-'))];
+            const returnDispatchDateLabel=returnDispatchDates.length?returnDispatchDates.join(', '):(b.date||'-');
             area.innerHTML=`<div class="rk-slip rk-return-slip rk-print-document" style="font-family:Arial,'Noto Sans Devanagari',sans-serif;color:#111;background:#fff">
               <table style="width:100%;border-collapse:collapse"><tr><td style="width:52%;border:1px solid #333;padding:9px"><h2>${escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')}</h2><p>पता: ${escapeHtml(settings.businessAddress||settings.address||'-')}</p><p>मोबाइल: ${escapeHtml(settings.contactNo||'-')}</p></td><td style="border:1px solid #333;padding:9px"><b>ग्राहक:</b> ${escapeHtml(b.name||'-')}<br><b>पता:</b> ${escapeHtml(b.address||'-')}<br><b>मोबाइल:</b> ${escapeHtml(b.mob||'-')}<br><b>Booking ID:</b> #${escapeHtml(getBookingDisplayNumber(b))}</td></tr></table>
               <table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="border:1px solid #333;padding:8px"><b>Return No.:</b> RET-${escapeHtml(getBookingDisplayNumber(b))}</td><td style="border:1px solid #333;padding:8px"><b>Return Date:</b> ${escapeHtml(returnPrintDate)}</td></tr><tr><td colspan="2" style="border:1px solid #333;padding:8px;text-align:center"><h2>RETURN RECEIVED SLIP / सामान वापसी पर्ची</h2></td></tr></table>
-              <p><b>Dispatch Date:</b> ${escapeHtml(b.date||'-')}</p>
+              <p><b>Dispatch Date(s):</b> ${escapeHtml(returnDispatchDateLabel)}</p>
               <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>सामान</th><th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th></tr></thead><tbody>${returnRows.map(({index,item,sent,returned,missing})=>`<tr><td>${index+1}</td><td>${escapeHtml(getStockHindiName(item)||item.name)}</td><td>${sent}</td><td>${returned}</td><td>${missing}</td></tr>`).join('')}</tbody></table>
 
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>

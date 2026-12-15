@@ -1,0 +1,45 @@
+/** Regression tests for invoice thermal selection and accurate slip dispatch metadata. */
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'..','backend','public','index.html'),'utf8');
+
+test('invoice offers A4 and thermal paper choices instead of forcing A4',()=>{
+  const start=html.indexOf('function printInvoice(){');
+  const end=html.indexOf("window.addEventListener('afterprint'",start);
+  assert.ok(start>=0&&end>start,'invoice print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/printWithStampImages\(\);/);
+  assert.doesNotMatch(body,/printWithStampImages\('a4'\)/);
+});
+
+test('invoice A4 fit scaling never overrides 80mm/58mm thermal width',()=>{
+  const start=html.indexOf('async function printWithStampImages(format)');
+  const end=html.indexOf('// Customer login opener',start);
+  assert.ok(start>=0&&end>start,'shared print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/area\.style\.removeProperty\('width'\)/);
+  assert.match(body,/if\(format==='a4'\)\{/);
+  assert.match(body,/area\.dataset\.rkInvoiceFitScale=String\(fitScale\)/);
+});
+
+test('Dispatch slip prints each actual dispatch date and stock source',()=>{
+  const start=html.indexOf('function printDispatchSlip(id) {');
+  const end=html.indexOf('async function sendWhatsAppMessage',start);
+  assert.ok(start>=0&&end>start,'dispatch print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/Dispatch Date\(s\):/);
+  assert.ok(body.includes('<th>Dispatch Date</th><th>सामान का नाम</th><th>Stock Source</th>'));
+  assert.match(body,/escapeHtml\(e\.source\)/);
+});
+
+test('Return slip reports dispatch history dates rather than booking date alone',()=>{
+  const start=html.indexOf('function printReturnSlip(){');
+  const end=html.indexOf('function calculateDashboardStockShortages',start);
+  assert.ok(start>=0&&end>start,'return print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/returnDispatchDateLabel/);
+  assert.match(body,/Dispatch Date\(s\):/);
+});
