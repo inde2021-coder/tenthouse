@@ -51,6 +51,8 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   const motionCss=html.slice(motionStart,motionEnd);
   assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
   assert.match(motionCss, /animation-play-state:running!important/);
+  assert.doesNotMatch(motionCss, /transform:translate3d\\(0,0,0\\)!important/);
+  assert.match(html, /@keyframes rkCustomerMarqueeContinuous[\\s\\S]*?to\\{transform:translate3d\\(-50%,0,0\\)\\}/);
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
   assert.match(motionCss, /rk-booking-back-home/);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
