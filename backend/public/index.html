@@ -7009,18 +7009,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-customer-sync-dot-visible-v1">
-/* Green=online, blue=pending sync, red=offline. */
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{
- display:block!important;position:absolute!important;top:10px!important;right:12px!important;left:auto!important;bottom:auto!important;
- width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;flex:0 0 11px!important;
- margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;z-index:1300!important;
- background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 10px rgba(22,163,74,.75)!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-syncing{background:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.2),0 0 10px rgba(37,99,235,.8)!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 10px rgba(220,38,38,.8)!important}
-@media(max-width:420px){html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{top:8px!important;right:9px!important}}
-</style>
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
@@ -9560,4 +9549,16 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-payme
 
 
 
+<style id="rk-customer-sync-dot-visible-v1">
+/* Green=online, blue=pending sync, red=offline. */
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{
+ display:block!important;position:absolute!important;top:10px!important;right:12px!important;left:auto!important;bottom:auto!important;
+ width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;flex:0 0 11px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;z-index:1300!important;
+ background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 10px rgba(22,163,74,.75)!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-syncing{background:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.2),0 0 10px rgba(37,99,235,.8)!important}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 10px rgba(220,38,38,.8)!important}
+@media(max-width:420px){html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{top:8px!important;right:9px!important}}
+</style>
 </body></html>

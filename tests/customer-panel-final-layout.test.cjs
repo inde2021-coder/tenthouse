@@ -42,8 +42,8 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(portal, /class="rk-customer-booking-search"/);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(html, /rk-customer-sync-dot-visible-v1/);
-  assert.match(html, /#rkCustomerConnectionDot\\.is-syncing/);
-  assert.match(html, /#rkCustomerConnectionDot\\.is-offline/);
+  assert.ok(html.includes("#rkCustomerConnectionDot.is-syncing"));
+  assert.ok(html.includes("#rkCustomerConnectionDot.is-offline"));
   assert.match(portal, /class="rk-customer-brand-mark" role="button" tabindex="0"/);
   assert.match(html, /setTimeout\(show,1200\)/);
   assert.match(html, /if\(clickCount>=3\)\{clickCount=0;show\(\);return;\}/);
