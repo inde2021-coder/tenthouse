@@ -4,15 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const files = [
-  path.join(root, 'index.html'),
-  path.join(root, 'public', 'index.html'),
-  path.join(root, 'backend', 'public', 'index.html')
-];
-const html = fs.readFileSync(files[0], 'utf8');
+const canonicalHtml = path.join(root, 'backend', 'public', 'index.html');
+const html = fs.readFileSync(canonicalHtml, 'utf8');
 
-test('all three deployed HTML entry points stay byte-identical after print fixes', () => {
-  for (const file of files) assert.equal(fs.readFileSync(file, 'utf8'), html, path.relative(root, file));
+test('the single canonical deployed HTML entry point exists and is readable', () => {
+  assert.ok(fs.statSync(canonicalHtml).isFile());
+  assert.ok(html.includes('<!DOCTYPE html>') || html.includes('<html'));
+  assert.ok(!fs.existsSync(path.join(root, 'index.html')), 'obsolete root HTML copy must stay deleted');
+  assert.ok(!fs.existsSync(path.join(root, 'public', 'index.html')), 'obsolete public HTML copy must stay deleted');
 });
 
 test('last print stylesheet restores dark-theme text fill to readable black', () => {
