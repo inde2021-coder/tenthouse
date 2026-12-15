@@ -55,6 +55,13 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(html, /@keyframes rkCustomerMarqueeContinuous[\\s\\S]*?to\\{transform:translate3d\\(-50%,0,0\\)\\}/);
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
   assert.match(motionCss, /rk-booking-back-home/);
+  assert.match(portal, /शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर/);
+  assert.match(portal, /आसान बुकिंग और भरोसेमंद किराया सेवा/);
+  assert.doesNotMatch(portal, /<p class="rk-hero-description">शादी, भंडारा और आयोजनों/);
+  assert.match(portal, /मेहमानों का मान बढ़े, खुशियों से महके द्वार/);
+  assert.match(portal, /साफ़ बर्तनों की सेवा से यादगार बने हर त्योहार/);
+  assert.match(html, /rk-customer-copy-arrangement-2026-12-15/);
+  assert.match(html, /white-space:nowrap!important/);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(html, /rk-customer-sync-dot-visible-v1/);
   assert.ok(html.includes("#rkCustomerConnectionDot.is-syncing"));
