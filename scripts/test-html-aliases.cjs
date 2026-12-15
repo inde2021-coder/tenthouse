@@ -4,28 +4,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const canonical = path.join(root, 'backend', 'public', 'index.html');
-const marker = path.join(root, '.test-html-aliases-ready');
-const aliases = ['index.html', path.join('public', 'index.html')];
+const canonical = path.resolve(root, 'backend', 'public', 'index.html');
+const rootAlias = path.resolve(root, 'index.html');
+const publicAlias = path.resolve(root, 'public', 'index.html');
+const marker = path.resolve(root, '.test-html-aliases-ready');
 
 function cleanup() {
   if (!fs.existsSync(marker)) return;
-  for (const relative of aliases) {
-    const target = path.join(root, relative);
-    if (fs.existsSync(target)) fs.unlinkSync(target);
-  }
+  if (fs.existsSync(rootAlias)) fs.unlinkSync(rootAlias);
+  if (fs.existsSync(publicAlias)) fs.unlinkSync(publicAlias);
   fs.unlinkSync(marker);
 }
 
 function prepare() {
   if (!fs.existsSync(canonical)) throw new Error('Canonical deployed HTML is missing: ' + canonical);
   cleanup();
-  for (const relative of aliases) {
-    const target = path.join(root, relative);
-    if (fs.existsSync(target)) throw new Error('Refusing to overwrite existing path while preparing test aliases: ' + relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(canonical, target);
-  }
+  if (fs.existsSync(rootAlias)) throw new Error('Refusing to overwrite existing root HTML test path.');
+  if (fs.existsSync(publicAlias)) throw new Error('Refusing to overwrite existing public HTML test path.');
+  fs.copyFileSync(canonical, rootAlias);
+  fs.mkdirSync(path.dirname(publicAlias), { recursive: true });
+  fs.copyFileSync(canonical, publicAlias);
   fs.writeFileSync(marker, 'temporary test aliases prepared', 'utf8');
 }
 
