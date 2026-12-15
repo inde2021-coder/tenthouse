@@ -1,3 +1,4 @@
+<!-- DEVELOPER NOTE (हिंदी): Shop brand logo SVG asset. यह branding artwork है; इसे HTML/CSS में logo image के रूप में उपयोग किया जाता है। Aspect ratio और accessible alt text संबंधित HTML में रखें। -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t d">
 <title id="t">Radhe Krishna devotional emblem</title><desc id="d">Golden devotional emblem with peacock feather, flute and lotus.</desc>
 <defs>
