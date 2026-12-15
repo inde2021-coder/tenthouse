@@ -1,4 +1,3 @@
-<!-- DEVELOPER NOTE (हिंदी): Public compatibility copy of jugs carousel illustration. Keep asset content/path parity with backend/public copy. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-hidden="true"><defs>
  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#211a3c"/><stop offset=".48" stop-color="#0d1a35"/><stop offset="1" stop-color="#050b18"/></linearGradient>
  <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#9fb1c3"/><stop offset=".36" stop-color="#f8fcff"/><stop offset=".62" stop-color="#6b8095"/><stop offset=".82" stop-color="#e9f0f6"/><stop offset="1" stop-color="#40536a"/></linearGradient>
