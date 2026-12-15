@@ -11,6 +11,8 @@ test('invoice offers A4 and thermal paper choices instead of forcing A4',()=>{
   const end=html.indexOf("window.addEventListener('afterprint'",start);
   assert.ok(start>=0&&end>start,'invoice print handler exists');
   const body=html.slice(start,end);
+  assert.match(body,/invoiceClone\.removeAttribute\('id'\)/);
+  assert.match(body,/invoiceClone\.classList\.add\('rk-print-document'\)/);
   assert.match(body,/printWithStampImages\(\);/);
   assert.doesNotMatch(body,/printWithStampImages\('a4'\)/);
 });
@@ -105,7 +107,7 @@ test('slip and invoice print isolates the printable area and excludes the custom
   assert.match(css,/@media print/);
   assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
   assert.match(css,/body\.rk-print-isolated > #printableSlipArea\{[\s\S]*display:block!important/);
-  assert.match(html,/if\(!barcodeActive\) document\.body\.classList\.add\('rk-print-isolated'\)/);
+  assert.match(html,/if\(!barcodeActive\)\{[\s\S]*document\.body\.classList\.add\('rk-print-isolated'\)/);
   assert.match(html,/afterprint',\(\)=>\{document\.body\.classList\.remove\('rk-print-isolated'\)/);
 });
 
@@ -131,4 +133,25 @@ test('invoice, dispatch slip and return slip use unified professional white-pape
   assert.match(css,/@media print/);
   assert.match(css,/rk-print-isolated #printableSlipArea/);
   assert.match(css,/page-break-inside:avoid!important/);
+});
+
+test('quotation print clones only the document, strips controls, and marks its type',()=>{
+  const start=html.indexOf('function printBusinessDocument(){');
+  const end=html.indexOf('window.onload = function()',start);
+  assert.ok(start>=0&&end>start,'business document print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/preview\.firstElementChild\.cloneNode\(true\)/);
+  assert.match(body,/documentClone\.classList\.add\('rk-print-document'\)/);
+  assert.match(body,/querySelectorAll\('\.no-print,\[data-no-print\],button'\)/);
+  assert.match(body,/area\.dataset\.documentType/);
+  assert.match(body,/area\.replaceChildren\(documentClone\)/);
+});
+
+test('closing a print preview resets print isolation and page format state',()=>{
+  const start=html.indexOf('function closePrintableSlipPreview(){');
+  const end=html.indexOf('function printReturnSlip(){',start);
+  const body=html.slice(start,end);
+  assert.match(body,/document\.body\.classList\.remove\('rk-print-isolated'\)/);
+  assert.match(body,/delete area\.dataset\.printRestore/);
+  assert.match(body,/rk-print-page-format/);
 });
