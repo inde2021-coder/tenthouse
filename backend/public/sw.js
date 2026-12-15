@@ -1,3 +1,9 @@
+/*
+ * DEVELOPER NOTE (हिंदी): PWA service worker केवल public app-shell files cache करता है।
+ * Install cache बनाता है, activate पुराने app-shell cache हटाता है और fetch same-origin
+ * safe GET requests को serve करता है। /api/, authenticated, customer, payment या Firebase
+ * data कभी cache न करें। Shell asset बदलने पर CACHE_NAME version bump और offline tests करें।
+ */
 /* Safe app-shell cache. Never cache API, customer, payment, or Firebase data. */
 const CACHE_NAME = 'rk-tent-erp-shell-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
