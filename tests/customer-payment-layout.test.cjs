@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Payment form layout regression; payment mode के अनुसार QR/UTR/advance fields की visibility और amount placement verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
