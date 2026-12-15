@@ -52,7 +52,8 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
   assert.match(motionCss, /animation-play-state:running!important/);
   assert.doesNotMatch(motionCss, /transform:translate3d\\(0,0,0\\)!important/);
-  assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));\n  assert.ok(html.includes('to{transform:translate3d(-50%,0,0)}'));
+  assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
+  assert.ok(html.includes('to{transform:translate3d(-50%,0,0)}'));
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);
   assert.match(motionCss, /rk-booking-back-home/);
   assert.match(portal, /शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर/);
