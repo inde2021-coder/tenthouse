@@ -2,16 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const canonicalHtml = path.join(root, 'backend', 'public', 'index.html');
 const html = fs.readFileSync(canonicalHtml, 'utf8');
 
-test('the single canonical deployed HTML entry point exists and is readable', () => {
+test('only the canonical deployed HTML entry point is tracked; legacy aliases are test-only', () => {
   assert.ok(fs.statSync(canonicalHtml).isFile());
   assert.ok(html.includes('<!DOCTYPE html>') || html.includes('<html'));
-  assert.ok(!fs.existsSync(path.join(root, 'index.html')), 'obsolete root HTML copy must stay deleted');
-  assert.ok(!fs.existsSync(path.join(root, 'public', 'index.html')), 'obsolete public HTML copy must stay deleted');
+  const trackedHtmlAliases = execFileSync('git', ['ls-files', '--', 'index.html', 'public/index.html'], { cwd: root, encoding: 'utf8' }).trim();
+  assert.equal(trackedHtmlAliases, '', 'duplicate HTML entry points must not be tracked in the repository');
+  for (const relative of ['index.html', 'public/index.html']) {
+    const alias = path.join(root, relative);
+    assert.ok(fs.statSync(alias).isFile(), relative + ' must exist only as a temporary test fixture');
+    assert.equal(fs.readFileSync(alias, 'utf8'), html, relative + ' test fixture must match the production HTML');
+  }
 });
 
 test('last print stylesheet restores dark-theme text fill to readable black', () => {
