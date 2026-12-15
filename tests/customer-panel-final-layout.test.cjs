@@ -1,0 +1,49 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const files = ['index.html', 'public/index.html', 'backend/public/index.html'];
+const root = path.resolve(__dirname, '..');
+
+test('Customer Panel has one final layout authority after legacy reference overrides', () => {
+  const sources = files.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
+  for (const [index, html] of sources.entries()) {
+    const marker = '<style id="rk-customer-panel-final-layout-2026-12-15">';
+    const start = html.lastIndexOf(marker);
+    assert.ok(start > html.indexOf('rk-reference-grid-refinement-2026'), files[index] + ' final layout must follow retired reference CSS');
+    const end = html.indexOf('</style>', start);
+    assert.ok(end > start);
+    const css = html.slice(start, end);
+    for (const required of [
+      '#customerFirstPortal#customerFirstPortal .rk-customer-shell{',
+      '#customerFirstPortal#customerFirstPortal .rk-customer-form{',
+      '#customerFirstPortal#customerFirstPortal .rk-booking-tracker{',
+      '#customerFirstPortal#customerFirstPortal #rkDeveloperDetails.rk-developer-footer{',
+      '#customerFirstPortal#customerFirstPortal .rk-hero-art{',
+      '#customerFirstPortal#customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]',
+      '#customerFirstPortal#customerFirstPortal .rk-reference-nav',
+    ]) assert.ok(css.includes(required), files[index] + ' missing ' + required);
+    assert.match(css, /grid-template-areas:none!important/);
+    assert.match(css, /\.rk-customer-form\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+    assert.match(css, /@media\(max-width:760px\)/);
+    assert.doesNotMatch(css, /#adminPanel|#dispatch|#stock/);
+  }
+  assert.equal(sources[0], sources[1]);
+  assert.equal(sources[0], sources[2]);
+});
+
+test('Customer Panel keeps the secret logo gesture, booking search, full form and legal footer', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const portal = html.slice(html.indexOf('id="customerFirstPortal"'));
+  for (const id of ['portalCustName','portalCustMob','portalCustAddress','portalEventType','portalGuestCount','portalEventDate','portalReturnDate','portalStockSelect','portalItemQty','portalPayMode','rkTrackBookingId','rkTrackMobile','rkDeveloperDetails']) {
+    assert.ok(portal.includes('id="' + id + '"'), id + ' must remain in Customer Panel');
+  }
+  assert.match(portal, /class="rk-customer-booking-search"/);
+  assert.match(portal, /class="rk-customer-brand-mark" role="button" tabindex="0"/);
+  assert.match(html, /setTimeout\(show,1200\)/);
+  assert.match(html, /if\(clickCount>=3\)\{clickCount=0;show\(\);return;\}/);
+  assert.match(html, /id="rkHeroCarousel"/);
+  assert.match(html, /id="rkHeroSlideImage"/);
+  assert.match(html, /id="rkCopyrightYear"/);
+});
