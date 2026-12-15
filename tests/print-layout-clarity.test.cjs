@@ -43,3 +43,10 @@ test('invoice, dispatch and return print layouts use legible paper styling and r
   assert.match(style, /rk-print-thermal-58/);
   assert.match(style, /content:attr\(data-label\) !important/);
 });
+
+test('final print override stays before the final Google login script for valid HTML script parsing', () => {
+  const styleAt = html.lastIndexOf('<style id="rk-print-final-legibility-v2">');
+  const loginScriptAt = html.lastIndexOf('<script id="rk-google-identity-services-web-login">');
+  assert.ok(styleAt > 0 && loginScriptAt > styleAt, 'final print CSS must precede the final inline login script');
+  assert.match(html.slice(loginScriptAt), /<\/script>\s*<\/body>\s*<\/html>\s*$/);
+});
