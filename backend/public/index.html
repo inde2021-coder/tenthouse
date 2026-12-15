@@ -2227,7 +2227,7 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             }else{
                 area.insertAdjacentHTML('beforeend','<p style="margin-top:12px;text-align:center;font-size:12px">UPI QR के लिए Settings में UPI ID भरें।</p>');
             }
-            printWithStampImages();
+            printWithStampImages('a4');
         }
         window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
@@ -3841,6 +3841,17 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
                 if(img.decode)return img.decode().catch(()=>Promise.resolve());
                 return new Promise(resolve=>{img.onload=img.onerror=resolve;setTimeout(resolve,2500);});
             }));
+            // Fit the complete invoice (including optional UPI QR) onto one A4 page.
+            if(area.dataset.printRestore==='invoice'){
+                area.style.zoom='1';
+                area.style.setProperty('width','100%','important');
+                const contentHeight=Math.max(area.scrollHeight,area.getBoundingClientRect().height);
+                const availableHeight=1050; // A4 printable height at 96dpi with compact margins.
+                const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1));
+                area.style.zoom=String(fitScale);
+                area.style.setProperty('width',(100/fitScale)+'%','important');
+                area.dataset.rkInvoiceFitScale=String(fitScale);
+            }
             window.print();
         }
 
@@ -6951,7 +6962,46 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-invoice-one-page-monochrome-print-v1">
+/* Print-only ink saving: remove decorative fills while retaining readable black text and table borders. */
+@media print {
+  @page { size:A4 portrait; margin:4mm; }
+  html,body { background:#fff!important; margin:0!important; padding:0!important; }
+  #printableSlipArea,
+  #printableSlipArea * {
+    -webkit-print-color-adjust:economy!important;
+    print-color-adjust:economy!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    background-image:none!important;
+  }
+  #printableSlipArea { background:#fff!important; color:#111!important; }
+  #printableSlipArea * { background-color:transparent!important; }
+  #printableSlipArea .rk-slip,
+  #printableSlipArea .rk-invoice,
+  #printableSlipArea #billingInvoicePreview {
+    background:#fff!important; color:#111!important; border-color:#222!important;
+    border-radius:0!important; box-shadow:none!important;
+  }
+  #printableSlipArea h1,#printableSlipArea h2,#printableSlipArea h3,
+  #printableSlipArea p,#printableSlipArea span,#printableSlipArea strong,
+  #printableSlipArea label,#printableSlipArea th,#printableSlipArea td {
+    color:#111!important;
+  }
+  #printableSlipArea th,#printableSlipArea td {
+    background:transparent!important; border:1px solid #555!important;
+  }
+  #printableSlipArea section,#printableSlipArea div { box-shadow:none!important; }
+  #printableSlipArea .no-print { display:none!important; }
+  #printableSlipArea[data-print-restore="invoice"] {
+    break-inside:avoid!important; page-break-inside:avoid!important;
+    transform-origin:top left!important;
+  }
+}
+</style>
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
