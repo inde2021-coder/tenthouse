@@ -21,10 +21,15 @@ function prepare() {
   cleanup();
   if (fs.existsSync(rootAlias)) throw new Error('Refusing to overwrite existing root HTML test path.');
   if (fs.existsSync(publicAlias)) throw new Error('Refusing to overwrite existing public HTML test path.');
-  fs.copyFileSync(canonical, rootAlias);
   fs.mkdirSync(path.dirname(publicAlias), { recursive: true });
-  fs.copyFileSync(canonical, publicAlias);
   fs.writeFileSync(marker, 'temporary test aliases prepared', 'utf8');
+  try {
+    fs.copyFileSync(canonical, rootAlias);
+    fs.copyFileSync(canonical, publicAlias);
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 const action = process.argv[2];
