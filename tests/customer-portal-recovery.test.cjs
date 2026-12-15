@@ -172,7 +172,7 @@ test('every static Admin/customer button has a click action or form-submit role'
   const html = stripElementBlocks(stripElementBlocks(read(files[0]), 'script'), 'style');
   const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
   assert.ok(buttons.length >= 60, 'expected the shipped page controls');
-  const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]));
+  const inert = buttons.filter(match => !/\bonclick=/.test(match[1]) && !/\btype="submit"/.test(match[1]) && !/\bdata-rk-carousel-step=|\bdata-rk-slide=/.test(match[1]));
   assert.deepEqual(inert.map(match => match[1]), [], 'every static button must have a wired action');
 });
 
@@ -181,7 +181,7 @@ test('Customer shop name is prominent and announcement text scrolls continuously
   assert.ok(html.includes('rk-customer-brand-marquee-polish-2026-12-14'));
   assert.ok(html.includes('#customerFirstPortal #portalShopTitle'));
   assert.ok(html.includes('font-size:clamp(23px,6vw,37px)!important'));
-  assert.ok(html.includes('<span aria-hidden="true">शादी, जन्मदिन'));
+  assert.ok(html.includes('<span aria-hidden="true">शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।'));
   assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
   assert.ok(html.includes('translate3d(-50%,0,0)'));
   assert.ok(html.includes('animation:rkCustomerMarqueeContinuous 22s linear infinite!important'));
@@ -198,4 +198,48 @@ test('Customer Panel booking search, stable hero, compact developer details and 
   assert.match(html, /e\.key==='Enter'\|\|e\.key===' '/);
   const sw = read(path.join(root, 'sw.js'));
   assert.match(sw, /rk-tent-erp-shell-v6/);
+});
+
+test('Admin layout override CSS is isolated from Customer Panel styles', () => {
+  const html = read(files[0]);
+  const start = html.indexOf('<style id="rk-systematic-layout-overrides">');
+  assert.ok(start >= 0, 'systematic layout override block must exist');
+  const end = html.indexOf('</style>', start);
+  assert.ok(end > start, 'systematic layout override block must close');
+  const css = html.slice(start, end);
+  assert.match(css, /#adminPanel\s+button/);
+  assert.match(css, /#adminPanel\s+\.form-grid/);
+  assert.match(css, /#adminPanel\s+\.glass-card-blue/);
+  assert.doesNotMatch(css, /(?:^|,)\s*(?:\.table-responsive|td\.table-actions|\.rk-payment-total-card|\.rk-cash-total|\.rk-online-total|\.rk-settings-logout)\b/m,
+    'Admin-only layout selectors must not leak into Customer Panel');
+});
+
+test('secondary layout overrides keep Admin tables, totals and Settings styles out of Customer Panel', () => {
+  const html = read(files[0]);
+  const start = html.indexOf('<style id="rk-table-actions-and-payment-contrast-fix">');
+  assert.ok(start >= 0);
+  const end = html.indexOf('</style>', start);
+  const css = html.slice(start, end);
+  for (const selector of [
+    '#adminPanel .table-responsive',
+    '#adminPanel td.table-actions',
+    '#adminPanel .rk-payment-total-card',
+    '#adminPanel .rk-cash-total',
+    '#adminPanel .rk-online-total',
+    '#adminPanel .rk-settings-logout',
+  ]) assert.ok(css.includes(selector), `missing scoped Admin selector: ${selector}`);
+  assert.doesNotMatch(css, /(?:^|,)\s*(?:\.table-responsive|td\.table-actions|\.rk-payment-total-card|\.rk-cash-total|\.rk-online-total|\.rk-settings-logout)\b/m,
+    'Admin-only selectors must not be global');
+});
+
+test('Customer advance amount stays hidden for Cash and opens only for UPI or Cash Advance', () => {
+  const html = read(files[0]);
+  assert.match(html, /<option value="Cash">नकद \(Cash\)<\/option>/);
+  assert.match(html, /<option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option>/);
+  assert.match(html, /<option value="Advance">एडवांस पेमेंट \(नकद\)<\/option>/);
+  assert.match(html, /id="portalAdvanceAmountField" hidden style="display:none"/);
+  assert.match(html, /const amountSelected=mode==='UPI'\|\|mode==='Advance'/);
+  assert.match(html, /const onlineSelected=mode==='UPI'/);
+  assert.match(html, /selectedPayMode==='Advance'\?'Cash':selectedPayMode/,
+    'Cash Advance must be saved using the existing Cash payment mode');
 });
