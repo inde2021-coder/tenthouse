@@ -1,3 +1,11 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Stock data normalization, mutation, reservation और concurrency rules।
+ * Firebase writes से पहले nested undefined values हटाना आवश्यक है। Stock identity,
+ * reserved/undispatched quantity और available quantity एक ही invariant से calculate हों।
+ * किसी mutation में transaction/expected snapshot checks bypass न करें।
+ * Tests: backend/test/stock-write.test.js, backend/test/stock-reservations.test.js,
+ * tests/stock-list-regression.test.cjs और tests/dispatch-stock-regression.test.cjs.
+ */
 // Firebase Realtime Database rejects undefined at any depth. Sanitize the
 // complete stock snapshot before transaction writes, including untouched legacy rows.
 export function removeUndefinedValues(value) {
