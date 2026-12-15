@@ -1,3 +1,9 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Admin stock rows से सुरक्षित public customer stock projection बनाता है।
+ * Hindi-name map display labels के लिए है; public row sanitizer invalid/empty/zero stock
+ * को रोकता है। यहाँ private/admin-only fields ग्राहक payload में expose न करें।
+ * Tests: backend/test/stock-catalog.test.js और tests/dispatch-stock-regression.test.cjs.
+ */
 const STOCK_HINDI_NAMES = Object.freeze({
   'Ganji + Jhakni':'गंजी + झकनी','Glass':'गिलास','Chawal Tap':'चावल टप','Kawcha':'कड़छा',
   'Steel Balti':'स्टील बाल्टी','Kalai Balti':'कलई बाल्टी','Chawal Chhanna':'चावल छन्ना',
