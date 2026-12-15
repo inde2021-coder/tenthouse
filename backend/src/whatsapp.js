@@ -1,3 +1,10 @@
+/**
+ * DEVELOPER NOTE (हिंदी): WhatsApp Cloud API payload/error helpers और conservative booking parser।
+ * Parser को अस्पष्ट message से तारीख, quantity, rent या stock invent नहीं करना चाहिए।
+ * Date validation, bearer token extraction, delivery status और provider error mapping अलग
+ * concerns हैं। Webhook signature/token handling बदलने पर backend/test/whatsapp.test.js
+ * तथा tests/backend-api.test.cjs भी चलाएँ।
+ */
 // Conservative WhatsApp booking parser: never invents dates, quantities, rates or stock.
 const MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
 function validDate(y,m,d) {
