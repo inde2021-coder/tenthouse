@@ -1,3 +1,10 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Booking payment ledger से paid/due/notification amounts निकालता है।
+ * Non-negative amount normalization, verified advance eligibility और installment sum
+ * को UI ledger rules के अनुरूप रखना आवश्यक है। यहाँ गलत बदलाव ग्राहक का due/bill बदल सकता है।
+ * किसी नए payment source को शामिल करने से पहले backend/test/booking-billing.test.js,
+ * API tests और browser-side calculation helpers की तुलना करें।
+ */
 function nonNegativeAmount(value) {
   const amount = Number(value);
   return Number.isFinite(amount) ? Math.max(0, amount) : 0;
