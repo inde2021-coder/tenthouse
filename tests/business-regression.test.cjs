@@ -1085,7 +1085,7 @@ test('customer header buttons are removed without removing booking and tracker c
   assert.ok(html.includes("!['home','booking','track','developer'].includes(view)"), 'existing customer views remain supported');
   assert.ok(html.includes('id="rkDeveloperDetails"'), 'developer details remain in the portal');
   assert.ok(html.includes('<form class="rk-customer-form"'), 'customer booking form remains available');
-  assert.ok(html.includes('class="rk-hero-cta"'), 'hero booking call-to-action remains available');
+  assert.ok(html.includes('class="rk-hero-cta rk-hero-booking-cta"') && html.includes('class="rk-hero-cta rk-hero-search-cta"'), 'hero booking call-to-action remains available');
   assert.ok(!html.includes('<nav class="rk-reference-nav"'), 'all four customer header navigation buttons are removed');
   assert.ok(!/class="rk-nav-(?:home|book|track|developer)"/.test(html), 'no customer header navigation button remains');
 });
@@ -1663,7 +1663,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
   assert.ok(html.includes('@media(max-width:720px)'));
-  assert.ok(html.includes("document.getElementById('portalCustName').scrollIntoView"));
+  assert.ok(html.includes("if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);"));
   assert.ok(html.includes('onsubmit="saveCustomerBooking(event)"'));
 });
 
@@ -4095,18 +4095,24 @@ test('Admin dashboard branding is displayed once in the responsive top banner', 
 
 test('Customer booking and search actions live in the hero and switch exclusive views', () => {
   assert.ok(html.includes('class="rk-hero-actions"'));
-  assert.ok(html.includes('class="rk-hero-booking-cta" onclick="setCustomerPanelView(\'booking\')"'));
-  assert.ok(html.includes('class="rk-hero-search-cta" onclick="setCustomerPanelView(\'track\')"'));
+  assert.ok(html.includes('class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView(\'booking\')"'));
+  assert.ok(html.includes('class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView(\'track\')"'));
   assert.doesNotMatch(html, /<div class="rk-customer-search-row">/);
   assert.match(html, /portal\.classList\.remove\('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer'\)/);
   assert.match(html, /rk-view-booking \.rk-booking-tracker[\s\S]*?rk-view-track \.rk-customer-form\{display:none!important\}/);
 });
 
-test('Customer booking lookup page stays compact and responsive', () => {
-  assert.ok(html.includes('id="rk-booking-tracker-compact-2026-12"'));
-  assert.match(html, /rk-view-track \.rk-booking-tracker\{[\s\S]*?max-width:660px!important/);
-  assert.match(html, /rk-view-track \.rk-tracker-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.match(html, /rk-view-track \.rk-tracker-result:empty\{[\s\S]*?display:none!important/);
+test('Customer booking lookup page stays compact and responsive in the final CSS cascade', () => {
+  const start=html.lastIndexOf('<style id="rk-customer-view-mode-final-2026-12-15">');
+  const end=html.indexOf('</style>',start);
+  assert.ok(start>html.lastIndexOf('rk-customer-panel-final-layout-2026-12-15'));
+  assert.ok(end>start);
+  const css=html.slice(start,end);
+  assert.match(css, /rk-view-booking \.rk-booking-tracker\{display:none!important/);
+  assert.match(css, /rk-view-track \.rk-customer-form\{display:none!important/);
+  assert.match(css, /rk-view-track \.rk-booking-tracker\{[\s\S]*?max-width:660px!important/);
+  assert.match(css, /rk-view-track \.rk-tracker-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(css, /rk-view-track \.rk-tracker-result:empty\{[\s\S]*?display:none!important/);
 });
 
 test('whole app adds keyboard activation, focus visibility, Escape handling and mobile input modes', () => {
