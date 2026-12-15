@@ -9227,48 +9227,6 @@ function ensureActions(){
  html[class] body #customerFirstPortal .rk-hero-carousel{height:164px!important;min-height:154px!important;max-height:164px!important;}
 }
 </style>
-<script id="rk-customer-utensil-carousel">
-(function(){
- const root=document.getElementById('rkHeroCarousel');
- const image=document.getElementById('rkHeroSlideImage');
- const caption=document.getElementById('rkHeroSlideCaption');
- if(!root||!image||root.dataset.initialized==='true')return;
- root.dataset.initialized='true';
- const slides=[
-  {src:'./bartan-hero.svg',alt:'समारोह के लिए स्टील बर्तन और थाली का सेट',label:'समारोह के लिए स्टील बर्तन'},
-  {src:'./bartan-slide-plates.svg',alt:'स्टील थाली, प्लेट और कटोरी का किराये का सेट',label:'स्टील थाली, प्लेट और कटोरी'},
-  {src:'./bartan-slide-glassware.svg',alt:'स्टील गिलास और पानी के ग्लास',label:'स्टील गिलास और ग्लास सेट'},
-  {src:'./bartan-slide-cookware.svg',alt:'बड़ी कड़ाही, भगोने और ढक्कन वाले बर्तन',label:'बड़ी कड़ाही और भगोने'},
-  {src:'./bartan-slide-serving.svg',alt:'सर्विंग चम्मच, कलछी और स्टील बाल्टी',label:'चम्मच, कलछी और सर्विंग सेट'},
-  {src:'./bartan-slide-jugs.svg',alt:'पानी के जग, स्टील बाल्टी और बड़े कंटेनर',label:'पानी के जग और बड़े कंटेनर'}
- ];
- const dots=[...root.querySelectorAll('[data-rk-slide]')];
- let active=0,timer=null;
- const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function show(index){
-  active=(index+slides.length)%slides.length;
-  const slide=slides[active];
-  image.style.opacity='.18';
-  const preload=new Image();
-  preload.onload=()=>{image.src=slide.src;image.alt=slide.alt;image.style.opacity='1';};
-  preload.onerror=()=>{image.src='./bartan-hero.svg';image.alt='समारोह के लिए स्टील बर्तन';image.style.opacity='1';};
-  preload.src=slide.src;
-  if(caption)caption.textContent=slide.label;
-  dots.forEach((dot,i)=>{const selected=i===active;dot.classList.toggle('is-active',selected);if(selected)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
- }
- function stop(){if(timer){clearInterval(timer);timer=null;}}
- function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),4800);}
- root.querySelectorAll('[data-rk-carousel-step]').forEach(button=>button.addEventListener('click',()=>{show(active+Number(button.dataset.rkCarouselStep||0));start();}));
- dots.forEach((dot)=>dot.addEventListener('click',()=>{show(Number(dot.dataset.rkSlide));start();}));
- root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
- root.addEventListener('focusin',stop);root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget))start();});
- document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
- show(0);start();
-})();
-</script>
-
-
-
 <style id="rk-customer-panel-final-layout-2026-12-15">
 /* One authoritative Customer Panel layout. These rules intentionally outrank the
    retired rk-ref1..rk-ref5 experiments without touching Admin/Dispatch styles. */
@@ -9442,5 +9400,48 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-payme
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{justify-content:center!important;text-align:center!important;font-size:9px!important}
 }
 </style>
+<script id="rk-customer-utensil-carousel">
+(function(){
+ const root=document.getElementById('rkHeroCarousel');
+ const image=document.getElementById('rkHeroSlideImage');
+ const caption=document.getElementById('rkHeroSlideCaption');
+ if(!root||!image||root.dataset.initialized==='true')return;
+ root.dataset.initialized='true';
+ const slides=[
+  {src:'./bartan-hero.svg',alt:'समारोह के लिए स्टील बर्तन और थाली का सेट',label:'समारोह के लिए स्टील बर्तन'},
+  {src:'./bartan-slide-plates.svg',alt:'स्टील थाली, प्लेट और कटोरी का किराये का सेट',label:'स्टील थाली, प्लेट और कटोरी'},
+  {src:'./bartan-slide-glassware.svg',alt:'स्टील गिलास और पानी के ग्लास',label:'स्टील गिलास और ग्लास सेट'},
+  {src:'./bartan-slide-cookware.svg',alt:'बड़ी कड़ाही, भगोने और ढक्कन वाले बर्तन',label:'बड़ी कड़ाही और भगोने'},
+  {src:'./bartan-slide-serving.svg',alt:'सर्विंग चम्मच, कलछी और स्टील बाल्टी',label:'चम्मच, कलछी और सर्विंग सेट'},
+  {src:'./bartan-slide-jugs.svg',alt:'पानी के जग, स्टील बाल्टी और बड़े कंटेनर',label:'पानी के जग और बड़े कंटेनर'}
+ ];
+ const dots=[...root.querySelectorAll('[data-rk-slide]')];
+ let active=0,timer=null;
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function show(index){
+  active=(index+slides.length)%slides.length;
+  const slide=slides[active];
+  image.style.opacity='.18';
+  const preload=new Image();
+  preload.onload=()=>{image.src=slide.src;image.alt=slide.alt;image.style.opacity='1';};
+  preload.onerror=()=>{image.src='./bartan-hero.svg';image.alt='समारोह के लिए स्टील बर्तन';image.style.opacity='1';};
+  preload.src=slide.src;
+  if(caption)caption.textContent=slide.label;
+  dots.forEach((dot,i)=>{const selected=i===active;dot.classList.toggle('is-active',selected);if(selected)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
+ }
+ function stop(){if(timer){clearInterval(timer);timer=null;}}
+ function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),4800);}
+ root.querySelectorAll('[data-rk-carousel-step]').forEach(button=>button.addEventListener('click',()=>{show(active+Number(button.dataset.rkCarouselStep||0));start();}));
+ dots.forEach((dot)=>dot.addEventListener('click',()=>{show(Number(dot.dataset.rkSlide));start();}));
+ root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
+ root.addEventListener('focusin',stop);root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget))start();});
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ show(0);start();
+})();
+</script>
+
+
+
+
 
 </body></html>
