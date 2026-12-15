@@ -9315,6 +9315,7 @@ function ensureActions(){
 
 
 <style id="rk-invoice-preview-layout-v2">
+/* Preview and print typography, balanced totals, terms QR, and fixed stamp/signature placement. */
 #billingInvoicePreview .rk-rental-invoice,#printableSlipArea .rk-rental-invoice{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;background:#fff!important;font-size:9.5pt!important;line-height:1.28!important}
 #billingInvoicePreview .rk-rental-invoice h2,#printableSlipArea .rk-rental-invoice h2{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;font-size:12pt!important;line-height:1.2!important}
 #billingInvoicePreview .rk-rental-invoice p,#printableSlipArea .rk-rental-invoice p{color:#111!important;font-size:9pt!important;line-height:1.25!important;margin:3px 0!important}
@@ -9324,6 +9325,20 @@ function ensureActions(){
 #billingInvoicePreview #rkInvoicePreviewQr,#printableSlipArea #rkInvoicePreviewQr{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;flex:0 0 76px!important}
 #billingInvoicePreview .rk-print-stamp,#printableSlipArea .rk-print-stamp{display:block!important;width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;object-fit:contain!important;margin:0 auto 3px!important}
 #billingInvoicePreview .rk-rental-invoice>div:last-child,#printableSlipArea .rk-rental-invoice>div:last-child{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:12px!important;margin-top:8px!important;min-height:90px!important}
-@media print{#printableSlipArea .rk-rental-invoice{font-size:8.5pt!important;line-height:1.16!important;padding:4mm!important}#printableSlipArea #rkInvoicePreviewQr{width:62px!important;height:62px!important;max-width:62px!important;max-height:62px!important;flex-basis:62px!important}#printableSlipArea .rk-print-stamp{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important}}
+@media print{
+ @page{size:A4 portrait;margin:4mm}
+ html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+ #printableSlipArea .rk-rental-invoice,#printableSlipArea .rk-rental-invoice *{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important}
+ #printableSlipArea .rk-rental-invoice{font-size:8.5pt!important;line-height:1.16!important;padding:4mm!important;background:#fff!important}
+ #printableSlipArea .rk-rental-invoice *{background-color:transparent!important;background-image:none!important}
+ #printableSlipArea .rk-rental-invoice table{background:#fff!important;border-collapse:collapse!important;table-layout:fixed!important;width:100%!important}
+ #printableSlipArea .rk-rental-invoice th,#printableSlipArea .rk-rental-invoice td{border:1px solid #555!important;padding:3px 4px!important;font-size:8pt!important;line-height:1.16!important;vertical-align:top!important}
+ #printableSlipArea .rk-invoice-amount-cell{text-align:right!important;white-space:normal!important}
+ #printableSlipArea .rk-invoice-qr-block{gap:5px!important;margin-top:3px!important;padding-top:3px!important}
+ #printableSlipArea #rkInvoicePreviewQr{width:62px!important;height:62px!important;max-width:62px!important;max-height:62px!important;flex-basis:62px!important}
+ #printableSlipArea .rk-rental-invoice>div:last-child{margin-top:5px!important;min-height:72px!important}
+ #printableSlipArea .rk-print-stamp{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important}
+ #printableSlipArea .rk-invoice-terms-cell,#printableSlipArea .rk-invoice-amount-cell,#printableSlipArea .rk-invoice-signature-grid{break-inside:avoid!important;page-break-inside:avoid!important}
+}
 </style>
 </body></html>
