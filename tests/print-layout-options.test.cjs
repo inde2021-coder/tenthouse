@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Print configuration/options regression; print mode और selected output options सही तरह reflect हों। */
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
