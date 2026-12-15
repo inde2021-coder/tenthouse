@@ -1,4 +1,9 @@
-/* DEVELOPER NOTE (हिंदी): Root service-worker compatibility copy. केवल public app-shell cache करें; API, authenticated, customer और payment data cache न करें। Cache version बदलने पर deployed/public copies से parity जाँचें। */
+/*
+ * DEVELOPER NOTE (हिंदी): Shared PWA service-worker implementation.
+ * केवल public app-shell/static assets cache करें; /api/, authenticated, customer,
+ * payment या Firebase data कभी cache न करें। तीनों deployable copies byte-identical रखें।
+ * Cache policy बदलने पर offline behavior और service-worker regression tests चलाएँ।
+ */
 /* Safe app-shell cache. Never cache API, customer, payment, or Firebase data. */
 const CACHE_NAME = 'rk-tent-erp-shell-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
