@@ -50,3 +50,24 @@ test('final print override stays before the final Google login script for valid 
   assert.ok(styleAt > 0 && loginScriptAt > styleAt, 'final print CSS must precede the final inline login script');
   assert.match(html.slice(loginScriptAt), /<\/script>\s*<\/body>\s*<\/html>\s*$/);
 });
+
+test('final print typography override keeps Dispatch, Return and Invoice readable and paginated', () => {
+  const styleAt = html.lastIndexOf('<style id="rk-print-page-typography-layout-v3">');
+  const loginScriptAt = html.lastIndexOf('<script id="rk-google-identity-services-web-login">');
+  assert.ok(styleAt > 0 && loginScriptAt > styleAt, 'unified print layer must load before the final login script');
+  const style = html.slice(styleAt, html.indexOf('</style>', styleAt));
+  for (const rule of [
+    'Noto Sans Devanagari',
+    'font-size:9.5pt!important',
+    'color:#111!important',
+    'background:#e8edf3!important',
+    'table-layout:auto!important',
+    'display:table-header-group!important',
+    'break-inside:avoid!important',
+    'rk-dispatch-slip',
+    'rk-return-slip',
+    'rk-rental-invoice',
+    'rk-print-thermal-80',
+    'rk-print-thermal-58'
+  ]) assert.ok(style.includes(rule), 'unified print stylesheet must include ' + rule);
+});
