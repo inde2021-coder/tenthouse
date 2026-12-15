@@ -10195,10 +10195,17 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand-copy{overflow:visible!important;padding-top:7px!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle{overflow:visible!important;line-height:1.35!important;padding-top:2px!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #displayShopName{display:inline-block!important;vertical-align:middle!important;padding-top:1px!important;}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot#rkCustomerConnectionDot{display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;top:auto!important;right:16px!important;bottom:16px!important;left:auto!important;z-index:2147483000!important;width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;margin:0!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#16a34a!important;pointer-events:none!important;}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal > #rkCustomerConnectionDot#rkCustomerConnectionDot{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:auto!important;right:16px!important;bottom:16px!important;left:auto!important;z-index:2147483000!important;width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;margin:0!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#16a34a!important;pointer-events:none!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot#rkCustomerConnectionDot.is-syncing{background:#2563eb!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot#rkCustomerConnectionDot.is-offline{background:#dc2626!important;}
 </style>
+<script id="rk-customer-sync-dot-root-anchor-v1">
+(function(){
+ const root=document.getElementById('customerFirstPortal');
+ const dot=document.getElementById('rkCustomerConnectionDot');
+ if(root&&dot&&dot.parentElement!==root)root.appendChild(dot);
+})();
+</script>
 <script id="rk-customer-utensil-carousel">
 (function(){
  const root=document.getElementById('rkHeroCarousel');
