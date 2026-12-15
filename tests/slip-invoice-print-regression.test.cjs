@@ -118,3 +118,17 @@ test('quotation and print isolation styles are installed in the main document, n
   assert.ok(html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15')>qrTemplateEnd);
   assert.ok(actualBodyClose>html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15'));
 });
+
+test('invoice, dispatch slip and return slip use unified professional white-paper preview and print styles',()=>{
+  assert.match(html,/rk-invoice-dispatch-return-professional-2026-12-15/);
+  const start=html.indexOf('rk-invoice-dispatch-return-professional-2026-12-15');
+  const end=html.indexOf('</style>',start);
+  const css=html.slice(start,end);
+  for(const cls of ['.rk-rental-invoice','.rk-dispatch-slip','.rk-return-slip']) assert.ok(css.includes(cls),cls+' style exists');
+  assert.match(css,/background:#fff!important/);
+  assert.match(css,/color:#172033!important/);
+  assert.match(css,/box-shadow:none!important/);
+  assert.match(css,/@media print/);
+  assert.match(css,/rk-print-isolated #printableSlipArea/);
+  assert.match(css,/page-break-inside:avoid!important/);
+});
