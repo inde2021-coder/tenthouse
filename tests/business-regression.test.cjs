@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): व्यापक business regression suite। Booking IDs, payments, stock, dispatch, Firebase/API और अन्य critical source contracts यहाँ जाँचे जाते हैं; नए business rule के लिए focused test भी जोड़ें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
