@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Customer portal recovery suite; booking form, navigation, footer और आवश्यक portal controls की presence/visibility contracts verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
