@@ -30,3 +30,10 @@ Webhook routes `/api/webhook` और `/webhooks/whatsapp` Meta signature verific
 
 ## Test
 Meta test number से पहले greeting, menu, complete booking details, Confirm Booking, duplicate confirm, unavailable item, insufficient stock, admin approve/reject, advance verification और retry/dead-letter flows जाँचें। Production credentials और real Meta delivery के बिना live WhatsApp delivery test पास नहीं माना जाएगा।
+
+
+---
+
+## नए डेवलपर के लिए विस्तृत हिंदी coding guide
+
+पूरे repository की file-by-file architecture, backend modules, frontend function groups, Android WebView, Firebase rules, CI workflows, test suite, security invariants और safe change process के लिए [`docs/DEVELOPER_GUIDE_HI.md`](docs/DEVELOPER_GUIDE_HI.md) देखें। यह internal developer documentation है; customer/Admin UI में render नहीं होती।

@@ -1,3 +1,9 @@
+/**
+ * DEVELOPER NOTE (हिंदी): GitHub Actions OIDC claims का allow-list validator।
+ * Issuer, audience, repository, branch/ref, workflow_ref, event_name, expiry और nbf
+ * सभी strict checks हैं। इनमें से कोई check हटाने/ढीला करने से scheduled worker endpoint
+ * अनधिकृत workflow से invoke हो सकता है। Tests: backend/test/github-oidc.test.js.
+ */
 const EXPECTED_ISSUER = 'https://token.actions.githubusercontent.com';
 const EXPECTED_AUDIENCE = 'tenthouse-whatsapp-outbox';
 const EXPECTED_REPOSITORY = 'inde2021-coder/tenthouse';

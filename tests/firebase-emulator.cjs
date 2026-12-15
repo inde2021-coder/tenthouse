@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Firebase Realtime Database emulator integration tests। Rules unit-testing environment, auth contexts, offline/online transitions और frontend merge protocol को exercise करती हैं; emulator lifecycle/cleanup सुरक्षित रखें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

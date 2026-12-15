@@ -134,3 +134,10 @@ AI असिस्टेंट के लिए केवल HTML या APK प
 - Tax Invoice: editable GST दर तथा CGST+SGST या IGST विभाजन; सेव करने से पहले Business Card में सही 15-अक्षर GSTIN आवश्यक है।
 - Print dialog में “Save as PDF” चुनकर PDF बनाई जा सकती है।
 - Tax Invoice में HSN/SAC और प्रति-item GST दर दी जा सकती है; खाली GST दर के लिए Default GST% लागू होता है। सही GST दर, HSN/SAC और place-of-supply की कानूनी पुष्टि व्यवसाय/लेखाकार से करें।
+
+
+---
+
+## नए डेवलपर के लिए विस्तृत हिंदी coding guide
+
+पूरे repository की file-by-file architecture, backend modules, frontend function groups, Android WebView, Firebase rules, CI workflows, test suite, security invariants और safe change process के लिए [`docs/DEVELOPER_GUIDE_HI.md`](docs/DEVELOPER_GUIDE_HI.md) देखें। यह internal developer documentation है; customer/Admin UI में render नहीं होती।

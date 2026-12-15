@@ -1,3 +1,4 @@
+# DEVELOPER NOTE (हिंदी): Dependabot dependency update policy। Ecosystem, package directory, schedule और PR limits यहाँ तय होते हैं। Dependency PR merge करने से पहले CI, security impact और lockfile compatibility जाँचें।
 version: 2
 updates:
   - package-ecosystem: npm

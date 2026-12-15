@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Customer Panel final layout contract tests; canonical HTML, required fields, final CSS overrides, hero/payment/footer और marquee motion rules जाँचती हैं। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -51,7 +52,10 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   const motionCss=html.slice(motionStart,motionEnd);
   assert.match(motionCss, /rkCustomerMarqueeContinuous 22s linear infinite!important/);
   assert.match(motionCss, /animation-play-state:running!important/);
-  assert.doesNotMatch(motionCss, /transform:translate3d\\(0,0,0\\)!important/);
+  assert.doesNotMatch(motionCss, /transform:translate3d\(0,0,0\)!important/);
+  // The final motion style block owns the active marquee animation. A direct
+  // transform declaration with !important would override its keyframe movement.
+  assert.doesNotMatch(motionCss, /(?:^|[;{])\s*transform\s*:[^;]*!important/i, 'final marquee motion CSS must not pin transform');
   assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
   assert.ok(html.includes('to{transform:translate3d(-50%,0,0)}'));
   assert.match(motionCss, /rkCustomerMarqueeContinuous 30s linear infinite!important/);

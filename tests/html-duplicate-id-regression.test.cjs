@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): HTML duplicate-ID detector; IDs को JavaScript, labels और tests refer करते हैं, इसलिए duplicate IDs accessibility और event targeting बिगाड़ते हैं। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

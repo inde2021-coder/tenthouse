@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Stock-write module के focused tests। Nested undefined cleanup, normalization और mutation invariants बदलें तो matching test cases update करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyStockItemMutation, applyStockItemDelete, checkStockReservationAvailability, getUndispatchedReservationItems, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';

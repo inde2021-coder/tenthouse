@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Customer screen states की consistency tests; booking/search/home views एक-दूसरे के fields अनचाहे ढंग से overlap/hide न करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

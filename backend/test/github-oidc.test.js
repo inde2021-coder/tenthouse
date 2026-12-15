@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): GitHub Actions OIDC claims allow-list tests; issuer/audience/repository/ref/workflow/event/expiry के positive और negative cases verify करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isAllowedGitHubActionsClaims } from '../src/github-oidc.js';

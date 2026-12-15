@@ -1,3 +1,6 @@
+# DEVELOPER NOTE (हिंदी): Android APK build workflow।
+# Android source/Gradle configuration के बदलाव पर यह build native compile/package validate करता है।
+# Successful build physical device, signing/release readiness या runtime WebView correctness का प्रमाण नहीं है।
 name: Build Tenthouse Android APK
 
 on:

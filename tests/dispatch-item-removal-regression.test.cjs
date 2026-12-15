@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Dispatch item removal regression; selected row/item delete action और rendered rows का synchronization verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

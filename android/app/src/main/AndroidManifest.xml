@@ -1,3 +1,9 @@
+<!--
+  DEVELOPER NOTE (हिंदी): Android application manifest।
+  यहाँ app/activity identity, permissions, exported state, intent filters और configuration
+  declarations होती हैं। Permission जोड़ने से पहले उसका उपयोग MainActivity और runtime request
+  में verify करें। Exported components और deep links को security review के बिना खुला न छोड़ें।
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />

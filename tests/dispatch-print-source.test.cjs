@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Dispatch slip print source regression; printed content authoritative dispatch rows से आए, unrelated screen controls से नहीं। */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

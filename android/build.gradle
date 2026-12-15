@@ -1,3 +1,6 @@
+// DEVELOPER NOTE (हिंदी): Root Android Gradle plugin/repository configuration।
+// Plugin versions और repository sources पूरे Android build को प्रभावित करते हैं।
+// Version update के बाद clean build और CI Android workflow चलाएँ।
 plugins {
     id 'com.android.application' version '8.7.3' apply false
 }

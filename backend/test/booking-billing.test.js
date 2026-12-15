@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Backend payment ledger calculations की tests; advance eligibility, installments, paid amount और due amount की expected values यहाँ रखें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getBookingPaidAmount, getBookingNotificationBillAmounts } from '../src/booking-billing.js';

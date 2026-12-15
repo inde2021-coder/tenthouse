@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Stock mutation/normalization integration-focused tests; Firebase write payload और legacy row compatibility के cases रखें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyStockItemMutation } from '../src/stock-write.js';

@@ -1,3 +1,7 @@
+# DEVELOPER NOTE (हिंदी): CircleCI validation pipeline configuration।
+# Jobs/steps repository checkout, dependencies, validation और tests चलाते हैं।
+# GitHub Actions के green होने से CircleCI check अपने-आप green नहीं होता; दोनों required
+# checks की status देखें। Commands बदलने पर local scripts और CI environment parity जाँचें।
 version: 2.1
 
 jobs:

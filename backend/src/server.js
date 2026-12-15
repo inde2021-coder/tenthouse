@@ -1,3 +1,11 @@
+/**
+ * DEVELOPER NOTE (हिंदी): यह backend का मुख्य Express API entry point है।
+ * यहाँ middleware/security headers, Firebase Admin initialization, request validation,
+ * authentication/authorization और HTTP routes एक साथ wire होते हैं।
+ * बदलाव से पहले route का method/path, Zod schema, auth middleware, database path,
+ * response/error status और backend-api/business regression tests खोजें।
+ * इस file को छोटा module समझकर isolated replace न करें; इसमें legacy API contracts हैं।
+ */
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';

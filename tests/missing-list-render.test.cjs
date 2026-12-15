@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Missing/shortage item list rendering tests; empty state और real missing-item rows का display contract verify करें। */
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');

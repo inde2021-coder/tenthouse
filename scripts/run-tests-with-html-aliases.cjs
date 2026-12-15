@@ -1,3 +1,9 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Root test orchestration script।
+ * यह पहले temporary HTML aliases prepare करता है, फिर Node test suite या Firebase emulator
+ * suite चलाता है और अंत में aliases cleanup करता है। Exit code CI को test success/failure देता है।
+ * Temporary aliases के ownership marker और cleanup behavior को सुरक्षित रखें।
+ */
 'use strict';
 
 const fs = require('node:fs');

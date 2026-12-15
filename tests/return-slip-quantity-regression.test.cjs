@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Return slip quantity regression; return quantity, original dispatch quantity और remaining stock गणना की consistency verify करें। */
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');

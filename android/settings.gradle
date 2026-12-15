@@ -1,3 +1,6 @@
+// DEVELOPER NOTE (हिंदी): Gradle multi-project settings।
+// Project name, plugin repositories और included modules यहाँ तय होते हैं।
+// Module path बदलने पर app build scripts और CI commands भी update करें।
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
 rootProject.name = "TenthouseERP"

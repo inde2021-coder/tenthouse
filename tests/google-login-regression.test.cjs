@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Google login source regression tests; browser GIS/native credential handoff, callback names और auth error recovery contracts verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -1,3 +1,9 @@
+/**
+ * DEVELOPER NOTE (हिंदी): Test-only HTML alias lifecycle helper।
+ * Canonical source backend/public/index.html है; tests के लिए root/public aliases temporary
+ * copies के रूप में बनते हैं। Ownership marker के बिना existing files delete/overwrite नहीं करता।
+ * Production HTML copies को इस script से manually synchronize न करें।
+ */
 'use strict';
 
 const fs = require('node:fs');

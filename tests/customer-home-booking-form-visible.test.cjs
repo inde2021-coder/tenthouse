@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Customer home पर booking form की visibility regression; navigation cleanup करते समय form fields गायब न हों। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

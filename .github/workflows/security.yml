@@ -1,3 +1,6 @@
+# DEVELOPER NOTE (हिंदी): Dependency/security scanning workflow।
+# Permissions सीमित रखें; alerts और audit findings को PR status से verify करें।
+# Tool/version बदलने पर false positives और scan coverage दोनों review करें।
 name: Security checks
 
 on:

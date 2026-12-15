@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Mobile customer booking-search click regression; touch target, visibility और event handler wiring verify करें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

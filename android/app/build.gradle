@@ -1,3 +1,6 @@
+// DEVELOPER NOTE (हिंदी): Android app module build configuration।
+// Plugins, namespace/application ID, SDK levels, dependencies और build types यहाँ configure होते हैं।
+// SDK/dependency बदलने से minSdk compatibility और Credential Manager/WebView behavior जाँचें।
 plugins {
     id 'com.android.application'
 }

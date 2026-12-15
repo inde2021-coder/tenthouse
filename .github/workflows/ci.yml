@@ -1,3 +1,7 @@
+# DEVELOPER NOTE (हिंदी): GitHub Actions मुख्य CI workflow।
+# Trigger, permissions, concurrency, jobs, setup steps और test commands इसी file में हैं।
+# Least-privilege permissions रखें; secrets केवल protected GitHub Secrets से लें।
+# Workflow बदलने के बाद PR पर actual run logs और सभी required status checks देखें।
 name: ERP checks
 
 on:
