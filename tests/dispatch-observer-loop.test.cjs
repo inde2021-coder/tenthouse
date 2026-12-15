@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Dispatch DOM observer loop guard; MutationObserver callbacks से recursive render/update loop न बने, यह contract जाँचती है। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
