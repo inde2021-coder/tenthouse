@@ -11,6 +11,10 @@ const marker = path.resolve(root, '.test-html-aliases-ready');
 
 function cleanup() {
   if (!fs.existsSync(marker)) return;
+  const ownership = fs.readFileSync(marker, 'utf8');
+  if (ownership !== 'temporary test aliases prepared') {
+    throw new Error('Refusing to remove HTML aliases without a valid ownership marker.');
+  }
   if (fs.existsSync(rootAlias)) fs.unlinkSync(rootAlias);
   if (fs.existsSync(publicAlias)) fs.unlinkSync(publicAlias);
   fs.unlinkSync(marker);
