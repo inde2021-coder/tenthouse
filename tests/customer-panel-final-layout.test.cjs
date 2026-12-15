@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Customer Panel final layout contract tests; canonical HTML, required fields, final CSS overrides, hero/payment/footer और marquee motion rules जाँचती हैं। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
