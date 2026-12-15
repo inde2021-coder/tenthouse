@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Dispatch stock source regression; admin stock snapshot, reservation quantity और public customer stock के अंतर को सुरक्षित रखती है। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
