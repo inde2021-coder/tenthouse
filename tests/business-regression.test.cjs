@@ -2382,15 +2382,17 @@ test('business document print keeps the print target visible until afterprint cl
   assert.ok(code.includes('printWithStampImages()'));
   assert.ok(!code.includes('window.print()'));
   assert.ok(!code.includes("area.style.display='none'"));
-  const preview={innerHTML:'<p>Quotation</p>'};
-  const area={dataset:{},innerHTML:'',style:{display:'none'},classList:{add(){}}};
+  const clone={classList:{add(){}},querySelectorAll:()=>[],cloneNode:()=>clone};
+  const preview={innerHTML:'<p>Quotation</p>',firstElementChild:{cloneNode:()=>clone}};
+  const area={dataset:{},style:{display:'none'},replaceChildren(node){this.printNode=node;}};
   let printCalls=0;
-  const context={document:{getElementById:id=>id==='businessDocumentPreview'?preview:area},printWithStampImages:()=>{printCalls++;},showActionMessage:()=>{}};
+  const context={document:{getElementById:id=>id==='businessDocumentPreview'?preview:id==='printableSlipArea'?area:null},printWithStampImages:()=>{printCalls++;},showActionMessage:()=>{}};
   vm.runInNewContext(code+'\nresult=printBusinessDocument();',context);
   assert.equal(printCalls,1);
   assert.equal(area.dataset.printRestore,'document');
+  assert.equal(area.dataset.documentType,'quotation');
   assert.equal(area.style.display,'block');
-  assert.equal(area.innerHTML,'<p>Quotation</p>');
+  assert.equal(area.printNode,clone);
 });
 
 test('business card printing waits for images and cleans the shared print target after afterprint', () => {
@@ -4263,4 +4265,29 @@ test('invoice and slip print stylesheet wins over legacy admin display rules and
   assert.match(html, /#printableSlipArea tr\s*\{\s*page-break-inside:avoid !important; break-inside:avoid !important/);
   assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-80/);
   assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-58/);
+});
+
+
+test('TEST booking generates matching dispatch and return slip previews without touching saved bookings', () => {
+  const booking={id:'TEST-BOOKING-001',bookingNo:'TEST-001',name:'TEST CUSTOMER',address:'TEST ADDRESS',mob:'9999999999',date:'15/12/2026',actualReturnDate:'15/12/2026',items:[{name:'TEST Thali',qty:2,returnedQty:1,missingQty:0}],dispatchEntries:[{itemIndex:0,itemName:'TEST Thali',qty:2,source:'admin',date:'15/12/2026'}]};
+  const area={dataset:{},style:{display:'none'},innerHTML:''};
+  const storage={softwareBookings:[booking],softwareSettings:{businessName:'TEST TENT HOUSE',address:'TEST SHOP ADDRESS',contactNo:'9999999999'}};
+  const base={safeGetStorage:key=>storage[key]||[],bookingSourceKey:()=> 'admin',escapeHtml:value=>String(value??''),getBookingDisplayNumber:b=>b.bookingNo,getStockHindiName:item=>item.name,rkPrintStampHtml:()=>'<span>TEST STAMP</span>',showActionMessage:()=>{},document:{getElementById:id=>id==='printableSlipArea'?area:null}};
+  const dispatch=sourceBetween('function printDispatchSlip(id) {','async function sendWhatsAppMessage');
+  const dispatchContext={...base};
+  vm.runInNewContext(dispatch+'\nprintDispatchSlip("TEST-BOOKING-001","admin");',dispatchContext);
+  assert.equal(area.dataset.printRestore,'dispatch');
+  assert.match(area.innerHTML,/DISPATCH SLIP/);
+  assert.match(area.innerHTML,/TEST CUSTOMER/);
+  assert.match(area.innerHTML,/TEST Thali/);
+  assert.ok(area.innerHTML.includes('15/12/2026'));
+  const returnCode=sourceBetween('function printReturnSlip(){','function calculateDashboardStockShortages');
+  const returnContext={...base,activeReturnBookingId:'TEST-BOOKING-001',activeReturnBookingSource:'admin'};
+  vm.runInNewContext(returnCode+'\nprintReturnSlip();',returnContext);
+  assert.equal(area.dataset.printRestore,'return');
+  assert.match(area.innerHTML,/RETURN RECEIVED SLIP/);
+  assert.match(area.innerHTML,/TEST CUSTOMER/);
+  assert.match(area.innerHTML,/TEST Thali/);
+  assert.ok(area.innerHTML.includes('<td>2</td><td>1</td><td>0</td>'));
+  assert.equal(storage.softwareBookings[0],booking,'test rendering must not mutate the saved booking');
 });

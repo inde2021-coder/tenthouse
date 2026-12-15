@@ -11,6 +11,8 @@ test('invoice offers A4 and thermal paper choices instead of forcing A4',()=>{
   const end=html.indexOf("window.addEventListener('afterprint'",start);
   assert.ok(start>=0&&end>start,'invoice print handler exists');
   const body=html.slice(start,end);
+  assert.match(body,/invoiceClone\.removeAttribute\('id'\)/);
+  assert.match(body,/invoiceClone\.classList\.add\('rk-print-document'\)/);
   assert.match(body,/printWithStampImages\(\);/);
   assert.doesNotMatch(body,/printWithStampImages\('a4'\)/);
 });
@@ -76,4 +78,80 @@ test('slip and invoice preview has no hover effects and print is plain white wit
   assert.match(printCss,/-webkit-text-fill-color:#111!important/);
   assert.match(printCss,/print-color-adjust:economy!important/);
   assert.match(printCss,/\.rk-invoice-balance[\s\S]*background:transparent!important/);
+});
+
+test('quotation and tax invoice preview overrides dark theme and removes hover effects',()=>{
+  assert.match(html,/rk-quotation-preview-print-clean-2026-12-15/);
+  assert.match(html,/html body #documents #businessDocumentPreview \.rk-slip\{[\s\S]*background:#f5f8fc!important/);
+  assert.match(html,/html body #documents #businessDocumentPreview \.rk-document-preview-table th\{[\s\S]*background:#e8eef6!important/);
+  assert.match(html,/html body #documents #businessDocumentPreview :is\(\*\):hover/);
+  assert.match(html,/html body #documents #businessDocumentPreview :is\(\*\):hover::before/);
+});
+test('quotation print output forces white paper, black text and removes all colored backgrounds',()=>{
+  const styleStart=html.indexOf('rk-quotation-preview-print-clean-2026-12-15');
+  const printStart=html.indexOf('@media print',styleStart);
+  const styleEnd=html.indexOf('</style>',printStart);
+  const printCss=html.slice(printStart,styleEnd);
+  assert.match(printCss,/#printableSlipArea\[data-print-restore="document"\][\s\S]*background:#fff!important/);
+  assert.match(printCss,/background-image:none!important/);
+  assert.match(printCss,/-webkit-text-fill-color:#111!important/);
+  assert.match(printCss,/print-color-adjust:economy!important/);
+  assert.match(html,/area\.dataset\.printRestore='document'/);
+});
+
+test('slip and invoice print isolates the printable area and excludes the customer booking portal',()=>{
+  assert.match(html,/rk-print-isolate-slip-invoice-only-2026-12-15/);
+  const start=html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15');
+  const end=html.indexOf('</style>',start);
+  const css=html.slice(start,end);
+  assert.match(css,/@media print/);
+  assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
+  assert.match(css,/body\.rk-print-isolated > #printableSlipArea\{[\s\S]*display:block!important/);
+  assert.match(html,/if\(!barcodeActive\)\{[\s\S]*document\.body\.classList\.add\('rk-print-isolated'\)/);
+  assert.match(html,/afterprint',\(\)=>\{document\.body\.classList\.remove\('rk-print-isolated'\)/);
+});
+
+test('quotation and print isolation styles are installed in the main document, not the QR popup template',()=>{
+  const quoteStyle=html.indexOf('rk-quotation-preview-print-clean-2026-12-15');
+  const qrTemplate=html.indexOf("const page='<!doctype html>");
+  const qrTemplateEnd=html.indexOf("w.document.open()",qrTemplate);
+  const actualBodyClose=html.lastIndexOf('</body>');
+  assert.ok(quoteStyle>qrTemplateEnd,'quotation CSS must be outside the QR popup HTML string');
+  assert.ok(html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15')>qrTemplateEnd);
+  assert.ok(actualBodyClose>html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15'));
+});
+
+test('invoice, dispatch slip and return slip use unified professional white-paper preview and print styles',()=>{
+  assert.match(html,/rk-invoice-dispatch-return-professional-2026-12-15/);
+  const start=html.indexOf('rk-invoice-dispatch-return-professional-2026-12-15');
+  const end=html.indexOf('</style>',start);
+  const css=html.slice(start,end);
+  for(const cls of ['.rk-rental-invoice','.rk-dispatch-slip','.rk-return-slip']) assert.ok(css.includes(cls),cls+' style exists');
+  assert.match(css,/background:#fff!important/);
+  assert.match(css,/color:#172033!important/);
+  assert.match(css,/box-shadow:none!important/);
+  assert.match(css,/@media print/);
+  assert.match(css,/rk-print-isolated #printableSlipArea/);
+  assert.match(css,/page-break-inside:avoid!important/);
+});
+
+test('quotation print clones only the document, strips controls, and marks its type',()=>{
+  const start=html.indexOf('function printBusinessDocument(){');
+  const end=html.indexOf('window.onload = function()',start);
+  assert.ok(start>=0&&end>start,'business document print handler exists');
+  const body=html.slice(start,end);
+  assert.match(body,/preview\.firstElementChild\.cloneNode\(true\)/);
+  assert.match(body,/documentClone\.classList\.add\('rk-print-document'\)/);
+  assert.match(body,/querySelectorAll\('\.no-print,\[data-no-print\],button'\)/);
+  assert.match(body,/area\.dataset\.documentType/);
+  assert.match(body,/area\.replaceChildren\(documentClone\)/);
+});
+
+test('closing a print preview resets print isolation and page format state',()=>{
+  const start=html.indexOf('function closePrintableSlipPreview(){');
+  const end=html.indexOf('function printReturnSlip(){',start);
+  const body=html.slice(start,end);
+  assert.match(body,/document\.body\.classList\.remove\('rk-print-isolated'\)/);
+  assert.match(body,/delete area\.dataset\.printRestore/);
+  assert.match(body,/rk-print-page-format/);
 });
