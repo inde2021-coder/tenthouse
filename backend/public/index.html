@@ -8729,6 +8729,52 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
 }
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-carousel .rk-hero-image{transition:none!important;}}
 </style>
+<style id="rk-print-final-legibility-v2">
+/* Final print layer: resolves legacy light/dark print cascade conflicts. */
+@media print {
+  #printableSlipArea, #printableSlipArea * { color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; opacity:1 !important; filter:none !important; mix-blend-mode:normal !important; }
+  #printableSlipArea { background:#fff !important; color:#111 !important; overflow:visible !important; }
+  #printableSlipArea > :first-child, #printableSlipArea .rk-print-document, #printableSlipArea .rk-slip, #printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview {
+    box-sizing:border-box !important; width:100% !important; max-width:100% !important; margin:0 auto !important; padding:6mm !important;
+    background:#fff !important; background-image:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important;
+    border:1.5px solid #303846 !important; border-radius:4px !important; box-shadow:none !important;
+    font-family:Arial,"Noto Sans Devanagari",sans-serif !important; font-size:10pt !important; line-height:1.38 !important;
+    overflow:visible !important; transform:none !important;
+  }
+  #printableSlipArea .rk-print-document *, #printableSlipArea .rk-slip *, #printableSlipArea .rk-invoice *, #printableSlipArea #billingInvoicePreview * {
+    color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; background-image:none !important;
+    mix-blend-mode:normal !important; filter:none !important; opacity:1 !important;
+  }
+  #printableSlipArea .rk-print-document::before, #printableSlipArea .rk-print-document::after,
+  #printableSlipArea .rk-print-document *::before, #printableSlipArea .rk-print-document *::after,
+  #printableSlipArea .rk-slip::before, #printableSlipArea .rk-slip::after,
+  #printableSlipArea .rk-slip *::before, #printableSlipArea .rk-slip *::after,
+  #printableSlipArea .rk-invoice::before, #printableSlipArea .rk-invoice::after,
+  #printableSlipArea .rk-invoice *::before, #printableSlipArea .rk-invoice *::after { content:none !important; display:none !important; visibility:hidden !important; }
+  #printableSlipArea [style*="position:fixed"], #printableSlipArea [style*="position: fixed"],
+  #printableSlipArea [style*="position:sticky"], #printableSlipArea [style*="position: sticky"],
+  #printableSlipArea .sticky, #printableSlipArea .fixed { position:static !important; inset:auto !important; z-index:auto !important; transform:none !important; }
+  #printableSlipArea table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; table-layout:auto !important; background:#fff !important; margin:5px 0 !important; }
+  #printableSlipArea th { background:#e8edf3 !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #384252 !important; padding:6px 7px !important; font-size:9pt !important; font-weight:800 !important; line-height:1.3 !important; }
+  #printableSlipArea td { background:#fff !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #596273 !important; padding:5px 7px !important; font-size:9pt !important; line-height:1.35 !important; vertical-align:top !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+  #printableSlipArea tbody tr:nth-child(even) td { background:#f7f8fa !important; }
+  #printableSlipArea h1 { color:#111 !important; -webkit-text-fill-color:#111 !important; font-size:18pt !important; line-height:1.18 !important; margin:0 0 5px !important; font-weight:900 !important; }
+  #printableSlipArea h2 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#eef1f5 !important; border-left:4px solid #263445 !important; padding:6px 9px !important; margin:7px 0 !important; font-size:13pt !important; line-height:1.25 !important; }
+  #printableSlipArea h3 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#f1f3f6 !important; border:1px solid #8792a2 !important; padding:4px 6px !important; margin:6px 0 4px !important; font-size:10pt !important; }
+  #printableSlipArea p { margin:3px 0 !important; line-height:1.4 !important; }
+  #printableSlipArea .rk-print-stamp { max-width:70px !important; max-height:70px !important; object-fit:contain !important; }
+  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none !important; visibility:hidden !important; }
+  #printableSlipArea.rk-print-thermal-80 { width:80mm !important; max-width:80mm !important; }
+  #printableSlipArea.rk-print-thermal-58 { width:58mm !important; max-width:58mm !important; }
+  #printableSlipArea.rk-print-thermal-80 > :first-child, #printableSlipArea.rk-print-thermal-58 > :first-child,
+  #printableSlipArea.rk-print-thermal-80 .rk-print-document, #printableSlipArea.rk-print-thermal-58 .rk-print-document,
+  #printableSlipArea.rk-print-thermal-80 .rk-slip, #printableSlipArea.rk-print-thermal-58 .rk-slip,
+  #printableSlipArea.rk-print-thermal-80 .rk-invoice, #printableSlipArea.rk-print-thermal-58 .rk-invoice { padding:2mm !important; border:0 !important; border-radius:0 !important; font-size:8pt !important; }
+  #printableSlipArea.rk-print-thermal-80 th, #printableSlipArea.rk-print-thermal-80 td,
+  #printableSlipArea.rk-print-thermal-58 th, #printableSlipArea.rk-print-thermal-58 td { font-size:7.5pt !important; padding:2px !important; }
+  #printableSlipArea.rk-print-thermal-80 td:before, #printableSlipArea.rk-print-thermal-58 td:before { content:attr(data-label) !important; display:block !important; color:#111 !important; -webkit-text-fill-color:#111 !important; font-weight:800 !important; }
+}
+</style>
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
@@ -9127,50 +9173,4 @@ function ensureActions(){
 </script>
 
 
-<style id="rk-print-final-legibility-v2">
-/* Final print layer: resolves legacy light/dark print cascade conflicts. */
-@media print {
-  #printableSlipArea, #printableSlipArea * { color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; opacity:1 !important; filter:none !important; mix-blend-mode:normal !important; }
-  #printableSlipArea { background:#fff !important; color:#111 !important; overflow:visible !important; }
-  #printableSlipArea > :first-child, #printableSlipArea .rk-print-document, #printableSlipArea .rk-slip, #printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview {
-    box-sizing:border-box !important; width:100% !important; max-width:100% !important; margin:0 auto !important; padding:6mm !important;
-    background:#fff !important; background-image:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important;
-    border:1.5px solid #303846 !important; border-radius:4px !important; box-shadow:none !important;
-    font-family:Arial,"Noto Sans Devanagari",sans-serif !important; font-size:10pt !important; line-height:1.38 !important;
-    overflow:visible !important; transform:none !important;
-  }
-  #printableSlipArea .rk-print-document *, #printableSlipArea .rk-slip *, #printableSlipArea .rk-invoice *, #printableSlipArea #billingInvoicePreview * {
-    color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; background-image:none !important;
-    mix-blend-mode:normal !important; filter:none !important; opacity:1 !important;
-  }
-  #printableSlipArea .rk-print-document::before, #printableSlipArea .rk-print-document::after,
-  #printableSlipArea .rk-print-document *::before, #printableSlipArea .rk-print-document *::after,
-  #printableSlipArea .rk-slip::before, #printableSlipArea .rk-slip::after,
-  #printableSlipArea .rk-slip *::before, #printableSlipArea .rk-slip *::after,
-  #printableSlipArea .rk-invoice::before, #printableSlipArea .rk-invoice::after,
-  #printableSlipArea .rk-invoice *::before, #printableSlipArea .rk-invoice *::after { content:none !important; display:none !important; visibility:hidden !important; }
-  #printableSlipArea [style*="position:fixed"], #printableSlipArea [style*="position: fixed"],
-  #printableSlipArea [style*="position:sticky"], #printableSlipArea [style*="position: sticky"],
-  #printableSlipArea .sticky, #printableSlipArea .fixed { position:static !important; inset:auto !important; z-index:auto !important; transform:none !important; }
-  #printableSlipArea table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; table-layout:auto !important; background:#fff !important; margin:5px 0 !important; }
-  #printableSlipArea th { background:#e8edf3 !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #384252 !important; padding:6px 7px !important; font-size:9pt !important; font-weight:800 !important; line-height:1.3 !important; }
-  #printableSlipArea td { background:#fff !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #596273 !important; padding:5px 7px !important; font-size:9pt !important; line-height:1.35 !important; vertical-align:top !important; white-space:normal !important; overflow-wrap:anywhere !important; }
-  #printableSlipArea tbody tr:nth-child(even) td { background:#f7f8fa !important; }
-  #printableSlipArea h1 { color:#111 !important; -webkit-text-fill-color:#111 !important; font-size:18pt !important; line-height:1.18 !important; margin:0 0 5px !important; font-weight:900 !important; }
-  #printableSlipArea h2 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#eef1f5 !important; border-left:4px solid #263445 !important; padding:6px 9px !important; margin:7px 0 !important; font-size:13pt !important; line-height:1.25 !important; }
-  #printableSlipArea h3 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#f1f3f6 !important; border:1px solid #8792a2 !important; padding:4px 6px !important; margin:6px 0 4px !important; font-size:10pt !important; }
-  #printableSlipArea p { margin:3px 0 !important; line-height:1.4 !important; }
-  #printableSlipArea .rk-print-stamp { max-width:70px !important; max-height:70px !important; object-fit:contain !important; }
-  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none !important; visibility:hidden !important; }
-  #printableSlipArea.rk-print-thermal-80 { width:80mm !important; max-width:80mm !important; }
-  #printableSlipArea.rk-print-thermal-58 { width:58mm !important; max-width:58mm !important; }
-  #printableSlipArea.rk-print-thermal-80 > :first-child, #printableSlipArea.rk-print-thermal-58 > :first-child,
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document, #printableSlipArea.rk-print-thermal-58 .rk-print-document,
-  #printableSlipArea.rk-print-thermal-80 .rk-slip, #printableSlipArea.rk-print-thermal-58 .rk-slip,
-  #printableSlipArea.rk-print-thermal-80 .rk-invoice, #printableSlipArea.rk-print-thermal-58 .rk-invoice { padding:2mm !important; border:0 !important; border-radius:0 !important; font-size:8pt !important; }
-  #printableSlipArea.rk-print-thermal-80 th, #printableSlipArea.rk-print-thermal-80 td,
-  #printableSlipArea.rk-print-thermal-58 th, #printableSlipArea.rk-print-thermal-58 td { font-size:7.5pt !important; padding:2px !important; }
-  #printableSlipArea.rk-print-thermal-80 td:before, #printableSlipArea.rk-print-thermal-58 td:before { content:attr(data-label) !important; display:block !important; color:#111 !important; -webkit-text-fill-color:#111 !important; font-weight:800 !important; }
-}
-</style>
 </body></html>
