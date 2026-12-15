@@ -3837,9 +3837,12 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             if(area.dataset.printRestore==='invoice'){
                 area.style.zoom='1';
                 area.style.setProperty('width','100%','important');
-                const contentHeight=Math.max(area.scrollHeight,area.getBoundingClientRect().height);
-                const availableHeight=1050; // A4 printable height at 96dpi with compact margins.
-                const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1));
+                const invoiceContent=area.querySelector('.rk-rental-invoice')||area.firstElementChild||area;
+                const contentHeight=Math.max(invoiceContent.scrollHeight,invoiceContent.getBoundingClientRect().height);
+                const contentWidth=Math.max(invoiceContent.scrollWidth,invoiceContent.getBoundingClientRect().width);
+                const availableHeight=1015; // A4 printable height after compact margins.
+                const availableWidth=760; // A4 printable width at 96dpi after compact margins.
+                const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1),availableWidth/Math.max(contentWidth,1));
                 area.style.zoom=String(fitScale);
                 area.style.setProperty('width',(100/fitScale)+'%','important');
                 area.dataset.rkInvoiceFitScale=String(fitScale);
