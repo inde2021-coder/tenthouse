@@ -2483,14 +2483,14 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const area=document.getElementById('printableSlipArea');
             if(!source || !source.innerHTML.trim()){showActionMessage('पहले बिल खोजें, फिर प्रिंट करें','error');return}
             area.dataset.printRestore='invoice'; area.style.display='block';
-            const invoiceClone=source.cloneNode(true); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
+            const invoiceClone=source.cloneNode(true); invoiceClone.removeAttribute('id'); invoiceClone.classList.add('rk-print-document'); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
             const printQr=area.querySelector("#rkInvoicePreviewQr");
             if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
             printWithStampImages();
         }
-        window.addEventListener('afterprint',()=>{document.body.classList.remove('rk-print-isolated');const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
+        window.addEventListener('afterprint',()=>{document.body.classList.remove('rk-print-isolated');const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;delete area.dataset.documentType;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji + Jhakni","nameEn":"Ganji + Jhakni","nameHi":"","itemCode":"0001","qty":9,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","itemCode":"0002","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","itemCode":"0003","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","itemCode":"0004","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Steel Balti","nameEn":"Steel Balti","nameHi":"","itemCode":"0005","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kalai Balti","nameEn":"Kalai Balti","nameHi":"","itemCode":"0006","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","itemCode":"0007","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","itemCode":"0008","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","itemCode":"0009","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","itemCode":"0010","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","itemCode":"0011","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","itemCode":"0012","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","itemCode":"0013","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","itemCode":"0014","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","itemCode":"0015","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","itemCode":"0016","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","itemCode":"0017","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","itemCode":"0018","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Tray","nameEn":"Pani Tray","nameHi":"","itemCode":"0019","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","itemCode":"0020","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","itemCode":"0021","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","itemCode":"0022","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","itemCode":"0023","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","itemCode":"0024","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Carret","nameEn":"Carret","nameHi":"","itemCode":"0025","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"1/2 Drum","nameEn":"1/2 Drum","nameHi":"","itemCode":"0026","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
 
@@ -4124,7 +4124,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             // Isolate the print document at the BODY level. This is more reliable
             // than :has() or visibility alone and prevents the customer portal from
             // being laid out on extra printed pages.
-            if(!barcodeActive) document.body.classList.add('rk-print-isolated');
+            if(!barcodeActive){
+                area.style.display='block';
+                area.classList.add('print-area-active');
+                document.body.classList.add('rk-print-isolated');
+            }
+            // Wait briefly for web fonts so the first print page uses final typography.
+            if(document.fonts?.ready) await Promise.race([document.fonts.ready.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
             window.print();
         }
 
@@ -6415,10 +6421,11 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         function closePrintableSlipPreview(){
             const area=document.getElementById('printableSlipArea');
             if(!area)return;
-            area.classList.remove('print-area-active');
-            area.innerHTML='';
-            area.style.display='none';
-            delete area.dataset.printRestore;
+            document.body.classList.remove('rk-print-isolated');
+            area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');
+            area.innerHTML=''; area.style.display='none';
+            delete area.dataset.printRestore; delete area.dataset.printFormat; delete area.dataset.documentType;
+            document.getElementById('rk-print-page-format')?.remove();
         }
 
         function printReturnSlip(){
@@ -6893,7 +6900,18 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             el.innerHTML=rows.length?rows.slice(0,20).map(item=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #cbd5e1"><span><b>${escapeHtml(item.documentNumber||item.id)}</b> · ${escapeHtml(item.customerName||'')} · ₹${(Number(item.total)||0).toFixed(2)} · ${item._type==='quotation'?'Quotation':'Tax Invoice'}</span><button type="button" class="action-btn" onclick="loadBusinessDocument('${item._type}','${escapeJs(item.id)}')">खोलें</button></div>`).join(''):'अभी कोई दस्तावेज़ सेव नहीं है।';
         }
         function clearBusinessDocument(){editingBusinessDocumentId=null;currentDocumentItems=[];['docNumber','docCustomerName','docCustomerPhone','docCustomerAddress','docCustomerGstin','docValidUntil'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('docType').value='quotation';document.getElementById('docTaxType').value='intra';document.getElementById('docDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('docGstRate').value='0';document.getElementById('docDiscount').value='0';document.getElementById('docOtherCharges').value='0';renderBusinessDocumentPreview();}
-        function printBusinessDocument(){const preview=document.getElementById('businessDocumentPreview'),area=document.getElementById('printableSlipArea');if(!preview||!preview.innerHTML){showActionMessage('पहले दस्तावेज़ तैयार करें','error');return;}area.dataset.printRestore='document';area.innerHTML=preview.innerHTML;if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);area.style.display='block';printWithStampImages();}
+        function printBusinessDocument(){
+            const preview=document.getElementById('businessDocumentPreview'),area=document.getElementById('printableSlipArea');
+            if(!preview||!preview.firstElementChild){showActionMessage('पहले दस्तावेज़ तैयार करें','error');return;}
+            const documentClone=preview.firstElementChild.cloneNode(true);
+            documentClone.classList.add('rk-print-document');
+            documentClone.querySelectorAll('.no-print,[data-no-print],button').forEach(node=>node.remove());
+            area.dataset.printRestore='document';
+            area.dataset.documentType=document.getElementById('docType')?.value||'quotation';
+            area.replaceChildren(documentClone);
+            if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
+            area.style.display='block'; printWithStampImages();
+        }
 
         window.onload = function() {
             // Local-first admin data; public customers load the safe stock catalog from the backend.
@@ -9287,6 +9305,250 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
   #printableSlipArea.rk-print-thermal-58 th,#printableSlipArea.rk-print-thermal-58 td {font-size:7pt!important;padding:2px!important}
 }
 </style>
+<style id="rk-quotation-preview-print-clean-2026-12-15">
+/* Quotation / tax-invoice preview: light paper-like surface, no hover decoration. */
+html body #documents #businessDocumentPreview .rk-slip{
+  background:#f5f8fc!important;background-image:none!important;color:#172033!important;
+  border:1px solid #cbd5e1!important;box-shadow:0 3px 12px rgba(15,23,42,.08)!important;
+}
+html body #documents #businessDocumentPreview .rk-slip :is(h1,h2,h3,h4,p,span,b,strong,td,th,div,small){
+  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
+}
+html body #documents #businessDocumentPreview .rk-slip header{border-color:#94a3b8!important}
+html body #documents #businessDocumentPreview .rk-slip header h2{color:#172554!important;-webkit-text-fill-color:#172554!important}
+html body #documents #businessDocumentPreview .rk-slip header h3{
+  background:#e7eef8!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
+}
+html body #documents #businessDocumentPreview .rk-document-preview-table th{
+  background:#e8eef6!important;color:#172554!important;-webkit-text-fill-color:#172554!important;border:1px solid #94a3b8!important;
+}
+html body #documents #businessDocumentPreview .rk-document-preview-table td,
+html body #documents #businessDocumentPreview .rk-document-preview-table tfoot td,
+html body #documents #businessDocumentPreview .rk-document-preview-table tfoot th{
+  background:#fff!important;background-image:none!important;color:#172033!important;
+  -webkit-text-fill-color:#172033!important;border:1px solid #94a3b8!important;
+}
+html body #documents #businessDocumentPreview :is(*):hover,
+html body #documents #businessDocumentPreview :is(*):focus{
+  transform:none!important;filter:none!important;box-shadow:none!important;
+  background-image:none!important;transition:none!important;animation:none!important;
+}
+html body #documents #businessDocumentPreview :is(*):hover::before,
+html body #documents #businessDocumentPreview :is(*):hover::after{
+  opacity:0!important;transform:none!important;animation:none!important;
+}
+/* The document print handler copies the preview into #printableSlipArea and sets
+   data-print-restore="document". Print that copy as plain white paper only. */
+@media print{
+  @page{background:#fff!important}
+  html,body{background:#fff!important;background-image:none!important;color:#111!important}
+  html body #printableSlipArea[data-print-restore="document"]{
+    display:block!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
+    color:#111!important;box-shadow:none!important;filter:none!important;
+    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
+  }
+  html body #printableSlipArea[data-print-restore="document"] *,
+  html body #printableSlipArea[data-print-restore="document"] *::before,
+  html body #printableSlipArea[data-print-restore="document"] *::after{
+    background:transparent!important;background-color:transparent!important;background-image:none!important;
+    color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;
+    box-shadow:none!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important;
+    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
+  }
+  html body #printableSlipArea[data-print-restore="document"] .rk-slip{
+    background:#fff!important;background-color:#fff!important;background-image:none!important;
+    color:#111!important;border:1px solid #555!important;border-radius:0!important;
+  }
+  html body #printableSlipArea[data-print-restore="document"] :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
+    color:#111!important;-webkit-text-fill-color:#111!important;
+  }
+  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table{
+    width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
+  }
+  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table th,
+  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table td{
+    background:transparent!important;background-color:transparent!important;background-image:none!important;
+    color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #555!important;
+    text-shadow:none!important;box-shadow:none!important;
+  }
+}
+</style>
+
+<style id="rk-document-preview-strong-paper-override-2026-12-15">
+/* Higher-specificity paper rules override legacy dark-glass document styles. */
+html body #documents #businessDocumentPreview article.rk-slip{
+  display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  margin:0 auto!important;padding:26px 30px!important;overflow:visible!important;
+  background:#fff!important;background-color:#fff!important;background-image:none!important;
+  color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
+  box-shadow:none!important;filter:none!important;transform:none!important;
+  font:14px/1.55 Arial,'Noto Sans Devanagari',sans-serif!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
+  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip header{
+  display:block!important;margin:0 0 20px!important;padding:0 0 14px!important;
+  border-bottom:2px solid #1e3a5f!important;text-align:center!important;background:#fff!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip header h2{
+  margin:0 0 5px!important;font-size:25px!important;line-height:1.3!important;
+  font-weight:800!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip header h3{
+  display:inline-block!important;margin:9px 0 0!important;padding:5px 14px!important;
+  background:#edf2f7!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
+  border:1px solid #cbd5e1!important;border-radius:3px!important;font-size:13px!important;letter-spacing:.06em!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table{
+  width:100%!important;max-width:100%!important;margin:18px 0!important;border-collapse:collapse!important;
+  table-layout:fixed!important;background:#fff!important;color:#172033!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table th{
+  padding:10px 9px!important;background:#eaf0f6!important;color:#142b49!important;
+  -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;text-align:left!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table td{
+  padding:9px!important;background:#fff!important;color:#172033!important;
+  -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;overflow-wrap:anywhere!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot th,
+html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot td{
+  background:#f3f6fa!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-weight:700!important;
+}
+html body #documents #businessDocumentPreview article.rk-slip :is(*):hover,
+html body #documents #businessDocumentPreview article.rk-slip :is(*):focus{
+  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
+}
+@media(max-width:700px){
+ html body #documents #businessDocumentPreview article.rk-slip{padding:15px!important}
+ html body #documents #businessDocumentPreview article.rk-slip header h2{font-size:20px!important}
+}
+/* Identical clean paper when the preview is copied into the print mount. */
+@media print{
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip{
+  display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:12mm!important;
+  box-sizing:border-box!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
+  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  font:10pt/1.4 Arial,'Noto Sans Devanagari',sans-serif!important;
+ }
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
+  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
+ }
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip header{
+  border-bottom:2px solid #333!important;padding-bottom:8px!important;margin-bottom:12px!important;
+ }
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip table{
+  width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
+ }
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th,
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip td{
+  padding:6px 7px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;
+  -webkit-text-fill-color:#111!important;overflow-wrap:anywhere!important;
+ }
+ html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th{
+  background:#edf1f5!important;font-weight:800!important;
+ }
+}
+</style>
+<style id="rk-invoice-dispatch-return-professional-2026-12-15">
+/* Unified professional paper layout for invoice, dispatch slip and return slip. */
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 auto!important;
+ padding:22px!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
+ color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
+ box-shadow:none!important;filter:none!important;transform:none!important;
+ font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:10pt!important;line-height:1.45!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
+ color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h2{
+ color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-size:19pt!important;line-height:1.2!important;
+ font-weight:800!important;margin:0 0 8px!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h3{
+ color:#17365d!important;-webkit-text-fill-color:#17365d!important;font-size:12pt!important;
+ background:#edf2f7!important;border:1px solid #cbd5e1!important;border-radius:3px!important;
+ padding:7px 9px!important;margin:8px 0!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
+ width:100%!important;max-width:100%!important;border-collapse:collapse!important;border-spacing:0!important;
+ table-layout:auto!important;margin:14px 0!important;background:#fff!important;color:#172033!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
+ padding:9px 8px!important;background:#eaf0f6!important;color:#142b49!important;
+ -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;
+ text-align:left!important;vertical-align:middle!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
+ padding:8px!important;background:#fff!important;color:#172033!important;
+ -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;vertical-align:top!important;
+ overflow-wrap:anywhere!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(odd) td,
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(even) td{
+ background:#fff!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) section{
+ margin:10px 0!important;padding:10px!important;border:1px solid #d7dee8!important;
+ border-radius:3px!important;background:#fff!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(.rk-invoice-breakdown,.rk-invoice-totals,.rk-invoice-balance){
+ background:#fff!important;color:#172033!important;border-color:#cbd5e1!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):hover,
+html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):focus{
+ transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
+}
+@media(max-width:700px){
+ html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){padding:12px!important;font-size:9pt!important}
+ html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
+ html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{padding:5px!important;font-size:8.5pt!important}
+}
+@media print{
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
+  width:100%!important;max-width:100%!important;margin:0!important;padding:8mm!important;
+  background:#fff!important;background-color:#fff!important;background-image:none!important;
+  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  font:9pt/1.35 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;
+  -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
+  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
+  width:100%!important;border-collapse:collapse!important;table-layout:auto!important;page-break-inside:auto!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tr{
+  break-inside:avoid!important;page-break-inside:avoid!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
+  padding:5px 6px!important;border:1px solid #555!important;background:#fff!important;
+  color:#111!important;-webkit-text-fill-color:#111!important;font-size:8.5pt!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
+  background:#edf1f5!important;font-weight:800!important;
+ }
+ html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) .no-print{display:none!important}
+}
+</style>
+<style id="rk-print-isolate-slip-invoice-only-2026-12-15">
+/* Print only the document mounted in #printableSlipArea; hide every app-level sibling. */
+@media print{
+  html body.rk-print-isolated{background:#fff!important;background-image:none!important;}
+  html body.rk-print-isolated > *:not(#printableSlipArea){display:none!important;visibility:hidden!important;}
+  html body.rk-print-isolated > #printableSlipArea{
+    display:block!important;visibility:visible!important;position:absolute!important;
+    inset:0 auto auto 0!important;width:100%!important;height:auto!important;
+    min-height:0!important;max-width:100%!important;overflow:visible!important;
+    margin:0!important;padding:0!important;background:#fff!important;color:#111!important;
+  }
+  html body.rk-print-isolated > #printableSlipArea,
+  html body.rk-print-isolated > #printableSlipArea *{visibility:visible!important;}
+}
+</style>
 <script id="rk-google-identity-services-web-login">
 (function(){
   const loginButton=document.getElementById('rkGoogleLoginBtn');
@@ -9970,248 +10232,5 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-t
 
 
 
-<style id="rk-quotation-preview-print-clean-2026-12-15">
-/* Quotation / tax-invoice preview: light paper-like surface, no hover decoration. */
-html body #documents #businessDocumentPreview .rk-slip{
-  background:#f5f8fc!important;background-image:none!important;color:#172033!important;
-  border:1px solid #cbd5e1!important;box-shadow:0 3px 12px rgba(15,23,42,.08)!important;
-}
-html body #documents #businessDocumentPreview .rk-slip :is(h1,h2,h3,h4,p,span,b,strong,td,th,div,small){
-  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body #documents #businessDocumentPreview .rk-slip header{border-color:#94a3b8!important}
-html body #documents #businessDocumentPreview .rk-slip header h2{color:#172554!important;-webkit-text-fill-color:#172554!important}
-html body #documents #businessDocumentPreview .rk-slip header h3{
-  background:#e7eef8!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
-}
-html body #documents #businessDocumentPreview .rk-document-preview-table th{
-  background:#e8eef6!important;color:#172554!important;-webkit-text-fill-color:#172554!important;border:1px solid #94a3b8!important;
-}
-html body #documents #businessDocumentPreview .rk-document-preview-table td,
-html body #documents #businessDocumentPreview .rk-document-preview-table tfoot td,
-html body #documents #businessDocumentPreview .rk-document-preview-table tfoot th{
-  background:#fff!important;background-image:none!important;color:#172033!important;
-  -webkit-text-fill-color:#172033!important;border:1px solid #94a3b8!important;
-}
-html body #documents #businessDocumentPreview :is(*):hover,
-html body #documents #businessDocumentPreview :is(*):focus{
-  transform:none!important;filter:none!important;box-shadow:none!important;
-  background-image:none!important;transition:none!important;animation:none!important;
-}
-html body #documents #businessDocumentPreview :is(*):hover::before,
-html body #documents #businessDocumentPreview :is(*):hover::after{
-  opacity:0!important;transform:none!important;animation:none!important;
-}
-/* The document print handler copies the preview into #printableSlipArea and sets
-   data-print-restore="document". Print that copy as plain white paper only. */
-@media print{
-  @page{background:#fff!important}
-  html,body{background:#fff!important;background-image:none!important;color:#111!important}
-  html body #printableSlipArea[data-print-restore="document"]{
-    display:block!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;box-shadow:none!important;filter:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] *,
-  html body #printableSlipArea[data-print-restore="document"] *::before,
-  html body #printableSlipArea[data-print-restore="document"] *::after{
-    background:transparent!important;background-color:transparent!important;background-image:none!important;
-    color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;
-    box-shadow:none!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-slip{
-    background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;border:1px solid #555!important;border-radius:0!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-    color:#111!important;-webkit-text-fill-color:#111!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table{
-    width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table th,
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table td{
-    background:transparent!important;background-color:transparent!important;background-image:none!important;
-    color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #555!important;
-    text-shadow:none!important;box-shadow:none!important;
-  }
-}
-</style>
 
-<style id="rk-document-preview-strong-paper-override-2026-12-15">
-/* Higher-specificity paper rules override legacy dark-glass document styles. */
-html body #documents #businessDocumentPreview article.rk-slip{
-  display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
-  margin:0 auto!important;padding:26px 30px!important;overflow:visible!important;
-  background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
-  box-shadow:none!important;filter:none!important;transform:none!important;
-  font:14px/1.55 Arial,'Noto Sans Devanagari',sans-serif!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header{
-  display:block!important;margin:0 0 20px!important;padding:0 0 14px!important;
-  border-bottom:2px solid #1e3a5f!important;text-align:center!important;background:#fff!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header h2{
-  margin:0 0 5px!important;font-size:25px!important;line-height:1.3!important;
-  font-weight:800!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header h3{
-  display:inline-block!important;margin:9px 0 0!important;padding:5px 14px!important;
-  background:#edf2f7!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
-  border:1px solid #cbd5e1!important;border-radius:3px!important;font-size:13px!important;letter-spacing:.06em!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table{
-  width:100%!important;max-width:100%!important;margin:18px 0!important;border-collapse:collapse!important;
-  table-layout:fixed!important;background:#fff!important;color:#172033!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table th{
-  padding:10px 9px!important;background:#eaf0f6!important;color:#142b49!important;
-  -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;text-align:left!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table td{
-  padding:9px!important;background:#fff!important;color:#172033!important;
-  -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;overflow-wrap:anywhere!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot th,
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot td{
-  background:#f3f6fa!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-weight:700!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip :is(*):hover,
-html body #documents #businessDocumentPreview article.rk-slip :is(*):focus{
-  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
-}
-@media(max-width:700px){
- html body #documents #businessDocumentPreview article.rk-slip{padding:15px!important}
- html body #documents #businessDocumentPreview article.rk-slip header h2{font-size:20px!important}
-}
-/* Identical clean paper when the preview is copied into the print mount. */
-@media print{
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip{
-  display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:12mm!important;
-  box-sizing:border-box!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  font:10pt/1.4 Arial,'Noto Sans Devanagari',sans-serif!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip header{
-  border-bottom:2px solid #333!important;padding-bottom:8px!important;margin-bottom:12px!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip table{
-  width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th,
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip td{
-  padding:6px 7px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;
-  -webkit-text-fill-color:#111!important;overflow-wrap:anywhere!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th{
-  background:#edf1f5!important;font-weight:800!important;
- }
-}
-</style>
-<style id="rk-invoice-dispatch-return-professional-2026-12-15">
-/* Unified professional paper layout for invoice, dispatch slip and return slip. */
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
- box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 auto!important;
- padding:22px!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
- color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
- box-shadow:none!important;filter:none!important;transform:none!important;
- font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:10pt!important;line-height:1.45!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
- color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h2{
- color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-size:19pt!important;line-height:1.2!important;
- font-weight:800!important;margin:0 0 8px!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h3{
- color:#17365d!important;-webkit-text-fill-color:#17365d!important;font-size:12pt!important;
- background:#edf2f7!important;border:1px solid #cbd5e1!important;border-radius:3px!important;
- padding:7px 9px!important;margin:8px 0!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
- width:100%!important;max-width:100%!important;border-collapse:collapse!important;border-spacing:0!important;
- table-layout:auto!important;margin:14px 0!important;background:#fff!important;color:#172033!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
- padding:9px 8px!important;background:#eaf0f6!important;color:#142b49!important;
- -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;
- text-align:left!important;vertical-align:middle!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
- padding:8px!important;background:#fff!important;color:#172033!important;
- -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;vertical-align:top!important;
- overflow-wrap:anywhere!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(odd) td,
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(even) td{
- background:#fff!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) section{
- margin:10px 0!important;padding:10px!important;border:1px solid #d7dee8!important;
- border-radius:3px!important;background:#fff!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(.rk-invoice-breakdown,.rk-invoice-totals,.rk-invoice-balance){
- background:#fff!important;color:#172033!important;border-color:#cbd5e1!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):hover,
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):focus{
- transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
-}
-@media(max-width:700px){
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){padding:12px!important;font-size:9pt!important}
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{padding:5px!important;font-size:8.5pt!important}
-}
-@media print{
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
-  width:100%!important;max-width:100%!important;margin:0!important;padding:8mm!important;
-  background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  font:9pt/1.35 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;
-  -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
-  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
-  width:100%!important;border-collapse:collapse!important;table-layout:auto!important;page-break-inside:auto!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tr{
-  break-inside:avoid!important;page-break-inside:avoid!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
-  padding:5px 6px!important;border:1px solid #555!important;background:#fff!important;
-  color:#111!important;-webkit-text-fill-color:#111!important;font-size:8.5pt!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
-  background:#edf1f5!important;font-weight:800!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) .no-print{display:none!important}
-}
-</style>
-<style id="rk-print-isolate-slip-invoice-only-2026-12-15">
-/* Print only the document mounted in #printableSlipArea; hide every app-level sibling. */
-@media print{
-  html body.rk-print-isolated{background:#fff!important;background-image:none!important;}
-  html body.rk-print-isolated > *:not(#printableSlipArea){display:none!important;visibility:hidden!important;}
-  html body.rk-print-isolated > #printableSlipArea{
-    display:block!important;visibility:visible!important;position:absolute!important;
-    inset:0 auto auto 0!important;width:100%!important;height:auto!important;
-    min-height:0!important;max-width:100%!important;overflow:visible!important;
-    margin:0!important;padding:0!important;background:#fff!important;color:#111!important;
-  }
-  html body.rk-print-isolated > #printableSlipArea,
-  html body.rk-print-isolated > #printableSlipArea *{visibility:visible!important;}
-}
-</style>
 </body></html>
