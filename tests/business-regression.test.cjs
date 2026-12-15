@@ -4084,11 +4084,13 @@ test('customer payment defaults to Cash and reveals advance amount or QR only fo
   assert.match(html, /#onlinePaymentSection\[hidden\]\{display:none!important\}/);
 });
 
-test('Admin dashboard has its own responsive hero artwork and business welcome banner', () => {
+test('Admin dashboard branding is displayed once in the responsive top banner', () => {
   const dashboard=sourceBetween('<div id="dashboard" class="page-section active">', '<!-- Master Ledger -->');
-  assert.ok(dashboard.includes('class="rk-admin-hero"'));
-  assert.ok(dashboard.includes('src="./bartan-hero.svg"'));
-  assert.ok(dashboard.includes('आपका बिज़नेस, अब एक ही जगह'));
+  assert.ok(html.includes('class="rk-admin-top-brand"'));
+  assert.ok(html.includes('<h1>बर्तन किराया प्रबंधन</h1>'));
+  assert.ok(html.includes('राधे कृष्ण टेंट हाउस'));
+  assert.ok(html.includes('src="./bartan-hero.svg"'));
+  assert.ok(!dashboard.includes('class="rk-admin-hero"'), 'duplicate lower hero must stay removed');
 });
 
 test('whole app adds keyboard activation, focus visibility, Escape handling and mobile input modes', () => {
