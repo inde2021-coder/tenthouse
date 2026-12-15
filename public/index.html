@@ -2217,18 +2217,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
             const invoiceClone=source.cloneNode(true); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
-            const upiId=String(billSettings.upiId||'').trim();
-            if(upiId){
-                const qrWrap=document.createElement('section');
-                qrWrap.style.cssText='width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;margin:8px auto 0;text-align:center;break-inside:avoid;page-break-inside:avoid;border-top:1px dashed #999;padding:6px 0 0;';
-                qrWrap.innerHTML='<b>UPI भुगतान / Scan to Pay</b><br><span style="font-size:12px">UPI ID: '+escapeHtml(upiId)+'</span><br><canvas id="billUpiQr" style="display:block;width:88px;height:88px;max-width:88px;max-height:88px;margin:4px auto 0"></canvas>';
-                area.appendChild(qrWrap);
-                try{if(window.QRious)new QRious({element:qrWrap.querySelector('#billUpiQr'),value:'upi://pay?pa='+encodeURIComponent(upiId)+'&pn='+encodeURIComponent(billSettings.businessName||'Tent House'),size:88,level:'H'});}catch(e){console.warn('Bill UPI QR render failed',e);}
-            }else{
-                area.insertAdjacentHTML('beforeend','<p style="margin-top:12px;text-align:center;font-size:12px">UPI QR के लिए Settings में UPI ID भरें।</p>');
-            }
             const printQr=area.querySelector("#rkInvoicePreviewQr");
-            if(printQr&&window.QRious){try{new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
+            if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
             printWithStampImages('a4');
         }
         window.addEventListener('afterprint',()=>{const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
