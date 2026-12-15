@@ -181,8 +181,8 @@ test('Customer shop name is prominent and announcement text scrolls continuously
   assert.ok(html.includes('rk-customer-brand-marquee-polish-2026-12-14'));
   assert.ok(html.includes('#customerFirstPortal #portalShopTitle'));
   assert.ok(html.includes('font-size:clamp(23px,6vw,37px)!important'));
-  assert.ok(html.includes('<span aria-hidden="true">शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।'));
-  assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));
+  assert.ok(html.includes('<span aria-hidden="true">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।'));
+  assert.ok(html.includes('@keyframes rkCustomerMarqueeContinuous'));\n  assert.ok(html.includes('rk-customer-copy-arrangement-2026-12-15'));
   assert.ok(html.includes('translate3d(-50%,0,0)'));
   assert.ok(html.includes('animation:rkCustomerMarqueeContinuous 22s linear infinite!important'));
 });
