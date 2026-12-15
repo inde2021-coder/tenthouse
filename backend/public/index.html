@@ -9772,6 +9772,31 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:f
     width:100%!important;justify-content:center!important;
   }
 }
+
+/* Final marquee runtime override: keep this inside the last existing style block
+   so the document still ends with its required script/body/html structure. */
+#customerFirstPortal .rk-hero-marquee{
+ display:block!important;position:relative!important;overflow:hidden!important;
+ width:100%!important;min-width:0!important;
+}
+#customerFirstPortal .rk-hero-marquee-track{
+ display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;
+ width:max-content!important;min-width:max-content!important;max-width:none!important;
+ animation:rkMarqueeRuntimeLoop20261215 24s linear infinite!important;
+ animation-play-state:running!important;will-change:transform!important;
+}
+#customerFirstPortal .rk-hero-marquee-track>span{
+ display:block!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;
+ white-space:nowrap!important;overflow:visible!important;overflow-wrap:normal!important;
+}
+#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
+#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
+ animation-play-state:running!important;
+}
+@keyframes rkMarqueeRuntimeLoop20261215{
+ from{transform:translate3d(0,0,0)}
+ to{transform:translate3d(-50%,0,0)}
+}
 </style>
 <script id="rk-customer-utensil-carousel">
 (function(){
@@ -9812,9 +9837,6 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:f
  show(0);start();
 })();
 </script>
-
-
-
 
 
 </body></html>
