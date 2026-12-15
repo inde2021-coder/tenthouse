@@ -1,4 +1,3 @@
-<!-- DEVELOPER NOTE (हिंदी): Main hero utensil-rental illustration served from backend/public. SVG artwork only; no business logic. Preserve viewBox and verify image fit in Customer Panel. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="520" viewBox="0 0 1500 520">
 <defs>
  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#301b43"/><stop offset=".42" stop-color="#101b3b"/><stop offset="1" stop-color="#030817"/></linearGradient>
