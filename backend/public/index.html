@@ -1516,6 +1516,31 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
  #customerFirstPortal .rk-hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:8px!important}
  #customerFirstPortal .rk-hero-actions .rk-hero-cta{width:100%!important;justify-content:center!important}
 }
+
+<style id="rk-customer-copy-arrangement-2026-12-15">
+#customerFirstPortal .rk-hero-title{
+  width:100%!important;max-width:100%!important;white-space:nowrap!important;
+  font-size:clamp(15px,3.4vw,36px)!important;line-height:1.25!important;
+  letter-spacing:-.35px!important;margin:12px 0 14px!important;
+}
+#customerFirstPortal .rk-hero-description{
+  display:grid!important;gap:5px!important;max-width:620px!important;
+  margin:0 0 20px!important;text-wrap:balance;
+  color:#fff4df!important;font-size:clamp(15px,1.7vw,19px)!important;
+  line-height:1.65!important;font-weight:650!important;
+}
+#customerFirstPortal .rk-hero-description span{display:block!important}
+#customerFirstPortal .rk-hero-kicker{
+  color:#f7d99f!important;font-weight:850!important;letter-spacing:.04em!important;
+}
+#customerFirstPortal .rk-hero-marquee{margin-bottom:14px!important}
+#customerFirstPortal .rk-hero-marquee-track{gap:0!important}
+#customerFirstPortal .rk-hero-marquee-track span{white-space:nowrap!important}
+@media(max-width:390px){
+  #customerFirstPortal .rk-hero-title{font-size:15px!important;letter-spacing:-.55px!important}
+  #customerFirstPortal .rk-hero-description{font-size:14px!important;line-height:1.55!important}
+}
+</style>
 </style>
 </head>
 <body>
@@ -1580,9 +1605,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
                 <span id="rkCustomerConnectionDot" class="rk-customer-connection-dot" role="img" aria-label="Online" title="Online"></span>
             </header>
-<div class="rk-hero-marquee" role="region" aria-label="शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।"><div class="rk-hero-marquee-track"><span>शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span><span aria-hidden="true">शादी, भंडारा और हर समारोह के लिए बर्तन किराये पर लें।</span></div></div>
+<div class="rk-hero-marquee" role="region" aria-label="शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।"><div class="rk-hero-marquee-track"><span>शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</span><span aria-hidden="true">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</span></div></div>
 <section id="rkPortalHome" class="rk-customer-hero" aria-label="Radhe Krishn Tent House">
-<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> UTENSILS ON RENT FOR YOUR CELEBRATION</div><h2 class="rk-hero-title">हर समारोह के लिए <em>बर्तन किराये पर</em></h2><p class="rk-hero-description">शादी, भंडारा और आयोजनों के लिए साफ़-सुथरे बर्तन किराये पर — आसान बुकिंग और भरोसेमंद किराया सेवा।</p><div class="rk-hero-actions" role="group" aria-label="बुकिंग विकल्प">
+<div class="rk-hero-copy"><div class="rk-hero-kicker"><i class="fa-solid fa-sparkles"></i> शादी • भंडारा • पारिवारिक आयोजन</div><h2 class="rk-hero-title">हर समारोह के लिए <em>बर्तन किराये पर</em></h2><p class="rk-hero-description"><span>मेहमानों का मान बढ़े, खुशियों से महके द्वार,</span><span>साफ़ बर्तनों की सेवा से यादगार बने हर त्योहार।</span></p><div class="rk-hero-actions" role="group" aria-label="बुकिंग विकल्प">
 <button type="button" class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> बुकिंग करें</button>
 <button type="button" class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> पुरानी बुकिंग खोजें</button>
 </div><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद किराया सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
@@ -9709,7 +9734,8 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:h
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
   display:flex!important;width:max-content!important;min-width:max-content!important;
   animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
-  animation-play-state:running!important;transform:translate3d(0,0,0)!important;
+  animation-play-state:running!important;
+  /* Do not set transform here: it would override the keyframe transform. */
   will-change:transform!important;
 }
 @media(prefers-reduced-motion:reduce){
