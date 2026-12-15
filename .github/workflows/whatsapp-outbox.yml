@@ -1,3 +1,7 @@
+# DEVELOPER NOTE (हिंदी): Scheduled/manual WhatsApp outbox processing workflow।
+# Backend GitHub OIDC validator इस workflow identity (repository/ref/workflow/event/audience) को
+# verify करता है। Workflow filename/ref/audience बदलें तो backend/src/github-oidc.js और tests साथ बदलें।
+# Token/WhatsApp secrets को log या artifact में expose न करें।
 name: WhatsApp outbox retry sweep
 
 on:
