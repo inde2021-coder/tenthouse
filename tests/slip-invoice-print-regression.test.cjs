@@ -43,3 +43,16 @@ test('Return slip reports dispatch history dates rather than booking date alone'
   assert.match(body,/returnDispatchDateLabel/);
   assert.match(body,/Dispatch Date\(s\):/);
 });
+
+test('invoice money breakdown keeps labels and amounts in separate aligned columns',()=>{
+  assert.match(html,/class="rk-invoice-breakdown"/);
+  assert.match(html,/<span>किराया<\/span><strong>₹\$\{/);
+  assert.match(html,/<span>Missing सामान का लागू शुल्क<\/span><strong>₹\$\{/);
+  assert.match(html,/<span>छूट<\/span><strong>₹\$\{/);
+  assert.match(html,/<span>अन्य चार्ज<\/span><strong>₹\$\{/);
+  assert.match(html,/class="rk-invoice-totals"/);
+  assert.match(html,/class="rk-invoice-balance"/);
+  assert.match(html,/grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(html,/rk-invoice-summary-print-fix-2026-12-15/);
+  assert.match(html,/#printableSlipArea \.rk-rental-invoice\{background:#fff!important/);
+});
