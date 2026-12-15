@@ -4093,6 +4093,13 @@ test('Admin dashboard branding is displayed once in the responsive top banner', 
   assert.ok(!dashboard.includes('class="rk-admin-hero"'), 'duplicate lower hero must stay removed');
 });
 
+test('Customer booking lookup page stays compact and responsive', () => {
+  assert.ok(html.includes('id="rk-booking-tracker-compact-2026-12"'));
+  assert.match(html, /rk-view-track \.rk-booking-tracker\{[\s\S]*?max-width:660px!important/);
+  assert.match(html, /rk-view-track \.rk-tracker-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(html, /rk-view-track \.rk-tracker-result:empty\{[\s\S]*?display:none!important/);
+});
+
 test('whole app adds keyboard activation, focus visibility, Escape handling and mobile input modes', () => {
   assert.ok(html.includes('id="rk-full-software-keyboard-access-2026"'));
   assert.ok(html.includes("el.setAttribute('tabindex','0')"));
