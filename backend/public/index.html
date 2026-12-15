@@ -7308,6 +7308,29 @@ html body #documents #businessDocumentPreview :is(*):hover::after{
 }
 </style>
 
+
+<style id="rk-print-isolate-slip-invoice-only-2026-12-15">
+/* Prevent the full customer booking portal or Admin workspace from joining a slip/invoice print. */
+@media print{
+  html body:has(#printableSlipArea.print-area-active) > *:not(#printableSlipArea){
+    display:none!important;visibility:hidden!important;
+  }
+  html body:has(#printableSlipArea.print-area-active) > #printableSlipArea{
+    display:block!important;visibility:visible!important;
+  }
+  /* Explicit fallback and guard for browsers without :has(). */
+  html body #customerFirstPortal,
+  html body #adminPanel,
+  html body #welcomeOverlay{
+    display:none!important;visibility:hidden!important;
+  }
+  html body #printableSlipArea.print-area-active,
+  html body #printableSlipArea.print-area-active *{
+    visibility:visible!important;
+  }
+}
+</style>
+
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
