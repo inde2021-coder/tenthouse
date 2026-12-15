@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): वास्तविक local Express process पर HTTP integration tests। Port reservation, test-only fixtures, auth headers, request/response और cleanup lifecycle समझकर ही बदलें। */
 const { before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
