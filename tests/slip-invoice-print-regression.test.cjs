@@ -104,8 +104,18 @@ test('slip and invoice print isolates the printable area and excludes the custom
   const css=html.slice(start,end);
   assert.match(css,/@media print/);
   assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
-  assert.match(css,/#customerFirstPortal,[\s\S]*#adminPanel,[\s\S]*display:none!important/);
-  assert.match(css,/#printableSlipArea\.print-area-active\{[\s\S]*display:block!important/);
+  assert.match(css,/body\.rk-print-isolated > \*:not\(#printableSlipArea\)\{display:none!important/);
+  assert.match(css,/body\.rk-print-isolated > #printableSlipArea\{[\s\S]*display:block!important/);
   assert.match(html,/if\(!barcodeActive\) document\.body\.classList\.add\('rk-print-isolated'\)/);
   assert.match(html,/afterprint',\(\)=>\{document\.body\.classList\.remove\('rk-print-isolated'\)/);
+});
+
+test('quotation and print isolation styles are installed in the main document, not the QR popup template',()=>{
+  const quoteStyle=html.indexOf('rk-quotation-preview-print-clean-2026-12-15');
+  const qrTemplate=html.indexOf("const page='<!doctype html>");
+  const qrTemplateEnd=html.indexOf("w.document.open()",qrTemplate);
+  const actualBodyClose=html.lastIndexOf('</body>');
+  assert.ok(quoteStyle>qrTemplateEnd,'quotation CSS must be outside the QR popup HTML string');
+  assert.ok(html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15')>qrTemplateEnd);
+  assert.ok(actualBodyClose>html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15'));
 });
