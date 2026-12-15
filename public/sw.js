@@ -1,3 +1,4 @@
+/* DEVELOPER NOTE (हिंदी): Public service-worker compatibility copy. Install/activate/fetch cache policy backend/public/sw.js से consistent होनी चाहिए; private API/data को cache न करें। */
 /* Safe app-shell cache. Never cache API, customer, payment, or Firebase data. */
 const CACHE_NAME = 'rk-tent-erp-shell-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
