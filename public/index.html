@@ -8194,13 +8194,21 @@ html,body,#customerFirstPortal,#adminPanel,
   const dot=document.getElementById('rkCustomerConnectionDot');
   if(!dot)return;
   const online=typeof navigator==='undefined'||navigator.onLine!==false;
+  let pending=false;
+  try{const queue=JSON.parse(localStorage.getItem('rkPendingCloudSync')||'{}');pending=!!(queue&&typeof queue==='object'&&Object.keys(queue).length);}
+  catch(_){pending=false;}
   dot.classList.toggle('is-offline',!online);
-  dot.title=online?'Online':'Offline';
-  dot.setAttribute('aria-label',online?'Online':'Offline');
+  dot.classList.toggle('is-syncing',online&&pending);
+  const state=!online?'Offline':pending?'Sync pending':'Online';
+  dot.title=state;dot.setAttribute('aria-label',state);
  }
  updateCustomerConnectionDot();
  window.addEventListener('online',updateCustomerConnectionDot);
  window.addEventListener('offline',updateCustomerConnectionDot);
+ window.addEventListener('storage',event=>{if(!event.key||event.key==='rkPendingCloudSync')updateCustomerConnectionDot();});
+ window.addEventListener('focus',updateCustomerConnectionDot);
+ document.addEventListener('visibilitychange',updateCustomerConnectionDot);
+ setInterval(updateCustomerConnectionDot,2500);
 })();
 </script>
 <style id="rk-billing-page-professional-v1">
@@ -8964,6 +8972,18 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
   }
 }
 
+</style>
+<style id="rk-customer-sync-dot-visible-v1">
+/* Green=online, blue=pending cloud sync, red=offline. */
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{
+ display:block!important;position:absolute!important;top:10px!important;right:12px!important;left:auto!important;bottom:auto!important;
+ width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;flex:0 0 11px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;z-index:1300!important;
+ background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 10px rgba(22,163,74,.75)!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-syncing{background:#2563eb!important;box-shadow:0 0 0 3px rgba(37,99,235,.2),0 0 10px rgba(37,99,235,.8)!important}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 10px rgba(220,38,38,.8)!important}
+@media(max-width:420px){html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{top:8px!important;right:9px!important}}
 </style>
 <script id="rk-google-identity-services-web-login">
 (function(){
