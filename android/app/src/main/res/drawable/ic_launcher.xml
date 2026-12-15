@@ -1,3 +1,8 @@
+<!--
+  DEVELOPER NOTE (हिंदी): Android launcher icon का vector drawable resource।
+  Path/fill/viewport values केवल icon artwork बदलते हैं; यहाँ application logic नहीं होता।
+  XML well-formed रखें और Android resource build से validate करें।
+-->
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="512dp"
