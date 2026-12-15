@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Stock list regression suite; import, normalization, sorting/rendering, quantity/rate fields और duplicate rows के behavior को सुरक्षित रखें। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
