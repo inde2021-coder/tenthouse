@@ -56,3 +56,11 @@ test('invoice money breakdown keeps labels and amounts in separate aligned colum
   assert.match(html,/rk-invoice-summary-print-fix-2026-12-15/);
   assert.match(html,/#printableSlipArea \.rk-rental-invoice\{background:#fff!important/);
 });
+
+test('customer identity block aligns labels and values in invoice and all printed slips',()=>{
+  assert.equal((html.match(/class="rk-print-customer-details"/g)||[]).length,4);
+  assert.match(html,/rk-print-customer-details\{display:grid!important/);
+  assert.match(html,/grid-template-columns:minmax\(82px,34%\) minmax\(0,1fr\)/);
+  assert.match(html,/overflow-wrap:anywhere!important/);
+  assert.match(html,/rk-print-customer-details-fix-2026-12-15/);
+});
