@@ -38,7 +38,7 @@ test('print isolates only the selected document and excludes customer, admin and
  assert.match(css,/rk-print-thermal-58/);
 });
 test('print styles retain the A4 and thermal paper size modes',()=>{
- assert.match(css,/@page\{size:A4 portrait;margin:8mm\}/);
+ assert.match(html,/pageStyle\.textContent=format==='a4'[\s\S]*size:A4 /);
  assert.match(css,/width:76mm!important/);
  assert.match(css,/width:54mm!important/);
 });
