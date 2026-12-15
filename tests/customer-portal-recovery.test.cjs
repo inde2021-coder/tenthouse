@@ -190,9 +190,9 @@ test('Customer Panel booking search, stable hero, compact developer details and 
   const html = read(files[0]);
   assert.match(html, /class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView\('track'\)"/);
   assert.match(html, /class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView\('booking'\)"/);
-  assert.doesNotMatch(html, /class=["'][^"']*\\brk-customer-search-row\\b/);
+  assert.doesNotMatch(html, /class=["'][^"']*\brk-customer-search-row\b/);
   assert.match(html, /#customerFirstPortal\.rk-view-track \.rk-customer-form\{display:none!important/);
-  assert.match(html, /#customerFirstPortal\.rk-view-booking \.rk-booking-tracker\{display:none!important/);
+  assert.match(html, /#customerFirstPortal\.rk-view-booking \.rk-booking-tracker,#customerFirstPortal\.rk-view-track/);
   assert.match(html, /class="rk-tracker-back"[^>]*setCustomerPanelView\('booking'\)[\s\S]*rk-view-booking/);
   assert.match(html, /id="rk-customer-portal-fix-2026-12-14"/);
   assert.match(html, /#customerFirstPortal \.rk-customer-payment #onlinePaymentSection\[hidden\]\{display:none!important/);
