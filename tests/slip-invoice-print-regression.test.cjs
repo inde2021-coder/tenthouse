@@ -96,3 +96,15 @@ test('quotation print output forces white paper, black text and removes all colo
   assert.match(printCss,/print-color-adjust:economy!important/);
   assert.match(html,/area\.dataset\.printRestore='document'/);
 });
+
+test('slip and invoice print isolates the printable area and excludes the customer booking portal',()=>{
+  assert.match(html,/rk-print-isolate-slip-invoice-only-2026-12-15/);
+  const start=html.indexOf('rk-print-isolate-slip-invoice-only-2026-12-15');
+  const end=html.indexOf('</style>',start);
+  const css=html.slice(start,end);
+  assert.match(css,/@media print/);
+  assert.match(css,/body:has\(#printableSlipArea\.print-area-active\) > \*:not\(#printableSlipArea\)\{[\s\S]*display:none!important/);
+  assert.match(css,/#customerFirstPortal,[\s\S]*#adminPanel,[\s\S]*display:none!important/);
+  assert.match(css,/#printableSlipArea\.print-area-active\{[\s\S]*display:block!important/);
+  assert.match(html,/if\(!barcodeActive && area\.style\.display!=='none' && area\.innerHTML\.trim\(\)\) area\.classList\.add\('print-area-active'\)/);
+});
