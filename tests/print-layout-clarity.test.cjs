@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Print typography/contrast/layout clarity tests; invoice/slip output readable और page-safe रहे। */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
