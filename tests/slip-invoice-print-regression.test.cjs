@@ -31,7 +31,7 @@ test('Dispatch slip prints each actual dispatch date and stock source',()=>{
   assert.ok(start>=0&&end>start,'dispatch print handler exists');
   const body=html.slice(start,end);
   assert.match(body,/Dispatch Date\(s\):/);
-  assert.match(body,/<th>Dispatch Date<\\/th><th>सामान का नाम<\\/th><th>Stock Source<\\/th>/);
+  assert.ok(body.includes('<th>Dispatch Date</th><th>सामान का नाम</th><th>Stock Source</th>'));
   assert.match(body,/escapeHtml\(e\.source\)/);
 });
 
