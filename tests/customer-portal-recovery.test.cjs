@@ -188,7 +188,11 @@ test('Customer shop name is prominent and announcement text scrolls continuously
 });
 test('Customer Panel booking search, stable hero, compact developer details and Cash-only visibility are protected', () => {
   const html = read(files[0]);
-  assert.match(html, /class="rk-customer-booking-search"[^>]*onclick="setCustomerPanelView\('track'\)[\s\S]*rk-view-track/);
+  assert.match(html, /class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView\('track'\)"/);
+  assert.match(html, /class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView\('booking'\)"/);
+  assert.doesNotMatch(html, /rk-customer-search-row/);
+  assert.match(html, /#customerFirstPortal\.rk-view-track \.rk-customer-form\{display:none!important/);
+  assert.match(html, /#customerFirstPortal\.rk-view-booking \.rk-booking-tracker\{display:none!important/);
   assert.match(html, /class="rk-tracker-back"[^>]*setCustomerPanelView\('booking'\)[\s\S]*rk-view-booking/);
   assert.match(html, /id="rk-customer-portal-fix-2026-12-14"/);
   assert.match(html, /#customerFirstPortal \.rk-customer-payment #onlinePaymentSection\[hidden\]\{display:none!important/);
