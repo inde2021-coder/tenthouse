@@ -1,3 +1,4 @@
+/** DEVELOPER NOTE (हिंदी): Public customer stock projection tests; invalid rows, quantity filtering और Hindi labels के behavior को verify करती हैं। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toPublicCustomerStockItem } from '../src/stock-catalog.js';
