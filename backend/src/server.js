@@ -2342,7 +2342,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     lastDispatchDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),lastReturnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     fullyReturnedAt:z.string().nullable().optional(),returnProcessedAt:z.string().nullable().optional(),
     otherCharges:z.number().finite().min(0).optional(),discountAmount:z.number().finite().min(0).optional(),
-    partPayments:z.array(z.object({amount:z.number().finite().positive(),method:z.string().max(40).optional(),date:z.string().optional(),note:z.string().max(300).optional()})).max(500).optional(),
+    partPayments:z.array(z.object({id:z.string().min(1).max(100).optional(),amount:z.number().finite().positive(),method:z.string().max(40).optional(),date:z.string().optional(),note:z.string().max(300).optional(),source:z.string().max(60).optional()})).max(500).optional(),
     totalPaid:z.number().finite().min(0).optional(),paidAmt:z.number().finite().min(0).optional(),dueAmount:z.number().finite().min(0).optional()
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking workflow update.',details:parsed.error.flatten()});
@@ -2374,6 +2374,13 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if (Array.isArray(parsed.data.partPayments)) {
+          const paymentIds = parsed.data.partPayments.map(payment => String(payment.id || '').trim()).filter(Boolean);
+          if (new Set(paymentIds).size !== paymentIds.length) {
+            validationError = 'एक ही Booking में duplicate installment payment ID स्वीकार नहीं है।';
+            return false;
+          }
+        }
         const currentWorkflowRevision = Number.isSafeInteger(Number(current.workflowRevision)) && Number(current.workflowRevision) >= 0
           ? Number(current.workflowRevision) : 0;
         if (currentWorkflowRevision !== expectedWorkflowRevision) return false;
