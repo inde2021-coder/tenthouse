@@ -130,6 +130,9 @@ test('customer booking API recovers a durable booking when its idempotency index
   assert.match(route, /listCustomerBookingRecords\(\)\)\.filter/);
   assert.match(route, /String\(row\?\.requestId\|\|''\)\s*===\s*String\(parsed\.data\.requestId\)/);
   assert.match(route, /recovered\.length===1/);
+  assert.match(route, /existing\.payMode==='UPI'&&Number\(existing\.advanceAmount\)>0/);
+  assert.match(route, /firebaseRestCreateIfAbsent\('erpPrivate\/utrIndex\/'\+utrKey/);
+  assert.match(route, /firebaseRestCreateIfAbsent\(paymentPath,paymentValue\)/);
   assert.match(route, /firebaseRestCreateIfAbsent\(requestIndexPath/);
   assert.ok(routeEnd > routeStart);
 });
