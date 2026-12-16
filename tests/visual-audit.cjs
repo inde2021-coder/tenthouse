@@ -411,6 +411,7 @@ fs.mkdirSync(outputDir, { recursive: true });
             printAreaDisplay:area?getComputedStyle(area).display:'missing',
             htmlBackground:getComputedStyle(document.documentElement).backgroundColor,
             bodyBackground:getComputedStyle(document.body).backgroundColor,
+            strayBodyText:[...document.body.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()).map(node=>node.textContent.trim()),
             customerPortalVisible:visible(customer),
             adminPanelVisible:visible(admin),
             customerPortalDisplay:customer?getComputedStyle(customer).display:'missing',
@@ -484,7 +485,7 @@ fs.mkdirSync(outputDir, { recursive: true });
       !item.bookingSearchCaptured || (footer && footer.display !== 'none') ||
       (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder)) || paymentFailure;
   });
-  const printIsolationFailures=(report.printDocuments||[]).filter(doc=>!doc.isolated||!doc.visibleDocument||doc.customerPortalVisible||doc.adminPanelVisible||doc.printAreaDisplay==='none'||doc.htmlBackground!=='rgb(255, 255, 255)'||doc.bodyBackground!=='rgb(255, 255, 255)');
+  const printIsolationFailures=(report.printDocuments||[]).filter(doc=>!doc.isolated||!doc.visibleDocument||doc.customerPortalVisible||doc.adminPanelVisible||doc.printAreaDisplay==='none'||doc.htmlBackground!=='rgb(255, 255, 255)'||doc.bodyBackground!=='rgb(255, 255, 255)'||(doc.strayBodyText||[]).length>0);
   if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length || printIsolationFailures.length) {
     console.error('Visual audit failed: customer view isolation, payment visibility, booking search, print isolation, browser errors, or viewport overflow check failed.');
     process.exitCode = 1;
