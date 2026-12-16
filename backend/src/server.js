@@ -2338,6 +2338,13 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     if(!existing)return res.status(404).json({error:'Customer booking not found.'});
     if(parsed.data.source&&String(existing.source||'customer-portal')!==parsed.data.source)return res.status(409).json({error:'Booking Source does not match this record.'});
     if(existing.status===parsed.data.status)return res.json({ok:true,booking:existing,idempotent:true});
+    const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
+    if(finalDecisionStatuses.has(String(existing.status||'')) &&
+       finalDecisionStatuses.has(parsed.data.status) &&
+       existing.status!==parsed.data.status)
+      return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
+    // Reject a conflicting final decision before touching the stock reservation
+    // ledger. Reserving first would leak stock when Rejected -> Confirmed is denied.
     let stockReservation = null;
     if (String(parsed.data.status) === 'Confirmed') {
       stockReservation = await reserveCustomerBookingStock(existing, parsed.data.source);
@@ -2349,11 +2356,6 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
         });
       }
     }
-    const finalDecisionStatuses = new Set(['Confirmed','Rejected']);
-    if(finalDecisionStatuses.has(String(existing.status||'')) &&
-       finalDecisionStatuses.has(parsed.data.status) &&
-       existing.status!==parsed.data.status)
-      return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
     let before=null,notFound=false,decisionConflict=false;
     const booking=await storeTransitionRecord(path,
       current=>{
