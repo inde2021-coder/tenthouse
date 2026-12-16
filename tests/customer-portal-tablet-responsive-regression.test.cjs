@@ -48,6 +48,8 @@ test('booking back navigation occupies the first grid row in every desktop theme
   const root = path.resolve(__dirname, '..');
   const css = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
   assert.match(css, /@media\s*\(min-width:\s*761px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*720px\)/);
+  assert.match(css, /grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;/);
   assert.match(css, /grid-template-areas:"back-home back-home" "identity payment" "event payment" "items payment" "submit submit"!important;/);
   assert.match(css, /grid-template-areas:"back-home back-home" "identity event" "items items" "payment payment" "submit submit"!important;/);
   assert.match(css, /grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;/);
