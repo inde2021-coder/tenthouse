@@ -23,7 +23,8 @@ test('Admin booking final-decision conflict is checked before stock reservation'
   const root = path.resolve(__dirname, '..');
   const source = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
   const start = source.indexOf("app.patch('/api/admin/bookings/:id/status'");
-  const end = source.indexOf("app.post('/api/otp/send'", start);
+  const nextRoute = source.indexOf('\napp.', start + 1);
+  const end = nextRoute < 0 ? source.length : nextRoute;
   assert.ok(start >= 0 && end > start, 'Admin booking status route must exist');
   const route = source.slice(start, end);
   const finalDecisionCheck = route.indexOf('if (finalStatuses.has(String(existing.status || \'\'))');
