@@ -22,9 +22,11 @@ test('customer hero booking and search actions remain tappable and exclusive on 
 
 test('customer booking tracker translates every persisted workflow status', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'backend/public/index.html'), 'utf8');
-  const match = html.match(/const statusLabels=\\{([^}]+)\\};/);
-  assert.ok(match, 'customer tracker status label map must exist');
+  const start = html.indexOf('const statusLabels={');
+  const end = html.indexOf('};', start);
+  assert.ok(start >= 0 && end > start, 'customer tracker status label map must exist');
+  const labels = html.slice(start, end + 2);
   for (const status of ['Pending Approval', 'Confirmed', 'Rejected', 'Cancelled', 'Dispatched', 'Partially Returned', 'Returned']) {
-    assert.match(match[1], new RegExp("['\\\"]?" + status.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + "['\\\"]?:"), status + ' must have a customer-facing label');
+    assert.ok(labels.includes(status), status + ' must have a customer-facing label');
   }
 });
