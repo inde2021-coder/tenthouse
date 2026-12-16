@@ -180,23 +180,68 @@
   #customerFirstPortal .rk-hero-marquee-track{animation-duration:40s}
 }
 
-/* Tablet-width consistency: keep the portal shell, booking form and tracker
-   in the same single-column flow as the 760px hero breakpoint. */
-@media (min-width:721px) and (max-width:760px){
-  #customerFirstPortal .rk-customer-shell,
-  html[class*="rk-ref"] #customerFirstPortal .rk-customer-shell{
+/* TABLET RELEASE OVERRIDE.
+   The reference theme stylesheet uses html.rk-refN selectors with higher specificity.
+   Keep every saved customer theme in a single-column flow from 721px through 760px. */
+@media (min-width:721px) and (max-width:760px) {
+  html.rk-ref1 #customerFirstPortal .rk-customer-shell,
+  html.rk-ref2 #customerFirstPortal .rk-customer-shell,
+  html.rk-ref3 #customerFirstPortal .rk-customer-shell,
+  html.rk-ref4 #customerFirstPortal .rk-customer-shell,
+  html.rk-ref5 #customerFirstPortal .rk-customer-shell {
+    display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
     grid-template-areas:"booking" "tracking" "benefits" "quick" "footer"!important;
+    align-items:start!important;
   }
-  #customerFirstPortal .rk-customer-form,
-  html[class*="rk-ref"] #customerFirstPortal .rk-customer-form{
+  html.rk-ref1 #customerFirstPortal .rk-customer-form,
+  html.rk-ref2 #customerFirstPortal .rk-customer-form,
+  html.rk-ref3 #customerFirstPortal .rk-customer-form,
+  html.rk-ref4 #customerFirstPortal .rk-customer-form,
+  html.rk-ref5 #customerFirstPortal .rk-customer-form {
+    display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
     grid-template-areas:"identity" "event" "items" "payment" "submit"!important;
+    gap:10px!important;
   }
-  #customerFirstPortal .rk-tracker-fields,
-  html[class*="rk-ref"] #customerFirstPortal .rk-tracker-fields{
+  html.rk-ref1 #customerFirstPortal .rk-customer-form,
+  html.rk-ref2 #customerFirstPortal .rk-customer-form,
+  html.rk-ref3 #customerFirstPortal .rk-customer-form,
+  html.rk-ref4 #customerFirstPortal .rk-customer-form,
+  html.rk-ref5 #customerFirstPortal .rk-customer-form { grid-area:booking!important; }
+  html.rk-ref1 #customerFirstPortal .rk-booking-tracker,
+  html.rk-ref2 #customerFirstPortal .rk-booking-tracker,
+  html.rk-ref3 #customerFirstPortal .rk-booking-tracker,
+  html.rk-ref4 #customerFirstPortal .rk-booking-tracker,
+  html.rk-ref5 #customerFirstPortal .rk-booking-tracker { grid-area:tracking!important; }
+  html.rk-ref1 #customerFirstPortal .rk-reference-benefits,
+  html.rk-ref2 #customerFirstPortal .rk-reference-benefits,
+  html.rk-ref3 #customerFirstPortal .rk-reference-benefits,
+  html.rk-ref4 #customerFirstPortal .rk-reference-benefits,
+  html.rk-ref5 #customerFirstPortal .rk-reference-benefits { grid-area:benefits!important; }
+  html.rk-ref1 #customerFirstPortal .rk-developer-footer,
+  html.rk-ref2 #customerFirstPortal .rk-developer-footer,
+  html.rk-ref3 #customerFirstPortal .rk-developer-footer,
+  html.rk-ref4 #customerFirstPortal .rk-developer-footer,
+  html.rk-ref5 #customerFirstPortal .rk-developer-footer { grid-area:footer!important; }
+  html.rk-ref1 #customerFirstPortal .rk-tracker-fields,
+  html.rk-ref2 #customerFirstPortal .rk-tracker-fields,
+  html.rk-ref3 #customerFirstPortal .rk-tracker-fields,
+  html.rk-ref4 #customerFirstPortal .rk-tracker-fields,
+  html.rk-ref5 #customerFirstPortal .rk-tracker-fields {
     grid-template-columns:minmax(0,1fr)!important;
   }
-  #customerFirstPortal .rk-tracker-submit,
-  html[class*="rk-ref"] #customerFirstPortal .rk-tracker-submit{width:100%!important}
+  html.rk-ref1 #customerFirstPortal .rk-tracker-submit,
+  html.rk-ref2 #customerFirstPortal .rk-tracker-submit,
+  html.rk-ref3 #customerFirstPortal .rk-tracker-submit,
+  html.rk-ref4 #customerFirstPortal .rk-tracker-submit,
+  html.rk-ref5 #customerFirstPortal .rk-tracker-submit { width:100%!important; }
+  html.rk-ref1 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref2 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref3 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref4 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref5 #customerFirstPortal .rk-booking-back-home {
+    grid-column:1/-1!important;
+    width:100%!important;
+  }
 }
