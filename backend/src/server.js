@@ -1700,6 +1700,21 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
         return res.status(503).json({error:'बुकिंग अनुरोध पहले से प्रोसेस में है; कुछ देर बाद उसी अनुरोध को दोबारा भेजें।'});
       }
+      // Recover a booking that was durably written before a server interruption
+      // prevented the idempotency index from being claimed.
+      const recovered=(await listCustomerBookingRecords()).filter(row=>
+        String(row?.requestId||'')===String(parsed.data.requestId) &&
+        String(row?.source||'')==='customer-portal'
+      );
+      if(recovered.length>1)return res.status(503).json({error:'इस अनुरोध की एक से अधिक अधूरी booking मिलीं; Admin जाँच आवश्यक है।'});
+      if(recovered.length===1){
+        const existing=recovered[0];
+        const indexed=await firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(existing.id),createdAt:existing.createdAt||new Date().toISOString()});
+        const index=indexed?{bookingId:String(existing.id)}:await storeGet(requestIndexPath);
+        const original=index?.bookingId?await storeGet('erpData/customerBookings/'+String(index.bookingId)):null;
+        if(original)return res.status(200).json({ok:true,booking:original,idempotent:true,message:'पहले से सुरक्षित बुकिंग पुनः प्राप्त की गई।'});
+        return res.status(503).json({error:'पहले से सुरक्षित booking का अनुरोध index सत्यापित नहीं हो सका; उसी अनुरोध को दोबारा भेजें।'});
+      }
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
