@@ -3850,7 +3850,7 @@ test('customer booking request IDs are atomically idempotent across concurrent s
   const routeStart=backend.indexOf("app.post('/api/customer/bookings'");
   const routeEnd=backend.indexOf("\napp.",routeStart+10);
   const route=backend.slice(routeStart,routeEnd>routeStart?routeEnd:undefined);
-  assert.match(route,/erpPrivate\/customerBookingRequestIndex\/\+phoneKey\(parsed\.data\.requestId\)/);
+  assert.match(route,/erpPrivate\/customerBookingRequestIndex\/'\+phoneKey\(parsed\.data\.requestId\)/);
   assert.match(route,/const priorIndex=await storeGet\(requestIndexPath\)/);
   assert.match(route,/firebaseRestCreateIfAbsent\(requestIndexPath,\{bookingId:String\(id\),createdAt:booking\.createdAt\}\)/);
   assert.match(route,/idempotent:true/);
