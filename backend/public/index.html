@@ -4261,16 +4261,31 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             portal.dataset.customerView=view;
             portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
             portal.classList.add('rk-view-'+view);
+            const show=(selector,display,visible=true)=>portal.querySelectorAll(selector).forEach(el=>{
+                el.style.setProperty('display',display,'important');
+                el.style.setProperty('visibility',visible?'visible':'hidden','important');
+                el.style.setProperty('opacity',visible?'1':'0','important');
+            });
+            // Inline important state is the single source of truth; it defeats legacy CSS overrides.
+            show('.rk-customer-hero',view==='home'?'grid':'none',view==='home');
+            show('.rk-hero-marquee',view==='home'?'block':'none',view==='home');
+            show('.rk-customer-shell',view==='home'?'none':'block',view!=='home');
+            show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
+            show('.rk-booking-tracker',view==='track'?'block':'none',view==='track');
+            show('.rk-reference-benefits,.rk-reference-quick',view==='home'?'block':'none',view==='home');
+            show('.rk-developer-footer,#rkDeveloperDetails',view==='developer'?'block':'none',view==='developer');
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-developer'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
             });
             const scroller=portal.querySelector('.customer-scroll-wrap');
-            if(scroller)scroller.scrollTo({top:0,behavior:'smooth'});
+            if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
             if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);
             return false;
         }
         window.setCustomerPanelView = setCustomerPanelView;
+        // Enforce the declared default view after legacy styles and markup have loaded.
+        setCustomerPanelView('home');
 
         async function saveCustomerBooking(event) {
             event.preventDefault();
