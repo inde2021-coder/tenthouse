@@ -1424,7 +1424,7 @@ test('dispatch, return and missing recovery await customer backend workflow sync
 test('customer workflow sync failure rolls the Firebase inventory batch back with confirmation', () => {
   const dispatch=sourceBetween('async function completeDispatch(id)', 'function printDispatchSlip(id)');
   assert.match(dispatch,/if\(!remoteSaved\)\{const rollbackSaved=await persistInventoryBatch\(\[\['softwareBookings',previousState\.bookings\],\['realStockDatabase',previousState\.adminStock\],\['thirdPartyDatabase',previousState\.vendorStock\]\]\);/);
-  assert.match(dispatch,/if\(!rollbackSaved\)\{showActionMessage\([\s\S]*?Firebase rollback की पुष्टि नहीं मिली/);
+  assert.match(dispatch,/if\(!rollbackSaved\|\|globalThis\.__rkLastInventoryCloudConfirmed!==true\)\{showActionMessage\([\s\S]*?Firebase rollback अभी पुष्टि नहीं हुआ/);\n  const ret=sourceBetween('async function completeManualReturnProcess()', 'let currentDocumentItems');\n  assert.match(ret,/if\(!remoteSaved\)\{const rollbackSaved=await persistInventoryBatch\(/);\n  assert.match(ret,/if\(!rollbackSaved\|\|globalThis\.__rkLastInventoryCloudConfirmed!==true\)\{showActionMessage\([\s\S]*?Firebase rollback अभी पुष्टि नहीं हुआ/);\n  assert.doesNotMatch(ret,/if\(!remoteSaved\)\{safeSetStorageBatch\(/);
   assert.doesNotMatch(dispatch,/if\(!remoteSaved\)\{safeSetStorageBatch\(/);
 });
 
