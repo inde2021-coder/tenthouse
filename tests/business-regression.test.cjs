@@ -627,6 +627,15 @@ test('payment recording and UTR verification save ledger and booking totals atom
   assert.ok(verify.includes('await safeSetStorageBatchAndConfirmCloud(paymentWrites)'), 'verification must commit atomically');
 });
 
+test('installment payment IDs survive backend sync and duplicate IDs are rejected', () => {
+  assert.ok(html.includes("partPayments:(booking.partPayments||[]).map(p=>({id:p.id?String(p.id):undefined"),
+    'workflow sync must preserve stable installment payment IDs');
+  assert.ok(backend.includes("id:z.string().min(1).max(100).optional()"),
+    'backend workflow schema must accept stable installment IDs');
+  assert.ok(backend.includes("new Set(paymentIds).size !== paymentIds.length"),
+    'backend must reject duplicate installment IDs within one booking snapshot');
+});
+
 test('dispatch aggregates duplicate stock-row requirements before checking and deducting availability', () => {
   const dispatch=html.slice(html.indexOf('async function completeDispatch(id)'),html.indexOf('function printDispatchSlip(id)'));
   assert.ok(dispatch.includes('const requirementMap=new Map()'));
