@@ -2705,14 +2705,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }catch(error){console.error('Pending customer workflow queue failed:',error);}
         }
         async function syncCustomerBookingWorkflow(booking,queueOnFailure=true){
-            if(!booking||!['customer-portal','whatsapp'].includes(String(booking.source||'')))return true;
+            if(!booking)return false;
+            const rawSource=String(booking.source||'admin');
+            const source=['customer-portal','whatsapp'].includes(rawSource)?rawSource:'admin';
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
             if(!api){
                 if(queueOnFailure)savePendingCustomerWorkflow(booking);
                 showActionMessage('Customer/WhatsApp बुकिंग अपडेट के लिए Backend API URL सेट करें।','error');return false;
             }
             const payload={
-                source:String(booking.source),status:booking.status,
+                source,status:booking.status,
                 items:(booking.items||[]).map(i=>({name:String(i.name||''),qty:Number(i.qty)||0,rentPrice:Math.max(0,Number(i.rentPrice)||0),missingCharge:Math.max(0,Number(i.missingCharge)||0),vendorRentRate:Math.max(0,Number(i.vendorRentRate)||0),source:i.source==='third-party'?'third-party':'admin',partyName:String(i.partyName||''),returnedQty:Math.max(0,Number(i.returnedQty)||0),missingQty:Math.max(0,Number(i.missingQty)||0),lastReturnDate:i.lastReturnDate||undefined})),
                 dispatchEntries:(booking.dispatchEntries||[]).map(e=>({itemIndex:Number(e.itemIndex)||0,itemName:String(e.itemName||''),qty:Number(e.qty)||0,date:e.date||booking.date,unitRent:Math.max(0,Number(e.unitRent)||0),vendorRentRate:Math.max(0,Number(e.vendorRentRate)||0),source:e.source==='third-party'?'third-party':'admin',partyName:String(e.partyName||''),createdAt:e.createdAt})),
                 returnEntries:(booking.returnEntries||[]).map(e=>({date:e.date||booking.actualReturnDate||booking.returnDate,mode:e.mode,items:(e.items||[]).map(i=>({itemIndex:Number(i.itemIndex)||0,itemName:String(i.itemName||''),source:i.source==='third-party'?'third-party':'admin',partyName:String(i.partyName||''),qty:Math.max(0,Number(i.qty)||0),quality:['Good','Damaged','Needs Repair'].includes(String(i.quality||''))?String(i.quality):'Good'})),createdAt:e.createdAt})),
@@ -2723,9 +2725,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 totalPaid:Math.max(0,Number(booking.totalPaid)||0),paidAmt:Math.max(0,Number(booking.paidAmt)||0),dueAmount:Math.max(0,Number(booking.dueAmount)||0)
             };
             try{
-                const response=await fetch(api+'/api/customer/bookings/'+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
+                const workflowPath=source==='admin'?'/api/admin/bookings/':'/api/customer/bookings/';
+                const response=await fetch(api+workflowPath+encodeURIComponent(String(booking.id))+'/workflow',{method:'PUT',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
                 const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||'Booking workflow sync failed');error.httpStatus=response.status;throw error;}
-                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(booking.id)||String(data.booking.source||'customer-portal')!==String(booking.source))throw new Error('Backend ने उसी Source + ID की Booking पुष्टि नहीं की; Workflow Sync रोका गया।');
+                if(data.ok!==true||!data.booking||String(data.booking.id)!==String(booking.id)||(source==='admin'?['customer-portal','whatsapp'].includes(String(data.booking.source||'')):String(data.booking.source||'customer-portal')!==source))throw new Error('Backend ने उसी Source + ID की Booking पुष्टि नहीं की; Workflow Sync रोका गया।');
                 savePendingCustomerWorkflow(booking,true);
                 return true;
             }catch(error){
@@ -4740,7 +4743,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             b.dispatchEntries=history.concat(chosen.map(x=>({itemIndex:x.index,itemName:x.it.name,qty:x.qty,date:dispatchDate,unitRent:((x.it.rentPrice!==undefined&&x.it.rentPrice!==null&&x.it.rentPrice!==''&&Number.isFinite(Number(x.it.rentPrice)))?Math.max(0,Number(x.it.rentPrice)):0),unitRentConfigured:(x.it.rentPrice!==undefined&&x.it.rentPrice!==null&&x.it.rentPrice!==''&&Number.isFinite(Number(x.it.rentPrice))),vendorRentRate:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorRentRate)||0):0,vendorMissingCost:x.it.source==='third-party'?Math.max(0,Number(x.it.vendorMissingCost)||0):0,source:x.it.source==='third-party'?'third-party':'admin',partyName:x.it.partyName||'',createdAt:new Date().toISOString()})));
             b.status='Dispatched';b.lastDispatchDate=dispatchDate;b.dispatchStockProcessed=true;
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty]])){return;}
-            if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
+            {
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);if(!rollbackSaved||globalThis.__rkLastInventoryCloudConfirmed!==true){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ। पुराना Dispatch डेटा लोकल रूप से वापस रखा गया है, लेकिन Firebase rollback अभी पुष्टि नहीं हुआ। Sync Status जाँचें; दोबारा Dispatch न करें।','error');loadAllFirebaseData();return;}loadAllFirebaseData();return;}
             }
@@ -6426,7 +6429,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(fullyReturned){b.status='Returned';b.fullyReturnedAt=new Date().toISOString();b.returnProcessedAt=b.fullyReturnedAt;}
             else{b.status='Partially Returned';delete b.fullyReturnedAt;delete b.returnProcessedAt;}
             if(!await persistInventoryBatch([['softwareBookings',bookings],['realStockDatabase',stock],['thirdPartyDatabase',thirdParty],['missingItemsDatabase',missing]])){return;}
-            if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
+            {
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
               if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);if(!rollbackSaved||globalThis.__rkLastInventoryCloudConfirmed!==true){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ। पुराना Return डेटा लोकल रूप से वापस रखा गया है, लेकिन Firebase rollback अभी पुष्टि नहीं हुआ। Sync Status जाँचें; दोबारा Return न करें।','error');loadAllFirebaseData();return;}loadAllFirebaseData();return;}
             }
