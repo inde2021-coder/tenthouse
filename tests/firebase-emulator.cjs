@@ -552,6 +552,26 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     assert.equal(payment.val()?.utr, '123456789012');
   });
 
+  // A different idempotency key must not bypass the global UTR uniqueness index.
+  const reusedUtrPayload = {
+    ...upiPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789006'
+  };
+  const reusedUtrBooking = await submitCustomerBooking(reusedUtrPayload);
+  assert.equal(reusedUtrBooking.status, 409, JSON.stringify(reusedUtrBooking.body));
+  const upiUtrKey = require('node:crypto').createHash('sha256').update('123456789012').digest('hex');
+  const reusedRequestKey = require('node:crypto').createHash('sha256').update(reusedUtrPayload.requestId).digest('hex');
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const database = context.database();
+    const [utrIndex, duplicateBooking, duplicatePayment] = await Promise.all([
+      get(ref(database, `erpPrivate/utrIndex/${upiUtrKey}`)),
+      get(ref(database, `erpPrivate/customerBookingRequestIndex/${reusedRequestKey}`)),
+      get(ref(database, `erpData/payments/advance-${reusedUtrBooking.body.booking?.id || 'none'}`))
+    ]);
+    assert.equal(utrIndex.val()?.bookingId, String(upiBooking.body.booking.id));
+    assert.equal(duplicateBooking.exists(), false, 'reused UTR must not claim a second request index');
+    assert.equal(duplicatePayment.exists(), false, 'reused UTR must not leave a second advance payment');
+  });
+
   // A durable booking without its request index simulates a process interruption
   // between the primary booking write and idempotency-index claim.
   const recoveredRequestId = 'd1d6a1a0-7a3b-4c6d-9e8f-123456789002';
