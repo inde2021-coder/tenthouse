@@ -4317,7 +4317,7 @@ test('dispatch booking selection keeps the selected booking source through edit,
   const moduleEnd = html.indexOf('</script>', moduleStart);
   assert.ok(moduleStart >= 0 && moduleEnd > moduleStart, 'itemized dispatch module must exist');
   const module = html.slice(moduleStart, moduleEnd);
-  assert.match(module, /selectedSource=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingSource\|\|' '\)/.test(module) ? /selectedSource/ : /selectedSource/);
+  assert.match(module, /const selectedSource=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingSource\|\|''\)/, 'selected source must be retained in the dispatch search state');
   assert.match(module, /bookingSourceKey\(b\)===selectedSource\(\)/, 'selected booking must be resolved by ID and source');
   assert.match(module, /input\.dataset\.selectedBookingSource=bookingSourceKey\(b\)/, 'search must retain the selected booking source');
   assert.match(module, /target=bookings\.find\(x=>String\(x\.id\)===String\(b\.id\)&&bookingSourceKey\(x\)===source\)/, 'item edits must update the same source record');

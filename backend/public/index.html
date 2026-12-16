@@ -5065,7 +5065,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         function normalizeDispatchBookingLookup(value){
             return String(value??'').trim().toLocaleLowerCase('en-IN').replace(/\s+/g,'');
         }
-        function resolveDispatchBookingQuery(query,selectedId=''){
+        function resolveDispatchBookingQuery(query,selectedId='',selectedSource=''){
             const q=String(query??'').trim();
             const rows=safeGetStorage('softwareBookings',[]);
             if(!Array.isArray(rows))return {booking:null,multiple:false};
