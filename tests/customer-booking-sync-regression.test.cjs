@@ -17,3 +17,13 @@ test('newer backend booking sync replaces stale local Dispatch, Return and Payme
   assert.doesNotMatch(sync, /if\(value!==undefined\)existing\[field\]=value/,
     'stale local operational fields must not overwrite newer backend data');
 });
+
+test('cancelled backend bookings are imported on a fresh Admin device for searchable history', () => {
+  const start = html.indexOf('async function syncCustomerBookingsFromBackend');
+  const end = html.indexOf('function startCustomerBookingAutoSync', start);
+  const sync = html.slice(start, end);
+  assert.doesNotMatch(sync, /if\\(remote\\.status===['"]Cancelled['"]\\)/,
+    'cancelled records must use the same import/merge path as other booking statuses');
+  assert.match(sync, /if\\(!existing\\)\\{[\\s\\S]*?local\\.push\\(imported\\);byId\\.set\\(key,imported\\);added\\+\\+/);
+  assert.match(sync, /Object\\.assign\\(existing,remote/);
+});
