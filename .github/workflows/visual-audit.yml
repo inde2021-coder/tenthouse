@@ -1,0 +1,56 @@
+name: Tenthouse visual audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/public/**'
+      - 'tests/visual-audit.cjs'
+      - '.github/workflows/visual-audit.yml'
+  push:
+    branches:
+      - 'audit/visual-functional-completion-2026-12-16'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tenthouse-visual-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install isolated Playwright runner
+        run: npm install --no-save --no-package-lock --no-audit --no-fund playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Serve canonical customer portal
+        run: |
+          python3 -m http.server 4173 --directory backend/public > /tmp/tenthouse-visual-server.log 2>&1 &
+          echo $! > /tmp/tenthouse-visual-server.pid
+          for i in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/tenthouse-visual-server.log
+          exit 1
+      - name: Capture mobile, tablet, desktop and print views
+        run: node tests/visual-audit.cjs
+      - name: Upload visual audit screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tenthouse-visual-audit-${{ github.run_number }}
+          path: artifacts/visual-audit/
+          if-no-files-found: warn
+          retention-days: 7
