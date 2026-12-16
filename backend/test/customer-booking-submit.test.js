@@ -13,7 +13,7 @@ function extractSubmitHandler() {
   return html.slice(start, end);
 }
 
-function createHarness(fetchImpl) {
+function createHarness(fetchImpl, timers = {}) {
   const values = {
     portalCustName: 'Test Customer',
     portalCustMob: '9876543210',
@@ -47,6 +47,9 @@ function createHarness(fetchImpl) {
     showActionMessage(message, type) { messages.push({ message, type }); },
     renderCustomerCart() {},
     fetch: fetchImpl,
+    AbortController,
+    setTimeout: timers.setTimeout || setTimeout,
+    clearTimeout: timers.clearTimeout || clearTimeout,
     alert(message) { messages.push({ message, type: 'alert' }); },
     console
   };
@@ -68,6 +71,7 @@ test('customer booking submit sends one validated JSON request and only clears t
   assert.equal(request.url, 'https://tenthouse.test/api/customer/bookings');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.Accept, 'application/json');
+  assert.equal(request.options.signal instanceof AbortSignal, true, 'booking request must carry an abort signal');
   const payload = JSON.parse(request.options.body);
   assert.equal(payload.name, 'Test Customer');
   assert.equal(payload.mob, '9876543210');
@@ -78,6 +82,22 @@ test('customer booking submit sends one validated JSON request and only clears t
   assert.equal(harness.sandbox.customerCart.length, 0);
   assert.equal(harness.savedBookings[0].id, '900001');
   assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), false);
+  assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
+});
+
+test('customer booking timeout preserves the same idempotency key and customer form', async () => {
+  const harness = createHarness(async (_url, options) => {
+    if (options.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  }, {
+    setTimeout(callback) { callback(); return 1; },
+    clearTimeout() {}
+  });
+  await harness.sandbox.saveCustomerBooking({ preventDefault() {}, target: harness.form });
+  assert.equal(harness.resetCount, 0);
+  assert.equal(harness.sandbox.customerCart.length, 1);
+  assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), true);
+  assert.match(harness.messages.at(-1).message, /25 सेकंड/);
   assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
 });
 
