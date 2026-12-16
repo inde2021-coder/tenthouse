@@ -3685,7 +3685,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // Compress hero photos before local/cloud persistence to avoid storage quota failures.
         function rkDefaultStampSvg(kind,dateText){
             const label=String(kind||'RECEIVED').toUpperCase().replace(/[^A-Z ]/g,'').slice(0,14);
-            const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><g fill="none" stroke="#1747b8" stroke-linecap="round"><rect x="7" y="7" width="306" height="206" rx="24" stroke-width="5"/><rect x="15" y="15" width="290" height="190" rx="19" stroke-width="1.8" stroke-dasharray="3 4"/><path d="M28 66H292M28 151H292" stroke-width="2"/></g><text x="160" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" letter-spacing="1" fill="#1747b8">RADHE KRISHN TENT HOUSE</text><text x="160" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(label.length>8?34:40)+'" font-weight="900" letter-spacing="2" fill="#1747b8">'+label+'</text><text x="35" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">DATE:</text><path d="M75 181H180" stroke="#1747b8" stroke-width="1.5"/><text x="195" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">SIGN:</text><path d="M235 181H286" stroke="#1747b8" stroke-width="1.5"/></svg>';
+            const date=String(dateText||'').replace(/[^0-9./-]/g,'').slice(0,16);
+            const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><g fill="none" stroke="#1747b8" stroke-linecap="round"><rect x="7" y="7" width="306" height="206" rx="22" stroke-width="5"/><rect x="15" y="15" width="290" height="190" rx="17" stroke-width="2" stroke-dasharray="4 4"/><path d="M28 65H292M28 157H292" stroke-width="2.5"/></g><text x="160" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="800" letter-spacing=".5" fill="#1747b8">RADHE KRISHNA TENT HOUSE</text><text x="160" y="126" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(label.length>8?38:48)+'" font-weight="900" letter-spacing="1" fill="#1747b8">'+label+'</text><text x="34" y="188" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="#1747b8">DATE: '+date+'</text><text x="230" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="#1747b8">SIGN</text><path d="M270 191H290" stroke="#1747b8" stroke-width="1.8"/></svg>';
             return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
         }
         function rkPrintStampHtml(settings,key,label,dateText){
@@ -8780,6 +8781,42 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
 #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{display:block!important;min-width:0!important;width:100%!important;text-align:center!important;margin:8px auto!important}
 #printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
 .rk-return-slip table,.rk-invoice-compact-table{page-break-inside:avoid}
+}
+
+/* Final print readability pass: larger stamps, wider amount column and stable white hover state. */
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-print-stamp{
+  width:96px!important;height:96px!important;max-width:96px!important;max-height:96px!important;
+  object-fit:contain!important;image-rendering:auto!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-terms-cell{width:64%!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell{width:36%!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-signature-row{min-height:100px!important}
+html body #printableSlipArea .rk-return-slip [style*="min-height:120px"]{min-height:100px!important}
+html body #printableSlipArea .rk-print-customer-details>div{
+  grid-template-columns:minmax(76px,31%) minmax(0,1fr)!important;
+  column-gap:7px!important;padding:4px 3px!important;
+}
+html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocumentPreview :is(*):hover{
+  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
+}
+body.rk-print-isolated>#printableSlipArea .rk-print-stamp{
+  width:88px!important;height:88px!important;max-width:88px!important;max-height:88px!important;
+}
+body.rk-print-isolated>#printableSlipArea .rk-invoice-signature-row{min-height:94px!important}
+body.rk-print-isolated>#printableSlipArea .rk-return-slip [style*="min-height:120px"]{min-height:94px!important}
+body.rk-print-isolated>#printableSlipArea :is(*:hover,*:focus){
+  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;
+  transition:none!important;text-shadow:none!important;outline:none!important;background-image:none!important;
+}
+body.rk-print-isolated>#printableSlipArea tr:hover td{
+  background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;
+}
+body.rk-print-isolated>#printableSlipArea th:hover{
+  background:#e9edf2!important;color:#111!important;-webkit-text-fill-color:#111!important;
+}
+body.rk-print-isolated>#printableSlipArea.rk-print-thermal-80 .rk-print-stamp,
+body.rk-print-isolated>#printableSlipArea.rk-print-thermal-58 .rk-print-stamp{
+  width:56px!important;height:56px!important;max-width:56px!important;max-height:56px!important;
 }
 </style>
 <script id="rk-google-identity-services-web-login">
