@@ -2185,7 +2185,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
       current=>{
         notFound=false;noAdvance=false;sourceMismatch=false;finalStatus=null;
         if(!current){notFound=true;return false;}
-        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if(!sourceMatches(current)){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
         const currentStatus=String(current.advancePaymentStatus||'').toLowerCase();
         if(currentStatus===desiredStatus){finalStatus=currentStatus;return false;}
@@ -2276,7 +2276,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       if(dateError)return res.status(400).json({error:'Return date must not be before dispatch date.'});
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
-    try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+    try { await releaseCustomerBookingStockReservation(req.params.id, workflowSource); }
     catch (releaseError) { console.error('Stock reservation release after booking edit failed:', releaseError.message); }
     let auditWarning=false;
     try {
@@ -2375,7 +2375,7 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
   return null;
 }
 
-app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, async (req,res) => {
+app.put(['/api/customer/bookings/:id/workflow','/api/admin/bookings/:id/workflow'], authAdmin, requireDurableStore, async (req,res) => {
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const itemSchema=z.object({
     name:z.string().trim().min(1).max(120),qty:z.number().int().positive().max(100000),
@@ -2397,7 +2397,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     createdAt:z.string().optional()
   });
   const parsed=z.object({
-    source:z.enum(['customer-portal','whatsapp']),
+    source:z.enum(['customer-portal','whatsapp','admin']),
     status:z.enum(['Pending Approval','Confirmed','Dispatched','Partially Returned','Returned','Rejected','Cancelled']).optional(),
     items:z.array(itemSchema).max(100).optional(),dispatchEntries:z.array(dispatchSchema).max(1000).optional(),
     returnEntries:z.array(returnSchema).max(1000).optional(),actualReturnDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
@@ -2411,19 +2411,26 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
   const workflowDates=[parsed.data.actualReturnDate,parsed.data.lastDispatchDate,parsed.data.lastReturnDate,...(parsed.data.dispatchEntries||[]).map(entry=>entry.date),...(parsed.data.returnEntries||[]).map(entry=>entry.date),...(parsed.data.items||[]).map(item=>item.lastReturnDate)].filter(Boolean);
   if(workflowDates.some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'Workflow में वास्तविक कैलेंडर तारीख दर्ज करें।'});
   try{
-    const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
-    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
+    const workflowSource=parsed.data.source;
+    const {source:_source,...workflowUpdates}=parsed.data;
+    const resolved=workflowSource==='admin'
+      ? {path:await resolveAdminBookingRecordPath(req.params.id)}
+      : await resolveCustomerBookingRecordPath(req.params.id,workflowSource);
+    if(resolved?.ambiguous)return res.status(409).json({error:'Multiple booking records match this ID and source. Manual reconciliation is required.'});
     const path=resolved?.path;
-    if(!path)return res.status(404).json({error:'Customer booking not found.'});
+    if(!path)return res.status(404).json({error:workflowSource==='admin'?'Admin booking not found.':'Customer booking not found.'});
     const existingWorkflowBooking = await storeGet(path);
-    if (!existingWorkflowBooking) return res.status(404).json({error:'Customer booking not found.'});
+    if (!existingWorkflowBooking) return res.status(404).json({error:'Booking not found.'});
     const expectedWorkflowRevision = Number.isSafeInteger(Number(existingWorkflowBooking.workflowRevision)) && Number(existingWorkflowBooking.workflowRevision) >= 0
       ? Number(existingWorkflowBooking.workflowRevision) : 0;
-    if (String(existingWorkflowBooking.source || 'customer-portal') !== parsed.data.source) return res.status(409).json({error:'Booking Source does not match this record.'});
-    const candidateWorkflowBooking = { ...existingWorkflowBooking, ...parsed.data };
+    const sourceMatches=record=>workflowSource==='admin'
+      ? !['customer-portal','whatsapp'].includes(String(record?.source||''))
+      : String(record?.source||'customer-portal')===workflowSource;
+    if (!sourceMatches(existingWorkflowBooking)) return res.status(409).json({error:'Booking Source does not match this record.'});
+    const candidateWorkflowBooking = { ...existingWorkflowBooking, ...workflowUpdates };
     let workflowReservationPrepared = false;
     if (activeStockReservationStatuses.has(String(candidateWorkflowBooking.status || ''))) {
-      const reservation = await reserveCustomerBookingStock(candidateWorkflowBooking, parsed.data.source);
+      const reservation = await reserveCustomerBookingStock(candidateWorkflowBooking, workflowSource);
       if (!reservation.ok) return res.status(409).set('Cache-Control','no-store').json({
         error: reservation.error || 'चुनी गई तारीखों में पर्याप्त स्टॉक उपलब्ध नहीं है।',
         code: reservation.code || 'stock_unavailable', conflicts: reservation.conflicts || []
@@ -2436,8 +2443,8 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
-        if (Array.isArray(parsed.data.partPayments)) {
-          const paymentIds = parsed.data.partPayments.map(payment => String(payment.id || '').trim()).filter(Boolean);
+        if (Array.isArray(workflowUpdates.partPayments)) {
+          const paymentIds = workflowUpdates.partPayments.map(payment => String(payment.id || '').trim()).filter(Boolean);
           if (new Set(paymentIds).size !== paymentIds.length) {
             validationError = 'एक ही Booking में duplicate installment payment ID स्वीकार नहीं है।';
             return false;
@@ -2446,18 +2453,18 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         const currentWorkflowRevision = Number.isSafeInteger(Number(current.workflowRevision)) && Number(current.workflowRevision) >= 0
           ? Number(current.workflowRevision) : 0;
         if (currentWorkflowRevision !== expectedWorkflowRevision) return false;
-        validationError=validateBookingWorkflowConsistency(current,parsed.data);
+        validationError=validateBookingWorkflowConsistency(current,workflowUpdates);
         if(validationError)return false;
         before=auditBookingSummary(current);
         return true;
       },
-      current=>({...current,id:current.id??req.params.id,...parsed.data,workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()})
+      current=>({...current,id:current.id??req.params.id,...workflowUpdates,workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()})
     );
     if(!updated){
       if (workflowReservationPrepared) {
         const latestBooking = await storeGet(path);
         if (latestBooking && activeStockReservationStatuses.has(String(latestBooking.status || ''))) {
-          await reserveCustomerBookingStock(latestBooking, parsed.data.source).catch(error => console.error('Stock reservation reconciliation failed:', error.message));
+          await reserveCustomerBookingStock(latestBooking, workflowSource).catch(error => console.error('Stock reservation reconciliation failed:', error.message));
         } else {
           await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(error => console.error('Stock reservation rollback failed:', error.message));
         }
@@ -2473,7 +2480,7 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     }
     let auditWarning=false;
     try {
-    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
+    await appendAuditEvent({ actor: req.actor,action:'customer_booking_workflow_updated',entityType:workflowSource==='admin'?'booking':'customer_booking',entityId:req.params.id,before,after:auditBookingSummary(updated),note:'Workflow, dispatch, return or payment fields updated'});
     } catch(auditError) {
       auditWarning=true;
       console.error('Customer booking workflow committed but audit append failed:',auditError.message);
