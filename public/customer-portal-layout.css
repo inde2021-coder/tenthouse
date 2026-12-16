@@ -179,3 +179,24 @@
 @media(prefers-reduced-motion:reduce){
   #customerFirstPortal .rk-hero-marquee-track{animation-duration:40s}
 }
+
+/* Tablet-width consistency: keep the portal shell, booking form and tracker
+   in the same single-column flow as the 760px hero breakpoint. */
+@media (min-width:721px) and (max-width:760px){
+  #customerFirstPortal .rk-customer-shell,
+  html[class*="rk-ref"] #customerFirstPortal .rk-customer-shell{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"booking" "tracking" "benefits" "quick" "footer"!important;
+  }
+  #customerFirstPortal .rk-customer-form,
+  html[class*="rk-ref"] #customerFirstPortal .rk-customer-form{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"identity" "event" "items" "payment" "submit"!important;
+  }
+  #customerFirstPortal .rk-tracker-fields,
+  html[class*="rk-ref"] #customerFirstPortal .rk-tracker-fields{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #customerFirstPortal .rk-tracker-submit,
+  html[class*="rk-ref"] #customerFirstPortal .rk-tracker-submit{width:100%!important}
+}
