@@ -6915,7 +6915,24 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-admin-print-final-layout-recovery-2026-12-17">
+/* Admin document print: restore readable customer details and balanced invoice columns. */
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-terms-cell{width:64%!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell{width:36%!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-signature-row{min-height:100px!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-print-customer-details>div{grid-template-columns:minmax(76px,31%) minmax(0,1fr)!important;column-gap:7px!important;padding:4px 3px!important}
+html body #printableSlipArea .rk-return-slip [style*="min-height:120px"]{min-height:100px!important}
+html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocumentPreview :is(*):hover{transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important}
+body.rk-print-isolated>#printableSlipArea .rk-print-stamp{width:88px!important;height:88px!important;max-width:88px!important;max-height:88px!important;object-fit:contain!important}
+body.rk-print-isolated>#printableSlipArea .rk-invoice-signature-row{min-height:94px!important}
+body.rk-print-isolated>#printableSlipArea .rk-return-slip [style*="min-height:120px"]{min-height:94px!important}
+body.rk-print-isolated>#printableSlipArea :is(*:hover,*:focus){transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;text-shadow:none!important;outline:none!important;background-image:none!important}
+body.rk-print-isolated>#printableSlipArea tr:hover td{background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important}
+body.rk-print-isolated>#printableSlipArea th:hover{background:#e9edf2!important;color:#111!important;-webkit-text-fill-color:#111!important}
+body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) .rk-print-stamp{width:56px!important;height:56px!important;max-width:56px!important;max-height:56px!important}
+</style>
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };

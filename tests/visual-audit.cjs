@@ -68,7 +68,7 @@ fs.mkdirSync(outputDir, { recursive: true });
         if(route.request().method()!=='POST') return route.fulfill({status:405,contentType:'application/json',body:JSON.stringify({ok:false,error:'Visual audit mock accepts POST only'})});
         const payload=route.request().postDataJSON();
         const booking={
-          ...payload,id:'visual-demo-001',bookingNo:'DEMO-001',status:'Pending',
+          ...payload,id:'visual-demo-001',bookingNo:'DEMO-001',source:'customer-portal',status:'Pending',
           items:(payload.items||[]).map(item=>({...item,rentPrice:2,missingCharge:20,returnedQty:0,missingQty:0}))
         };
         return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({ok:true,booking})});
