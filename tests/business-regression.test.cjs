@@ -1713,8 +1713,9 @@ test('admin text fields override legacy light-theme and browser autofill styles'
   assert.ok(html.includes('background:linear-gradient(145deg,#0b1523 0%,#14243a 100%)!important'));
 });
 
-test('the primary HTML document is explicitly closed after the final style overrides', () => {
-  assert.match(html, /<style id="rk-final-admin-and-hero-overrides">[\s\S]*?<\/style>[\s\S]*<script id="rk-google-identity-services-web-login">[\s\S]*?<\/script>\s*<\/body>\s*<\/html>\s*$/);
+test('the primary HTML document ends with the final customer view layout and explicit closing tags', () => {
+  assert.match(html, /<style id="rk-track-view-final-layout-2026-12-16">[\\s\\S]*?<\\/style>\\s*<\\/body>\\s*<\\/html>\\s*$/);
+  assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-developer-footer'));
 });
 
 
