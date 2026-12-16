@@ -4266,7 +4266,7 @@ test('invoice and slip print use the authoritative isolated document stylesheet'
   assert.match(css, /body\.rk-print-isolated>#printableSlipArea tr\{break-inside:avoid!important;page-break-inside:avoid!important/);
   assert.match(css, /body\.rk-print-isolated>#printableSlipArea\.rk-print-thermal-80/);
   assert.match(css, /body\.rk-print-isolated>#printableSlipArea\.rk-print-thermal-58/);
-  assert.equal((css.match(/@media\\s+print/g)||[]).length,1,'one authoritative document print block');
+  assert.equal((css.split('@media print').length-1),1,'one authoritative document print block');
   assert.doesNotMatch(html, /id="rk-reliable-invoice-slip-print-fix"/);
 });
 
