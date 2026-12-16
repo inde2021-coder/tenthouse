@@ -1723,14 +1723,18 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       for(const item of customerItems){
         if(item.source==='third-party')return res.status(400).json({error:'Customer portal से केवल Admin stock चुना जा सकता है।'});
         const key=String(item.name||'').trim().toLowerCase();
-        const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===key);
-        if(!stockItem)return res.status(409).json({error:'चुना गया सामान अब stock catalog में उपलब्ध नहीं है: '+key});
+        const stockMatches=stockRows.filter(row=>String(row.name||row.nameEn||row.item||'').trim().toLowerCase()===key);
+        if(!stockMatches.length)return res.status(409).json({error:'चुना गया सामान अब stock catalog में उपलब्ध नहीं है: '+key});
+        if(stockMatches.length>1)return res.status(409).json({error:'इस सामान के नाम की एक से अधिक stock प्रविष्टियाँ हैं। Admin पहले duplicate stock रिकॉर्ड ठीक करें: '+key,code:'ambiguous_stock_identity'});
+        const stockItem=stockMatches[0];
         const singleRent=Number(stockItem.singleRent),setRent=Number(stockItem.setRent);
         if(!(Number.isFinite(singleRent)&&singleRent>0)&&!(Number.isFinite(setRent)&&setRent>0))
           return res.status(409).json({error:'इस सामान का किराया Admin ने अभी तय नहीं किया है: '+key});
       }
       customerItems=customerItems.map(item=>{
-        const stockItem=stockRows.find(row=>String(row.name||row.item||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase());
+        const key=String(item.name||'').trim().toLowerCase();
+        const stockItem=stockRows.find(row=>String(row.name||row.nameEn||row.item||'').trim().toLowerCase()===key);
+        if(!stockItem)throw new Error('चुना गया सामान अब stock catalog में उपलब्ध नहीं है: '+key);
         const setRent=Number(stockItem.setRent)||0,singleRent=Number(stockItem.singleRent)||0;
         const qty=Math.max(0,Number(item.qty)||0);const rentPrice=qty>=3&&setRent>0?setRent:(singleRent>0?singleRent:setRent);
         if(!Number.isFinite(rentPrice)||rentPrice<=0)throw new Error('Stock catalog में किराया दर सही नहीं है: '+item.name);
