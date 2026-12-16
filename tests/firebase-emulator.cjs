@@ -359,7 +359,7 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     // emulator fixture before exercising the authenticated merge helper.
     await set(ref(database, 'erp_admins/tenthouse-local-admin'), true);
     await set(ref(database, 'tent_erp_data/stock'), [
-      { id: 'steel-thali', name: 'Steel Thali', qty: 50, rentPrice: 5, missingCharge: 20 }
+      { id: 'steel-thali', name: 'Steel Thali', qty: 50, rentPrice: 5, singleRent: 5, missingCharge: 20 }
     ]);
     await set(ref(database, `erpData/customerBookings/${bookingId}`), {
       id: bookingId, source: 'customer-portal', name: 'Sandbox E2E Customer', mob: '9876543210',
@@ -456,4 +456,65 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   assert.equal(saved.booking.returnEntries.length, 2);
   assert.equal(saved.booking.partPayments[0].amount, 50);
   assert.equal(saved.stock.qty, 48, 'final return restores 8 received items and leaves 2 missing');
+
+  // Exercise the actual public customer-booking API against the Firebase
+  // Database Emulator, including idempotent retries and interrupted UPI recovery.
+  const customerPayload = {
+    requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789001',
+    name: 'E2E Customer', mob: '9876543210', address: 'Jabalpur',
+    eventType: 'Wedding', guestCount: 100, date: '2026-12-20', returnDate: '2026-12-21',
+    advanceAmount: 0, payMode: 'Cash', utrNumber: '',
+    items: [{ name: 'Steel Thali', qty: 2, rentPrice: 5, missingCharge: 20, source: 'admin' }]
+  };
+  const submitCustomerBooking = async payload => {
+    const response = await fetch(`${base}/api/customer/bookings`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const firstCustomerBooking = await submitCustomerBooking(customerPayload);
+  assert.equal(firstCustomerBooking.status, 201, JSON.stringify(firstCustomerBooking.body));
+  assert.equal(firstCustomerBooking.body.booking.source, 'customer-portal');
+  assert.equal(firstCustomerBooking.body.booking.status, 'Pending Approval');
+  assert.equal(firstCustomerBooking.body.booking.bookingNo, 1000);
+  const duplicateCustomerBooking = await submitCustomerBooking(customerPayload);
+  assert.equal(duplicateCustomerBooking.status, 200, JSON.stringify(duplicateCustomerBooking.body));
+  assert.equal(duplicateCustomerBooking.body.idempotent, true);
+  assert.equal(String(duplicateCustomerBooking.body.booking.id), String(firstCustomerBooking.body.booking.id));
+
+  // A durable booking without its request index simulates a process interruption
+  // between the primary booking write and idempotency-index claim.
+  const recoveredRequestId = 'd1d6a1a0-7a3b-4c6d-9e8f-123456789002';
+  const recoveredBookingId = '9876543210123';
+  const recoveredBooking = {
+    id: recoveredBookingId, bookingNo: 1001, requestId: recoveredRequestId,
+    name: 'Recovery Customer', mob: '9876543210', address: 'Jabalpur',
+    eventType: 'Wedding', guestCount: 80, date: '2026-12-20', returnDate: '2026-12-21',
+    advanceAmount: 50, payMode: 'UPI', utrNumber: '999888777666',
+    items: [{ name: 'Steel Thali', qty: 1, rentPrice: 5, missingCharge: 0, source: 'admin' }],
+    status: 'Pending Approval', partPayments: [], advancePaymentVerified: false,
+    advancePaymentStatus: 'pending-verification', createdAt: '2026-12-16T07:00:00.000Z',
+    source: 'customer-portal'
+  };
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    await set(ref(context.database(), `erpData/customerBookings/${recoveredBookingId}`), recoveredBooking);
+  });
+  const recoveredResponse = await submitCustomerBooking({ ...customerPayload, ...recoveredBooking, requestId: recoveredRequestId });
+  assert.equal(recoveredResponse.status, 200, JSON.stringify(recoveredResponse.body));
+  assert.equal(String(recoveredResponse.body.booking.id), recoveredBookingId);
+  assert.equal(recoveredResponse.body.idempotent, true);
+  const utrKey = require('node:crypto').createHash('sha256').update('999888777666').digest('hex');
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const database = context.database();
+    const [index, payment, requestIndex] = await Promise.all([
+      get(ref(database, `erpPrivate/utrIndex/${utrKey}`)),
+      get(ref(database, `erpData/payments/advance-${recoveredBookingId}`)),
+      get(ref(database, `erpPrivate/customerBookingRequestIndex/${require('node:crypto').createHash('sha256').update(recoveredRequestId).digest('hex')}`))
+    ]);
+    assert.equal(index.val()?.bookingId, recoveredBookingId);
+    assert.equal(payment.val()?.bookingId, recoveredBookingId);
+    assert.equal(payment.val()?.amount, 50);
+    assert.equal(payment.val()?.utr, '999888777666');
+    assert.equal(requestIndex.val()?.bookingId, recoveredBookingId);
+  });
 });
