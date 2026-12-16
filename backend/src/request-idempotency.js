@@ -1,6 +1,6 @@
 /** Atomic idempotency decisions for customer booking submission. */
 export function evaluateRequestIdClaim(current, claim, now = Date.now(), ttlMs = 120_000) {
-  if (current && Number(current.expiresAt) > now) {
+  if (current && (current.status === 'completed' || Number(current.expiresAt) > now)) {
     return { claimed: false, record: current };
   }
   return {
