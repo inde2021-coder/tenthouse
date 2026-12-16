@@ -162,7 +162,7 @@ test('public customer stock endpoint returns a safe catalog array', async () => 
   }
 });
 
-test('cash customer booking allows an empty cart; online advance requires an item and status lookup validates the mobile', async () => {
+test('customer booking rejects an empty cart for cash and online payments; status lookup validates the mobile', async () => {
   const payload = {
     name: 'Test Customer',
     mob: '+919876543210',
@@ -179,9 +179,11 @@ test('cash customer booking allows an empty cart; online advance requires an ite
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  // Empty cash bookings pass request validation; this isolated test server has no Firebase counter.
-  assert.equal(created.status, 503);
-  assert.match((await created.json()).error, /Booking serial counter database is unavailable/);
+  // A utensil-rental booking must always contain at least one requested item.
+  assert.equal(created.status, 400);
+  const emptyCashError = await created.json();
+  assert.match(emptyCashError.error, /बुकिंग विवरण सही भरें/);
+  assert.ok(emptyCashError.details?.fieldErrors?.items?.length);
 
   const onlineWithoutItems = await request('/api/customer/bookings', {
     method: 'POST',
