@@ -5718,15 +5718,6 @@ This short source note deliberately contains no UI markup or script/style tags.
         try { if (typeof updateDynamicPaymentQR === "function") window.updateDynamicPaymentQR = updateDynamicPaymentQR; } catch (_) {}
         try { if (typeof updatePaymentTotals === "function") window.updatePaymentTotals = updatePaymentTotals; } catch (_) {}
         try { if (typeof verifyCustomerOtp === "function") window.verifyCustomerOtp = verifyCustomerOtp; } catch (_) {}
-        // Explicit global exports are required by inline HTML handlers and the secret admin entry.
-        try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
-        try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
-        try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
-        try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
-        try { if (typeof handleGoogleAdminLogin === "function") window.handleGoogleAdminLogin = handleGoogleAdminLogin; } catch (_) {}
-        try { if (typeof lookupCustomerBookingStatus === "function") window.lookupCustomerBookingStatus = lookupCustomerBookingStatus; } catch (_) {}
-        try { if (typeof setCustomerPanelView === "function") window.setCustomerPanelView = setCustomerPanelView; } catch (_) {}
-
 </script>
 <script id="rk-global-handler-bridge">
 /* Re-export handlers from the main classic script for inline HTML and mobile WebViews. */
