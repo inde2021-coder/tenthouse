@@ -3854,8 +3854,8 @@ test('customer booking request IDs are atomically idempotent across concurrent s
   assert.match(route,/const priorIndex=await storeGet\(requestIndexPath\)/);
   assert.match(route,/firebaseRestCreateIfAbsent\(requestIndexPath,\{bookingId:String\(id\),createdAt:booking\.createdAt\}\)/);
   assert.match(route,/idempotent:true/);
-  assert.ok(route.indexOf('firebaseRestCreateIfAbsent(bookingPath,booking)')<route.indexOf('firebaseRestCreateIfAbsent(requestIndexPath'));
-  assert.ok(route.indexOf("firebaseRestConditionalWrite('erpData/payments/advance-'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath"),
+  assert.ok(route.indexOf('firebaseRestCreateIfAbsent(bookingPath,booking)')<route.indexOf('firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(id),createdAt:booking.createdAt})'));
+  assert.ok(route.indexOf("firebaseRestConditionalWrite('erpData/payments/advance-'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(id),createdAt:booking.createdAt})"),
     'the idempotency key is claimed only after the optional payment write succeeds');
   assert.match(route,/firebaseRestDelete\('erpData\/payments\/advance-'\+id\)/);
 });
