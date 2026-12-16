@@ -476,10 +476,21 @@ fs.mkdirSync(outputDir, { recursive: true });
             window.printReturnSlip?.();
           }
           if(name==='invoice'){
-            const source=document.querySelector('#billingInvoicePreview');
             const booking=JSON.parse(localStorage.getItem('softwareBookings')||'[]').find(b=>String(b.id)==='visual-demo-001');
-            const invoiceDate=String(booking?.date||'').split('-').reverse().join('-');
-            if(source)source.innerHTML='<article class="rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> '+invoiceDate+'</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>डिनर प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹200</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹100</td></tr></tfoot></table></article>';
+            if(!booking)throw new Error('Demo booking missing before real invoice generation');
+            booking.status='Returned';
+            booking.fullyReturnedAt=new Date().toISOString();
+            booking.actualReturnDate=new Date(String(booking.returnDate||booking.date)+'T00:00:00').toLocaleDateString('en-GB');
+            localStorage.setItem('softwareBookings',JSON.stringify([booking]));
+            const settings=JSON.parse(localStorage.getItem('softwareSettings')||'{}');
+            localStorage.setItem('softwareSettings',JSON.stringify({...settings,businessName:'राधे कृष्ण टेंट हाउस',businessAddress:'टेस्ट दुकान पता, जबलपुर',contactNo:'0000000000'}));
+            const query=document.querySelector('#billSearchInput');
+            if(query)query.value=booking.id;
+            const sourceSelect=document.querySelector('#billBookingSource');
+            if(sourceSelect)sourceSelect.value='customer-portal';
+            window.searchBillingCustomer?.();
+            if(!document.querySelector('#billingInvoicePreview .rk-invoice-stamp-cell'))throw new Error('Actual invoice preview did not render its stamp/signature cell');
+            if(!document.querySelector('#billingInvoicePreview').innerText.includes('टेस्ट दुकान पता, जबलपुर'))throw new Error('Shop address setting did not appear in actual invoice preview');
             window.printInvoice?.();
           }
         },doc.name);
