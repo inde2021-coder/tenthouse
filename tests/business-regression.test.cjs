@@ -3065,7 +3065,9 @@ test('stock table columns align and row actions remain outside the table', () =>
   assert.doesNotMatch(section, /<th>एक्शन<\/th>/);
   const render = sourceBetween('function loadRealStockList()', 'function printSingleBarcode');
   assert.ok(render.includes("escapeHtml(s.quality||'-')"));
-  assert.ok(render.includes('class="table-actions"'));
+  assert.ok(section.includes('id="rkStockActionToolbar"'), 'stock actions must be rendered in the dedicated toolbar outside the table');
+  assert.ok(section.includes('id="rkStockEdit"'), 'the external toolbar must retain the Update action');
+  assert.doesNotMatch(render, /class="table-actions"/, 'stock row actions must not create an empty action column');
 });
 
 test('stock deletion seeds a cold RTDB transaction from the durable stock snapshot', () => {
