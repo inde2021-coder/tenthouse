@@ -43,3 +43,15 @@ test('mobile viewport keeps browser zoom available for accessibility', () => {
   assert.match(viewport[1], /width=device-width/);
   assert.doesNotMatch(viewport[1], /user-scalable=no|maximum-scale=1(?:\.0)?/i);
 });
+
+test('booking back navigation occupies the first grid row in every desktop theme', () => {
+  const root = path.resolve(__dirname, '..');
+  const css = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
+  assert.match(css, /@media\\s*\\(min-width:\\s*761px\\)/);
+  assert.match(css, /grid-template-areas:"back-home back-home" "identity payment" "event payment" "items payment" "submit submit"!important;/);
+  assert.match(css, /grid-template-areas:"back-home back-home" "identity event" "items items" "payment payment" "submit submit"!important;/);
+  assert.match(css, /grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;/);
+  for (let n = 1; n <= 5; n += 1) {
+    assert.match(css, new RegExp('html\\\\.rk-ref' + n + ' #customerFirstPortal \\\\.rk-booking-back-home'));
+  }
+});
