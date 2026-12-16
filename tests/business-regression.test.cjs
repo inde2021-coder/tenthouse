@@ -1133,7 +1133,7 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
   assert.match(html, /if\(queuedBatchId\)/);
   assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
-  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 5);
+  assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 6);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\],\['missingItemsDatabase',missing\]\]\)/);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['missingItemsDatabase',missing\],\[stockKey,stock\]\]\)/);
