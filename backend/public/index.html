@@ -58,13 +58,6 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
   white-space:nowrap!important;
 }
 #customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
-#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
-#customerFirstPortal .rk-shop-tagline{
-  display:block!important;width:100%!important;margin:5px 0 0!important;
-  color:#f3d7a0!important;font-size:clamp(11px,2.7vw,15px)!important;
-  font-weight:800!important;line-height:1.25!important;letter-spacing:0!important;
-  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-}
 /* Keep a single sync indicator; the global status dot remains authoritative. */
 #customerFirstPortal #rkCustomerConnectionDot{display:none!important}
 
@@ -169,7 +162,6 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
         th { position: sticky; top: 0; background: #dbeafe !important; color: var(--primary-blue); z-index: 2; }
 
         #customerFirstPortal { display: flex; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; z-index: 10; background: linear-gradient(135deg, #e4ebf5, #c7d2fe); }
-        .customer-scroll-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; overflow-y: auto; padding: 15px; }
 
         #adminPanel { display: none; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; z-index: 20; background: linear-gradient(135deg, #e4ebf5, #c7d2fe); }
         .admin-container { display: flex; width: 100%; height: 100%; overflow: hidden; position: relative; }
@@ -476,14 +468,8 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #adminPanel .table-responsive::-webkit-scrollbar,#customerFirstPortal .table-responsive::-webkit-scrollbar{height:8px;width:8px}
 #adminPanel .table-responsive::-webkit-scrollbar-thumb,#customerFirstPortal .table-responsive::-webkit-scrollbar-thumb{background:#344c6d;border-radius:20px}
 #customerFirstPortal{background:radial-gradient(ellipse at 18% 0%,rgba(54,105,183,.24),transparent 42%),radial-gradient(ellipse at 90% 15%,rgba(29,143,132,.13),transparent 34%),linear-gradient(145deg,#080d17,#0d1726 52%,#080d17)!important;color:#eef4ff!important;overflow:hidden}
-#customerFirstPortal .customer-scroll-wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,34px);gap:22px;scrollbar-color:#344b6d transparent}
-#customerFirstPortal .rk-customer-brand{position:relative;isolation:isolate;display:flex;align-items:center;gap:20px;padding:clamp(22px,4vw,42px);min-height:150px;border:1px solid rgba(159,194,248,.2);border-radius:26px;background:linear-gradient(112deg,rgba(30,51,81,.94),rgba(13,25,43,.92) 62%,rgba(13,68,70,.72));box-shadow:0 24px 60px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13);overflow:hidden}
-#customerFirstPortal .rk-customer-brand:after{content:"";position:absolute;z-index:-1;width:360px;height:360px;right:-100px;top:-230px;border-radius:50%;background:radial-gradient(circle,rgba(116,174,255,.24),transparent 68%)}
-#customerFirstPortal .rk-customer-brand-mark{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:20px;color:#fff;font-size:27px;background:linear-gradient(145deg,#e6bd70,#8c5b27);box-shadow:0 12px 30px rgba(0,0,0,.32),inset 0 2px 1px rgba(255,255,255,.5),inset 0 -5px 10px rgba(75,38,10,.3)}
 #customerFirstPortal .rk-customer-eyebrow{font-size:10px;letter-spacing:.22em;font-weight:800;color:#a9c8f5}
-#customerFirstPortal .rk-customer-brand h1{font-size:clamp(23px,4vw,38px);line-height:1.18;letter-spacing:-.045em;color:#fff;margin:7px 0}
 #customerFirstPortal .rk-customer-subtitle{font-size:13px;color:#b8c9e0;letter-spacing:.04em}
-#customerFirstPortal .rk-customer-brand-seal{margin-left:auto;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(175,210,255,.22);background:rgba(255,255,255,.055);color:#dceaff;font-size:11px;font-weight:700;white-space:nowrap}
 #customerFirstPortal .rk-customer-shell{width:100%;max-width:1040px;margin:0 auto}
 #customerFirstPortal .rk-customer-form{display:grid;gap:16px}
 #customerFirstPortal .rk-customer-section{padding:clamp(16px,2.5vw,25px)!important;border:1px solid rgba(153,187,235,.17)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(25,39,61,.9),rgba(12,20,34,.96))!important;box-shadow:0 18px 44px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.075)!important;color:#edf4ff!important}
@@ -507,25 +493,16 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-dev-rights{max-width:760px;margin:9px auto;font-size:10px;line-height:1.65;color:#7f90a8}
 #customerFirstPortal .rk-dev-contact{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px}
 #customerFirstPortal .rk-dev-contact a{color:#b9d7ff;text-decoration:none;padding:7px 11px;border:1px solid rgba(143,176,225,.18);border-radius:999px;background:rgba(255,255,255,.04)}
-@media(max-width:700px){#customerFirstPortal .customer-scroll-wrap{padding:12px;gap:14px}#customerFirstPortal .rk-customer-brand{padding:20px 16px;gap:13px;min-height:unset;border-radius:20px}#customerFirstPortal .rk-customer-brand-mark{width:50px;height:50px;flex-basis:50px;border-radius:15px;font-size:21px}#customerFirstPortal .rk-customer-brand h1{font-size:clamp(20px,6vw,27px)}#customerFirstPortal .rk-customer-brand-seal{display:none}#customerFirstPortal .rk-customer-form{gap:12px}#customerFirstPortal .rk-customer-section{padding:16px!important;border-radius:16px!important}#customerFirstPortal .form-grid{grid-template-columns:1fr!important;gap:12px}#customerFirstPortal .form-grid>div[style*="grid-column:1/-1"]{grid-column:1!important}#customerFirstPortal .rk-customer-submit{width:100%;min-height:54px}#customerFirstPortal .rk-dev-contact{gap:7px}}
+@media(max-width:700px){#customerFirstPortal .rk-customer-form{gap:12px}#customerFirstPortal .rk-customer-section{padding:16px!important;border-radius:16px!important}#customerFirstPortal .form-grid{grid-template-columns:1fr!important;gap:12px}#customerFirstPortal .form-grid>div[style*="grid-column:1/-1"]{grid-column:1!important}#customerFirstPortal .rk-customer-submit{width:100%;min-height:54px}#customerFirstPortal .rk-dev-contact{gap:7px}}
 @media(prefers-reduced-motion:reduce){#adminPanel button,#adminPanel .menu-item,#customerFirstPortal button{transition:none!important}}
 </style>
 <style id="rk-customer-premium-hero-v2">
 #customerFirstPortal{background:radial-gradient(ellipse at 12% 5%,#fff7e6,transparent 38%),linear-gradient(145deg,#f7f8fc,#e9edf7 54%,#f5eee6)!important}
-#customerFirstPortal .customer-scroll-wrap{padding:clamp(12px,2.5vw,28px);gap:18px;scrollbar-width:thin}
-#customerFirstPortal .rk-customer-hero{isolation:isolate;position:relative;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;min-height:clamp(350px,42vw,490px);max-width:1180px;width:100%;margin:0 auto 4px;padding:clamp(24px,4.4vw,54px);overflow:hidden;border:1px solid rgba(255,255,255,.25);border-radius:30px;background:radial-gradient(circle at 78% 40%,rgba(220,161,105,.25),transparent 35%),linear-gradient(115deg,#111a35,#1c2850 52%,#422d4c);box-shadow:0 24px 60px rgba(25,32,63,.22),inset 0 1px 0 rgba(255,255,255,.2);color:#fff}
-#customerFirstPortal .rk-hero-copy{position:relative;z-index:3;max-width:560px}
 #customerFirstPortal .rk-hero-kicker{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.19);border-radius:30px;background:rgba(255,255,255,.08);color:#f6d8a5;font-size:10px;font-weight:800;letter-spacing:1.2px}
 #customerFirstPortal .rk-hero-eyebrow{margin:23px 0 7px;color:#f3c987;font-size:16px;font-weight:800}
-#customerFirstPortal .rk-hero-copy h2{margin:0;color:#fff;font-size:clamp(32px,4.6vw,54px);line-height:1.14;font-weight:900;letter-spacing:-1.5px}
-#customerFirstPortal .rk-hero-copy h2 em{color:#f3c987;font-style:normal}
 #customerFirstPortal .rk-hero-description{max-width:440px;margin:17px 0 22px;color:rgba(255,255,255,.77);font-size:14px;line-height:1.85;font-weight:500}
-#customerFirstPortal .rk-hero-cta{display:inline-flex;align-items:center;gap:13px;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:linear-gradient(135deg,#f8d99f,#dca85e);color:#241b24;font-size:14px;font-weight:900;box-shadow:0 10px 25px rgba(224,172,98,.27),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer;transition:transform .2s}
-#customerFirstPortal .rk-hero-cta:hover{transform:translateY(-3px)}
 #customerFirstPortal .rk-hero-trust{display:flex;flex-wrap:wrap;gap:18px;margin-top:24px;color:rgba(255,255,255,.72);font-size:11px;font-weight:700}
 #customerFirstPortal .rk-hero-trust i{margin-right:6px;color:#f2c987}
-#customerFirstPortal .rk-hero-art{position:relative;min-height:300px;display:grid;place-items:center}
-#customerFirstPortal .rk-hero-image{position:relative;z-index:1;display:block;width:min(100%,520px);height:auto;aspect-ratio:480/194;object-fit:cover;border:1px solid rgba(255,255,255,.24);border-radius:20px;box-shadow:0 22px 48px rgba(0,0,0,.3),0 0 34px rgba(242,198,111,.12);transform:perspective(900px) rotateY(-6deg) rotateX(2deg);transition:transform .25s ease,box-shadow .25s ease}#customerFirstPortal .rk-hero-image:hover{transform:perspective(900px) rotateY(0) translateY(-3px);box-shadow:0 28px 55px rgba(0,0,0,.34)}
 #customerFirstPortal .rk-hero-orbit{position:absolute;width:min(31vw,330px);aspect-ratio:1;border:1px solid rgba(245,207,147,.2);border-radius:50%;transform:rotate(-25deg) scaleY(.72)}
 #customerFirstPortal .rk-hero-stage{position:relative;width:min(100%,390px);height:260px;filter:drop-shadow(0 25px 25px rgba(0,0,0,.28))}
 #customerFirstPortal .rk-stage-roof{position:absolute;left:5%;right:5%;top:18px;height:45px;background:linear-gradient(180deg,#f9e4b7,#c88e54);clip-path:polygon(0 100%,10% 25%,25% 0,75% 0,90% 25%,100% 100%)}
@@ -540,28 +517,14 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 #customerFirstPortal .rk-stage-star.s1{left:12%;top:36px}#customerFirstPortal .rk-stage-star.s2{right:12%;top:55px;font-size:38px}
 #customerFirstPortal .rk-hero-float{position:absolute;display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid rgba(255,255,255,.23);border-radius:13px;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);box-shadow:0 12px 28px rgba(0,0,0,.15);color:#fff;font-size:10px;font-weight:800;white-space:nowrap}
 #customerFirstPortal .rk-hero-float i{color:#f5d194;font-size:15px}#customerFirstPortal .rk-hero-float.f1{right:-1%;top:48px}#customerFirstPortal .rk-hero-float.f2{left:-2%;bottom:35px}
-#customerFirstPortal .rk-hero-bottomline{position:absolute;left:clamp(24px,4.4vw,54px);right:clamp(24px,4.4vw,54px);bottom:16px;display:flex;justify-content:space-between;gap:12px;color:rgba(255,255,255,.43);font-size:8px;font-weight:800;letter-spacing:1.4px}
 #customerFirstPortal .rk-hero-footerline{position:absolute!important;left:clamp(22px,4.4vw,54px)!important;right:clamp(22px,4.4vw,54px)!important;bottom:38px!important;width:auto!important;margin:0!important;text-align:center!important;color:#f6d8a5!important;font-size:clamp(11px,1.35vw,15px)!important;font-weight:800!important;line-height:1.45!important;letter-spacing:0!important}
 #customerFirstPortal #portalShopTitle{color:#17213e!important;font-size:clamp(21px,3vw,30px)!important}
-#customerFirstPortal .customer-scroll-wrap>.glass-card-blue{max-width:1180px!important;margin:0 auto!important;border-radius:20px!important}
-#customerFirstPortal .customer-scroll-wrap>div[style*="max-width: 800px"]{max-width:1180px!important}
-#customerFirstPortal .customer-scroll-wrap form{gap:16px!important}
-#customerFirstPortal .customer-scroll-wrap form>.glass-card-blue,#customerFirstPortal .customer-scroll-wrap form>.glass-card-green,#customerFirstPortal .customer-scroll-wrap form>.glass-card-purple{border-radius:20px!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 12px 30px rgba(40,55,90,.08),inset 0 1px 0 #fff!important}
-#customerFirstPortal .customer-scroll-wrap form label{color:#263653!important;font-weight:800!important}
-#customerFirstPortal .customer-scroll-wrap form input,#customerFirstPortal .customer-scroll-wrap form select,#customerFirstPortal .customer-scroll-wrap form textarea{border:1px solid #d8dfeb!important;background:#f7f9fd!important;box-shadow:inset 2px 3px 7px rgba(31,49,84,.06)!important;border-radius:12px!important}
-#customerFirstPortal .customer-scroll-wrap form button[type=submit]{border-radius:14px!important;min-height:52px!important;font-weight:900!important;box-shadow:0 10px 24px rgba(24,88,150,.2)!important}
-@media(max-width:720px){#customerFirstPortal .rk-customer-hero{grid-template-columns:1fr;min-height:0;padding:25px 22px 48px;border-radius:23px}#customerFirstPortal .rk-hero-copy h2{font-size:clamp(34px,9vw,47px)}#customerFirstPortal .rk-hero-description{max-width:100%;margin:13px 0 18px}#customerFirstPortal .rk-hero-trust{margin-top:17px;gap:12px}#customerFirstPortal .rk-hero-art{min-height:245px;margin-top:8px}#customerFirstPortal .rk-hero-image{transform:none;width:min(100%,430px)}#customerFirstPortal .rk-hero-orbit{width:250px}#customerFirstPortal .rk-hero-float.f1{right:0;top:16px}#customerFirstPortal .rk-hero-float.f2{left:0;bottom:13px}#customerFirstPortal .rk-hero-bottomline{left:22px;right:22px;bottom:12px;font-size:7px;letter-spacing:.8px}}
-@media(max-width:390px){#customerFirstPortal .rk-hero-art{min-height:215px}#customerFirstPortal .rk-hero-image{width:100%}#customerFirstPortal .rk-hero-float{padding:8px 9px;font-size:9px}#customerFirstPortal .rk-hero-bottomline span:last-child{display:none}}
-#customerFirstPortal .rk-customer-hero.has-custom-image::after{content:none!important;display:none!important}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
-@media(max-width:720px){#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important;padding-bottom:12px!important}}
-#customerFirstPortal .rk-hero-marquee{width:100%;max-width:1180px;margin:0 auto 12px;overflow:hidden;border:1px solid rgba(220,168,94,.35);border-radius:14px;background:linear-gradient(90deg,#111a35,#283354 50%,#422d4c);box-shadow:0 8px 22px rgba(25,32,63,.12);color:#f6d8a5}
-#customerFirstPortal .rk-hero-marquee-track{display:flex;width:max-content;align-items:center;animation:rkHeroMarquee 24s linear infinite}
-#customerFirstPortal .rk-hero-marquee-track span{flex:0 0 auto;padding:12px 38px;font-size:clamp(12px,1.35vw,15px);font-weight:800;letter-spacing:.01em;white-space:nowrap}
+@media(max-width:720px){#customerFirstPortal .rk-hero-description{max-width:100%;margin:13px 0 18px}#customerFirstPortal .rk-hero-trust{margin-top:17px;gap:12px}#customerFirstPortal .rk-hero-orbit{width:250px}#customerFirstPortal .rk-hero-float.f1{right:0;top:16px}#customerFirstPortal .rk-hero-float.f2{left:0;bottom:13px}}
+@media(max-width:390px){#customerFirstPortal .rk-hero-float{padding:8px 9px;font-size:9px}}
+@media(max-width:720px){}
 @keyframes rkHeroMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-marquee-track{animation:rkHeroMarquee 24s linear infinite!important}}
-@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-cta{transition:none}}
+@media(prefers-reduced-motion:reduce){}
+@media(prefers-reduced-motion:reduce){}
 </style>
     <link rel="stylesheet" href="./rk-reference-theme.css?v=17">
 <script id="rk-reference-design-activation-v2">
@@ -650,32 +613,19 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 <style id="rk-reference-layout-rebuild-2026-11">
 /* Reference-led customer portal rebuild: structural layouts, not palette-only presets. */
 #customerFirstPortal{background:#030817!important;color:#f7f8ff!important}
-#customerFirstPortal .customer-scroll-wrap{width:100%!important;max-width:1536px!important;margin:0 auto!important;padding:10px 14px 14px!important;gap:12px!important;overflow-x:hidden!important}
-#customerFirstPortal .rk-customer-brand{order:1!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;min-height:86px!important;padding:10px 18px!important;gap:14px!important;border:1px solid #78602b!important;border-radius:16px!important;background:linear-gradient(100deg,#030714,#111a30 55%,#070d1c)!important;box-shadow:0 8px 24px #000b,inset 0 1px #fff2!important}
-#customerFirstPortal .rk-customer-brand-mark{width:64px!important;height:64px!important;flex-basis:64px!important;border-radius:50%!important;background:radial-gradient(circle at 35% 25%,#ffe88b,#a56b13 68%,#382007)!important;color:#160f04!important;border:2px solid #ffdf70!important}
 #customerFirstPortal .rk-customer-eyebrow{color:#f7d96c!important}
-#customerFirstPortal .rk-customer-brand h1{font-family:Georgia,serif!important;font-size:clamp(23px,3vw,40px)!important;line-height:1!important;color:#ffd95d!important;text-shadow:0 2px 12px #d18b27aa!important}
 #customerFirstPortal .rk-customer-subtitle{color:#fff!important;font-weight:800!important}
-#customerFirstPortal .rk-customer-brand-seal{display:none!important}
 #customerFirstPortal .rk-reference-nav{order:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex:1 1 560px!important;margin-left:auto!important}
 #customerFirstPortal .rk-reference-nav a,#customerFirstPortal .rk-reference-online{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:44px!important;padding:9px 15px!important;border:1px solid #485575!important;border-radius:24px!important;background:linear-gradient(180deg,#18243d,#080e1c)!important;color:#fff!important;text-decoration:none!important;font-size:13px!important;font-weight:800!important;box-shadow:0 5px 14px #0009,inset 0 1px #fff2!important;white-space:nowrap!important}
 #customerFirstPortal .rk-reference-nav a:first-child{background:linear-gradient(180deg,#ffe76b,#e9a900)!important;color:#191000!important;border-color:#fff09a!important}
 #customerFirstPortal .rk-reference-online{display:flex!important;flex-direction:column!important;gap:1px!important;color:#1be46b!important}
 #customerFirstPortal .rk-reference-online i{width:9px;height:9px;border-radius:50%;background:#10e66a;box-shadow:0 0 12px #10e66a}
 #customerFirstPortal .rk-reference-online small{color:#fff!important;font-size:10px!important}
-#customerFirstPortal .rk-customer-hero{order:2!important;width:100%!important;max-width:none!important;min-height:clamp(190px,20vw,280px)!important;margin:0!important;padding:clamp(18px,3vw,38px)!important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important;border:1px solid #d5a934!important;border-radius:16px!important;background:linear-gradient(90deg,#020714 0%,rgba(2,8,22,.92) 35%,rgba(2,8,22,.08) 100%),url('./bartan-hero.svg') center/cover no-repeat!important;box-shadow:0 10px 28px #000b!important}
-#customerFirstPortal .rk-hero-copy{max-width:610px!important}
 #customerFirstPortal .rk-hero-kicker{display:none!important}
 #customerFirstPortal .rk-hero-eyebrow{margin:0 0 8px!important;color:#ffdf65!important;font-size:clamp(14px,2vw,21px)!important}
-#customerFirstPortal .rk-hero-copy h2{font-family:Arial,sans-serif!important;font-size:clamp(29px,4.1vw,56px)!important;line-height:1.02!important;font-style:italic!important;color:#fff!important;text-shadow:0 3px 9px #000!important}
-#customerFirstPortal .rk-hero-copy h2 em{color:#ffd93d!important}
 #customerFirstPortal .rk-hero-description{color:#fff!important;font-size:14px!important}
-#customerFirstPortal .rk-hero-cta{display:none!important}
 #customerFirstPortal .rk-hero-trust{gap:16px!important;margin-top:14px!important;color:#fff!important}
 #customerFirstPortal .rk-hero-trust i{color:#ffd33d!important}
-#customerFirstPortal .rk-hero-art{min-height:160px!important}
-#customerFirstPortal .rk-hero-image{width:min(100%,520px)!important;max-height:225px!important;aspect-ratio:2.2!important;object-fit:cover!important;transform:none!important;border:0!important;border-radius:10px!important;box-shadow:0 8px 25px #000b!important}
-#customerFirstPortal .rk-hero-bottomline{display:none!important}
 #customerFirstPortal .rk-customer-shell{order:3!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;max-width:none!important;width:100%!important;margin:0!important;align-items:stretch!important}
 #customerFirstPortal .rk-customer-form{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;grid-template-areas:"identity payment" "event payment" "items payment" "submit submit"!important;gap:10px!important;align-items:stretch!important;padding:14px!important;border:1px solid #515f8a!important;border-radius:16px!important;background:linear-gradient(145deg,#0b1429,#030916)!important;box-shadow:0 8px 24px #000b,inset 0 1px #fff2!important}
 #customerFirstPortal .rk-customer-identity{grid-area:identity!important}
@@ -708,7 +658,6 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(43,91,155,.25),transparen
 html.rk-ref1 #customerFirstPortal .rk-customer-form{grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)!important;grid-template-areas:"identity payment" "event payment" "items payment" "submit submit"!important}
 html.rk-ref1 #customerFirstPortal .rk-booking-tracker{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
 html.rk-ref1 #customerFirstPortal .rk-customer-section-title{color:#ffdf5a!important}
-html.rk-ref1 #customerFirstPortal .rk-customer-brand h1{color:#ffd45a!important}
 html.rk-ref1 #customerFirstPortal .rk-customer-submit{background:linear-gradient(180deg,#16df58,#008f30)!important}
 
 /* Theme 2: electric blue dashboard with booking, tracking and right benefit stack. */
@@ -716,25 +665,17 @@ html.rk-ref2 #customerFirstPortal .rk-customer-shell{grid-template-columns:minma
 html.rk-ref2 #customerFirstPortal .rk-customer-form{grid-area:booking!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important}
 html.rk-ref2 #customerFirstPortal .rk-booking-tracker{grid-area:tracking!important}
 html.rk-ref2 #customerFirstPortal .rk-reference-benefits{display:block!important}
-html.rk-ref2 #customerFirstPortal .rk-customer-brand h1{color:#ffdc5a!important}
 html.rk-ref2 #customerFirstPortal .rk-customer-section,#customerFirstPortal .rk-booking-tracker{border-color:#267aff!important}
 
 /* Theme 3: duplicate screenshot of theme 1, same layout and palette. */
 html.rk-ref3 #customerFirstPortal .rk-customer-form{grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)!important;grid-template-areas:"identity payment" "event payment" "items payment" "submit submit"!important}
-html.rk-ref3 #customerFirstPortal .rk-customer-brand h1{color:#ffd45a!important}
 html.rk-ref3 #customerFirstPortal .rk-customer-submit{background:linear-gradient(180deg,#16df58,#008f30)!important}
-
-/* Theme 4: RK blue neon split booking and tracking dashboard. */
-html.rk-ref4 #customerFirstPortal .rk-customer-brand{border-color:#2789ff!important}
-html.rk-ref4 #customerFirstPortal .rk-customer-brand h1{color:#fff!important}
 html.rk-ref4 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"booking tracking" "footer footer"!important;align-items:stretch!important}
 html.rk-ref4 #customerFirstPortal .rk-customer-form{grid-area:booking!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"identity identity" "event event" "items items" "payment payment" "submit submit"!important}
 html.rk-ref4 #customerFirstPortal .rk-booking-tracker{grid-area:tracking!important}
 html.rk-ref4 #customerFirstPortal .rk-customer-section,#customerFirstPortal .rk-booking-tracker{border-color:#177aff!important;background:linear-gradient(145deg,#08275a,#030b1e)!important}
 
-/* Theme 5: compact navy/gold header, booking + tracking + quick-access column. */
-html.rk-ref5 #customerFirstPortal .rk-customer-brand{min-height:70px!important;padding:8px 14px!important}
-html.rk-ref5 #customerFirstPortal .rk-customer-brand h1{font-size:clamp(22px,2.6vw,34px)!important}
+/* Theme 5: compact navy/gold header{min-height:70px!important;padding:8px 14px!important}
 html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(220px,.55fr)!important;grid-template-areas:"booking tracking quick" "footer footer footer"!important}
 html.rk-ref5 #customerFirstPortal .rk-customer-form{grid-area:booking!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important}
 html.rk-ref5 #customerFirstPortal .rk-booking-tracker{grid-area:tracking!important}
@@ -746,14 +687,8 @@ html.rk-ref5 #customerFirstPortal .rk-customer-section,#customerFirstPortal .rk-
  html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"booking tracking" "quick quick" "footer footer"!important}
 }
 @media(max-width:700px){
- #customerFirstPortal .customer-scroll-wrap{padding:7px!important;gap:8px!important}
- #customerFirstPortal .rk-customer-brand{gap:8px!important;padding:9px!important}
- #customerFirstPortal .rk-customer-brand-mark{width:43px!important;height:43px!important;flex-basis:43px!important}
  #customerFirstPortal .rk-reference-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
  #customerFirstPortal .rk-reference-nav a,#customerFirstPortal .rk-reference-online{min-height:38px!important;padding:7px!important;font-size:11px!important}
- #customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important;min-height:170px!important;padding:17px!important;background-position:center!important}
- #customerFirstPortal .rk-hero-art{display:none!important}
- #customerFirstPortal .rk-hero-copy h2{font-size:30px!important}
  #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"booking" "tracking" "quick" "footer"!important}
  #customerFirstPortal .rk-customer-form{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important;padding:9px!important}
  #customerFirstPortal .rk-tracker-fields{grid-template-columns:minmax(0,1fr)!important}
@@ -798,17 +733,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 }
 </style>
 <style id="rk-devotional-logo-and-hero-alignment">
-#customerFirstPortal .rk-customer-brand{align-items:center!important}
-#customerFirstPortal .rk-customer-brand-mark{position:relative!important;display:block!important;overflow:hidden!important;padding:0!important;border-radius:50%!important;background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important;touch-action:manipulation!important}
-
-#customerFirstPortal .rk-customer-brand-mark i{display:none!important}
-#customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
-#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:center!important}
-#customerFirstPortal .rk-hero-copy{width:100%!important;max-width:590px!important;margin-inline:auto!important;text-align:left!important;padding:8px clamp(6px,1.5vw,22px)!important}
-#customerFirstPortal .rk-hero-copy h2{max-width:560px!important;text-wrap:balance!important}
 #customerFirstPortal .rk-hero-description{max-width:500px!important}
-#customerFirstPortal .rk-hero-art{width:100%!important;justify-items:center!important;align-items:center!important}
-@media(max-width:700px){#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important}#customerFirstPortal .rk-hero-copy{text-align:center!important;padding:0!important}#customerFirstPortal .rk-hero-description{margin-inline:auto!important}}
+@media(max-width:700px){#customerFirstPortal .rk-hero-description{margin-inline:auto!important}}
 </style>
 <style id="rk-functional-navigation-and-gmail-fix">
 #customerFirstPortal .rk-reference-nav{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:clamp(6px,.8vw,12px)!important;flex:1 1 620px!important;min-width:0!important}
@@ -823,12 +749,8 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-reference-nav .rk-nav-contact i{color:#54ffad!important}
 @media(max-width:760px){#customerFirstPortal .rk-reference-nav{order:4!important;flex:1 0 100%!important;justify-content:center!important;flex-wrap:wrap!important}#customerFirstPortal .rk-reference-nav a{flex:1 1 calc(50% - 8px)!important;min-width:132px!important}}
 </style>\n
-<style id="rk-customer-sticky-header-fix">
-/* Keep the customer brand and navigation visible while portal sections scroll. */
-#customerFirstPortal .customer-scroll-wrap{scroll-padding-top:150px!important}
-#customerFirstPortal .rk-customer-brand{position:sticky!important;top:0!important;z-index:1000!important;align-self:stretch!important;flex-shrink:0!important;width:100%!important;box-sizing:border-box!important;background:linear-gradient(180deg,rgba(7,13,27,.98),rgba(10,17,34,.96))!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;box-shadow:0 10px 24px rgba(0,0,0,.22)!important}
-#customerFirstPortal .rk-customer-hero,#customerFirstPortal [id="portalCustName"],#customerFirstPortal [id="rkTrackerTitle"]{scroll-margin-top:160px!important}
-@media(max-width:760px){#customerFirstPortal .rk-customer-brand{top:0!important}}
+<style id="rk-customer-sticky-header-fix">#customerFirstPortal [id="portalCustName"],#customerFirstPortal [id="rkTrackerTitle"]{scroll-margin-top:160px!important}
+@media(max-width:760px){}
 </style>
 <style id="rk-settings-v2-css">
 #setting{width:min(100%,1120px);margin:0 auto;padding:clamp(8px,2vw,20px);color:#eaf1ff}
@@ -865,40 +787,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 
 <style id="rk-customer-single-view-navigation">
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form,#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer,
-#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,#customerFirstPortal[data-customer-view="track"] .rk-customer-form,#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:24px auto!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #ffe987!important;outline-offset:2px!important;box-shadow:0 0 0 4px #ffe98730,0 8px 20px #0008!important}
 </style>
 <style id="rk-customer-single-section-navigation-fix">
-/* Customer navigation is exclusive: only the selected view is rendered. */
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:none!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,
-#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{display:none!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important}
-#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="track"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="track"] .rk-reference-quick,
-#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important}
-#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{filter:brightness(1.18);outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
 </style>
 
@@ -924,26 +815,20 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(max-width:480px){#welcomeOverlay .rk-admin-gate-card{padding:24px 18px 19px!important;border-radius:20px!important}#welcomeOverlay #rkAdminGateTitle{font-size:22px!important}}
 #customerFirstPortal .rk-reference-nav .rk-nav-contact{display:none!important}
 #customerFirstPortal .rk-reference-benefits,#customerFirstPortal .rk-reference-process,#customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:none!important}
-#customerFirstPortal .rk-hero-kicker,#customerFirstPortal .rk-hero-trust,#customerFirstPortal .rk-hero-bottomline{display:none!important}
+#customerFirstPortal .rk-hero-kicker,#customerFirstPortal .rk-hero-trust{display:none!important}
 #customerFirstPortal .rk-hero-eyebrow{margin:0 0 9px!important}
 #customerFirstPortal .rk-hero-description{margin:12px 0 18px!important;line-height:1.55!important}
 #customerFirstPortal .rk-customer-section-title{margin-bottom:12px!important}
 #customerFirstPortal .rk-tracker-result:empty{display:none!important}
-@media(max-width:640px){#welcomeOverlay .rk-admin-gate-card{padding:18px!important}#customerFirstPortal .rk-hero-copy h2{font-size:27px!important}}
+@media(max-width:640px){#welcomeOverlay .rk-admin-gate-card{padding:18px!important}}
 </style>
 
 <style id="rk-customer-layout-final-2026">
-#customerFirstPortal .customer-scroll-wrap{width:100%;max-width:1240px;margin:0 auto;padding:clamp(8px,1.8vw,22px)!important;gap:12px!important}
-#customerFirstPortal .rk-customer-brand{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:12px!important;padding:12px 16px!important;min-height:unset!important;border-radius:16px!important}
-#customerFirstPortal .rk-customer-brand-mark{width:48px!important;height:48px!important;flex:0 0 48px!important}
-#customerFirstPortal .rk-customer-brand-mark img{width:100%!important;height:100%!important}
-#customerFirstPortal .rk-customer-brand h1{font-size:clamp(18px,2.5vw,25px)!important;margin:2px 0!important}
 #customerFirstPortal .rk-customer-eyebrow{font-size:9px!important;letter-spacing:.12em!important}
 #customerFirstPortal .rk-customer-subtitle{font-size:11px!important}
 #customerFirstPortal .rk-reference-nav{display:flex!important;flex:1 1 100%!important;justify-content:flex-end!important;gap:7px!important}
 #customerFirstPortal .rk-reference-nav a{min-height:38px!important;padding:7px 12px!important;font-size:12px!important;border-radius:11px!important}
 #customerFirstPortal .rk-customer-shell{width:100%!important;max-width:1080px!important;margin:0 auto!important;gap:12px!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"identity event" "items payment" "submit submit"!important;gap:12px!important;padding:0!important}
 #customerFirstPortal .rk-customer-identity{grid-area:identity!important}
 #customerFirstPortal .rk-customer-event{grid-area:event!important}
 #customerFirstPortal .rk-customer-items{grid-area:items!important}
@@ -954,14 +839,9 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal .rk-customer-section label{font-size:11px!important;margin-bottom:5px!important}
 #customerFirstPortal .rk-customer-section input,#customerFirstPortal .rk-customer-section select,#customerFirstPortal .rk-customer-section textarea{min-height:40px!important;padding:9px 10px!important;font-size:13px!important}
 #customerFirstPortal .rk-customer-submit{min-height:48px!important}
-#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{max-width:760px!important}
-#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{padding:18px!important}
 @media(max-width:700px){
- #customerFirstPortal .customer-scroll-wrap{padding:7px!important;gap:9px!important}
- #customerFirstPortal .rk-customer-brand{padding:9px!important;gap:8px!important}
  #customerFirstPortal .rk-reference-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
  #customerFirstPortal .rk-reference-nav a{min-width:0!important;justify-content:center!important;padding:7px 3px!important;font-size:10px!important}
- #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"identity" "event" "items" "payment" "submit"!important;gap:9px!important}
  #customerFirstPortal .rk-customer-section{padding:12px!important}
  #customerFirstPortal .rk-customer-submit{width:100%!important}
 }
@@ -976,16 +856,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 
 <style id="rk-final-customer-and-document-fixes-2026-12">
-#customerFirstPortal .rk-customer-hero{background:linear-gradient(125deg,rgba(3,18,39,.96),rgba(5,45,73,.9) 55%,rgba(22,42,66,.94))!important;border:1px solid rgba(75,196,232,.7)!important;box-shadow:0 22px 54px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12)!important}
-#customerFirstPortal .rk-hero-copy{max-width:650px!important}
 #customerFirstPortal .rk-hero-title{display:block!important;margin:14px 0 12px!important;color:#fff!important;font-size:clamp(32px,5.2vw,58px)!important;font-weight:900!important;line-height:1.18!important;letter-spacing:-.6px!important;text-shadow:0 3px 18px rgba(0,0,0,.42)!important}
 #customerFirstPortal .rk-hero-title em{color:#f6d28d!important;font-style:normal!important}
 #customerFirstPortal .rk-hero-description{display:block!important;max-width:560px!important;margin:0 0 22px!important;color:#e6f3ff!important;font-size:clamp(16px,2vw,20px)!important;line-height:1.65!important;font-weight:650!important}
 #customerFirstPortal .rk-hero-eyebrow,#customerFirstPortal .rk-hero-footerline{display:none!important}
-#customerFirstPortal .rk-hero-marquee{min-height:48px!important;display:flex!important;align-items:center!important;border-color:rgba(85,199,235,.6)!important;background:linear-gradient(90deg,#071a32,#0c3c5b 50%,#102945)!important;color:#fff!important}
-#customerFirstPortal .rk-hero-marquee-track{min-width:max-content!important;animation:rkHeroMarquee 18s linear infinite!important}
-#customerFirstPortal .rk-hero-marquee-track span{padding:12px 34px!important;color:#f7d99f!important;font-size:clamp(15px,1.7vw,18px)!important;font-weight:850!important}
-@media(max-width:720px){#customerFirstPortal .rk-customer-hero{min-height:290px!important;padding:26px 20px 48px!important;background:linear-gradient(145deg,rgba(3,18,39,.94),rgba(5,45,73,.9)),url('./bartan-hero.svg') center/cover no-repeat!important}#customerFirstPortal .rk-hero-title{font-size:clamp(30px,8.2vw,42px)!important;line-height:1.22!important}#customerFirstPortal .rk-hero-description{font-size:16px!important;line-height:1.6!important}#customerFirstPortal .rk-hero-art{display:none!important}#customerFirstPortal .rk-hero-bottomline{font-size:9px!important;color:#d9e9fa!important}}
+@media(max-width:720px){#customerFirstPortal .rk-hero-title{font-size:clamp(30px,8.2vw,42px)!important;line-height:1.22!important}#customerFirstPortal .rk-hero-description{font-size:16px!important;line-height:1.6!important}}
 #rkSyncStatus{position:fixed!important;right:12px!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;width:11px!important;height:11px!important;min-width:11px!important;max-width:11px!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background:#64748b!important;box-shadow:0 0 0 4px rgba(100,116,139,.18),0 2px 10px rgba(0,0,0,.3)!important;font-size:0!important;line-height:0!important;overflow:hidden!important;pointer-events:none!important}
 #rkSyncStatus[data-state="offline"]{background:#f59e0b!important;box-shadow:0 0 0 4px rgba(245,158,11,.18),0 2px 10px #0004!important}
 #rkSyncStatus[data-state="pending"]{background:#38bdf8!important;box-shadow:0 0 0 4px rgba(56,189,248,.2),0 2px 10px #0004!important}
@@ -1015,7 +890,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 <style id="rk-design-corrections-2026-12">
 /* Customer portal: remove the top navigation strip; booking and tracking content remain available in-page. */
 #customerFirstPortal .rk-reference-nav{display:none!important}
-#customerFirstPortal .rk-customer-brand{justify-content:flex-start!important}
 /* Digital clock: the old collapsed sidebar hid every child and clipped the clock on phones. */
 .admin-container.sidebar-collapsed .sidebar{overflow:visible!important}
 .admin-container.sidebar-collapsed .sidebar>#rkDigitalClock{display:block!important}
@@ -1077,48 +951,22 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 </style>
 
 <style id="rk-customer-portal-complete-recovery-2026-12-09">
-/* Keep customer booking, login entry and legal/developer details reachable on the home view. */
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:1120px!important;margin:0 auto!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:100%!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form input,#customerFirstPortal[data-customer-view="home"] .rk-customer-form select,#customerFirstPortal[data-customer-view="home"] .rk-customer-form textarea{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
-#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;max-width:900px!important;margin:18px auto!important}
+/* Keep customer booking{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:1120px!important;margin:0 auto!important}
 #customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-name,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights,#customerFirstPortal .rk-dev-contact{display:block!important;visibility:visible!important;opacity:1!important}
 #customerFirstPortal .rk-customer-login-entry{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:40px!important;padding:8px 13px!important;margin-inline:6px!important;border:1px solid rgba(255,224,150,.65)!important;border-radius:12px!important;background:linear-gradient(135deg,#f6d58a,#bd8739)!important;color:#1c2638!important;font-weight:900!important;white-space:nowrap!important;cursor:pointer!important;z-index:5!important;position:relative!important}
-#customerFirstPortal .rk-customer-brand{flex-wrap:wrap!important}
-@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}#customerFirstPortal .rk-customer-login-entry{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}}
+@media(max-width:760px){#customerFirstPortal .rk-customer-login-entry{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}}
 </style>
 <style id="rk-screen-consistency-fix-v1">
-/* Keep the customer announcement visually aligned with the navy-and-gold brand. */
-#customerFirstPortal .rk-hero-marquee{min-height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:7px 14px!important;border:1px solid rgba(220,168,94,.62)!important;background:linear-gradient(105deg,#101a30,#1c2944 55%,#26334a)!important;color:#f7dfad!important;box-shadow:0 8px 22px rgba(0,0,0,.2)!important}
-#customerFirstPortal .rk-hero-marquee-track{display:block!important;width:100%!important;min-width:0!important;text-align:center!important}
-#customerFirstPortal .rk-hero-marquee-track span{display:block!important;width:100%!important;padding:5px 4px!important;color:#f7dfad!important;font-size:clamp(12px,1.55vw,16px)!important;font-weight:800!important;line-height:1.45!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
-#customerFirstPortal .rk-customer-hero{align-items:center!important}
-#customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;padding-bottom:8px!important}
-#customerFirstPortal .rk-hero-copy h2{line-height:1.18!important;overflow-wrap:anywhere!important}
-@media(max-width:700px){#customerFirstPortal .rk-hero-marquee{padding:5px 9px!important}#customerFirstPortal .rk-hero-marquee-track span{font-size:13px!important}#customerFirstPortal .rk-hero-copy{padding-bottom:14px!important}}
+@media(max-width:700px){}
 </style>
 <style id="rk-customer-portal-fix-2026-12-14">
 #customerFirstPortal .rk-tracker-back{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:38px!important;margin:0 0 14px!important;padding:8px 13px!important;border:1px solid rgba(111,178,255,.55)!important;border-radius:10px!important;background:rgba(35,75,132,.3)!important;color:#eaf3ff!important;font:700 12px/1.3 'Noto Sans Devanagari',sans-serif!important;cursor:pointer!important}
 /* Prevent old theme presets from overriding the native hidden state of online-only payment fields. */
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important;visibility:hidden!important;min-height:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important}
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important;visibility:visible!important;height:auto!important}
-/* Stable hero geometry: no mobile zero-height override, clipped art, or overlapping booking section. */
-#customerFirstPortal .rk-customer-hero{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;grid-template-areas:"copy art"!important;align-items:center!important;align-content:center!important;gap:clamp(12px,2vw,24px)!important;width:100%!important;max-width:1180px!important;min-width:0!important;min-height:clamp(320px,38vw,420px)!important;height:auto!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important;padding:clamp(18px,3.5vw,38px)!important;margin:0 auto 14px!important}
-#customerFirstPortal .rk-hero-copy{grid-area:copy!important;position:relative!important;z-index:2!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;align-self:center!important}
-#customerFirstPortal .rk-hero-copy h2{font-size:clamp(26px,4.2vw,48px)!important;line-height:1.2!important;margin:10px 0 12px!important;overflow-wrap:anywhere!important}
-#customerFirstPortal .rk-hero-art{grid-area:art!important;display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;align-self:center!important}
-#customerFirstPortal .rk-hero-image{display:block!important;width:100%!important;max-width:480px!important;height:auto!important;max-height:260px!important;aspect-ratio:480/194!important;object-fit:contain!important;object-position:center!important;transform:none!important;margin:0 auto!important}
-#customerFirstPortal .rk-hero-bottomline{position:static!important;grid-column:1/-1!important;display:flex!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:8px 0 0!important;padding-top:8px!important;border-top:1px solid rgba(240,202,123,.28)!important;overflow-wrap:anywhere!important}
+/* Stable hero geometry: no mobile zero-height override, clipped art{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;grid-template-areas:"copy art"!important;align-items:center!important;align-content:center!important;gap:clamp(12px,2vw,24px)!important;width:100%!important;max-width:1180px!important;min-width:0!important;min-height:clamp(320px,38vw,420px)!important;height:auto!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important;padding:clamp(18px,3.5vw,38px)!important;margin:0 auto 14px!important}
 @media(max-width:760px){
- #customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"copy" "art" "bottom"!important;grid-template-rows:auto auto auto!important;min-height:clamp(340px,54vh,460px)!important;height:auto!important;max-height:none!important;align-content:start!important;gap:12px!important;padding:18px 16px 16px!important;margin-bottom:14px!important;overflow:hidden!important}
- #customerFirstPortal .rk-hero-copy{grid-area:copy!important;text-align:center!important;padding:0!important}
- #customerFirstPortal .rk-hero-copy h2{font-size:clamp(25px,7.2vw,36px)!important;line-height:1.2!important;margin:8px 0 10px!important}
  #customerFirstPortal .rk-hero-description{max-width:38ch!important;margin:8px auto 12px!important;font-size:14px!important;line-height:1.5!important}
- #customerFirstPortal .rk-hero-art{grid-area:art!important;display:grid!important;width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;overflow:visible!important}
- #customerFirstPortal .rk-hero-image{width:min(100%,420px)!important;max-height:170px!important;aspect-ratio:480/194!important;object-fit:contain!important}
- #customerFirstPortal .rk-hero-bottomline{grid-area:bottom!important;position:static!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;font-size:8px!important;line-height:1.4!important}
 }
 /* Compact, readable developer/copyright block with predictable wrapping on phones. */
 #customerFirstPortal #rkDeveloperDetails.rk-developer-footer{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;align-content:start!important;gap:5px!important;width:calc(100% - 24px)!important;max-width:900px!important;min-width:0!important;margin:14px auto 20px!important;padding:14px clamp(12px,3vw,22px)!important;box-sizing:border-box!important;text-align:center!important;line-height:1.45!important}
@@ -1128,8 +976,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 #customerFirstPortal #rkDeveloperDetails .rk-dev-rights{display:block!important;width:100%!important;max-width:760px!important;margin:3px auto 5px!important;font-size:10px!important;line-height:1.5!important;overflow-wrap:anywhere!important}
 #customerFirstPortal #rkDeveloperDetails .rk-dev-contact{display:flex!important;justify-content:center!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important;width:100%!important;font-size:10px!important}
 #customerFirstPortal #rkDeveloperDetails .rk-dev-contact a{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:34px!important;padding:6px 10px!important;white-space:normal!important}
-#customerFirstPortal .rk-customer-brand-mark[role="button"]{cursor:pointer!important;touch-action:pan-y!important;outline-offset:4px!important}
-#customerFirstPortal .rk-customer-brand-mark[role="button"]:focus-visible{outline:2px solid #f5d56b!important}
 </style>
 <style id="rk-customer-brand-marquee-polish-2026-12-14">
 /* Stronger, clearer shop identity in a balanced navy / champagne-gold palette. */
@@ -1148,69 +994,14 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
   text-shadow:0 2px 0 #68491c,0 4px 13px rgba(0,0,0,.55),0 0 16px rgba(246,199,104,.22)!important;
 }
 #customerFirstPortal #displayShopName{color:inherit!important;-webkit-text-fill-color:inherit!important}
-#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 auto!important}
-#customerFirstPortal .rk-shop-tagline{
-  color:#e8f2ff!important;
-  font-size:clamp(13px,3.2vw,17px)!important;
-  font-weight:750!important;
-  line-height:1.4!important;
-  margin:5px 0 0!important;
-  text-shadow:0 2px 7px rgba(0,0,0,.55)!important;
-}
 @media(max-width:420px){
  #customerFirstPortal #portalShopTitle{font-size:clamp(22px,6.1vw,27px)!important}
- #customerFirstPortal .rk-shop-tagline{font-size:13px!important}
-}
-/* Seamless marquee: duplicate content creates a continuous half-track loop. */
-#customerFirstPortal .rk-hero-marquee{
-  display:block!important;
-  position:relative!important;
-  width:100%!important;
-  min-height:48px!important;
-  padding:0!important;
-  overflow:hidden!important;
-  border:1px solid rgba(238,194,111,.78)!important;
-  border-radius:14px!important;
-  background:linear-gradient(105deg,#071a32 0%,#123b5d 48%,#252b49 100%)!important;
-  box-shadow:0 7px 20px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.12)!important;
-  color:#ffe7a7!important;
-}
-#customerFirstPortal .rk-hero-marquee-track{
-  display:flex!important;
-  flex:0 0 auto!important;
-  width:max-content!important;
-  min-width:max-content!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  text-align:left!important;
-  animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
-  will-change:transform!important;
-}
-#customerFirstPortal .rk-hero-marquee-track span{
-  display:block!important;
-  flex:0 0 auto!important;
-  width:auto!important;
-  padding:12px 34px!important;
-  color:#ffe7a7!important;
-  -webkit-text-fill-color:#ffe7a7!important;
-  font-size:clamp(14px,3.4vw,17px)!important;
-  font-weight:850!important;
-  line-height:1.45!important;
-  letter-spacing:.01em!important;
-  white-space:nowrap!important;
-  overflow:visible!important;
-  text-align:left!important;
-}
-#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
-#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
-  animation-play-state:paused!important;
 }
 @keyframes rkCustomerMarqueeContinuous{
   from{transform:translate3d(0,0,0)}
   to{transform:translate3d(-50%,0,0)}
 }
 @media(prefers-reduced-motion:reduce){
- #customerFirstPortal .rk-hero-marquee-track{animation:rkCustomerMarqueeContinuous 30s linear infinite!important}
 }
 </style>
 
@@ -1228,65 +1019,11 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 @media(prefers-reduced-motion:reduce){#adminPanel .rk-admin-top-brand{scroll-behavior:auto}}
 </style>
 <style id="rk-booking-tracker-compact-2026-12">
-/* Keep the booking lookup screen limited to the controls and result it needs. */
-html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker{
-  display:block!important;width:calc(100% - 24px)!important;max-width:660px!important;
-  min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
-  margin:12px auto 20px!important;padding:14px!important;box-sizing:border-box!important;
-  align-self:start!important;justify-self:center!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker #rkTrackerTitle{
-  margin:0 0 10px!important;padding:0!important;font-size:16px!important;line-height:1.35!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker .rk-tracker-back{
-  min-height:34px!important;margin:0 0 10px!important;padding:6px 10px!important;font-size:12px!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields{
-  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
-  align-items:end!important;gap:9px!important;margin:0!important;padding:0!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields label{
-  display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;
-  margin:0!important;font-size:12px!important;line-height:1.3!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields input{
-  width:100%!important;min-width:0!important;min-height:38px!important;height:38px!important;
-  margin:0!important;padding:7px 9px!important;box-sizing:border-box!important;font-size:13px!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-submit{
-  min-height:38px!important;height:38px!important;margin:0!important;padding:7px 13px!important;
-  white-space:nowrap!important;font-size:12px!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:empty{
-  display:none!important;margin:0!important;padding:0!important;border:0!important;
-}
-html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empty){
-  margin:10px 0 0!important;padding:10px!important;min-height:0!important;
-}
 @media(max-width:560px){
-  html[class] body #customerFirstPortal.rk-view-track .rk-booking-tracker{
-    width:calc(100% - 16px)!important;margin:8px auto 16px!important;padding:11px!important;
-  }
-  html[class] body #customerFirstPortal.rk-view-track .rk-tracker-fields{
-    grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
-  }
-  html[class] body #customerFirstPortal.rk-view-track .rk-tracker-submit{width:100%!important}
 }
 </style>
 <style id="rk-customer-hero-booking-actions-2026-12">
-/* Booking and lookup actions belong together inside the hero. */
-#customerFirstPortal .rk-hero-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;margin:0 0 4px!important}
-#customerFirstPortal .rk-hero-actions .rk-hero-cta{margin:0!important;min-height:46px!important}
-#customerFirstPortal .rk-hero-actions .rk-hero-search-cta{border:1px solid rgba(255,255,255,.58)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.18)!important}
-#customerFirstPortal .rk-hero-actions .rk-hero-booking-cta{background:linear-gradient(135deg,#f8d99f,#dca85e)!important;color:#241b24!important}
-#customerFirstPortal.rk-view-home .rk-customer-hero{display:grid!important}
-#customerFirstPortal.rk-view-booking .rk-customer-hero,#customerFirstPortal.rk-view-track .rk-customer-hero{display:none!important}
-#customerFirstPortal.rk-view-booking .rk-customer-form{display:grid!important}
-#customerFirstPortal.rk-view-booking .rk-booking-tracker,#customerFirstPortal.rk-view-track .rk-customer-form{display:none!important}
-#customerFirstPortal.rk-view-track .rk-booking-tracker{display:block!important}
 @media(max-width:560px){
- #customerFirstPortal .rk-hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:8px!important}
- #customerFirstPortal .rk-hero-actions .rk-hero-cta{width:100%!important;justify-content:center!important}
 }
 
 <style id="rk-customer-copy-arrangement-2026-12-15">
@@ -1305,9 +1042,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 #customerFirstPortal .rk-hero-kicker{
   color:#f7d99f!important;font-weight:850!important;letter-spacing:.04em!important;
 }
-#customerFirstPortal .rk-hero-marquee{margin-bottom:14px!important}
-#customerFirstPortal .rk-hero-marquee-track{gap:0!important}
-#customerFirstPortal .rk-hero-marquee-track span{white-space:nowrap!important}
 @media(max-width:390px){
   #customerFirstPortal .rk-hero-title{font-size:15px!important;letter-spacing:-.55px!important}
   #customerFirstPortal .rk-hero-description{font-size:14px!important;line-height:1.55!important}
@@ -1450,7 +1184,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 </form>
                 <section class="rk-customer-section rk-booking-tracker" aria-labelledby="rkTrackerTitle">
                   <div class="rk-customer-section-title" id="rkTrackerTitle"><i class="fa-solid fa-route"></i> अपनी बुकिंग ट्रैक करें</div>
-                  <button type="button" class="rk-tracker-back" onclick="setCustomerPanelView('booking');const p=document.getElementById('customerFirstPortal');p?.classList.remove('rk-view-home','rk-view-track','rk-view-developer');p?.classList.add('rk-view-booking');setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),100);"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> नई बुकिंग पर वापस जाएँ</button>
+                  <button type="button" class="rk-tracker-back" onclick="setCustomerPanelView('booking')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> नई बुकिंग पर वापस जाएँ</button>
                                     <div class="rk-tracker-fields">
                     <label>बुकिंग नंबर<input id="rkTrackBookingId" inputmode="numeric" maxlength="16" placeholder="बुकिंग नंबर (1000 से)"></label>
                     <label>मोबाइल नंबर<input id="rkTrackMobile" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल"></label>
@@ -6905,7 +6639,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';;
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><link rel="stylesheet" href="./customer-portal-layout.css?v=1">
+</body></html>';;
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -7260,7 +6995,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
       #actionToast{background:rgba(13,24,40,.96)!important;color:#eaf4ff!important;border:1px solid var(--rk-border)!important;box-shadow:0 18px 40px rgba(0,0,0,.45)!important}
       .form-grid{gap:16px}
       .page-section{min-width:0}
-      .content-body,.customer-scroll-wrap,.menu-list{overscroll-behavior:contain}
+      .content-body,.menu-list{overscroll-behavior:contain}
       *{scrollbar-width:thin;scrollbar-color:#334b69 transparent}
       *::-webkit-scrollbar{width:8px;height:8px}
       *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#45688f,#263c58);border-radius:20px;border:2px solid transparent;background-clip:padding-box}
@@ -7324,7 +7059,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
       /* Customer booking experience: editorial hierarchy, clear two-column flow, no admin surface. */
       #customerFirstPortal{position:fixed!important;inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 14% 5%,rgba(70,128,191,.23),transparent 34%),radial-gradient(ellipse at 90% 18%,rgba(38,166,169,.13),transparent 30%),linear-gradient(145deg,#080d16 0%,#101b2b 52%,#080d16 100%)!important}
-      .customer-scroll-wrap{width:min(100%,1440px)!important;height:100%!important;margin:0 auto!important;padding:clamp(14px,3vw,34px)!important;overflow-x:hidden!important;overflow-y:auto!important;gap:20px!important}
       .rk-customer-brand{position:relative;isolation:isolate;display:flex;align-items:center;gap:18px;width:100%;max-width:1120px;min-height:116px;margin:0 auto!important;padding:22px 28px!important;overflow:hidden;border:1px solid rgba(144,190,235,.23);border-radius:24px;background:radial-gradient(ellipse at 0% 0%,rgba(80,143,207,.22),transparent 48%),linear-gradient(125deg,rgba(23,39,60,.96),rgba(10,19,32,.97));box-shadow:0 24px 58px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.1)}
       .rk-customer-brand:after{content:"";position:absolute;z-index:-1;right:-55px;top:-100px;width:270px;height:270px;border:1px solid rgba(137,196,231,.1);border-radius:50%;box-shadow:0 0 0 22px rgba(137,196,231,.025),0 0 0 48px rgba(137,196,231,.02)}
       .rk-customer-brand-mark{display:grid;place-items:center;flex:0 0 62px;width:62px;height:62px;border:1px solid rgba(176,216,255,.3);border-radius:19px;background:linear-gradient(145deg,#527eae,#172c47 72%);color:#e4f6ff;font-size:25px;box-shadow:0 12px 26px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -5px 12px rgba(0,0,0,.18)}
@@ -7349,31 +7083,22 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
       .rk-customer-submit:hover{filter:brightness(1.1);transform:translateY(-2px)}
       .rk-customer-submit:active{transform:translateY(2px);box-shadow:0 5px 12px rgba(0,0,0,.28),inset 0 3px 8px rgba(0,0,0,.22)!important}
       .rk-developer-footer{width:100%;max-width:1120px!important}
-      @media(max-width:760px){.customer-scroll-wrap{padding:13px!important;gap:14px!important}.rk-customer-brand{min-height:90px;padding:15px!important;gap:12px;border-radius:18px}.rk-customer-brand-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:19px}.rk-customer-eyebrow{font-size:8px;letter-spacing:.14em}.rk-customer-brand h1{font-size:clamp(19px,5vw,25px)!important}.rk-customer-subtitle{font-size:10px;margin-top:4px}.rk-customer-brand-seal{padding:7px 9px;font-size:9px}.rk-customer-form{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}.rk-customer-section{padding:16px!important;border-radius:17px!important}.rk-customer-form .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}.rk-customer-submit{min-height:52px!important;font-size:14px!important}}
+      @media(max-width:760px){.rk-customer-brand{min-height:90px;padding:15px!important;gap:12px;border-radius:18px}.rk-customer-brand-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:19px}.rk-customer-eyebrow{font-size:8px;letter-spacing:.14em}.rk-customer-brand h1{font-size:clamp(19px,5vw,25px)!important}.rk-customer-subtitle{font-size:10px;margin-top:4px}.rk-customer-brand-seal{padding:7px 9px;font-size:9px}.rk-customer-form{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}.rk-customer-section{padding:16px!important;border-radius:17px!important}.rk-customer-form .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}.rk-customer-submit{min-height:52px!important;font-size:14px!important}}
       @media(max-width:390px){.rk-customer-brand-seal{display:none}.rk-customer-brand{gap:10px}.rk-customer-brand-mark{width:43px;height:43px;flex-basis:43px}.rk-customer-section-title{font-size:14px!important}}
       @media(prefers-reduced-motion:reduce){.rk-customer-submit{transition:none!important}}
 </style>
 
 
-<style id="rk-customer-header-fixed-order-2026-11">
-/* Keep the customer portal masthead and navigation pinned while portal content scrolls. */
-#customerFirstPortal .customer-scroll-wrap{position:relative!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 112px)!important;}
-#customerFirstPortal .rk-customer-brand{position:sticky!important;top:env(safe-area-inset-top,0px)!important;z-index:5000!important;flex:0 0 auto!important;align-self:stretch!important;width:100%!important;overflow:visible!important;}
-#customerFirstPortal .rk-customer-hero,#customerFirstPortal .rk-customer-shell{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 112px)!important;}
+<style id="rk-customer-header-fixed-order-2026-11">#customerFirstPortal .rk-customer-shell{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 112px)!important;}
 #customerFirstPortal .rk-reference-nav{position:relative!important;z-index:2!important;}
-@media(max-width:700px){#customerFirstPortal .rk-customer-brand{top:env(safe-area-inset-top,0px)!important;}}
+@media(max-width:700px){}
 </style>
 <style id="rk-customer-hero-centered-copy-2026">
-#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important;position:relative!important;}
-#customerFirstPortal .rk-hero-copy{width:100%!important;max-width:900px!important;margin:0 auto!important;text-align:center!important;z-index:4!important;}
 #customerFirstPortal .rk-hero-kicker{margin-left:auto!important;margin-right:auto!important;}
 #customerFirstPortal .rk-hero-eyebrow{margin-top:18px!important;}
 #customerFirstPortal .rk-hero-description{max-width:760px!important;margin:18px auto 22px!important;}
 #customerFirstPortal .rk-hero-trust{justify-content:center!important;}
-#customerFirstPortal .rk-hero-art{position:absolute!important;right:2%!important;top:50%!important;transform:translateY(-50%)!important;width:34%!important;max-width:420px!important;opacity:.16!important;z-index:1!important;pointer-events:none!important;}
-#customerFirstPortal .rk-hero-art .rk-hero-float{display:none!important;}
-#customerFirstPortal .rk-hero-bottomline{position:relative!important;z-index:4!important;}
-@media(max-width:640px){#customerFirstPortal .rk-hero-art{display:none!important;}#customerFirstPortal .rk-hero-copy{max-width:100%!important;}#customerFirstPortal .rk-hero-description{font-size:13px!important;}}
+@media(max-width:640px){#customerFirstPortal .rk-hero-description{font-size:13px!important;}}
 </style>
 
 
@@ -7381,25 +7106,15 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 <style id="rk-five-reference-layout-final-2026">
 /* Reference-only customer portal composition. Existing IDs, forms and handlers are preserved. */
 #customerFirstPortal{background:#030713!important;color:#f5f7ff!important}
-#customerFirstPortal .customer-scroll-wrap{width:100%!important;max-width:1536px!important;padding:10px 14px 14px!important;gap:12px!important;background:radial-gradient(ellipse at 50% 0%,#17234a 0,transparent 48%),#030713!important}
-#customerFirstPortal .rk-customer-brand{order:1!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:12px!important;width:100%!important;max-width:none!important;min-height:88px!important;margin:0!important;padding:10px 18px!important;border:1px solid #253a70!important;border-radius:15px!important;background:linear-gradient(100deg,#030916,#10172d 55%,#030916)!important;box-shadow:0 8px 24px #0009,inset 0 1px #ffffff22!important}
-#customerFirstPortal .rk-customer-brand-mark{border-radius:50%!important;background:linear-gradient(145deg,#ffdc62,#a66b09)!important;color:#10101a!important}
-#customerFirstPortal .rk-customer-brand h1{font-family:Georgia,serif!important;color:#ffd45b!important;text-shadow:0 2px 8px #ffcf5140!important}
 #customerFirstPortal .rk-customer-eyebrow{color:#f2ce59!important}
 #customerFirstPortal .rk-customer-subtitle{color:#fff!important}
-#customerFirstPortal .rk-customer-brand-seal{display:none!important}
 #customerFirstPortal .rk-reference-nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1;flex-wrap:wrap}
 #customerFirstPortal .rk-reference-nav a{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid #39415f;border-radius:24px;background:linear-gradient(180deg,#1a2340,#080e1d);color:#fff;text-decoration:none;font-size:13px;font-weight:800;box-shadow:0 4px 12px #0008,inset 0 1px #ffffff22}
 #customerFirstPortal .rk-reference-nav a:first-child{background:linear-gradient(180deg,#ffe66b,#e6a900);color:#151515;border-color:#ffdf5c}
 #customerFirstPortal .rk-reference-online{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border:1px solid #30466c;border-radius:14px;color:#1bff74;font-weight:900;background:#071327}
 #customerFirstPortal .rk-reference-online i{width:9px;height:9px;border-radius:50%;background:#13e66b;box-shadow:0 0 10px #13e66b}
 #customerFirstPortal .rk-reference-online small{color:#fff;font-size:10px}
-#customerFirstPortal .rk-customer-hero{order:2!important;max-width:none!important;width:100%!important;min-height:230px!important;margin:0!important;padding:24px 28px!important;border:1px solid #a67c30!important;border-radius:16px!important;background-image:linear-gradient(90deg,#030817 0%,#07152bde 38%,#07152b22 100%),url('./bartan-hero.svg')!important;background-size:cover!important;background-position:center!important;box-shadow:0 12px 30px #0009,inset 0 1px #ffffff33!important}
-#customerFirstPortal .rk-hero-copy h2{font-size:clamp(30px,4vw,52px)!important;color:#fff!important;text-shadow:0 2px 10px #000!important}
-#customerFirstPortal .rk-hero-copy h2 em{color:#ffcf45!important}
 #customerFirstPortal .rk-hero-kicker,#customerFirstPortal .rk-hero-eyebrow,#customerFirstPortal .rk-hero-description{color:#fff!important}
-#customerFirstPortal .rk-hero-cta{background:linear-gradient(180deg,#ffe66a,#e6a600)!important;color:#151515!important}
-#customerFirstPortal .rk-hero-art{max-width:48%!important}
 #customerFirstPortal .rk-customer-shell{order:3!important;display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important;align-items:stretch!important}
 #customerFirstPortal .rk-customer-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:15px!important;border:1px solid #5d69a8!important;border-radius:17px!important;background:linear-gradient(145deg,#0d1730,#030a18 78%)!important;box-shadow:0 12px 28px #0009,inset 0 1px #ffffff22!important}
 #customerFirstPortal .rk-customer-section,#customerFirstPortal .rk-booking-tracker{border:1px solid #5365a9!important;border-radius:14px!important;background:linear-gradient(145deg,#101d3a,#050b19 80%)!important;box-shadow:0 8px 22px #0008,inset 0 1px #ffffff1c!important;color:#fff!important}
@@ -7413,7 +7128,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 #customerFirstPortal .rk-tracker-hint,#customerFirstPortal .rk-tracker-result{color:#fff!important}
 #customerFirstPortal .rk-developer-footer{order:4!important;max-width:none!important;width:100%!important;border:1px solid #a47a37!important;border-radius:14px!important;background:linear-gradient(90deg,#030916,#17102f,#030916)!important;color:#fff!important;padding:12px!important}
 #customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-rights{color:#e5d6a0!important}
-html.rk-ref1 #customerFirstPortal .rk-customer-hero,html.rk-ref3 #customerFirstPortal .rk-customer-hero{min-height:240px!important}
 html.rk-ref1 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1.03fr) minmax(0,1fr)!important}
 html.rk-ref1 #customerFirstPortal .rk-customer-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html.rk-ref1 #customerFirstPortal .rk-customer-identity,html.rk-ref1 #customerFirstPortal .rk-customer-event,html.rk-ref1 #customerFirstPortal .rk-customer-items,html.rk-ref1 #customerFirstPortal .rk-customer-payment,html.rk-ref1 #customerFirstPortal .rk-customer-submit{grid-column:1/-1!important}
@@ -7439,15 +7153,9 @@ html.rk-ref5 #customerFirstPortal .rk-customer-submit{background:linear-gradient
  #customerFirstPortal .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}
 }
 @media(max-width:640px){
- #customerFirstPortal .customer-scroll-wrap{padding:7px!important;gap:8px!important}
- #customerFirstPortal .rk-customer-brand{padding:9px!important;justify-content:center!important}
- #customerFirstPortal .rk-customer-brand-copy{text-align:center}
  #customerFirstPortal .rk-reference-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  #customerFirstPortal .rk-reference-nav a{justify-content:center;padding:8px 5px;font-size:11px}
  #customerFirstPortal .rk-reference-online{grid-column:1/-1}
- #customerFirstPortal .rk-customer-hero{min-height:210px!important;padding:16px!important}
- #customerFirstPortal .rk-hero-copy h2{font-size:28px!important}
- #customerFirstPortal .rk-hero-art{display:none!important}
  #customerFirstPortal .rk-customer-form{padding:10px!important}
  #customerFirstPortal .rk-customer-section{padding:12px!important}
 }
@@ -7506,22 +7214,6 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 @media(max-width:640px){
  html.rk-ref1 #customerFirstPortal .rk-customer-shell,html.rk-ref2 #customerFirstPortal .rk-customer-shell,html.rk-ref3 #customerFirstPortal .rk-customer-shell,html.rk-ref4 #customerFirstPortal .rk-customer-shell,html.rk-ref5 #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important}
 }
-
-/* Stable navigation header: keep customer brand/navigation visible while
-   anchor navigation scrolls the booking and tracking content underneath. */
-#customerFirstPortal .customer-scroll-wrap{
-  scroll-padding-top: var(--rk-customer-sticky-height, 104px);
-  overscroll-behavior-y: contain;
-}
-#customerFirstPortal .rk-customer-brand{
-  position:sticky!important;
-  top:env(safe-area-inset-top, 0px)!important;
-  z-index:1200!important;
-  flex:0 0 auto!important;
-  align-self:stretch!important;
-  isolation:isolate;
-  box-shadow:0 12px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
-}
 #customerFirstPortal .rk-customer-shell,
 #customerFirstPortal #rkTrackerTitle,
 #customerFirstPortal #portalCustName{
@@ -7539,12 +7231,6 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 }
 #adminPanel .content-body{min-height:0;overscroll-behavior:contain}
 @media(max-width:700px){
-  #customerFirstPortal .rk-customer-brand{
-    top:env(safe-area-inset-top, 0px)!important;
-    padding:9px 12px!important;
-    gap:9px!important;
-    border-radius:0 0 14px 14px!important;
-  }
   #customerFirstPortal .rk-reference-nav{
     position:relative!important;
     z-index:2!important;
@@ -7556,38 +7242,27 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 
 
 <script id="rk-customer-task-navigation-2026-11">
-
-/* Accessible customer task switcher + scroll-aware navigation. */
+/* Navigation delegates to the single customer view controller. No page-load view override. */
 (function(){
   function initCustomerTaskNavigation(){
     const portal=document.getElementById('customerFirstPortal');
-    const wrap=portal?.querySelector('.customer-scroll-wrap');
     const nav=portal?.querySelector('.rk-reference-nav');
-    const brand=portal?.querySelector('.rk-customer-brand');
-    if(!portal||!wrap||!nav||nav.dataset.rkTaskReady==='1')return;
+    if(!portal||!nav||nav.dataset.rkTaskReady==='1')return;
     nav.dataset.rkTaskReady='1';
-    /* Customer navigation stays visible; no separate menu button is needed. */
     nav.classList.remove('rk-nav-hidden');
-    function setView(view){
-      portal.classList.remove('rk-view-home','rk-view-booking','rk-view-track','rk-view-developer');
-      portal.classList.add('rk-view-'+view);
-      nav.querySelectorAll('a').forEach(a=>a.removeAttribute('aria-current'));
-      const active=nav.querySelector(view==='home'?'.rk-nav-home':view==='booking'?'.rk-nav-book':view==='track'?'.rk-nav-track':'.rk-nav-contact');
-      active?.setAttribute('aria-current','page');
-      /* Menu visibility is controlled only by the menu button. */
-      if(wrap.scrollTo)wrap.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
-      if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),260);
-    }
     nav.addEventListener('click',event=>{
-      const link=event.target.closest('a');if(!link)return;
-      if(link.classList.contains('rk-nav-contact')){event.preventDefault();setView('developer');return;}
+      const link=event.target.closest('a');
+      if(!link||!nav.contains(link))return;
+      const view=link.classList.contains('rk-nav-home')?'home':
+        link.classList.contains('rk-nav-track')?'track':
+        (link.classList.contains('rk-nav-contact')||link.classList.contains('rk-nav-developer'))?'developer':'booking';
       event.preventDefault();
-      setView(link.classList.contains('rk-nav-home')?'home':link.classList.contains('rk-nav-track')?'track':link.classList.contains('rk-nav-contact')?'developer':'booking');
+      window.setCustomerPanelView?.(view);
     });
-    setView('booking');
   }
   function makeSettingsGroupsCollapsible(){
-    const form=document.querySelector('#setting form.rk-settings-v2');if(!form||form.dataset.rkCollapseReady==='1')return;
+    const form=document.querySelector('#setting form.rk-settings-v2');
+    if(!form||form.dataset.rkCollapseReady==='1')return;
     form.dataset.rkCollapseReady='1';
     form.querySelectorAll(':scope > .rk-settings-card').forEach((card,index)=>{
       const heading=card.querySelector('h4');
@@ -7598,10 +7273,9 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
       card.parentNode.insertBefore(details,card);details.append(summary,body);body.appendChild(card);
     });
   }
-  function initLayoutFixes(){initCustomerTaskNavigation();makeSettingsGroupsCollapsible();}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initLayoutFixes,{once:true});else initLayoutFixes();
+  function init(){initCustomerTaskNavigation();makeSettingsGroupsCollapsible();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
-
 </script>
 <script id="rk-mobile-duplicate-search-guard-2026-11">
 (function(){
@@ -7663,29 +7337,10 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 #welcomeOverlay input:-webkit-autofill,[role="dialog"] input:-webkit-autofill,.modal-content input:-webkit-autofill{
   -webkit-text-fill-color:#edf5ff!important;-webkit-box-shadow:0 0 0 1000px #0d1929 inset!important;transition:background-color 99999s ease-out 0s!important
 }
-
-
-/* Customer navigation: selected task only; compact auto-hiding menu. */
-#customerFirstPortal .rk-customer-brand{position:sticky!important;top:0!important;z-index:1200!important}
 #customerFirstPortal .rk-reference-nav{max-height:80px;opacity:1;overflow:hidden;transition:max-height .22s ease,opacity .18s ease,transform .22s ease;will-change:max-height}
 #customerFirstPortal .rk-reference-nav.rk-nav-hidden{max-height:0!important;opacity:0!important;pointer-events:none!important;transform:translateY(-8px)!important;margin-block:0!important}
 #customerFirstPortal .rk-nav-menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid #6b86b9;border-radius:999px;background:linear-gradient(180deg,#20375d,#09162a);color:#f4f8ff;font-weight:800;font-size:11px;cursor:pointer}
 #customerFirstPortal .rk-reference-nav a[aria-current="page"]{outline:2px solid #f6d365!important;outline-offset:2px;filter:brightness(1.12)}
-#customerFirstPortal.rk-view-home .rk-customer-hero{display:grid!important}
-#customerFirstPortal.rk-view-home .rk-customer-shell{display:none!important}
-#customerFirstPortal.rk-view-booking .rk-customer-hero,#customerFirstPortal.rk-view-track .rk-customer-hero{display:none!important}
-#customerFirstPortal.rk-view-booking .rk-customer-form{display:grid!important}
-#customerFirstPortal.rk-view-booking .rk-booking-tracker,#customerFirstPortal.rk-view-track .rk-customer-form{display:none!important}
-#customerFirstPortal.rk-view-booking .rk-developer-footer,#customerFirstPortal.rk-view-track .rk-developer-footer{display:none!important}
-#customerFirstPortal.rk-view-track .rk-booking-tracker{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:0 auto!important}
-#customerFirstPortal.rk-view-developer .rk-customer-hero,#customerFirstPortal.rk-view-developer .rk-customer-form,#customerFirstPortal.rk-view-developer .rk-booking-tracker,#customerFirstPortal.rk-view-developer .rk-reference-benefits,#customerFirstPortal.rk-view-developer .rk-reference-quick{display:none!important}
-#customerFirstPortal.rk-view-developer .rk-customer-shell{display:block!important}
-#customerFirstPortal.rk-view-developer .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:24px auto!important}
-#customerFirstPortal.rk-view-track .rk-customer-shell{display:block!important}
-#customerFirstPortal.rk-view-track .rk-customer-shell:after{display:none!important;content:none!important}
-#customerFirstPortal.rk-view-track .rk-reference-benefits,#customerFirstPortal.rk-view-track .rk-reference-quick{display:none!important}
-#customerFirstPortal.rk-view-booking .rk-customer-shell{display:block!important}
-#customerFirstPortal.rk-view-booking .rk-reference-benefits,#customerFirstPortal.rk-view-booking .rk-reference-quick{display:none!important}
 @media(max-width:700px){
  #customerFirstPortal .rk-nav-menu-toggle{min-height:34px;padding:6px 10px}
  #customerFirstPortal .rk-reference-nav{max-height:180px}
@@ -7743,15 +7398,7 @@ html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{content:"✦ Quick Ac
 :root{--rk-safe-top:env(safe-area-inset-top,0px);--rk-safe-bottom:env(safe-area-inset-bottom,0px)}
 html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;overflow:hidden}
 #customerFirstPortal,#adminPanel{position:fixed!important;inset:var(--rk-safe-top) 0 var(--rk-safe-bottom) 0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
-#customerFirstPortal .customer-scroll-wrap{height:100%!important;min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;padding-top:10px!important;padding-bottom:18px!important;scrollbar-gutter:stable}
-#customerFirstPortal .rk-customer-brand{width:100%;min-width:0;max-width:100%;flex-wrap:wrap!important;gap:8px!important}
-#customerFirstPortal .rk-customer-brand>*{min-width:0;max-width:100%}
-#customerFirstPortal .rk-customer-hero{width:100%!important;max-width:100%!important;min-width:0!important;min-height:clamp(150px,34vh,360px)!important;height:auto!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important}
-#customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
-#customerFirstPortal .rk-hero-copy h2{font-size:clamp(23px,6.5vw,52px)!important;line-height:1.12!important;overflow-wrap:anywhere}
 #customerFirstPortal .rk-hero-description{max-width:65ch!important;overflow-wrap:anywhere}
-#customerFirstPortal .rk-hero-art{width:100%!important;min-width:0!important;min-height:0!important;max-height:clamp(110px,26vh,280px)!important;overflow:hidden!important}
-#customerFirstPortal .rk-hero-image{display:block!important;width:min(100%,520px)!important;height:auto!important;max-width:100%!important;max-height:clamp(100px,24vh,250px)!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;transform:none!important;margin-inline:auto!important}
 #customerFirstPortal .rk-reference-nav{max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;overflow-x:hidden!important}
 #customerFirstPortal .rk-reference-nav a,#customerFirstPortal .rk-nav-menu-toggle{max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}
 #customerFirstPortal .rk-customer-shell,#customerFirstPortal .rk-customer-form,#customerFirstPortal .rk-customer-section,#customerFirstPortal .rk-booking-tracker{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
@@ -7768,12 +7415,7 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 #adminPanel .sidebar{padding-bottom:var(--rk-safe-bottom)!important}
 #adminPanel .menu-list{padding-bottom:calc(18px + var(--rk-safe-bottom))!important}
 @media(max-width:760px){
- #customerFirstPortal .customer-scroll-wrap{padding-left:10px!important;padding-right:10px!important;gap:12px!important}
- #customerFirstPortal .rk-customer-brand{position:relative!important;top:auto!important;padding:10px!important;border-radius:12px!important}
- #customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"copy" "art"!important;gap:8px!important;padding:clamp(14px,4vw,22px)!important;border-radius:16px!important}
- #customerFirstPortal .rk-hero-copy{text-align:center!important}
  #customerFirstPortal .rk-hero-description{margin-inline:auto!important}
- #customerFirstPortal .rk-hero-art{display:grid!important;min-height:0!important}
  #customerFirstPortal .rk-customer-shell{grid-template-columns:minmax(0,1fr)!important}
  #adminPanel .header{padding-left:8px!important;padding-right:8px!important}
  #adminPanel .content-body{padding-left:8px!important;padding-right:8px!important}
@@ -7782,9 +7424,6 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
  #adminPanel .page-section .settings-actions button,#adminPanel .page-section .button-row button{flex:1 1 130px;min-width:0}
 }
 @media(max-width:390px){
- #customerFirstPortal .rk-hero-copy h2{font-size:clamp(21px,7vw,30px)!important}
- #customerFirstPortal .rk-hero-art{max-height:150px!important}
- #customerFirstPortal .rk-hero-image{max-height:145px!important}
  #adminPanel #pageTitle{font-size:12px!important}
 }
 
@@ -7796,8 +7435,7 @@ html,body{width:100%;max-width:100%;min-width:0;height:100%;min-height:100%;over
 html.rk-ref5 #customerFirstPortal .rk-customer-shell:after{display:none!important;content:none!important}
 
 /* Stable ERP UI: prevent decorative motion and hover-driven layout movement. */
-html,body,#customerFirstPortal,#adminPanel,
-#customerFirstPortal .customer-scroll-wrap,#adminPanel .content-body{
+html,body,#customerFirstPortal,#adminPanel,#adminPanel .content-body{
   overflow-anchor:none!important;scroll-behavior:auto!important;
 }
 #customerFirstPortal *,#customerFirstPortal *::before,#customerFirstPortal *::after,
@@ -7805,8 +7443,7 @@ html,body,#customerFirstPortal,#adminPanel,
   animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important;
 }
 #customerFirstPortal button:hover,#customerFirstPortal button:active,
-#customerFirstPortal .rk-reference-nav a:hover,#customerFirstPortal .rk-reference-nav a:focus-visible,
-#customerFirstPortal .rk-hero-cta:hover,#customerFirstPortal .rk-customer-submit:hover,
+#customerFirstPortal .rk-reference-nav a:hover,#customerFirstPortal .rk-reference-nav a:focus-visible,#customerFirstPortal .rk-customer-submit:hover,
 #adminPanel button:hover,#adminPanel button:active,#adminPanel .menu-item:hover,#adminPanel .action-btn:hover{
   transform:none!important;
 }
@@ -8032,16 +7669,7 @@ html,body,#customerFirstPortal,#adminPanel,
 </script>
 
 <style id="rk-customer-hero-crystal-glass-v1">
-/* Uploaded customer hero: keep the source image fully visible and crisp. */
-#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
-  opacity:1!important;
-  filter:saturate(1.08) contrast(1.04)!important;
-  image-rendering:auto!important;
-  object-fit:cover!important;
-  object-position:center!important;
-}
-/* A very light glass sheen, not a blur or dark veil over the uploaded photo. */
-#customerFirstPortal .rk-customer-hero.has-custom-image::after{
+/* A very light glass sheen{
   content:""!important;
   display:block!important;
   position:absolute!important;
@@ -8052,11 +7680,6 @@ html,body,#customerFirstPortal,#adminPanel,
   background:linear-gradient(135deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.025) 42%,rgba(255,255,255,.055) 100%)!important;
   backdrop-filter:saturate(1.06)!important;
   -webkit-backdrop-filter:saturate(1.06)!important;
-}
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy,
-#customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
-  position:relative!important;
-  z-index:2!important;
 }
 </style>
 
@@ -8178,22 +7801,8 @@ html,body,#customerFirstPortal,#adminPanel,
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
-
-  /* Keep the logo hit target visually transparent even after legacy theme rules. */
-  #customerFirstPortal .rk-customer-brand-mark{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
-  #customerFirstPortal .rk-customer-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important}
-  #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
-  /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
-  #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
-  @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
-  #customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-art{display:none!important}
-  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
-  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:2!important}
-  #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{max-width:100%!important}
+  /* Render the uploaded hero as a real image layer{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+  @media(prefers-reduced-motion:reduce){}
   /* Final polish for the existing Google and device-password login controls. */
   #welcomeOverlay{background:rgba(3,8,19,.82)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
   #welcomeOverlay .rk-admin-gate-card{box-sizing:border-box!important;width:min(92vw,430px)!important;max-width:430px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:28px 26px 22px!important;border:1px solid rgba(185,207,237,.2)!important;border-radius:23px!important;background:radial-gradient(ellipse at 50% 0%,rgba(73,116,180,.2),transparent 58%),linear-gradient(155deg,#17243a,#0b1425 58%,#09111e)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#f7f9ff!important;text-align:center!important}
@@ -8211,13 +7820,6 @@ html,body,#customerFirstPortal,#adminPanel,
 /* Keep the developer credit and support details visible again on the customer home screen. */
 #customerFirstPortal .rk-dev-title,#customerFirstPortal .rk-dev-byline,#customerFirstPortal .rk-dev-rights{display:block!important}
 #customerFirstPortal .rk-nav-developer{display:inline-flex!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-shell{display:block!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form,
-#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker,
-#customerFirstPortal[data-customer-view="home"] .rk-reference-benefits,
-#customerFirstPortal[data-customer-view="home"] .rk-reference-quick{display:none!important}
-#customerFirstPortal[data-customer-view="home"] .rk-developer-footer{display:block!important;grid-area:auto!important;width:100%!important;max-width:900px!important;margin:16px auto 0!important}
-#customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:block!important}
 #customerFirstPortal .rk-nav-developer{align-items:center;gap:7px}
 @media(max-width:520px){#customerFirstPortal .rk-nav-developer span{display:inline!important}}
 
@@ -8272,12 +7874,6 @@ html,body,#customerFirstPortal,#adminPanel,
 }
 #customerFirstPortal .rk-customer-connection-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;min-width:10px!important;min-height:10px!important;margin:0 8px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.16),0 0 10px rgba(22,163,74,.7)!important;vertical-align:middle!important}
 #customerFirstPortal .rk-customer-connection-dot.is-offline{background:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.16),0 0 10px rgba(220,38,38,.7)!important}
-
-  /* Final customer heading typography polish: elegant Hindi title + readable tagline. */
-  #customerFirstPortal .rk-customer-brand-copy{
-    display:flex!important;flex-direction:column!important;justify-content:center!important;
-    min-width:0!important;flex:1 1 220px!important;gap:3px!important;
-  }
   #customerFirstPortal #portalShopTitle{
     font-family:'Tiro Devanagari Hindi',serif!important;
     font-size:clamp(23px,5.6vw,34px)!important;font-weight:700!important;
@@ -8286,32 +7882,15 @@ html,body,#customerFirstPortal,#adminPanel,
     white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
     padding:1px 0 3px!important;
   }
-  #customerFirstPortal .rk-shop-tagline{
-    font-family:'Tiro Devanagari Hindi',serif!important;
-    font-size:clamp(14px,3.3vw,17px)!important;font-weight:600!important;
-    line-height:1.45!important;letter-spacing:.01em!important;
-    color:#fff4d6!important;text-shadow:0 1px 3px rgba(0,0,0,.75)!important;
-    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-    margin:1px 0 0!important;
-  }
   @media(max-width:420px){
     #customerFirstPortal #portalShopTitle{font-size:clamp(20px,5.4vw,25px)!important}
-    #customerFirstPortal .rk-shop-tagline{font-size:13px!important}
   }
 
   /* Hide only the removed customer menu toggle; keep booking/tracking links visible. */
   #customerFirstPortal .rk-nav-menu-toggle{display:none!important}
-  #customerFirstPortal .rk-customer-brand .rk-reference-nav{display:flex!important;visibility:visible!important;opacity:1!important;max-height:none!important;overflow:visible!important;pointer-events:auto!important}
-
-/* Decorative Devanagari display typography for the customer brand. */
-#customerFirstPortal .rk-customer-brand{position:relative!important;padding-right:42px!important}
-#customerFirstPortal .rk-customer-brand-copy{min-width:0!important;flex:1 1 220px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:5px!important}
 #customerFirstPortal #portalShopTitle{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:2px 0 5px!important;font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important;font-size:clamp(23px,6.1vw,36px)!important;font-weight:400!important;line-height:1.42!important;letter-spacing:.01em!important;color:#ffe7a0!important;text-shadow:0 2px 2px rgba(0,0,0,.8),0 0 5px rgba(255,218,125,.7),0 0 16px rgba(255,190,65,.38)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 #customerFirstPortal #portalShopTitle #displayShopName{display:inline!important;white-space:nowrap!important;max-width:100%!important}
-#customerFirstPortal .rk-shop-tagline{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:1px 0 3px!important;font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;font-size:clamp(15px,3.8vw,19px)!important;font-weight:700!important;line-height:1.5!important;letter-spacing:.01em!important;color:#fff2cf!important;text-shadow:0 2px 4px rgba(0,0,0,.85),0 0 8px rgba(255,218,125,.25)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{display:block!important;position:absolute!important;top:12px!important;right:13px!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:30!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;margin:0!important;padding:0!important;border:2px solid rgba(255,255,255,.9)!important;border-radius:50%!important;background-color:#16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.18),0 0 12px rgba(22,163,74,.85)!important;vertical-align:middle!important;pointer-events:none!important}
-#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot.is-offline{background-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.2),0 0 12px rgba(220,38,38,.9)!important}
-@media(max-width:420px){#customerFirstPortal .rk-customer-brand{padding-right:34px!important}#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}#customerFirstPortal .rk-shop-tagline{font-size:clamp(14px,3.6vw,16px)!important}#customerFirstPortal .rk-customer-brand #rkCustomerConnectionDot{top:9px!important;right:9px!important}}
+@media(max-width:420px){#customerFirstPortal #portalShopTitle{font-size:clamp(21px,6vw,27px)!important}}
 
 /* Admin Customer page responsive selection and action toolbar */
 #customer-list .customer-row-selected>td{outline:2px solid #2563eb!important;outline-offset:-2px;background:#e8f0ff!important;color:#142033!important}
@@ -8320,12 +7899,6 @@ html,body,#customerFirstPortal,#adminPanel,
 #customer-list .customer-list-summary>span{border-radius:10px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.08)}
 @media(max-width:760px){#customer-list .customer-table-tools{align-items:stretch!important}#customer-list .customer-table-tools input{width:100%;min-width:100%!important}#customer-list .rk-page-action-toolbar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.16)}#customer-list .rk-page-action-toolbar button{flex:1 1 140px}}
 html body #customerFirstPortal{background:linear-gradient(145deg,#102b49,#071321)!important;color:#edf4ff!important}
-html body #customerFirstPortal .customer-scroll-wrap{background:transparent!important;color:#edf4ff!important}
-html body #customerFirstPortal .customer-scroll-wrap>div,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-blue,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-green,html body #customerFirstPortal .customer-scroll-wrap form>.glass-card-purple,html body #customerFirstPortal .customer-scroll-wrap>.glass-card-blue{background:linear-gradient(145deg,#182d48,#0c1b2e)!important;border:1px solid #45617f!important;color:#edf4ff!important;box-shadow:0 12px 30px #0005!important}
-html body #customerFirstPortal .customer-scroll-wrap label,html body #customerFirstPortal .customer-scroll-wrap p,html body #customerFirstPortal .customer-scroll-wrap h1,html body #customerFirstPortal .customer-scroll-wrap h2,html body #customerFirstPortal .customer-scroll-wrap h3,html body #customerFirstPortal .customer-scroll-wrap small{color:#edf4ff!important;-webkit-text-fill-color:#edf4ff!important}
-html body #customerFirstPortal .customer-scroll-wrap input,html body #customerFirstPortal .customer-scroll-wrap select,html body #customerFirstPortal .customer-scroll-wrap textarea{background:#0b1b2e!important;color:#f4f8ff!important;border:1px solid #527092!important}
-html body #customerFirstPortal .customer-scroll-wrap input::placeholder,html body #customerFirstPortal .customer-scroll-wrap textarea::placeholder{color:#aebed1!important;opacity:1!important}
-html body #customerFirstPortal .customer-scroll-wrap option{background:#10243c!important;color:#f4f8ff!important}
 html body #documents #businessDocumentPreview .rk-slip{background:linear-gradient(145deg,#152b45,#0d1d31)!important;color:#f5f8ff!important;border:1px solid #527092!important}
 html body #documents #businessDocumentPreview .rk-slip :is(h1,h2,h3,h4,p,span,b,strong,td,th,div,small){color:#f5f8ff!important;-webkit-text-fill-color:#f5f8ff!important}
 html body #documents #businessDocumentPreview .rk-slip header{border-color:#8fb6e2!important}
@@ -8364,13 +7937,6 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidd
 html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important}
 </style>
 <style id="rk-customer-shop-name-calligraphy-final">
-/* One authoritative Devanagari calligraphy treatment for the customer-facing shop name. */
-#customerFirstPortal .rk-customer-brand-copy{
-  container-type:inline-size!important;
-  min-width:0!important;
-  flex:1 1 220px!important;
-  overflow:hidden!important;
-}
 #customerFirstPortal #portalShopTitle,
 #customerFirstPortal #portalShopTitle #displayShopName{
   display:block!important;
@@ -8395,15 +7961,6 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   width:auto!important;
   max-width:100%!important;
 }
-#customerFirstPortal .rk-shop-tagline{
-  font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
-  font-size:clamp(13px,4.2cqi,18px)!important;
-  font-weight:700!important;
-  line-height:1.4!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-}
 @media(max-width:420px){
   #customerFirstPortal #portalShopTitle,
   #customerFirstPortal #portalShopTitle #displayShopName{
@@ -8413,21 +7970,6 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
 </style>
 
 <style id="rk-customer-peacock-flute-ornament-v2">
-/* Premium Radhe Krishna devotional wordmark: balanced ornaments and a single-line name. */
-#customerFirstPortal .rk-customer-brand-copy{
-  position:relative!important;isolation:isolate!important;min-width:0!important;flex:1 1 auto!important;
-  overflow:visible!important;padding:7px 5px 5px!important;border-top:1px solid rgba(244,205,119,.68)!important;
-  border-bottom:1px solid rgba(244,205,119,.42)!important;
-  background:radial-gradient(ellipse at 50% 0%,rgba(255,218,130,.16),transparent 72%)!important;
-}
-#customerFirstPortal .rk-customer-brand-copy:before,
-#customerFirstPortal .rk-customer-brand-copy:after{
-  content:"✦  ❧  ✦"!important;position:absolute!important;top:-8px!important;
-  color:#f5d58c!important;font:10px Georgia,serif!important;letter-spacing:5px!important;
-  text-shadow:0 1px 5px rgba(255,204,105,.7)!important;pointer-events:none!important;
-}
-#customerFirstPortal .rk-customer-brand-copy:before{left:5px!important}
-#customerFirstPortal .rk-customer-brand-copy:after{right:5px!important;content:"✦  ❧  ✦"!important}
 #customerFirstPortal #portalShopTitle{
   display:flex!important;align-items:center!important;justify-content:center!important;
   gap:clamp(2px,1cqi,7px)!important;width:100%!important;max-width:100%!important;min-width:0!important;
@@ -8456,20 +7998,11 @@ html[class] #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not(
   color:#ffe7a0!important;text-shadow:0 2px 2px rgba(0,0,0,.86),0 0 7px rgba(255,218,125,.55)!important;
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))!important;
 }
-#customerFirstPortal .rk-shop-tagline{
-  display:block!important;text-align:center!important;margin:3px 0 0!important;
-  font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
-  font-size:clamp(12px,3.8cqi,17px)!important;font-weight:700!important;line-height:1.35!important;
-  color:#fff0c8!important;text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 8px rgba(239,190,90,.25)!important;
-  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-}
 @media(max-width:420px){
-  #customerFirstPortal .rk-customer-brand-copy{padding:6px 2px 4px!important}
   #customerFirstPortal #portalShopTitle{gap:2px!important}
   #customerFirstPortal #portalShopTitle:before{flex-basis:19px!important;width:19px!important;height:25px!important}
   #customerFirstPortal #portalShopTitle:after{flex-basis:24px!important;width:24px!important;height:10px!important}
   #customerFirstPortal #portalShopTitle #displayShopName{font-size:clamp(11px,5.8cqi,22px)!important}
-  #customerFirstPortal .rk-shop-tagline{font-size:12px!important}
 }
 @media(prefers-reduced-motion:reduce){
   #customerFirstPortal #portalShopTitle:before,#customerFirstPortal #portalShopTitle:after{transition:none!important}
@@ -8490,14 +8023,8 @@ html[class] body #adminPanel .rk-page-action-toolbar .rk-toolbar-title{color:#f2
 html[class] body #adminPanel :not(i):not(svg):not(path){font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
 html[class] body #adminPanel input,html[class] body #adminPanel select,html[class] body #adminPanel textarea,html[class] body #adminPanel button{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
 html[class] body #adminPanel #pageTitle{font-family:'Noto Sans Devanagari','Manrope','DM Sans',sans-serif!important}
-/* Final cascade guard: keep the full hero headline visible above the booking cards. */
-html[class] body #customerFirstPortal .rk-customer-hero{min-height:360px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-items:center!important;box-sizing:border-box!important}
-html[class] body #customerFirstPortal .rk-hero-copy{min-width:0!important;max-width:100%!important;align-self:center!important;overflow:visible!important}
-html[class] body #customerFirstPortal .rk-hero-copy h2{margin-block:8px 14px!important;line-height:1.2!important;overflow:visible!important;text-wrap:balance}
 html body #customerFirstPortal .rk-hero-description{line-height:1.55!important;margin-block:8px!important}
-html[class] body #customerFirstPortal .rk-hero-art{min-width:0!important;max-height:none!important;overflow:visible!important;align-self:center!important}
-html[class] body #customerFirstPortal .rk-hero-image{max-height:clamp(150px,28vh,260px)!important;object-fit:contain!important}
-@media(max-width:760px){html[class] body #customerFirstPortal .rk-customer-hero{min-height:0!important;height:auto!important;overflow:visible!important;grid-template-rows:auto auto!important}html[class] body #customerFirstPortal .rk-hero-copy h2{font-size:clamp(23px,7vw,34px)!important}html[class] body #customerFirstPortal .rk-hero-art{max-height:190px!important}html[class] body #customerFirstPortal .rk-hero-image{max-height:180px!important}}
+@media(max-width:760px){}
 
 /* Hover legibility: keep decorative shimmer behind labels and use opaque, high-contrast hover surfaces. */
 html body #adminPanel .menu-item{position:relative!important;isolation:isolate!important;overflow:hidden!important}
@@ -8525,33 +8052,14 @@ html body #welcomeOverlay .rk-gate-local{margin-top:10px!important;border-radius
 html body #welcomeOverlay .rk-admin-cancel{margin-top:15px!important;background:#7a97b81f!important;border:1px solid #a4bedc40!important;color:#dce8f7!important}
 </style>
 <style id="rk-customer-home-booking-form-visible-2026-12-10">
-/* The home screen must retain the booking form; only its navigation links are removed. */
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:100%!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form .rk-customer-section{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-form input,#customerFirstPortal[data-customer-view="home"] .rk-customer-form select,#customerFirstPortal[data-customer-view="home"] .rk-customer-form textarea{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-#customerFirstPortal[data-customer-view="home"] .rk-customer-submit,#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important;visibility:visible!important;opacity:1!important}
-@media(max-width:760px){#customerFirstPortal[data-customer-view="home"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:760px){}
 </style>
 <style id="rk-customer-panel-layout-recovery-v1">
-/* Customer Panel layout recovery: one final responsive layout contract, scoped to the customer view. */
-#customerFirstPortal .customer-scroll-wrap{
+/* Customer Panel layout recovery: one final responsive layout contract{
   display:flex!important;flex-direction:column!important;align-items:stretch!important;
   width:100%!important;max-width:1480px!important;min-width:0!important;margin:0 auto!important;
   padding:14px clamp(14px,2.2vw,28px) 24px!important;gap:14px!important;
   box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
-}
-#customerFirstPortal .rk-customer-brand{
-  display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;
-  gap:clamp(10px,1.5vw,16px)!important;width:100%!important;max-width:100%!important;
-  min-height:78px!important;height:auto!important;padding:10px 16px!important;box-sizing:border-box!important;
-}
-#customerFirstPortal .rk-customer-brand-mark{
-  flex:0 0 clamp(48px,5vw,64px)!important;width:clamp(48px,5vw,64px)!important;
-  height:clamp(48px,5vw,64px)!important;min-width:0!important;overflow:hidden!important;
-}
-#customerFirstPortal .rk-customer-brand-copy{
-  container-type:normal!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;
-  max-width:none!important;overflow:visible!important;position:relative!important;
 }
 #customerFirstPortal #portalShopTitle{
   display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
@@ -8566,52 +8074,7 @@ html body #welcomeOverlay .rk-admin-cancel{margin-top:15px!important;background:
   color:#ffe7a0!important;-webkit-text-fill-color:#ffe7a0!important;
   text-shadow:0 2px 2px rgba(0,0,0,.82),0 0 6px rgba(255,218,125,.58),0 0 15px rgba(255,190,65,.32)!important;
 }
-#customerFirstPortal .rk-shop-tagline{
-  display:block!important;margin:3px 0 0!important;font-family:'Kalam','Tiro Devanagari Hindi',cursive!important;
-  font-size:clamp(12px,3.2vw,16px)!important;font-weight:700!important;line-height:1.35!important;
-  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
-}
 #customerFirstPortal #rkCustomerConnectionDot{flex:0 0 10px!important;width:10px!important;height:10px!important;}
-#customerFirstPortal .rk-hero-marquee{
-  width:100%!important;max-width:1180px!important;min-width:0!important;min-height:42px!important;
-  margin:0 auto 4px!important;overflow:hidden!important;box-sizing:border-box!important;
-}
-#customerFirstPortal .rk-customer-hero{
-  display:grid!important;position:relative!important;isolation:isolate!important;
-  width:100%!important;max-width:1180px!important;min-width:0!important;
-  min-height:clamp(320px,29vw,390px)!important;height:auto!important;
-  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;
-  align-items:center!important;justify-items:stretch!important;gap:clamp(14px,2vw,24px)!important;
-  margin:0 auto!important;padding:clamp(22px,3.2vw,42px)!important;
-  overflow:hidden!important;box-sizing:border-box!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-copy{
-  position:relative!important;z-index:2!important;grid-column:1!important;align-self:center!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
-  overflow-wrap:anywhere!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-copy h2{
-  margin:8px 0 12px!important;font-size:clamp(30px,4vw,48px)!important;
-  line-height:1.16!important;letter-spacing:-.02em!important;overflow-wrap:anywhere!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-desc,
-#customerFirstPortal .rk-customer-hero .rk-hero-description{
-  max-width:62ch!important;font-size:clamp(14px,1.25vw,17px)!important;line-height:1.5!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-art{
-  display:grid!important;grid-column:2!important;place-items:center!important;align-self:center!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;
-  max-height:280px!important;margin:0!important;padding:0!important;overflow:hidden!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-image{
-  display:block!important;width:100%!important;max-width:100%!important;height:auto!important;
-  max-height:270px!important;object-fit:contain!important;object-position:center!important;
-}
-#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{
-  position:relative!important;z-index:2!important;grid-column:1/-1!important;
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  flex-wrap:wrap!important;gap:8px 14px!important;width:100%!important;margin:4px 0 0!important;
-}
 #customerFirstPortal .rk-customer-form,
 #customerFirstPortal .rk-booking-tracker{
   width:100%!important;max-width:1180px!important;min-width:0!important;margin-inline:auto!important;
@@ -8624,54 +8087,18 @@ html body #welcomeOverlay .rk-admin-cancel{margin-top:15px!important;background:
   overflow-wrap:anywhere!important;
 }
 @media(max-width:720px){
-  #customerFirstPortal .customer-scroll-wrap{padding:10px 12px 20px!important;gap:12px!important;}
-  #customerFirstPortal .rk-customer-brand{min-height:68px!important;padding:8px 10px!important;gap:9px!important;}
-  #customerFirstPortal .rk-customer-brand-mark{flex-basis:48px!important;width:48px!important;height:48px!important;}
   #customerFirstPortal #portalShopTitle #displayShopName{font-size:clamp(20px,5.4vw,24px)!important;line-height:1.3!important;}
-  #customerFirstPortal .rk-shop-tagline{font-size:12px!important;line-height:1.3!important;margin-top:2px!important;}
-  #customerFirstPortal .rk-customer-hero{
-    min-height:300px!important;height:auto!important;grid-template-columns:minmax(0,1fr)!important;
-    align-items:start!important;gap:7px!important;padding:18px 16px 42px!important;border-radius:22px!important;
-  }
-  #customerFirstPortal .rk-customer-hero .rk-hero-copy,
-  #customerFirstPortal .rk-customer-hero .rk-hero-art{grid-column:1!important;width:100%!important;max-width:100%!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-copy h2{font-size:clamp(25px,7vw,31px)!important;line-height:1.18!important;margin:5px 0 7px!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-desc,
-  #customerFirstPortal .rk-customer-hero .rk-hero-description{font-size:13px!important;line-height:1.42!important;margin:0 0 7px!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:112px!important;overflow:hidden!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-image{max-height:110px!important;width:100%!important;object-fit:contain!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-cta{min-height:40px!important;padding:8px 14px!important;}
-  #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{gap:6px 10px!important;margin-top:0!important;font-size:10px!important;}
   #customerFirstPortal .rk-customer-form{gap:12px!important;}
   #customerFirstPortal .rk-customer-section{width:100%!important;max-width:100%!important;}
   #customerFirstPortal .rk-developer-footer{width:100%!important;margin:14px auto 20px!important;padding:14px!important;}
 }
 @media(max-width:360px){
-  #customerFirstPortal .rk-customer-brand{gap:7px!important;padding-inline:7px!important;}
-  #customerFirstPortal .rk-customer-brand-mark{flex-basis:44px!important;width:44px!important;height:44px!important;}
   #customerFirstPortal #portalShopTitle #displayShopName{font-size:20px!important;}
 }
 @media(prefers-reduced-motion:reduce){
-  /* The requested announcement ticker remains animated even when reduced motion is enabled. */
-  #customerFirstPortal .rk-customer-hero *{scroll-behavior:auto!important;transition:none!important;}
-}
-/* Beat legacy html.rk-ref* overrides that were collapsing the hero's grid rows. */
-html[class] body #customerFirstPortal .rk-customer-hero{
-  min-height:clamp(340px,30vw,400px)!important;height:auto!important;
-  grid-template-rows:auto auto!important;grid-auto-rows:auto!important;align-content:start!important;
 }
 @media(max-width:720px){
-  html[class] body #customerFirstPortal .rk-customer-hero{
-    min-height:380px!important;height:auto!important;
-    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;
-    grid-auto-rows:auto!important;align-content:start!important;gap:7px!important;
-  }
-  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-copy{grid-column:1!important;grid-row:1!important;}
-  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{grid-column:1!important;grid-row:2!important;}
-  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-bottomline{grid-column:1!important;grid-row:3!important;}
 }
-/* Keep peacock/flute artwork decorative instead of letting flex pseudo-elements squeeze the title. */
-html[class] body #customerFirstPortal .rk-customer-brand-copy{container-type:normal!important;flex:1 1 auto!important;min-width:0!important;padding:5px 5px 4px!important;}
 html[class] body #customerFirstPortal #portalShopTitle{
   display:block!important;position:relative!important;width:100%!important;min-width:0!important;
   padding:12px 0 3px!important;overflow:visible!important;white-space:nowrap!important;
@@ -8684,34 +8111,9 @@ html[class] body #customerFirstPortal #portalShopTitle:after{
   position:absolute!important;right:0!important;top:-2px!important;display:block!important;
   width:28px!important;height:10px!important;min-width:28px!important;flex:none!important;
 }
-html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{
-  position:relative!important;height:auto!important;min-height:120px!important;align-self:stretch!important;
-}
 @media(max-width:720px){
-  html[class] body #customerFirstPortal .rk-customer-brand-copy{padding:4px 3px 3px!important;}
   html[class] body #customerFirstPortal #portalShopTitle{padding-top:10px!important;}
-  html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{min-height:110px!important;height:110px!important;}
 }
-/* Restore the intended single-screen flow; legacy html.rk-ref* rules must not reveal inactive panels. */
-html[class] body #customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important;}
-html[class] body #customerFirstPortal[data-customer-view="home"] .rk-customer-form{display:grid!important;}
-html[class] body #customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:none!important;}
-html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
-html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
-html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
-html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-reference-quick{display:none!important;}
-html[class] body #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important;}
-html[class] body #customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
-html[class] body #customerFirstPortal[data-customer-view="track"] .rk-customer-form,
-html[class] body #customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
-html[class] body #customerFirstPortal[data-customer-view="track"] .rk-reference-quick{display:none!important;}
-html[class] body #customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;}
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker,
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-reference-benefits,
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-reference-quick{display:none!important;}
-html[class] body #customerFirstPortal[data-customer-view="developer"] .rk-developer-footer{display:grid!important;width:100%!important;max-width:900px!important;margin:20px auto!important;}
 
 /* Final sizing for the actual Hindi title text, after the legacy mobile rules. */
 html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
@@ -8719,11 +8121,7 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
   font-size:clamp(22px,6.2vw,34px)!important;line-height:1.3!important;
   white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
 }
-
-/* Six-slide rental-utensil carousel; controls remain reachable on touch screens. */
-#customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:290px!important;overflow:visible!important;}
 #customerFirstPortal .rk-hero-carousel{position:relative!important;isolation:isolate!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:230px!important;max-height:280px!important;overflow:hidden!important;border:1px solid rgba(255,224,165,.28)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(8,18,40,.92),rgba(35,26,55,.78))!important;box-shadow:0 14px 28px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.12)!important;}
-#customerFirstPortal .rk-hero-carousel .rk-hero-image{display:block!important;width:100%!important;height:100%!important;max-height:280px!important;object-fit:contain!important;object-position:center!important;padding:5px 22px 20px!important;box-sizing:border-box!important;transition:opacity .25s ease!important;}
 #customerFirstPortal .rk-hero-slide-caption{position:absolute!important;z-index:3!important;top:9px!important;left:10px!important;max-width:calc(100% - 20px)!important;padding:5px 9px!important;border:1px solid rgba(255,226,170,.35)!important;border-radius:999px!important;background:rgba(7,15,31,.72)!important;color:#ffedc2!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important;backdrop-filter:blur(5px)!important;}
 #customerFirstPortal .rk-hero-carousel-controls{position:absolute!important;z-index:4!important;left:50%!important;bottom:9px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;transform:translateX(-50%)!important;}
 #customerFirstPortal .rk-hero-carousel-dot{width:8px!important;height:8px!important;min-width:8px!important;min-height:8px!important;padding:0!important;margin:0!important;border:1px solid #f8dfac!important;border-radius:50%!important;background:rgba(255,255,255,.45)!important;cursor:pointer!important;}
@@ -8732,16 +8130,14 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
 #customerFirstPortal .rk-hero-carousel-prev{left:7px!important;}#customerFirstPortal .rk-hero-carousel-next{right:7px!important;}
 #customerFirstPortal .rk-hero-carousel-arrow:focus-visible,#customerFirstPortal .rk-hero-carousel-dot:focus-visible{outline:2px solid #fff!important;outline-offset:3px!important;}
 @media(max-width:720px){
- #customerFirstPortal .rk-customer-hero .rk-hero-art{max-height:170px!important;}
  #customerFirstPortal .rk-hero-carousel{min-height:154px!important;max-height:164px!important;border-radius:14px!important;}
- #customerFirstPortal .rk-hero-carousel .rk-hero-image{max-height:164px!important;padding:3px 20px 18px!important;}
  #customerFirstPortal .rk-hero-slide-caption{top:6px!important;left:7px!important;padding:4px 7px!important;font-size:9px!important;}
  #customerFirstPortal .rk-hero-carousel-controls{bottom:6px!important;gap:6px!important;}
  #customerFirstPortal .rk-hero-carousel-dot{width:7px!important;height:7px!important;min-width:7px!important;min-height:7px!important;}
  #customerFirstPortal .rk-hero-carousel-dot.is-active{width:17px!important;}
  #customerFirstPortal .rk-hero-carousel-arrow{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;font-size:20px!important;}
 }
-@media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-carousel .rk-hero-image{transition:none!important;}}
+@media(prefers-reduced-motion:reduce){}
 </style>
 <style id="rk-customer-sync-dot-visible-v1">
 /* Green=online, blue=pending cloud sync, red=offline. */
@@ -9026,8 +8422,7 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
 
 
 #customerFirstPortal .rk-customer-login-entry{display:none!important}
-#customerFirstPortal .rk-customer-brand h1{font-size:clamp(29px,4.4vw,46px)!important;line-height:1.12!important;letter-spacing:0!important;white-space:nowrap!important}
-@media(max-width:700px){#customerFirstPortal .rk-customer-brand h1{font-size:clamp(25px,6.5vw,34px)!important;white-space:normal!important}}
+@media(max-width:700px){}
 .rk-return-compact-table,.rk-invoice-compact-table{font-size:11px!important}.rk-return-compact-table th,.rk-return-compact-table td,.rk-invoice-compact-table th,.rk-invoice-compact-table td{padding:4px 5px!important}
 
 
@@ -9219,13 +8614,9 @@ function ensureActions(){
 
 
 <style id="rk-customer-utensil-carousel-layout-final">
-/* Last cascade layer: reserve real space for the carousel and keep its controls above the hero footer. */
-#customerFirstPortal .rk-customer-hero .rk-hero-art{position:relative!important;z-index:3!important;height:250px!important;min-height:250px!important;max-height:250px!important;overflow:visible!important;}
 #customerFirstPortal .rk-hero-carousel{position:relative!important;z-index:4!important;height:250px!important;min-height:250px!important;max-height:250px!important;pointer-events:auto!important;}
 #customerFirstPortal .rk-hero-carousel-arrow,#customerFirstPortal .rk-hero-carousel-dot{z-index:6!important;pointer-events:auto!important;}
-#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{position:relative!important;z-index:1!important;pointer-events:none!important;}
 @media(max-width:720px){
- html[class] body #customerFirstPortal .rk-customer-hero .rk-hero-art{display:grid!important;height:170px!important;min-height:170px!important;max-height:170px!important;}
  html[class] body #customerFirstPortal .rk-hero-carousel{height:164px!important;min-height:154px!important;max-height:164px!important;}
 }
 </style>
@@ -9239,29 +8630,6 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal{
   min-width:0!important;min-height:0!important;max-height:none!important;
   flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;
 }
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .customer-scroll-wrap{
-  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
-  align-items:stretch!important;justify-content:flex-start!important;
-  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  max-width:1440px!important;margin:0 auto!important;
-  padding:clamp(8px,2vw,22px)!important;gap:12px!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior-y:contain!important;scrollbar-width:thin!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand{
-  order:0!important;display:flex!important;flex:0 0 auto!important;
-  flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;
-  width:100%!important;min-width:0!important;min-height:76px!important;
-  margin:0!important;padding:10px clamp(10px,2vw,20px)!important;gap:10px!important;
-  overflow:visible!important;position:sticky!important;top:0!important;z-index:1200!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand-mark{
-  display:grid!important;flex:0 0 48px!important;width:48px!important;height:48px!important;
-  min-width:48px!important;min-height:48px!important;overflow:hidden!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand-copy{
-  display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
-}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle{
   display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
   margin:0!important;padding:0!important;white-space:nowrap!important;overflow:hidden!important;
@@ -9273,36 +8641,7 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle #
   display:inline!important;white-space:nowrap!important;color:inherit!important;-webkit-text-fill-color:inherit!important;
 }
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle>*:not(#displayShopName){display:none!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-shop-tagline{
-  display:block!important;margin:4px 0 0!important;font-size:clamp(10px,2.8vw,14px)!important;
-  line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{display:none!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee{order:2!important;flex:0 0 auto!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero{
-  order:3!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.92fr)!important;
-  grid-template-areas:"copy art" "bottom bottom"!important;grid-template-rows:auto auto!important;
-  align-items:center!important;align-content:center!important;gap:14px!important;
-  width:100%!important;max-width:1180px!important;min-width:0!important;
-  min-height:clamp(300px,34vw,410px)!important;height:auto!important;max-height:none!important;
-  margin:0 auto!important;padding:clamp(16px,3vw,30px)!important;
-  overflow:hidden!important;background-image:linear-gradient(115deg,#111a35,#1c2850 52%,#422d4c)!important;
-  box-sizing:border-box!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-copy{
-  grid-area:copy!important;display:block!important;position:relative!important;z-index:3!important;
-  width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;
-  text-align:left!important;overflow:visible!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-copy h2{
-  font-size:clamp(25px,4vw,46px)!important;line-height:1.2!important;overflow-wrap:anywhere!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-art{
-  grid-area:art!important;display:grid!important;position:relative!important;top:auto!important;right:auto!important;
-  transform:none!important;opacity:1!important;z-index:3!important;pointer-events:auto!important;
-  width:100%!important;max-width:none!important;min-width:0!important;min-height:180px!important;
-  height:auto!important;max-height:none!important;margin:0!important;place-items:center!important;overflow:visible!important;
-}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-carousel{
   display:block!important;position:relative!important;width:100%!important;height:clamp(160px,21vw,245px)!important;
   min-height:160px!important;max-height:245px!important;overflow:hidden!important;pointer-events:auto!important;
@@ -9313,11 +8652,6 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkHeroSlideImage{
 }
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-carousel-arrow,
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-carousel-dot{z-index:8!important;pointer-events:auto!important}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{
-  grid-area:bottom!important;grid-column:1/-1!important;position:relative!important;z-index:2!important;
-  display:flex!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px!important;
-  width:100%!important;margin:0!important;padding-top:9px!important;pointer-events:none!important;
-}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-shell{
   order:4!important;display:block!important;visibility:visible!important;opacity:1!important;
   width:100%!important;max-width:1120px!important;min-width:0!important;margin:0 auto!important;padding:0!important;
@@ -9372,105 +8706,20 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-payme
   display:block!important;visibility:visible!important;height:auto!important;
 }
 @media(max-width:760px){
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .customer-scroll-wrap{padding:8px!important;gap:10px!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand{min-height:64px!important;padding:8px 9px!important;gap:8px!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand-mark{flex-basis:44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle{font-size:clamp(18px,5.6vw,27px)!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-shop-tagline{font-size:clamp(10px,2.8vw,13px)!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero{
-  grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"copy" "art" "bottom"!important;
-  grid-template-rows:auto auto auto!important;min-height:0!important;height:auto!important;
-  gap:10px!important;padding:16px 12px!important;
- }
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-copy{text-align:center!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-kicker{justify-content:center!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-description{margin:8px auto 10px!important;font-size:13px!important;line-height:1.5!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-art{display:grid!important;min-height:154px!important;height:164px!important;max-height:164px!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-carousel{height:164px!important;min-height:154px!important;max-height:164px!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-form .form-grid{grid-template-columns:minmax(0,1fr)!important}
  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-reference-benefits{grid-template-columns:minmax(0,1fr)!important}
- html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-hero .rk-hero-bottomline{justify-content:center!important;text-align:center!important;font-size:9px!important}
 }
 </style>
 <style id="rk-customer-view-mode-final-2026-12-15">
-/* Final view-mode rules are deliberately last so the authoritative layout cannot
-   override the booking/search exclusivity or compact lookup dimensions. */
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero{
-  display:grid!important;visibility:visible!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-customer-hero,
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-customer-hero{
-  display:none!important;visibility:hidden!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-customer-form{
-  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-booking .rk-booking-tracker{
-  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-customer-form{
-  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker{
-  display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
-  width:calc(100% - 24px)!important;max-width:660px!important;min-width:0!important;
-  min-height:0!important;height:auto!important;max-height:none!important;
-  margin:12px auto 20px!important;padding:14px!important;box-sizing:border-box!important;
-  align-self:start!important;justify-self:center!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker #rkTrackerTitle{
-  margin:0 0 10px!important;padding:0!important;font-size:16px!important;line-height:1.35!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields{
-  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
-  align-items:end!important;gap:9px!important;margin:0!important;padding:0!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields label{
-  display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;
-  margin:0!important;font-size:12px!important;line-height:1.3!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields input{
-  width:100%!important;min-width:0!important;min-height:38px!important;height:38px!important;
-  margin:0!important;padding:7px 9px!important;box-sizing:border-box!important;font-size:13px!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-submit{
-  min-height:38px!important;height:38px!important;margin:0!important;padding:7px 13px!important;
-  white-space:nowrap!important;font-size:12px!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-result:empty{
-  display:none!important;margin:0!important;padding:0!important;border:0!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-result:not(:empty){
-  margin:10px 0 0!important;padding:10px!important;min-height:0!important;
-}
 @media(max-width:560px){
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-booking-tracker{
-    width:calc(100% - 16px)!important;margin:8px auto 16px!important;padding:11px!important;
-  }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-fields{
-    grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
-  }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-track .rk-tracker-submit{width:100%!important}
 }
 </style>
 <style id="rk-customer-motion-and-back-2026-12-15">
-/* Keep this low-intensity horizontal text ticker moving as requested. */
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track,
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
-  display:flex!important;width:max-content!important;min-width:max-content!important;
-  animation:rkCustomerMarqueeContinuous 22s linear infinite!important;
-  animation-play-state:running!important;
-  /* Do not set transform here: it would override the keyframe transform. */
-  will-change:transform!important;
-}
 @media(prefers-reduced-motion:reduce){
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track,
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
-    animation:rkCustomerMarqueeContinuous 30s linear infinite!important;
-    animation-play-state:running!important;
-  }
 }
 #customerFirstPortal#customerFirstPortal .rk-booking-back-home{
   display:inline-flex!important;grid-column:1/-1!important;justify-self:start!important;
@@ -9490,32 +8739,12 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:f
     width:100%!important;justify-content:center!important;
   }
 }
-
-/* Highest-specificity final marquee rule: defeat legacy duplicate-ID overrides. */
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee{
- display:block!important;position:relative!important;overflow:hidden!important;
- width:100%!important;min-width:0!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track,
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:hover .rk-hero-marquee-track,
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee:focus-within .rk-hero-marquee-track{
- display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;
- width:max-content!important;min-width:max-content!important;max-width:none!important;
- animation:rkMarqueeRuntimeLoop20261215 24s linear infinite!important;
- animation-play-state:running!important;will-change:transform!important;
-}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-hero-marquee-track>span{
- display:block!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;
- white-space:nowrap!important;overflow:visible!important;overflow-wrap:normal!important;
-}
 @keyframes rkMarqueeRuntimeLoop20261215{
  from{transform:translate3d(0,0,0)}
  to{transform:translate3d(-50%,0,0)}
 }
 </style>
 <style id="rk-customer-panel-scroll-status-fix-2026-12-16">
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand{position:relative!important;top:auto!important;z-index:10!important;}
-html[lang="hi"] body #customerFirstPortal#customerFirstPortal .rk-customer-brand-copy{overflow:visible!important;padding-top:7px!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #portalShopTitle{overflow:visible!important;line-height:1.35!important;padding-top:2px!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #displayShopName{display:inline-block!important;vertical-align:middle!important;padding-top:1px!important;}
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal > #rkCustomerConnectionDot#rkCustomerConnectionDot{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:auto!important;right:16px!important;bottom:16px!important;left:auto!important;z-index:2147483000!important;width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;margin:0!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#16a34a!important;pointer-events:none!important;}
