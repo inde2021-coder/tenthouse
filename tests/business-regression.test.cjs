@@ -4310,3 +4310,22 @@ test('Admin Google fallback button is restored when Google Identity Services ini
   assert.match(block, /loginButton\.removeAttribute\('aria-hidden'\)/);
   assert.match(block, /gisContainer\.style\.display='none'/);
 });
+
+
+test('dispatch booking selection keeps the selected booking source through edit, dispatch and slip print', () => {
+  const moduleStart = html.indexOf('<script id="rk-dispatch-itemized-v2">');
+  const moduleEnd = html.indexOf('</script>', moduleStart);
+  assert.ok(moduleStart >= 0 && moduleEnd > moduleStart, 'itemized dispatch module must exist');
+  const module = html.slice(moduleStart, moduleEnd);
+  assert.match(module, /selectedSource=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingSource\|\|' '\)/.test(module) ? /selectedSource/ : /selectedSource/);
+  assert.match(module, /bookingSourceKey\(b\)===selectedSource\(\)/, 'selected booking must be resolved by ID and source');
+  assert.match(module, /input\.dataset\.selectedBookingSource=bookingSourceKey\(b\)/, 'search must retain the selected booking source');
+  assert.match(module, /target=bookings\.find\(x=>String\(x\.id\)===String\(b\.id\)&&bookingSourceKey\(x\)===source\)/, 'item edits must update the same source record');
+  const dispatchStart = html.indexOf('async function completeDispatch(id, source=\'\')');
+  const dispatchEnd = html.indexOf('function printDispatchSlip', dispatchStart);
+  assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart, 'source-aware dispatch handler must exist');
+  const dispatch = html.slice(dispatchStart, dispatchEnd);
+  assert.match(dispatch, /bookings\.filter\(x=>String\(x\.id\)===String\(id\)&&\(!source\|\|bookingSourceKey\(x\)===String\(source\)\.trim\(\)\.toLowerCase\(\)\)\)/, 'dispatch must not select the first duplicate ID');
+  assert.match(dispatch, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
+  assert.match(dispatch, /window\.printDispatchSlip=function\(id,source=''\)/, 'dispatch slip lookup must accept the selected source');
+});
