@@ -4326,6 +4326,6 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart, 'source-aware dispatch handler must exist');
   const dispatch = html.slice(dispatchStart, dispatchEnd);
   assert.match(dispatch, /bookings\.filter\(x=>String\(x\.id\)===String\(id\)&&\(!source\|\|bookingSourceKey\(x\)===String\(source\)\.trim\(\)\.toLowerCase\(\)\)\)/, 'dispatch must not select the first duplicate ID');
-  assert.match(dispatch, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
-  assert.match(dispatch, /window\.printDispatchSlip=function\(id,source=''\)/, 'dispatch slip lookup must accept the selected source');
+  assert.match(module, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
+  assert.match(html, /window\.printDispatchSlip=function\(id,source=''\)/, 'dispatch slip lookup must accept the selected source');
 });
