@@ -2263,7 +2263,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
       current=>{
         notFound=false;dateError=false;sourceMismatch=false;
         if(!current){notFound=true;return false;}
-        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if(!sourceMatches(current)){sourceMismatch=true;return false;}
         const candidate={...current,...parsed.data};
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
@@ -2466,7 +2466,7 @@ app.put(['/api/customer/bookings/:id/workflow','/api/admin/bookings/:id/workflow
         if (latestBooking && activeStockReservationStatuses.has(String(latestBooking.status || ''))) {
           await reserveCustomerBookingStock(latestBooking, workflowSource).catch(error => console.error('Stock reservation reconciliation failed:', error.message));
         } else {
-          await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(error => console.error('Stock reservation rollback failed:', error.message));
+          await releaseCustomerBookingStockReservation(req.params.id, workflowSource).catch(error => console.error('Stock reservation rollback failed:', error.message));
         }
       }
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -2475,7 +2475,7 @@ app.put(['/api/customer/bookings/:id/workflow','/api/admin/bookings/:id/workflow
       return res.status(409).json({error:'Booking workflow changed concurrently. Refresh and retry.'});
     }
     if (!activeStockReservationStatuses.has(String(updated.status || ''))) {
-      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      try { await releaseCustomerBookingStockReservation(req.params.id, workflowSource); }
       catch (releaseError) { console.error('Stock reservation release after workflow update failed:', releaseError.message); }
     }
     let auditWarning=false;
@@ -2628,12 +2628,12 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       if(decisionConflict || (finalDecisionStatuses.has(String(latest.status||'')) &&
          finalDecisionStatuses.has(parsed.data.status) && latest.status!==parsed.data.status)) {
         if (stockReservation?.created && latest.status !== 'Confirmed') {
-          await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+          await releaseCustomerBookingStockReservation(req.params.id, workflowSource).catch(() => {});
         }
         return res.status(409).json({error:'Booking decision is already final. Update the booking before making a new decision.'});
       }
       if (stockReservation?.created && latest.status !== 'Confirmed') {
-        await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source).catch(() => {});
+        await releaseCustomerBookingStockReservation(req.params.id, workflowSource).catch(() => {});
       }
       return res.status(409).json({error:'Booking changed concurrently. Refresh and retry.'});
     }
@@ -2645,7 +2645,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
       console.error('Customer booking status committed but audit append failed:',auditError.message);
     }
     if (parsed.data.status === 'Rejected' || parsed.data.status === 'Cancelled') {
-      try { await releaseCustomerBookingStockReservation(req.params.id, parsed.data.source); }
+      try { await releaseCustomerBookingStockReservation(req.params.id, workflowSource); }
       catch (releaseError) { console.error('Stock reservation release failed:', releaseError.message); }
     }
     if (parsed.data.status === 'Confirmed') {
