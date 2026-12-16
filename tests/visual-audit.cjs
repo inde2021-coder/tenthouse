@@ -397,17 +397,16 @@ fs.mkdirSync(outputDir, { recursive: true });
             const admin=document.querySelector('#adminPanel');
             if(portal)portal.style.setProperty('display','none','important');
             if(admin)admin.style.setProperty('display','block','important');
-            if(typeof window.showPage==='function')window.showPage('dispatch');
-            else{
-              const dispatchButton=[...(admin?.querySelectorAll('button')||[])].find(button=>/डिस्पैच/.test(button.innerText||''));
-              dispatchButton?.click();
-            }
-            window.loadDispatchTable?.();
+            const dispatchNav=admin?.querySelector('.menu-item[onclick*="dispatch"]');
+            if(typeof window.switchTab==='function')window.switchTab('dispatch',dispatchNav);
+            else dispatchNav?.click();
           });
-          await page.waitForTimeout(150);
-          report.adminDispatchAfterDemoBooking=await page.locator('#dispatchTableBody').innerText().catch(()=> '');
+          await page.locator('#dispatchSearchId').fill('DEMO-001');
+          await page.locator('#adminPanel button[onclick="searchDispatchBooking()"]').click();
+          await page.waitForFunction(()=>String(document.getElementById('actionToast')?.textContent||'').includes('बुकिंग मिल गई'),{timeout:5000});
+          report.adminDispatchAfterDemoBooking=await page.locator('#actionToast').innerText();
           await page.screenshot({path:path.join(outputDir,'admin-dispatch-after-demo-booking.png'),fullPage:false,animations:'disabled'});
-          if(!String(report.adminDispatchAfterDemoBooking||'').includes('परीक्षण ग्राहक'))throw new Error('Admin Dispatch table did not show the Demo Booking after the customer form submit');
+          if(!String(report.adminDispatchAfterDemoBooking||'').includes('परीक्षण ग्राहक'))throw new Error('Admin Dispatch search did not find the Demo Booking created by the customer form');
           await page.evaluate(()=>{
             const admin=document.querySelector('#adminPanel');
             if(admin)admin.style.setProperty('display','none','important');
