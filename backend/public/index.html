@@ -1731,10 +1731,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                                 <button id="stockEntrySubmit" type="submit" class="glass-btn-green" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer">सेव करें</button><button id="stockEntryCancel" type="button" class="glass-btn-blue" onclick="cancelStockEdit()" style="grid-column:1/-1;width:100%;min-height:46px;touch-action:manipulation;cursor:pointer;display:none">रद्द करें</button>
                             </div>
                         </form>
+                        <div id="rkStockActionToolbar" class="rk-stock-action-toolbar no-print" aria-label="चुने हुए स्टॉक के Actions">
+                            <span id="rkStockActionTitle" class="rk-toolbar-title">स्टॉक रिकॉर्ड चुनें; डबल-क्लिक से सीधे संपादन करें</span>
+                            <button type="button" id="rkStockPrintBarcode" class="action-btn" disabled onclick="runSelectedStockAction('barcode')">बारकोड प्रिंट</button>
+                            <button type="button" id="rkStockEdit" class="glass-btn-blue" disabled onclick="runSelectedStockAction('edit')">अपडेट</button>
+                            <button type="button" id="rkStockDelete" class="action-btn danger-action" disabled onclick="runSelectedStockAction('delete')">रद्द करें</button>
+                        </div>
                         <div class="table-responsive">
                             <table>
                                 <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>गुणवत्ता</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>Item Code</th><th>बारकोड</th></tr></thead>
-                                <tbody id="stockTableBody"><tr><td colspan="10" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
+                                <tbody id="stockTableBody"><tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -5417,10 +5423,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             let tbody = document.getElementById('stockTableBody');
             const catalogFallback=!stock.length&&Array.isArray(publicCustomerStockCatalog)&&publicCustomerStockCatalog.length>0;
             const displayStock=stock.length?stock:(catalogFallback?publicCustomerStockCatalog:[]);
-            if(tbody) tbody.innerHTML = displayStock.length === 0 ? `<tr><td colspan="10" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : displayStock.map((s, i) => catalogFallback ? `
-                <tr class="rk-stock-catalog-fallback"><td>${i+1}</td><td><b>${escapeHtml(s.nameHi||s.name||s.nameEn)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td><td>${Number(s.qty)||0}</td><td colspan="6" style="text-align:center;color:#92400e;font-weight:700">केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा</td><td>—</td></tr>
+            if(tbody) tbody.innerHTML = displayStock.length === 0 ? `<tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr>` : displayStock.map((s, i) => catalogFallback ? `
+                <tr class="rk-stock-catalog-fallback"><td>${i+1}</td><td><b>${escapeHtml(s.nameHi||s.name||s.nameEn)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td><td>${Number(s.qty)||0}</td><td colspan="5" style="text-align:center;color:#92400e;font-weight:700">केवल ग्राहक कैटलॉग · Admin विवरण लोड होने पर संपादन उपलब्ध होगा</td><td>—</td></tr>
             ` : `
-                <tr class="rk-stock-editable-row" style="cursor:pointer" ondblclick="editStockItem(${i})" title="डबल क्लिक करके इस सामान को अपडेट करें">
+                <tr class="rk-stock-editable-row" data-stock-index="${i}" style="cursor:pointer" onclick="selectStockRow(${i})" ondblclick="editStockItem(${i})" title="चुनने के लिए क्लिक करें; डबल-क्लिक से संपादन करें">
                     <td>${i+1}</td>
                     <td><b>${escapeHtml(s.nameHi||s.name)}</b><small style="display:block">${escapeHtml(s.nameEn||s.name)}</small></td>
                     <td>${Number(s.qty)||0}</td>
@@ -5430,9 +5436,46 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     <td>₹${Number(s.missingCharge??s.missingUnitPrice)||0}</td>
                     <td>${escapeHtml(s.itemCode||((/^990002(\d{2})$/.test(String(s.hsn||'')))?String(Number(String(s.hsn).slice(-2))).padStart(4,'0'):'-'))}</td>
                     <td><code>${escapeHtml(s.barcode)}</code></td>
-                    <td class="table-actions"><button type="button" onclick="printSingleBarcode('${escapeJs(s.name)}', '${escapeJs(s.barcode)}')" class="action-btn" title="बारकोड प्रिंट"><i class="fa-solid fa-print"></i></button><button type="button" onclick="editStockItem(${i})" class="action-btn">अपडेट</button><button type="button" onclick="deleteStockItem(${i})" class="action-btn danger-action">रद्द करें</button></td>
                 </tr>
             `).join('');
+            window.__rkSelectedStockActionIndex=-1;
+            updateStockActionToolbar();
+        }
+
+        function selectStockRow(index){
+            const row=Number(index);
+            const stock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            if(!Number.isInteger(row)||row<0||row>=stock.length)return false;
+            window.__rkSelectedStockActionIndex=row;
+            document.querySelectorAll('#stockTableBody tr.rk-stock-editable-row').forEach(tr=>{
+                const selected=Number(tr.dataset.stockIndex)===row;
+                tr.classList.toggle('rk-stock-row-selected',selected);
+                tr.setAttribute('aria-selected',selected?'true':'false');
+            });
+            updateStockActionToolbar();
+            return true;
+        }
+        function updateStockActionToolbar(){
+            const index=Number(window.__rkSelectedStockActionIndex);
+            const stock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            const item=Number.isInteger(index)&&index>=0?stock[index]:null;
+            const title=document.getElementById('rkStockActionTitle');
+            const print=document.getElementById('rkStockPrintBarcode');
+            const edit=document.getElementById('rkStockEdit');
+            const remove=document.getElementById('rkStockDelete');
+            if(title)title.textContent=item?'चुना गया: '+String(item.nameHi||item.name||item.nameEn||'Stock Item'):'स्टॉक रिकॉर्ड चुनें; डबल-क्लिक से सीधे संपादन करें';
+            if(print)print.disabled=!item||!String(item.barcode||'').trim();
+            if(edit)edit.disabled=!item;
+            if(remove)remove.disabled=!item;
+        }
+        function runSelectedStockAction(action){
+            const index=Number(window.__rkSelectedStockActionIndex);
+            const stock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            const item=Number.isInteger(index)&&index>=0?stock[index]:null;
+            if(!item){showActionMessage('पहले स्टॉक रिकॉर्ड चुनें।','error');return;}
+            if(action==='edit')return editStockItem(index);
+            if(action==='delete')return deleteStockItem(index);
+            if(action==='barcode')return printSingleBarcode(item.name||item.nameEn,item.barcode);
         }
 
         function printSingleBarcode(name, code) {
@@ -6814,7 +6857,17 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-admin-stock-actions-outside-table-2026-12-16">
+#adminPanel .rk-stock-action-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 8px;padding:11px 13px;border:1px solid rgba(100,145,190,.34);border-radius:12px;background:linear-gradient(135deg,#edf4fc,#dfeaf7);box-shadow:0 3px 10px rgba(31,59,91,.08)}
+#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{flex:1 1 230px;min-width:0;color:#183552;font-size:12px;font-weight:800}
+#adminPanel .rk-stock-action-toolbar button{min-height:38px;width:auto!important;margin:0!important}
+#adminPanel #stockTableBody tr.rk-stock-editable-row{cursor:pointer}
+#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected{background:#dbeafe!important;outline:2px solid #3b82f6;outline-offset:-2px}
+#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected td{color:#102a43!important}
+#adminPanel .rk-stock-action-toolbar button:disabled{opacity:.45!important;cursor:not-allowed!important}
+@media(max-width:600px){#adminPanel .rk-stock-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{grid-column:1/-1}#adminPanel .rk-stock-action-toolbar button{width:100%!important}}
+</style>
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
