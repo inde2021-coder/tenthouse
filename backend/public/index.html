@@ -3748,24 +3748,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if(img.decode)return img.decode().catch(()=>Promise.resolve());
                 return new Promise(resolve=>{img.onload=img.onerror=resolve;setTimeout(resolve,2500);});
             }));
-            // Only A4 invoices are scaled to one page. Thermal invoices keep their native width.
+            // Never shrink an A4 invoice to force a single page: that makes
+            // customer/payment rows unreadably small. Keep natural 100% scale;
+            // the browser paginates long invoices across clean A4 pages.
             if(area.dataset.printRestore==='invoice'){
-                area.style.zoom='';
-                area.style.removeProperty('width');
+                area.style.zoom='1';
+                area.style.setProperty('width','100%','important');
                 delete area.dataset.rkInvoiceFitScale;
-                if(format==='a4'){
-                    area.style.zoom='1';
-                    area.style.setProperty('width','100%','important');
-                    const invoiceContent=area.querySelector('.rk-rental-invoice')||area.firstElementChild||area;
-                    const contentHeight=Math.max(invoiceContent.scrollHeight,invoiceContent.getBoundingClientRect().height);
-                    const contentWidth=Math.max(invoiceContent.scrollWidth,invoiceContent.getBoundingClientRect().width);
-                    const availableHeight=1015;
-                    const availableWidth=760;
-                    const fitScale=Math.min(1,availableHeight/Math.max(contentHeight,1),availableWidth/Math.max(contentWidth,1));
-                    area.style.zoom=String(fitScale);
-                    area.style.setProperty('width',(100/fitScale)+'%','important');
-                    area.dataset.rkInvoiceFitScale=String(fitScale);
-                }
             }
             // Isolate the print document at the BODY level. This is more reliable
             // than :has() or visibility alone and prevents the customer portal from
@@ -8701,6 +8690,15 @@ html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocu
 html body #billingInvoicePreview :is(*):focus,html body #documents #businessDocumentPreview :is(*):focus{
  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;background-image:none!important;
 }
+/* Return/Dispatch/Invoice preview is rendered in the shared print surface.
+   Neutralize inherited hover/focus effects there too, not only in Billing. */
+html body #printableSlipArea .rk-print-document :is(*:hover,*:focus,*:active){
+ transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;background-image:none!important;
+}
+html body #printableSlipArea .rk-print-document{
+ background:#fff!important;background-color:#fff!important;background-image:none!important;
+ color:#172033!important;-webkit-text-fill-color:#172033!important;
+}
 /* Invoice-specific structure: aligned money rows, QR, stamp and customer identity. */
 html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-terms-cell{width:70%!important;text-align:left!important}
 html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell{width:30%!important;min-width:0!important;text-align:right!important;vertical-align:top!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
@@ -8733,7 +8731,7 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
  body.rk-print-isolated>#printableSlipArea table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important;break-inside:auto!important}
  body.rk-print-isolated>#printableSlipArea thead{display:table-header-group!important}
  body.rk-print-isolated>#printableSlipArea tr{break-inside:avoid!important;page-break-inside:avoid!important}
- body.rk-print-isolated>#printableSlipArea th,body.rk-print-isolated>#printableSlipArea td{padding:4px 5px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;font-size:8.5pt!important;line-height:1.28!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.rk-print-isolated>#printableSlipArea th,body.rk-print-isolated>#printableSlipArea td{padding:5px 6px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;font-size:9pt!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important}
  body.rk-print-isolated>#printableSlipArea th{background:#e9edf2!important;font-weight:850!important}
  body.rk-print-isolated>#printableSlipArea h1{font-size:18pt!important;line-height:1.2!important}
  body.rk-print-isolated>#printableSlipArea h2{font-size:14pt!important;line-height:1.25!important}
