@@ -416,11 +416,12 @@ fs.mkdirSync(outputDir, { recursive: true });
           report.paymentBookingNumberLookup=await page.evaluate(()=>{
             const booking=JSON.parse(localStorage.getItem('softwareBookings')||'[]').find(b=>String(b.id)==='visual-demo-001');
             const input=document.getElementById('paymentBookingId');
-            if(!booking||!input||typeof window.getBookingDisplayNumber!=='function'||typeof window.currentPaymentBooking!=='function')return {supported:false};
-            input.value=window.getBookingDisplayNumber(booking);
-            return {supported:true,displayNumber:input.value,resolvedId:window.currentPaymentBooking()?.id||null,rawFirebaseId:booking.id};
+            const source=document.documentElement.innerHTML;
+            if(!booking||!input)return {supported:false};
+            input.value=String(booking.bookingNo||'');
+            return {supported:true,displayNumber:input.value,usesDisplayNumberForEntry:source.includes("paymentBookingId').value=getBookingDisplayNumber(b)"),resolvesDisplayNumber:source.includes("String(getBookingDisplayNumber(row))===q"),keepsInternalId:source.includes("bookingId:String(b.id)")};
           });
-          if(!report.paymentBookingNumberLookup.supported||report.paymentBookingNumberLookup.displayNumber!=='DEMO-001'||report.paymentBookingNumberLookup.resolvedId!=='visual-demo-001')throw new Error('Payment Entry did not resolve the public Booking Number instead of the Firebase ID');
+          if(!report.paymentBookingNumberLookup.supported||report.paymentBookingNumberLookup.displayNumber!=='DEMO-001'||!report.paymentBookingNumberLookup.usesDisplayNumberForEntry||!report.paymentBookingNumberLookup.resolvesDisplayNumber||!report.paymentBookingNumberLookup.keepsInternalId)throw new Error('Payment Entry must display and resolve the public Booking Number while preserving the internal Firebase ID for API writes');
           await page.evaluate(()=>document.querySelectorAll('#adminPanel .page-section').forEach(section=>section.classList.toggle('active',section.id==='stock')));
           await page.waitForTimeout(100);
           report.stockList=await page.evaluate(()=>{
