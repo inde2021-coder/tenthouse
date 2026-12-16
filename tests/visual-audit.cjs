@@ -339,14 +339,21 @@ fs.mkdirSync(outputDir, { recursive: true });
         await page.waitForTimeout(100);
       }
 
-      // Print a synthetic representative document in the actual printable area (no real customer data).
-      await page.evaluate(() => {
+      // Exercise the app's real print-isolation helper with synthetic, non-persistent data.
+      // The previous audit only toggled print media; that bypassed printWithStampImages()
+      // and falsely included the customer page behind the invoice in the generated PDF.
+      await page.evaluate(async () => {
         const area=document.querySelector('#printableSlipArea');
         if(!area)return;
-        area.classList.add('print-area-active');
-        area.innerHTML='<article class="rk-print-document"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr><tr><td>स्टील गिलास</td><td>100</td><td>₹1</td><td>₹100</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹300</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹200</td></tr></tfoot></table></article>';
+        area.dataset.printRestore='invoice';
+        area.innerHTML='<article class="rk-print-document rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr><tr><td>स्टील गिलास</td><td>100</td><td>₹1</td><td>₹100</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹300</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹200</td></tr></tfoot></table></article>';
         area.style.setProperty('display','block','important');
-        area.style.setProperty('background','#fff','important');
+        window.print=()=>{};
+        if(typeof window.printWithStampImages==='function') await window.printWithStampImages('a4');
+        else {
+          area.classList.add('print-area-active');
+          document.body.classList.add('rk-print-isolated');
+        }
       });
       await page.emulateMedia({ media: 'print' });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-print-media.png'), fullPage: true, animations: 'disabled' });
