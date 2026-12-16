@@ -1,6 +1,12 @@
 name: Tenthouse visual audit
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/public/index.html'
+      - 'tests/visual-audit.cjs'
+      - '.github/workflows/visual-audit.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,9 +41,7 @@ jobs:
           done
           cat /tmp/tenthouse-visual-server.log
           exit 1
-      - name: Capture mobile, tablet, desktop and print views
-        env:
-          VISUAL_CAPTURE_ONLY: '1'
+      - name: Capture and validate mobile, tablet, desktop and print views
         run: node tests/visual-audit.cjs
       - name: Upload visual audit screenshots and report
         if: always()
