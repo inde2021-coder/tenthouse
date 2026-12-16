@@ -88,10 +88,13 @@ fs.mkdirSync(outputDir, { recursive: true });
       await page.waitForTimeout(1200);
       // Isolated local-only demo fixture: never sent to Firebase or the backend.
       await page.evaluate(() => {
-        const demoStock=[
-          {name:'Steel Plate',nameEn:'Steel Plate',nameHi:'स्टील प्लेट',itemCode:'9001',qty:250,singleRent:2,setRent:1,missingCharge:20,barcode:'VISUAL-9001',quality:'अच्छा'},
-          {name:'Steel Glass',nameEn:'Steel Glass',nameHi:'स्टील गिलास',itemCode:'9002',qty:300,singleRent:1,setRent:1,missingCharge:10,barcode:'VISUAL-9002',quality:'अच्छा'}
-        ];
+        const demoStock=Array.from({length:26},(_,index)=>({
+          name:index===0?'Steel Plate':index===1?'Steel Glass':'Visual Item '+String(index+1).padStart(2,'0'),
+          nameEn:index===0?'Steel Plate':index===1?'Steel Glass':'Visual Item '+String(index+1).padStart(2,'0'),
+          nameHi:index===0?'स्टील प्लेट':index===1?'स्टील गिलास':'परीक्षण सामान '+String(index+1),
+          itemCode:String(9001+index).padStart(4,'0'),qty:250+index,singleRent:2,setRent:1,
+          missingCharge:20,barcode:'VISUAL-'+String(9001+index),quality:'अच्छा'
+        }));
         localStorage.setItem('realStockDatabase',JSON.stringify(demoStock));
         localStorage.setItem('softwareBookings',JSON.stringify([]));
         window.loadStockDropdowns?.();
@@ -410,6 +413,22 @@ fs.mkdirSync(outputDir, { recursive: true });
           report.dispatchCompleteDisabled=await page.locator('#rkDispatchComplete').isDisabled();
           if(!dispatchText.includes('DEMO-001')||!dispatchText.includes('परीक्षण ग्राहक')||!dispatchText.includes('Dinner Plate'))throw new Error('Admin Dispatch details did not show the Demo Booking customer and item after search');
           if(!report.dispatchCompleteDisabled)throw new Error('Dispatch action remained enabled even though all demo booking quantities were already dispatched');
+          report.paymentBookingNumberLookup=await page.evaluate(()=>{
+            const booking=JSON.parse(localStorage.getItem('softwareBookings')||'[]').find(b=>String(b.id)==='visual-demo-001');
+            const input=document.getElementById('paymentBookingId');
+            if(!booking||!input||typeof window.getBookingDisplayNumber!=='function'||typeof window.currentPaymentBooking!=='function')return {supported:false};
+            input.value=window.getBookingDisplayNumber(booking);
+            return {supported:true,displayNumber:input.value,resolvedId:window.currentPaymentBooking()?.id||null,rawFirebaseId:booking.id};
+          });
+          if(!report.paymentBookingNumberLookup.supported||report.paymentBookingNumberLookup.displayNumber!=='DEMO-001'||report.paymentBookingNumberLookup.resolvedId!=='visual-demo-001')throw new Error('Payment Entry did not resolve the public Booking Number instead of the Firebase ID');
+          await page.evaluate(()=>document.querySelectorAll('#adminPanel .page-section').forEach(section=>section.classList.toggle('active',section.id==='stock')));
+          await page.waitForTimeout(100);
+          report.stockList=await page.evaluate(()=>{
+            const viewport=document.getElementById('rkStockTableViewport');
+            return {rows:document.querySelectorAll('#stockTableBody tr').length,scrollHeight:viewport?.scrollHeight||0,clientHeight:viewport?.clientHeight||0,verticalOverflow:!!viewport&&viewport.scrollHeight>viewport.clientHeight+10,shopAddressField:!!document.getElementById('settingBusinessAddress')};
+          });
+          await page.screenshot({path:path.join(outputDir,'admin-stock-26-rows.png'),fullPage:false,animations:'disabled'});
+          if(report.stockList.rows!==26||!report.stockList.verticalOverflow||!report.stockList.shopAddressField)throw new Error('Admin Stock did not render all 26 rows in a scrollable list or Settings shop address field is missing');
           await page.evaluate(()=>{
             const admin=document.querySelector('#adminPanel');
             if(admin)admin.style.setProperty('display','none','important');
