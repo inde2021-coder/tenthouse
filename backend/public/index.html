@@ -1317,6 +1317,21 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 /* The printable area is a direct body child. Hide the app roots explicitly so
    higher-specificity screen rules cannot re-enable the customer/admin shells. */
 @media print {
+  html:root,
+  html:root body.rk-print-isolated {
+    background:#fff!important;
+    background-color:#fff!important;
+    background-image:none!important;
+    color:#111!important;
+  }
+  html:root body.rk-print-isolated {
+    display:block!important;
+    height:auto!important;
+    min-height:0!important;
+    overflow:visible!important;
+    margin:0!important;
+    padding:0!important;
+  }
   html body.rk-print-isolated > #actionToast,
   html body.rk-print-isolated > #rkSyncStatus,
   html body.rk-print-isolated > #welcomeOverlay,
@@ -1341,6 +1356,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
     padding:0!important;
     overflow:visible!important;
     background:#fff!important;
+    background-color:#fff!important;
     background-image:none!important;
     color:#111!important;
     box-shadow:none!important;
