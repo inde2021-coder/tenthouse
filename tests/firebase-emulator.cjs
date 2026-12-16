@@ -442,6 +442,13 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     assert.ok([11, 22].includes(booking.val()?.otherCharges), 'the winning workflow update must persist atomically');
   });
 
+  const duplicateInstallments = await updateForId('1234567898766', { partPayments: [{ id: 'same-id', amount: 5 }, { id: 'same-id', amount: 7 }] });
+  assert.equal(duplicateInstallments.status, 400, 'duplicate installment IDs must be rejected');
+  const savedInstallment = await updateForId('1234567898766', { partPayments: [{ id: 'stable-id-1', amount: 5, method: 'cash' }], totalPaid: 5, paidAmt: 5, dueAmount: 45 });
+  assert.equal(savedInstallment.status, 200, JSON.stringify(savedInstallment.body));
+  assert.equal(savedInstallment.body.booking.partPayments[0].id, 'stable-id-1', 'stable installment ID must persist');
+  assert.equal(savedInstallment.body.booking.workflowRevision, 2);
+
   const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
   const overDispatch = await update({ status: 'Confirmed', items: [item], dispatchEntries: [{ ...dispatchEntries[0], qty: 11 }] });
   assert.equal(overDispatch.status, 400, 'dispatch above booked quantity must be rejected');
