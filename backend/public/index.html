@@ -9038,6 +9038,9 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
 <style id="rk-dispatch-itemized-v2-style">
 #dispatch .rk-booking-summary{margin:10px 0 14px;padding:14px;border:1px solid #bfdbfe;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#fff);display:none}
 #dispatch .rk-booking-summary h4{margin:0 0 8px;color:#1e40af}
+#adminPanel #dispatch .rk-booking-summary h4{color:#1e40af!important;-webkit-text-fill-color:#1e40af!important}
+#adminPanel #dispatch .rk-booking-summary small{color:#475569!important;-webkit-text-fill-color:#475569!important}
+#adminPanel #dispatch .rk-booking-summary strong{color:#172554!important;-webkit-text-fill-color:#172554!important}
 #dispatch .rk-booking-summary .rk-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 #dispatch .rk-booking-summary .rk-summary-cell{padding:8px 10px;background:#fff;border:1px solid #dbeafe;border-radius:9px;min-width:0}
 #dispatch .rk-booking-summary small{display:block;color:#64748b;font-size:11px}
@@ -9220,7 +9223,13 @@ function ensureActions(){
   if(!bar){bar=document.createElement('div');bar.id='dispatchActionToolbar';bar.className='rk-page-action-toolbar no-print';bar.innerHTML='<span class="rk-toolbar-title">चुनी हुई Booking के Actions</span><button type="button" class="glass-btn-green" id="rkDispatchComplete">✓ Dispatch करें</button><button type="button" class="glass-btn-blue" id="rkDispatchPrint">▣ Slip Print करें</button><button type="button" class="glass-btn-whatsapp" id="rkDispatchWhatsApp">WhatsApp भेजें</button>';wrap.insertAdjacentElement('afterend',bar);}
   const title=bar.querySelector('.rk-toolbar-title');if(title){const nextTitle=selectedBooking()?'Booking #'+getBookingDisplayNumber(selectedBooking())+' के Actions':'पहले Booking खोजें';if(title.textContent!==nextTitle)title.textContent=nextTitle;}
   const complete=$('rkDispatchComplete'),print=$('rkDispatchPrint'),wa=$('rkDispatchWhatsApp');
-  if(complete)complete.onclick=()=>{const id=selectedId();if(id)completeDispatch(id);else showActionMessage('पहले Booking खोजें।','error');};
+  const booking=selectedBooking();
+  const hasRemaining=!!booking&&(Array.isArray(booking.items)?booking.items:[]).some((item,index)=>{
+   const sent=(Array.isArray(booking.dispatchEntries)?booking.dispatchEntries.filter(entry=>Number(entry.itemIndex)===index).reduce((sum,entry)=>sum+Math.max(0,Number(entry.qty)||0),0):0);
+   return Math.max(0,Number(item?.qty)||0)-sent>0;
+  });
+  if(complete){complete.disabled=!hasRemaining;complete.title=hasRemaining?'बाकी सामान Dispatch करें':'इस बुकिंग का पूरा सामान पहले ही Dispatch हो चुका है';}
+  if(complete)complete.onclick=()=>{const id=selectedId();if(id&&hasRemaining)completeDispatch(id);else showActionMessage(id?'इस बुकिंग का पूरा सामान पहले ही Dispatch हो चुका है।':'पहले Booking खोजें।','warning');};
   if(print)print.onclick=()=>{const id=selectedId();if(id)printDispatchSlip(id);else showActionMessage('पहले Booking खोजें।','error');};
   if(wa)wa.onclick=()=>{const id=selectedId();if(id)sendWhatsAppMessage(id,'dispatch');else showActionMessage('पहले Booking खोजें।','error');};
  }
