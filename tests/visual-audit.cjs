@@ -404,9 +404,10 @@ fs.mkdirSync(outputDir, { recursive: true });
           await page.locator('#dispatchSearchId').fill('DEMO-001');
           await page.locator('#adminPanel button[onclick="searchDispatchBooking()"]').click();
           await page.waitForFunction(()=>String(document.getElementById('actionToast')?.textContent||'').includes('बुकिंग मिल गई'),{timeout:5000});
-          report.adminDispatchAfterDemoBooking=await page.locator('#actionToast').innerText();
+          report.adminDispatchAfterDemoBooking=await page.locator('#dispatch').innerText();
           await page.screenshot({path:path.join(outputDir,'admin-dispatch-after-demo-booking.png'),fullPage:false,animations:'disabled'});
-          if(!String(report.adminDispatchAfterDemoBooking||'').includes('परीक्षण ग्राहक'))throw new Error('Admin Dispatch search did not find the Demo Booking created by the customer form');
+          const dispatchText=String(report.adminDispatchAfterDemoBooking||'');
+          if(!dispatchText.includes('DEMO-001')||!dispatchText.includes('परीक्षण ग्राहक')||!dispatchText.includes('Dinner Plate'))throw new Error('Admin Dispatch details did not show the Demo Booking customer and item after search');
           await page.evaluate(()=>{
             const admin=document.querySelector('#adminPanel');
             if(admin)admin.style.setProperty('display','none','important');
