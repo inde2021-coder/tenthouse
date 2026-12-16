@@ -29,7 +29,7 @@ function inspectDocument(source) {
       continue;
     }
     if (source[index] !== '<') { index += 1; continue; }
-    const match = source.slice(index).match(/^<\\s*(\\/)?\\s*([a-zA-Z][\\w:-]*)([\\s\\S]*?)>/);
+    const match = source.slice(index).match(/^<\s*(\/)?\s*([a-zA-Z][\w:-]*)([\s\S]*?)>/);
     if (!match) { index += 1; continue; }
     const closing = Boolean(match[1]);
     const tag = match[2].toLowerCase();
@@ -44,7 +44,7 @@ function inspectDocument(source) {
     }
     if (tag === 'style' && closing) strayStyleClosings += 1;
     if (!closing) {
-      const id = attrs.match(/\\bid\\s*=\\s*(["'])(.*?)\\1/i);
+      const id = attrs.match(/\bid\s*=\s*(["'])(.*?)\1/i);
       if (id) {
         if (ids.has(id[2])) duplicateIds.push(id[2]);
         ids.add(id[2]);
