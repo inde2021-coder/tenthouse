@@ -4298,6 +4298,7 @@ test('TEST booking generates matching dispatch and return slip previews without 
 test('Admin stock catalogue keeps every row reachable in its own vertically scrollable table', () => {
   const cssMatch=html.match(/<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">([\s\S]*?)<\/style>/);
   assert.ok(cssMatch,'scoped stock-table scroll fix must exist');
+  assert.ok(html.lastIndexOf('<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">')>html.lastIndexOf('</script>'),'stock CSS must be in the main document, not inside a generated print HTML string');
   assert.match(cssMatch[1],/max-height:min\(68vh,720px\)/);
   assert.match(cssMatch[1],/overflow-y:auto/);
   assert.match(cssMatch[1],/position:sticky/);
