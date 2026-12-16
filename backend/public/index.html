@@ -4753,7 +4753,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const remoteSaved=await syncCustomerBookingWorkflow(b,false);
                 if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ और Firebase rollback की पुष्टि नहीं मिली। Sync Status जाँचें; दोबारा Dispatch न करें।','error');return;}loadAllFirebaseData();return;}
             }
-            loadAllFirebaseData();showActionMessage('Dispatch सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी','success');
+            loadAllFirebaseData();showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?'Dispatch Firebase में सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी':'Dispatch इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
 
             } finally { globalThis.__rkDispatchInProgress=false; }
@@ -6440,7 +6440,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Return Backend Sync विफल हुआ और Inventory rollback सेव नहीं हुआ। Sync Status जाँचें; दोबारा Return दर्ज न करें।','error');return;}loadAllFirebaseData();return;}
             }
             activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
-            showActionMessage(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें','success');
+            showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें'):'Return इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');
 
             } finally { globalThis.__rkReturnInProgress=false; }
         }
