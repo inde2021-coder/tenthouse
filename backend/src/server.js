@@ -286,6 +286,23 @@ async function listCustomerBookingRecords() {
   }
   return (await storeList(base)).filter(record=>record&&typeof record==='object');
 }
+async function findCustomerBookingRecordsByRequestId(requestId) {
+  const wanted=String(requestId||'');
+  if(!wanted)return [];
+  const base='erpData/customerBookings';
+  let collection;
+  if(isFirebaseDatabaseEmulator){
+    const snapshot=await adminDb.ref(base).orderByChild('requestId').equalTo(wanted).get();
+    collection=snapshot.exists()?snapshot.val():null;
+  }else if(adminDb){
+    collection=await firebaseRestGet(base,{timeoutMs:12000,query:{orderBy:'"requestId"',equalTo:JSON.stringify(wanted)}});
+  }else{
+    collection=await storeGet(base);
+  }
+  const entries=Array.isArray(collection)?collection.map((record,index)=>[String(index),record]):Object.entries(collection||{});
+  return entries.filter(([,record])=>record&&typeof record==='object'&&String(record.requestId||'')===wanted)
+    .map(([key,record])=>({...record,id:record.id??key}));
+}
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
@@ -1702,8 +1719,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       }
       // Recover a booking that was durably written before a server interruption
       // prevented the idempotency index from being claimed.
-      const recovered=(await listCustomerBookingRecords()).filter(row=>
-        String(row?.requestId||'')===String(parsed.data.requestId) &&
+      const recovered=(await findCustomerBookingRecordsByRequestId(parsed.data.requestId)).filter(row=>
         String(row?.source||'')==='customer-portal'
       );
       if(recovered.length>1)return res.status(503).json({error:'इस अनुरोध की एक से अधिक अधूरी booking मिलीं; Admin जाँच आवश्यक है।'});
