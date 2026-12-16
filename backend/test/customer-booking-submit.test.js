@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+const databaseRules = JSON.parse(readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'));
 
 function extractSubmitHandler() {
   const start = html.indexOf('async function saveCustomerBooking(event)');
@@ -131,6 +132,7 @@ test('customer booking API recovers a durable booking when its idempotency index
   assert.match(server, /async function findCustomerBookingRecordsByRequestId\(requestId\)/);
   assert.match(server, /orderByChild\('requestId'\)\.equalTo\(wanted\)/);
   assert.match(server, /orderBy:'"requestId"',equalTo:JSON\.stringify\(wanted\)/);
+  assert.deepEqual(databaseRules.rules.erpData.customerBookings['.indexOn'], ['requestId']);
   assert.match(route, /recovered\.length===1/);
   assert.match(route, /existing\.payMode==='UPI'&&Number\(existing\.advanceAmount\)>0/);
   assert.match(route, /firebaseRestCreateIfAbsent\('erpPrivate\/utrIndex\/'\+utrKey/);
