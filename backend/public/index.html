@@ -8049,6 +8049,15 @@ html,body,#customerFirstPortal,#adminPanel,
 @media(max-width:420px){#third-party .rk-vendor-page-head{padding:14px}#third-party .rk-vendor-metric{padding:10px}#third-party .rk-vendor-metric strong{font-size:16px}}
 </style>
 
+<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">
+/* Admin stock list: keep the full catalogue reachable without scrolling the whole page. */
+html body #adminPanel #stock .table-responsive{
+  display:block!important;width:100%!important;max-width:100%!important;
+  max-height:min(68vh,720px)!important;overflow-x:auto!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+}
+html body #adminPanel #stock .table-responsive thead th{position:sticky!important;top:0!important;z-index:3!important}
+</style>
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
@@ -9463,13 +9472,5 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
 
 
 
-<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">
-/* Admin stock list: keep the full catalogue reachable without scrolling the whole page. */
-html body #adminPanel #stock .table-responsive{
-  display:block!important;width:100%!important;max-width:100%!important;
-  max-height:min(68vh,720px)!important;overflow-x:auto!important;overflow-y:auto!important;
-  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
-}
-html body #adminPanel #stock .table-responsive thead th{position:sticky!important;top:0!important;z-index:3!important}
-</style>
+
 </body></html>
