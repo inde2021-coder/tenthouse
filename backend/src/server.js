@@ -392,6 +392,10 @@ async function acquireCustomerBookingRequestLock(requestId) {
   const lockValue={owner,expiresAt:now+120000,createdAt:new Date(now).toISOString()};
   if(adminDb){
     const ref=adminDb.ref(path);
+    // Prime the Admin SDK transaction cache before both acquire and release.
+    // On a fresh serverless/emulator reference, an unprimed transaction may
+    // first see null locally and abort without consulting the durable record.
+    await ref.get();
     const result=await ref.transaction(current=>{
       if(current&&Number(current.expiresAt)>Date.now())return;
       return lockValue;
@@ -399,6 +403,7 @@ async function acquireCustomerBookingRequestLock(requestId) {
     if(!result.committed)return null;
     return {
       release:async()=>{
+        await ref.get();
         await ref.transaction(current=>current?.owner===owner?null:undefined);
       }
     };
