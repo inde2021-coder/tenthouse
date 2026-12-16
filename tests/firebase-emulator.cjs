@@ -482,6 +482,28 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   assert.equal(duplicateCustomerBooking.body.idempotent, true);
   assert.equal(String(duplicateCustomerBooking.body.booking.id), String(firstCustomerBooking.body.booking.id));
 
+  const concurrentPayload = { ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789003' };
+  const concurrentResults = await Promise.all([
+    submitCustomerBooking(concurrentPayload), submitCustomerBooking(concurrentPayload)
+  ]);
+  assert.ok(concurrentResults.every(result => [200, 201].includes(result.status)),
+    JSON.stringify(concurrentResults));
+  assert.equal(String(concurrentResults[0].body.booking.id), String(concurrentResults[1].body.booking.id),
+    'simultaneous retries must resolve to exactly one durable booking');
+
+  const upiPayload = {
+    ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789004',
+    advanceAmount: 75, payMode: 'UPI', utrNumber: '123456789012'
+  };
+  const upiBooking = await submitCustomerBooking(upiPayload);
+  assert.equal(upiBooking.status, 201, JSON.stringify(upiBooking.body));
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const payment = await get(ref(context.database(), `erpData/payments/advance-${upiBooking.body.booking.id}`));
+    assert.equal(payment.val()?.bookingId, String(upiBooking.body.booking.id));
+    assert.equal(payment.val()?.amount, 75);
+    assert.equal(payment.val()?.utr, '123456789012');
+  });
+
   // A durable booking without its request index simulates a process interruption
   // between the primary booking write and idempotency-index claim.
   const recoveredRequestId = 'd1d6a1a0-7a3b-4c6d-9e8f-123456789002';
