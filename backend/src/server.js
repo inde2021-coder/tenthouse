@@ -302,15 +302,31 @@ async function storeTransitionPendingPayment(path, update) {
   memoryStore.set(path, next);
   return next;
 }
+async function transactCustomerBookingRequest(path, updater) {
+  // Prime the transaction from the durable database. On short-lived Vercel
+  // instances the Admin SDK can first invoke an updater with an empty local
+  // cache even though the request key already exists in RTDB.
+  const transactionSeed = await firebaseRestGet(path, { timeoutMs: 12000 });
+  let initialCacheFallbackAvailable = true;
+  return adminDb.ref(path).transaction(current => {
+    let transactionCurrent = current;
+    if ((transactionCurrent === null || transactionCurrent === undefined) && initialCacheFallbackAvailable && transactionSeed !== null) {
+      transactionCurrent = transactionSeed;
+    }
+    initialCacheFallbackAvailable = false;
+    return updater(transactionCurrent);
+  }, undefined, false);
+}
+
 async function claimCustomerBookingRequest(requestId, bookingId) {
   const path = 'erpPrivate/customerBookingRequests/' + requestId;
   const owner = crypto.randomUUID();
   const claim = { bookingId: String(bookingId), owner };
   if (adminDb) {
-    const result = await adminDb.ref(path).transaction(current => {
+    const result = await transactCustomerBookingRequest(path, current => {
       const decision = evaluateRequestIdClaim(current, claim);
       return decision.claimed ? decision.record : undefined;
-    }, undefined, false);
+    });
     return { claimed: result.committed, record: result.snapshot?.val() || null, owner, path };
   }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
@@ -321,8 +337,8 @@ async function claimCustomerBookingRequest(requestId, bookingId) {
 async function completeCustomerBookingRequest(claim) {
   if (!claim) return false;
   if (adminDb) {
-    const result = await adminDb.ref(claim.path).transaction(current =>
-      completeRequestIdClaim(current, claim.owner), undefined, false);
+    const result = await transactCustomerBookingRequest(claim.path, current =>
+      completeRequestIdClaim(current, claim.owner));
     return result.committed;
   }
   const next = completeRequestIdClaim(memoryStore.get(claim.path), claim.owner);
@@ -333,8 +349,8 @@ async function completeCustomerBookingRequest(claim) {
 async function releaseCustomerBookingRequest(claim) {
   if (!claim) return false;
   if (adminDb) {
-    const result = await adminDb.ref(claim.path).transaction(current =>
-      releaseRequestIdClaim(current, claim.owner), undefined, false);
+    const result = await transactCustomerBookingRequest(claim.path, current =>
+      releaseRequestIdClaim(current, claim.owner));
     return result.committed;
   }
   const next = releaseRequestIdClaim(memoryStore.get(claim.path), claim.owner);
