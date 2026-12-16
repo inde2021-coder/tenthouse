@@ -127,8 +127,10 @@ test('customer booking API recovers a durable booking when its idempotency index
   const routeStart = server.indexOf("app.post('/api/customer/bookings'");
   const routeEnd = server.indexOf("\n});", routeStart);
   const route = server.slice(routeStart, routeStart + 6500);
-  assert.match(route, /listCustomerBookingRecords\(\)\)\.filter/);
-  assert.match(route, /String\(row\?\.requestId\|\|''\)\s*===\s*String\(parsed\.data\.requestId\)/);
+  assert.match(route, /findCustomerBookingRecordsByRequestId\(parsed\.data\.requestId\)\)\.filter/);
+  assert.match(server, /async function findCustomerBookingRecordsByRequestId\(requestId\)/);
+  assert.match(server, /orderByChild\('requestId'\)\.equalTo\(wanted\)/);
+  assert.match(server, /orderBy:'"requestId"',equalTo:JSON\.stringify\(wanted\)/);
   assert.match(route, /recovered\.length===1/);
   assert.match(route, /existing\.payMode==='UPI'&&Number\(existing\.advanceAmount\)>0/);
   assert.match(route, /firebaseRestCreateIfAbsent\('erpPrivate\/utrIndex\/'\+utrKey/);
