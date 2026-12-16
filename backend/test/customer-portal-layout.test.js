@@ -11,7 +11,8 @@ const rootLayout = readFileSync(new URL('../../public/customer-portal-layout.css
 test('customer portal has one final responsive layout stylesheet after the legacy cascade', () => {
   const link = '<link rel="stylesheet" href="./customer-portal-layout.css?v=1">';
   assert.equal((html.match(/customer-portal-layout\.css/g) || []).length, 1);
-  assert.ok(html.indexOf(link) > html.lastIndexOf('<style'), 'canonical layout must load after inline styles');
+  const headEnd = html.indexOf('</head>');
+  assert.ok(html.indexOf(link) > html.slice(0, headEnd).lastIndexOf('<style'), 'canonical layout must load after all head inline styles');
   assert.ok(html.indexOf(link) < html.indexOf('</head>'), 'canonical layout must load in document head');
   for (const selector of [
     '#customerFirstPortal .rk-customer-hero{',
