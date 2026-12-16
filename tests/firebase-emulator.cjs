@@ -509,9 +509,7 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   assert.equal(String(duplicateCustomerBooking.body.booking.id), String(firstCustomerBooking.body.booking.id));
 
   const concurrentPayload = { ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789003' };
-  const concurrentResults = await Promise.all([
-    submitCustomerBooking(concurrentPayload), submitCustomerBooking(concurrentPayload)
-  ]);
+  const concurrentResults = await Promise.all(Array.from({ length: 5 }, () => submitCustomerBooking(concurrentPayload)));
   assert.ok(concurrentResults.every(result => [200, 201].includes(result.status)),
     JSON.stringify(concurrentResults));
   assert.equal(String(concurrentResults[0].body.booking.id), String(concurrentResults[1].body.booking.id),
@@ -523,6 +521,8 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     const requestIndexKey = require('node:crypto').createHash('sha256').update(concurrentPayload.requestId).digest('hex');
     const requestIndex = await get(ref(context.database(), `erpPrivate/customerBookingRequestIndex/${requestIndexKey}`));
     assert.equal(requestIndex.val()?.bookingId, String(matches[0].id));
+    const requestLock = await get(ref(context.database(), `erpPrivate/customerBookingRequestLocks/${requestIndexKey}`));
+    assert.equal(requestLock.exists(), false, 'request lock must be released after the booking transaction');
   });
 
   const upiPayload = {
