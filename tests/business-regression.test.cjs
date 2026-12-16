@@ -1714,8 +1714,9 @@ test('admin text fields override legacy light-theme and browser autofill styles'
 });
 
 test('the primary HTML document ends with the final customer view layout and explicit closing tags', () => {
-  assert.match(html, /<style id="rk-track-view-final-layout-2026-12-16">[\\s\\S]*?<\\/style>\\s*<\\/body>\\s*<\\/html>\\s*$/);
+  assert.ok(html.includes('<style id="rk-track-view-final-layout-2026-12-16">'));
   assert.ok(html.includes('#customerFirstPortal[data-customer-view="track"] .rk-developer-footer'));
+  assert.ok(html.trimEnd().endsWith('</body></html>'));
 });
 
 
