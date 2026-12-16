@@ -1992,8 +1992,10 @@ app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,re
 const activeStockReservationStatuses = new Set(['Confirmed','Dispatched','Partially Returned']);
 function stockReservationKey(source, id) { return String(source) + ':' + String(id); }
 
-// Serialize stock quantity edits and booking reservations through one short
-// Firebase lease. This prevents an inventory reduction racing a new booking hold.
+// Serialize stock quantity edits and booking reservations through a lease
+// longer than the serverless request window. A 60s lease can expire while a
+// slow Firebase read/transaction is still running, allowing a second mutation
+// to enter the critical section before the first request releases its lock.
 async function acquireStockReservationLock() {
   if (!adminDb) throw new Error('Stock reservation database is unavailable.');
   const path = 'erpPrivate/stockReservationMutationLock';
@@ -2001,7 +2003,7 @@ async function acquireStockReservationLock() {
   const ref = adminDb.ref(path);
   const result = await ref.transaction(current => {
     if (current && Number(current.expiresAt) > Date.now()) return;
-    return { owner, expiresAt: Date.now() + 60_000 };
+    return { owner, expiresAt: Date.now() + 180_000 };
   }, undefined, false);
   if (!result.committed) return null;
   return async () => {
