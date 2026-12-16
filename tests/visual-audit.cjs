@@ -190,6 +190,85 @@ fs.mkdirSync(outputDir, { recursive: true });
         }
       }
 
+      // Capture the complete booking flow visually without submitting or writing data.
+      const bookingScreens = { captured: false, sections: [], paymentStates: [] };
+      const bookingButton = page.getByRole('button', { name: /^बुकिंग करें$/ }).first();
+      if (await bookingButton.count() && await bookingButton.isVisible()) {
+        await bookingButton.click({ timeout: 5000 });
+        await page.waitForTimeout(250);
+        bookingScreens.captured = true;
+        await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-form-full.png'), fullPage: true, animations: 'disabled' });
+        await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-form-viewport.png'), fullPage: false, animations: 'disabled' });
+
+        // Record every booking section's geometry and capture its own full visual.
+        const sections = page.locator('#customerFirstPortal .rk-customer-form .rk-customer-section');
+        for (let i = 0; i < await sections.count(); i++) {
+          const section = sections.nth(i);
+          const detail = await section.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return {
+              className: el.className,
+              heading: (el.querySelector('.rk-customer-section-title')?.innerText || el.querySelector('div')?.innerText || '').trim().slice(0,100),
+              top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width),
+              height: Math.round(r.height), display: style.display, overflowX: style.overflowX,
+              scrollWidth: el.scrollWidth, clientWidth: el.clientWidth
+            };
+          });
+          bookingScreens.sections.push(detail);
+          await section.scrollIntoViewIfNeeded();
+          await page.screenshot({
+            path: path.join(outputDir, viewport.name + '-booking-section-' + i + '.png'),
+            fullPage: false, animations: 'disabled'
+          });
+        }
+
+        // Verify payment visibility for Cash, UPI and Advance modes; no form submission.
+        const paymentMode = page.locator('#portalPayMode');
+        if (await paymentMode.count()) {
+          for (const mode of ['Cash', 'UPI', 'Advance']) {
+            await paymentMode.selectOption(mode);
+            await page.waitForTimeout(120);
+            const state = await page.evaluate(() => {
+              const qr = document.querySelector('#onlinePaymentSection');
+              const amount = document.querySelector('#portalAdvanceAmountField');
+              const shown = el => !!el && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+              return { mode: document.querySelector('#portalPayMode')?.value, qrVisible: shown(qr), advanceAmountVisible: shown(amount) };
+            });
+            bookingScreens.paymentStates.push(state);
+            await page.screenshot({
+              path: path.join(outputDir, viewport.name + '-payment-' + mode.toLowerCase() + '.png'),
+              fullPage: true, animations: 'disabled'
+            });
+          }
+          await paymentMode.selectOption('Cash');
+        }
+        const bookingFormMetrics = await page.evaluate(() => {
+          const form = document.querySelector('#customerFirstPortal .rk-customer-form');
+          const portal = document.querySelector('#customerFirstPortal');
+          const fields = [...(form?.querySelectorAll('input,select,textarea,button') || [])].map(el => {
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return {
+              tag: el.tagName.toLowerCase(), id: el.id || '', type: el.type || '',
+              label: (el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.innerText || el.placeholder || '').trim().slice(0,90),
+              required: !!el.required, disabled: !!el.disabled,
+              visible: cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0,
+              width: Math.round(r.width), height: Math.round(r.height)
+            };
+          });
+          return {
+            view: portal?.getAttribute('data-customer-view'),
+            formVisible: !!form && getComputedStyle(form).display !== 'none',
+            sections: [...(form?.querySelectorAll('.rk-customer-section') || [])].length,
+            fields
+          };
+        });
+        bookingScreens.formMetrics = bookingFormMetrics;
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(100);
+      }
+
       await page.emulateMedia({ media: 'print' });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-print-media.png'), fullPage: true, animations: 'disabled' });
       if (viewport.name === 'desktop') {
@@ -206,7 +285,8 @@ fs.mkdirSync(outputDir, { recursive: true });
         httpStatus: response?.status() ?? null,
         ...initialMetrics,
         bookingSearchCaptured: searchCaptured,
-        bookingSearchLayout
+        bookingSearchLayout,
+        bookingScreens
       });
       await context.close();
     }
@@ -224,7 +304,7 @@ fs.mkdirSync(outputDir, { recursive: true });
       `- **${item.name}** (${item.width}×${item.height}): HTTP ${item.httpStatus}; horizontal overflow: ${item.horizontalOverflow}; visible buttons: ${item.visibleButtons}; visible fields: ${item.visibleFields}; nested scroll containers: ${(item.scrollContainers || []).length}; booking search captured: ${item.bookingSearchCaptured}`
     ),
     '',
-    `- Browser page errors: ${report.pageErrors.length}`,
+    `- Booking form screens captured: ${report.viewports.filter(item => item.bookingScreens?.captured).length}\n- Browser page errors: ${report.pageErrors.length}`,
     `- Console errors: ${report.consoleErrors.length}`,
     `- Failed requests: ${report.failedRequests.length}`
   ].join('\n');
