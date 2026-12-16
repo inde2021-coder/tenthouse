@@ -389,7 +389,7 @@ async function acquireCustomerBookingRequestLock(requestId) {
   const path='erpPrivate/customerBookingRequestLocks/'+key;
   const owner=crypto.randomUUID();
   const now=Date.now();
-  const lockValue={owner,expiresAt:now+120000,createdAt:new Date(now).toISOString()};
+  const lockValue={owner,expiresAt:now+360000,createdAt:new Date(now).toISOString()};
   if(adminDb){
     const ref=adminDb.ref(path);
     // Prime the Admin SDK transaction cache before both acquire and release.
@@ -403,8 +403,11 @@ async function acquireCustomerBookingRequestLock(requestId) {
     if(!result.committed)return null;
     return {
       release:async()=>{
-        await ref.get();
-        await ref.transaction(current=>current?.owner===owner?null:undefined);
+        const snapshot=await ref.get();
+        // The lease outlives the maximum serverless request window, so a live
+        // owner cannot overlap a replacement owner. Still verify ownership
+        // before removing the lock to avoid deleting another request's lease.
+        if(snapshot.val()?.owner===owner)await ref.remove();
       }
     };
   }
