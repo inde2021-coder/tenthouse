@@ -3706,6 +3706,20 @@ test('offline pending sync never rebases a stale device over a changed Firebase 
   assert.deepEqual({...committedBaseline},{stock:changedRemote});
 });
 
+test('Admin-origin dispatch and return use the authenticated server workflow and shared stock reservation ledger', () => {
+  assert.match(backend,/app\.put\(\['\/api\/customer\/bookings\/:id\/workflow','\/api\/admin\/bookings\/:id\/workflow'\]/);
+  const route=sourceBetween("app.put(['/api/customer/bookings/:id/workflow','/api/admin/bookings/:id/workflow']","app.get('/api/customer/bookings/:id/status'");
+  assert.match(route,/source:z\.enum\(\['customer-portal','whatsapp','admin'\]\)/);
+  assert.match(route,/resolveAdminBookingRecordPath\(req\.params\.id\)/);
+  assert.match(route,/reserveCustomerBookingStock\(candidateWorkflowBooking, workflowSource\)/);
+  const sync=sourceBetween('async function syncCustomerBookingWorkflow(booking,queueOnFailure=true)','async function flushPendingCustomerWorkflowSync()');
+  assert.match(sync,/source==='admin'\?'\/api\/admin\/bookings\/'/);
+  const dispatch=sourceBetween('async function completeDispatch(id)','function printDispatchSlip(id)');
+  const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
+  assert.match(dispatch,/const remoteSaved=await syncCustomerBookingWorkflow\(b,false\)/);
+  assert.match(ret,/const remoteSaved=await syncCustomerBookingWorkflow\(b,false\)/);
+});
+
 test('customer booking refresh accepts backend operational updates and preserves only omitted legacy fields', () => {\n  const sync=sourceBetween('async function syncCustomerBookingsFromBackend(options={})','async function loadWhatsAppInbox()');\n  assert.match(sync,/Object\.assign\(existing,remote,\{source:remote\.source\|\|existing\.source\|\|'customer-portal'\}\)/);\n  assert.doesNotMatch(sync,/const operational=\{/);\n  assert.doesNotMatch(sync,/for\(const \[field,value\] of Object\.entries\(operational\)\)/);\n  const existing={dispatchEntries:[{qty:1}],returnEntries:[],partPayments:[{id:'old',amount:10}],totalPaid:10};\n  const remote={dispatchEntries:[{qty:3}],returnEntries:[{items:[{qty:2}]}],partPayments:[{id:'new',amount:30}],totalPaid:30};\n  Object.assign(existing,remote);\n  assert.equal(existing.dispatchEntries[0].qty,3);\n  assert.equal(existing.returnEntries[0].items[0].qty,2);\n  assert.equal(existing.partPayments[0].id,'new');\n  assert.equal(existing.totalPaid,30);\n  const legacy={dispatchEntries:[{qty:4}]};Object.assign(legacy,{status:'Confirmed'});\n  assert.equal(legacy.dispatchEntries[0].qty,4);\n});\n\ntest('customer portal bookings refresh automatically on both authenticated admin devices without toast spam', () => {
   const sync=sourceBetween('async function syncCustomerBookingsFromBackend(options={})','async function loadWhatsAppInbox()');
   assert.match(sync,/window\.__rkCustomerBookingSyncInFlight/);
