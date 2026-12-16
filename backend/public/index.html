@@ -9554,4 +9554,40 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
 #customerFirstPortal[data-customer-view="home"] .rk-hero-actions{position:relative!important;z-index:12!important;pointer-events:auto!important;}
 #customerFirstPortal[data-customer-view="home"] .rk-hero-marquee{position:relative!important;z-index:1!important;pointer-events:none!important;}
 </style>
+
+<style id="rk-customer-view-state-contract-2026-12-16">
+/* One exclusive customer view at a time. Overrides legacy rules that showed the booking form on Home. */
+#customerFirstPortal[data-customer-view="home"] .rk-customer-hero{display:grid!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-actions{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;z-index:20!important}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-cta{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#customerFirstPortal[data-customer-view="home"] .rk-customer-shell,
+#customerFirstPortal[data-customer-view="home"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="home"] .rk-booking-tracker{display:none!important;visibility:hidden!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="booking"] .rk-hero-marquee,
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker,
+#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{display:none!important;visibility:hidden!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form .rk-customer-section{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-back-home{display:flex!important;visibility:visible!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="track"] .rk-hero-marquee,
+#customerFirstPortal[data-customer-view="track"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="track"] .rk-reference-quick{display:none!important;visibility:hidden!important}
+#customerFirstPortal[data-customer-view="track"] .rk-customer-shell{display:block!important;visibility:visible!important}
+#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{display:block!important;visibility:visible!important;opacity:1!important}
+#customerFirstPortal[data-customer-view="track"] .rk-developer-footer{display:none!important;visibility:hidden!important}
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="developer"] .rk-hero-marquee,
+#customerFirstPortal[data-customer-view="developer"] .rk-customer-form,
+#customerFirstPortal[data-customer-view="developer"] .rk-booking-tracker{display:none!important;visibility:hidden!important}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-marquee{pointer-events:none!important;position:relative!important;z-index:1!important}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-actions{isolation:isolate!important}
+@media(max-width:760px){
+ #customerFirstPortal[data-customer-view="booking"] .rk-customer-form{grid-template-columns:minmax(0,1fr)!important}
+ #customerFirstPortal[data-customer-view="booking"] .rk-customer-form .rk-customer-section{grid-column:1/-1!important}
+}
+</style>
 </body></html>
