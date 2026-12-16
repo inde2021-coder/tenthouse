@@ -198,10 +198,15 @@ fs.mkdirSync(outputDir, { recursive: true });
 
       // Capture the complete booking flow visually without submitting or writing data.
       const bookingScreens = { captured: false, sections: [], paymentStates: [] };
-      const bookingButton = page.getByRole('button', { name: /^बुकिंग करें$/ }).first();
-      if (await bookingButton.count() && await bookingButton.isVisible()) {
-        await bookingButton.click({ timeout: 5000 });
-        await page.waitForTimeout(250);
+      const bookingButton = page.locator('#customerFirstPortal .rk-hero-booking-cta').first();
+      // Use the portal's own navigation handler so an animated ticker cannot intercept capture.
+      const currentView = await page.locator('#customerFirstPortal').getAttribute('data-customer-view');
+      if (currentView !== 'booking') await page.evaluate(() => window.setCustomerPanelView?.('booking'));
+      await page.waitForFunction(() => {
+        const form = document.querySelector('#customerFirstPortal .rk-customer-form');
+        return !!form && getComputedStyle(form).display !== 'none';
+      }, { timeout: 8000 });
+      if (await bookingButton.count()) {
         bookingScreens.captured = true;
         await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-form-full.png'), fullPage: true, animations: 'disabled' });
         await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-form-viewport.png'), fullPage: false, animations: 'disabled' });
