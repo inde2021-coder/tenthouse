@@ -2,9 +2,6 @@ name: Tenthouse visual audit
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - 'audit/visual-functional-completion-2026-12-16'
 
 permissions:
   contents: read
