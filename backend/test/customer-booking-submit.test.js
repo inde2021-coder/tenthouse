@@ -94,6 +94,25 @@ test('customer booking submit preserves form and cart when the API rejects the r
   assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), true);
 });
 
+test('customer booking submit refuses an empty cart before making a server request', async () => {
+  let requests = 0;
+  const harness = createHarness(async () => { requests++; return { ok: true, async json() { return {}; } }; });
+  harness.sandbox.customerCart = [];
+  await harness.sandbox.saveCustomerBooking({ preventDefault() {}, target: harness.form });
+  assert.equal(requests, 0);
+  assert.equal(harness.resetCount, 0);
+  assert.equal(harness.sandbox.customerCart.length, 0);
+  assert.equal(harness.sandbox.__rkCustomerBookingInProgress, undefined);
+  assert.match(harness.messages.at(-1).message, /कम-से-कम एक सामान चुनें/);
+});
+
+test('customer booking API requires at least one rental item', () => {
+  const schemaStart = server.indexOf('const customerBookingSchema');
+  const schemaEnd = server.indexOf("app.post('/api/customer/bookings'", schemaStart);
+  assert.ok(schemaStart >= 0 && schemaEnd > schemaStart);
+  assert.match(server.slice(schemaStart, schemaEnd), /items:\s*z\.array\([\s\S]*?\)\)\.min\(1\)\.max\(100\)/);
+});
+
 test('customer booking API remains public for customer intake but requires durable production storage', () => {
   const routeStart = server.indexOf("app.post('/api/customer/bookings'");
   assert.ok(routeStart >= 0);
