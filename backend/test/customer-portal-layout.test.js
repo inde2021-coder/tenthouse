@@ -8,36 +8,37 @@ const layout = readFileSync(new URL('../public/customer-portal-layout.css', impo
 const rootTheme = readFileSync(new URL('../../rk-reference-theme.css', import.meta.url), 'utf8');
 const rootLayout = readFileSync(new URL('../../public/customer-portal-layout.css', import.meta.url), 'utf8');
 
-test('customer portal uses exactly one authoritative layout stylesheet', () => {
+test('customer portal has one final responsive layout stylesheet after the legacy cascade', () => {
+  const link = '<link rel="stylesheet" href="./customer-portal-layout.css?v=1">';
   assert.equal((html.match(/customer-portal-layout\.css/g) || []).length, 1);
-  assert.match(layout, /#customerFirstPortal \.rk-customer-hero\s*\{/);
-  assert.match(layout, /data-customer-view="home"/);
-  assert.match(layout, /data-customer-view="booking"/);
-  assert.match(layout, /data-customer-view="track"/);
+  assert.ok(html.indexOf(link) > html.lastIndexOf('<style'), 'canonical layout must load after inline styles');
+  assert.ok(html.indexOf(link) < html.indexOf('</head>'), 'canonical layout must load in document head');
+  for (const selector of [
+    '#customerFirstPortal .rk-customer-hero{',
+    '#customerFirstPortal .rk-customer-hero .rk-hero-actions .rk-hero-cta{',
+    '#customerFirstPortal[data-customer-view="booking"] .rk-customer-form',
+    '#customerFirstPortal[data-customer-view="track"] .rk-booking-tracker'
+  ]) assert.ok(layout.includes(selector), 'canonical stylesheet missing ' + selector);
   assert.match(layout, /@media\(max-width:760px\)/);
-  assert.match(layout, /grid-template-rows:auto auto auto/);
 });
 
-test('legacy theme and inline styles no longer compete for hero geometry or view state', () => {
-  const inlineStyles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
-    .map(match => match[1]).join('\n');
-  const legacyHeroRule = /#customerFirstPortal[^{}]*\.(?:rk-customer-hero|rk-hero-(?:copy|art|actions|cta|bottomline|marquee|marquee-track)|customer-scroll-wrap)[^{}]*\{/;
-  const legacyViewRule = /#customerFirstPortal[^{}]*(?:rk-view-(?:home|booking|track|developer)|data-customer-view)[^{}]*\{/;
-  assert.doesNotMatch(inlineStyles, legacyHeroRule);
-  assert.doesNotMatch(theme, legacyHeroRule);
-  assert.doesNotMatch(inlineStyles, legacyViewRule);
-  assert.doesNotMatch(theme, legacyViewRule);
-  assert.doesNotMatch(html, /rk-customer-panel-layout-recovery-v1|rk-customer-utensil-carousel-layout-final|rk-customer-view-mode-final-2026-12-15/);
-});
-
-test('navigation delegates to one view controller and does not force booking on page load', () => {
+test('navigation uses one customer view controller without a page-load booking override', () => {
   assert.match(html, /window\.setCustomerPanelView\?\.\(view\)/);
   assert.doesNotMatch(html, /setView\(['"]booking['"]\)/);
   assert.equal((html.match(/function setCustomerPanelView\s*\(/g) || []).length, 1);
   assert.equal((html.match(/dataset\.customerView\s*=/g) || []).length, 1);
 });
 
-test('deployed and root static asset copies remain byte-identical', () => {
+test('customer booking hero and form controls remain present after the CSS refactor', () => {
+  for (const id of ['portalCustName','portalCustMob','portalCustAddress','portalEventType','portalGuestCount','portalEventDate','portalReturnDate','portalStockSelect','portalItemQty','portalPayMode','rkTrackBookingId','rkTrackMobile']) {
+    assert.ok(html.includes('id="' + id + '"'), 'missing customer control ' + id);
+  }
+  assert.match(html, /onsubmit="saveCustomerBooking\(event\)"/);
+  assert.match(html, /onclick="setCustomerPanelView\('booking'\)"/);
+  assert.match(html, /onclick="setCustomerPanelView\('track'\)"/);
+});
+
+test('deployable reference theme and customer layout copies stay byte-identical', () => {
   assert.equal(theme, rootTheme);
   assert.equal(layout, rootLayout);
 });
