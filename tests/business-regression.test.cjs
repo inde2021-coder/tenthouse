@@ -3830,10 +3830,23 @@ test('all deployed service workers stay synchronized and never cache dynamic ERP
 });
 
 
+test('customer booking serials and durable writes use bounded Firebase REST compare-and-set', () => {
+  assert.match(backend, /async function firebaseRestReadWithEtag\(/);
+  assert.match(backend, /'X-Firebase-ETag': 'true'/);
+  assert.match(backend, /headers\['If-Match'\] = etag/);
+  assert.match(backend, /async function firebaseRestCreateIfAbsent\(/);
+  assert.match(backend, /Booking serial allocation conflicted repeatedly/);
+  const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd = backend.indexOf("\napp.", routeStart + 10);
+  const route = backend.slice(routeStart, routeEnd > routeStart ? routeEnd : undefined);
+  assert.match(route, /firebaseRestCreateIfAbsent\('erpPrivate\/utrIndex\//);
+  assert.match(route, /firebaseRestCreateIfAbsent\('erpData\/customerBookings\//);
+  assert.match(route, /firebaseRestConditionalWrite\('erpData\/payments\/advance-/);
+});
 test('new customer bookings queue pending WhatsApp template only after durable booking save', () => {
   const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
   assert.notEqual(routeStart, -1, 'customer booking endpoint must exist');
-  const saveIndex = backend.indexOf("const saved=await storeCreateIfAbsent('erpData/customerBookings/'", routeStart);
+  const saveIndex = backend.indexOf("const saved=await firebaseRestCreateIfAbsent('erpData/customerBookings/'", routeStart);
   const pendingAlertIndex = backend.indexOf("await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [", routeStart);
   const adminAlertIndex = backend.indexOf("await queueAdminBookingWhatsAppAlert(booking)", routeStart);
   assert.ok(saveIndex > routeStart, 'booking must be durably stored');
