@@ -44,6 +44,14 @@ test('mobile viewport keeps browser zoom available for accessibility', () => {
   assert.doesNotMatch(viewport[1], /user-scalable=no|maximum-scale=1(?:\.0)?/i);
 });
 
+test('Reference 5 tablet grid does not reserve a row for the removed Quick Access card', () => {
+  const root = path.resolve(__dirname, '..');
+  const css = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
+  assert.equal((html.match(/class=["'][^"']*\\brk-reference-quick\\b[^"']*["']/g) || []).length, 0);
+  assert.match(css, /@media\\s*\\(min-width:\\s*761px\\)\\s*and\\s*\\(max-width:\\s*1100px\\)\\s*\\{[\\s\\S]*?html\\.rk-ref5 #customerFirstPortal \\.rk-customer-shell\\s*\\{[\\s\\S]*?grid-template-areas:"booking tracking" "footer footer"!important;/);
+});
+
 test('booking back navigation occupies the first grid row in every desktop theme', () => {
   const root = path.resolve(__dirname, '..');
   const css = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
