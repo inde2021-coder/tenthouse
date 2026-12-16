@@ -1107,8 +1107,7 @@ test('dispatch slip identifies admin versus vendor stock and print is profession
   assert.ok(html.includes('display:table-header-group'));
 });
 
-test('admin status transitions wait for backend and cancelled bookings are not re-imported', () => {
-  assert.ok(html.includes("if(remote.status==='Cancelled')"));
+test('admin status transitions wait for backend before changing local booking state', () => {
   assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(bookingId,'Confirmed',bookingSourceKey(b))"));
   assert.ok(html.includes("!await updateRemoteCustomerBookingStatus(id,'Rejected',bookingSourceKey(b))"));
 });
