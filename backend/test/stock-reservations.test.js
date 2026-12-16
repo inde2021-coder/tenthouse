@@ -45,6 +45,22 @@ test('stock quantity cannot be reduced below peak confirmed reservations', () =>
   assert.equal(checkStockQuantityAgainstReservations('Steel Plate', 11, rows).ok, true);
 });
 
+test('reservation availability rejects impossible calendar dates instead of treating them as valid holds', () => {
+  const stock = [{ name: 'Steel Plate', qty: 10 }];
+  const invalid = checkStockReservationAvailability(stock, [], {
+    date: '2027-02-30', returnDate: '2027-03-02',
+    items: [{ name: 'Steel Plate', qty: 1 }]
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, 'invalid_dates');
+  const invalidReturn = checkStockReservationAvailability(stock, [], {
+    date: '2027-02-28', returnDate: '2027-02-29',
+    items: [{ name: 'Steel Plate', qty: 1 }]
+  });
+  assert.equal(invalidReturn.ok, false);
+  assert.equal(invalidReturn.code, 'invalid_dates');
+});
+
 test('reservation availability blocks overlapping demand but allows non-overlapping dates', () => {
   const stock = [{ name: 'Steel Plate', qty: 10 }];
   const rows = [active('a', '2026-12-10', '2026-12-12', 7)];
