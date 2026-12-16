@@ -61,6 +61,20 @@ test('reservation availability rejects impossible calendar dates instead of trea
   assert.equal(invalidReturn.code, 'invalid_dates');
 });
 
+test('reservation fails closed when legacy stock has duplicate customer-visible names', () => {
+  const result = checkStockReservationAvailability([
+    { name: 'Steel Plate', qty: 10, singleRent: 2 },
+    { name: 'Steel Plate', qty: 5, singleRent: 3 }
+  ], [], {
+    id: 'booking-duplicate', source: 'customer-portal',
+    date: '2026-12-20', returnDate: '2026-12-21',
+    items: [{ name: 'Steel Plate', qty: 8 }]
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'ambiguous_stock_identity');
+  assert.equal(result.conflicts[0].duplicateRows, 2);
+});
+
 test('reservation availability blocks overlapping demand but allows non-overlapping dates', () => {
   const stock = [{ name: 'Steel Plate', qty: 10 }];
   const rows = [active('a', '2026-12-10', '2026-12-12', 7)];
