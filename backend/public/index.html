@@ -6857,17 +6857,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-admin-stock-actions-outside-table-2026-12-16">
-#adminPanel .rk-stock-action-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 8px;padding:11px 13px;border:1px solid rgba(100,145,190,.34);border-radius:12px;background:linear-gradient(135deg,#edf4fc,#dfeaf7);box-shadow:0 3px 10px rgba(31,59,91,.08)}
-#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{flex:1 1 230px;min-width:0;color:#183552;font-size:12px;font-weight:800}
-#adminPanel .rk-stock-action-toolbar button{min-height:38px;width:auto!important;margin:0!important}
-#adminPanel #stockTableBody tr.rk-stock-editable-row{cursor:pointer}
-#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected{background:#dbeafe!important;outline:2px solid #3b82f6;outline-offset:-2px}
-#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected td{color:#102a43!important}
-#adminPanel .rk-stock-action-toolbar button:disabled{opacity:.45!important;cursor:not-allowed!important}
-@media(max-width:600px){#adminPanel .rk-stock-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{grid-column:1/-1}#adminPanel .rk-stock-action-toolbar button{width:100%!important}}
-</style>
-</body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
@@ -10005,4 +9995,14 @@ html body #welcomeOverlay :is(input,select,textarea):disabled{
 }
 </style>
 
+<style id="rk-admin-stock-actions-outside-table-2026-12-16">
+#adminPanel .rk-stock-action-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 8px;padding:11px 13px;border:1px solid rgba(100,145,190,.34);border-radius:12px;background:linear-gradient(135deg,#edf4fc,#dfeaf7);box-shadow:0 3px 10px rgba(31,59,91,.08)}
+#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{flex:1 1 230px;min-width:0;color:#183552;font-size:12px;font-weight:800}
+#adminPanel .rk-stock-action-toolbar button{min-height:38px;width:auto!important;margin:0!important}
+#adminPanel #stockTableBody tr.rk-stock-editable-row{cursor:pointer}
+#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected{background:#dbeafe!important;outline:2px solid #3b82f6;outline-offset:-2px}
+#adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected td{color:#102a43!important}
+#adminPanel .rk-stock-action-toolbar button:disabled{opacity:.45!important;cursor:not-allowed!important}
+@media(max-width:600px){#adminPanel .rk-stock-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{grid-column:1/-1}#adminPanel .rk-stock-action-toolbar button{width:100%!important}}
+</style>
 </body></html>
