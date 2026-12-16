@@ -1721,7 +1721,13 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
           const paymentValue={id:'advance-'+existing.id,bookingId:String(existing.id),amount:Number(existing.advanceAmount),utr,method:'upi',phone:existing.mob,status:'pending-verification',createdAt:existing.createdAt||new Date().toISOString()};
           const paymentCreated=await firebaseRestCreateIfAbsent(paymentPath,paymentValue);
           const payment=paymentCreated?paymentValue:await storeGet(paymentPath);
-          if(String(payment?.bookingId||'')!==String(existing.id))return res.status(503).json({error:'ऑनलाइन भुगतान रिकॉर्ड सत्यापित नहीं हो सका; Admin जाँच आवश्यक है।'});
+          if(String(payment?.bookingId||'')!==String(existing.id) ||
+             Number(payment?.amount)!==Number(existing.advanceAmount) ||
+             String(payment?.utr||'').trim().toLowerCase()!==utr.toLowerCase() ||
+             String(payment?.method||'').toLowerCase()!=='upi' ||
+             String(payment?.phone||'')!==String(existing.mob||'')){
+            return res.status(503).json({error:'ऑनलाइन भुगतान रिकॉर्ड booking से मेल नहीं खाता; Admin जाँच आवश्यक है।'});
+          }
         }
         const indexed=await firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(existing.id),createdAt:existing.createdAt||new Date().toISOString()});
         const index=indexed?{bookingId:String(existing.id)}:await storeGet(requestIndexPath);
