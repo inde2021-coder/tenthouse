@@ -2032,7 +2032,7 @@ test('stock reservation mutation lock lease outlives the serverless request wind
   assert.ok(start >= 0 && end > start);
   const lock = backend.slice(start, end);
   assert.match(lock, /expiresAt: Date\.now\(\) \+ 180_000/);
-  assert.match(backend, /lease longer than the serverless request window/);
+  assert.match(backend, /longer than the serverless request window/);
 });
 
 test('stock save retries a transient RTDB abort once from a fresh durable snapshot', () => {
