@@ -1702,13 +1702,15 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   let requestClaim = null, bookingPersisted = false, utrKey = null;
   try{
     if(parsed.data.requestId){
-      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
-      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
       const indexed=await storeGet('erpPrivate/customerBookingRequests/'+parsed.data.requestId);
       if(indexed?.bookingId){
         const indexedBooking=await storeGet('erpData/customerBookings/'+String(indexed.bookingId));
         if(indexedBooking)return res.status(200).json({ok:true,booking:indexedBooking,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
       }
+      // Legacy bookings created before the atomic request index are checked once
+      // as a compatibility fallback; new submissions use the O(1) indexed read.
+      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
+      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
