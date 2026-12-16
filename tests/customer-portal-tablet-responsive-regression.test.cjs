@@ -1,23 +1,45 @@
-/** DEVELOPER NOTE (हिंदी): Customer portal tablet breakpoint regression. Root/backend CSS copies must stay aligned. */
+/** DEVELOPER NOTE (हिंदी): Responsive release gate for all saved customer design themes. */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('customer portal uses one-column shell, booking form and tracker from 721px through 760px', () => {
+test('root and backend customer layout styles remain byte-identical', () => {
   const root = path.resolve(__dirname, '..');
-  const files = [
-    'public/customer-portal-layout.css',
-    'backend/public/customer-portal-layout.css'
-  ];
-  const css = files.map(file => fs.readFileSync(path.join(root, file), 'utf8'));
-  assert.equal(css[0], css[1], 'root and backend customer portal layout CSS must be identical');
-  for (const fileCss of css) {
-    assert.match(fileCss, /@media\s*\(min-width:\s*721px\)\s*and\s*\(max-width:\s*760px\)/,
-      'tablet breakpoint must exactly bridge the 720px and 760px responsive rules');
-    assert.match(fileCss, /#customerFirstPortal \.rk-customer-shell,[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important;[\s\S]*?grid-template-areas:"booking" "tracking" "benefits" "quick" "footer"!important;/);
-    assert.match(fileCss, /#customerFirstPortal \.rk-customer-form,[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important;[\s\S]*?grid-template-areas:"identity" "event" "items" "payment" "submit"!important;/);
-    assert.match(fileCss, /#customerFirstPortal \.rk-tracker-fields,[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important;/);
+  const a = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
+  const b = fs.readFileSync(path.join(root, 'backend/public/customer-portal-layout.css'), 'utf8');
+  assert.equal(a, b);
+});
+
+test('tablet responsive override wins for every saved theme and places booking navigation explicitly', () => {
+  const root = path.resolve(__dirname, '..');
+  const css = fs.readFileSync(path.join(root, 'public/customer-portal-layout.css'), 'utf8');
+  assert.match(css, /@media\s*\(min-width:\s*721px\)\s*and\s*\(max-width:\s*760px\)/);
+  for (let n = 1; n <= 5; n += 1) {
+    assert.match(css, new RegExp('html\\.rk-ref' + n + ' #customerFirstPortal \\.rk-customer-shell'));
+    assert.match(css, new RegExp('html\\.rk-ref' + n + ' #customerFirstPortal \\.rk-customer-form'));
+    assert.match(css, new RegExp('html\\.rk-ref' + n + ' #customerFirstPortal \\.rk-booking-tracker'));
+    assert.match(css, new RegExp('html\\.rk-ref' + n + ' #customerFirstPortal \\.rk-tracker-fields'));
   }
+  assert.match(css, /grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;/);
+  assert.match(css, /grid-area:back-home!important;/);
+  assert.doesNotMatch(css, /grid-template-areas:"booking" "tracking" "benefits" "quick" "footer"/);
+});
+
+test('theme stylesheet loads before the higher-specificity responsive override', () => {
+  const root = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
+  const theme = html.indexOf('./rk-reference-theme.css');
+  const layout = html.indexOf('./customer-portal-layout.css');
+  assert.ok(theme >= 0 && layout > theme, 'customer layout override must load after reference theme CSS');
+});
+
+test('mobile viewport keeps browser zoom available for accessibility', () => {
+  const root = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
+  const viewport = html.match(/<meta\s+name=["']viewport["']\s+content=["']([^"']+)["']/i);
+  assert.ok(viewport, 'viewport meta must exist');
+  assert.match(viewport[1], /width=device-width/);
+  assert.doesNotMatch(viewport[1], /user-scalable=no|maximum-scale=1(?:\.0)?/i);
 });
