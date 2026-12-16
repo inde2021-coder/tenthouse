@@ -400,11 +400,22 @@ fs.mkdirSync(outputDir, { recursive: true });
           if(typeof window.printWithStampImages==='function') await window.printWithStampImages('a4');
         });
         await page.emulateMedia({media:'print'});
-        const areaState=await page.evaluate(()=>({
-          isolated:document.body.classList.contains('rk-print-isolated'),
-          visibleDocument:!!document.querySelector('#printableSlipArea .rk-print-document, #printableSlipArea .rk-slip, #printableSlipArea .rk-rental-invoice'),
-          printableText:(document.querySelector('#printableSlipArea')?.innerText||'').slice(0,500)
-        }));
+        const areaState=await page.evaluate(()=>{
+          const visible=el=>{if(!el)return false;const cs=getComputedStyle(el);const r=el.getBoundingClientRect();return cs.display!=='none'&&cs.visibility!=='hidden'&&Number(cs.opacity)!==0&&r.width>0&&r.height>0;};
+          const area=document.querySelector('#printableSlipArea');
+          const customer=document.querySelector('#customerFirstPortal');
+          const admin=document.querySelector('#adminPanel');
+          return {
+            isolated:document.body.classList.contains('rk-print-isolated'),
+            visibleDocument:!!area?.querySelector('.rk-print-document, .rk-slip, .rk-rental-invoice'),
+            printAreaDisplay:area?getComputedStyle(area).display:'missing',
+            customerPortalVisible:visible(customer),
+            adminPanelVisible:visible(admin),
+            customerPortalDisplay:customer?getComputedStyle(customer).display:'missing',
+            customerPortalVisibility:customer?getComputedStyle(customer).visibility:'missing',
+            printableText:(area?.innerText||'').slice(0,500)
+          };
+        });
         await page.screenshot({path:path.join(outputDir,'desktop-'+doc.name+'-print-preview.png'),fullPage:true,animations:'disabled'});
         if(viewport.name==='desktop') await page.pdf({path:path.join(outputDir,'desktop-'+doc.name+'-print-preview.pdf'),format:'A4',printBackground:true,preferCSSPageSize:true});
         printResults.push({name:doc.name,...areaState});
@@ -471,8 +482,9 @@ fs.mkdirSync(outputDir, { recursive: true });
       !item.bookingSearchCaptured || (footer && footer.display !== 'none') ||
       (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder)) || paymentFailure;
   });
-  if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) {
-    console.error('Visual audit failed: customer view isolation, payment visibility, booking search, browser errors, or viewport overflow check failed.');
+  const printIsolationFailures=(report.printDocuments||[]).filter(doc=>!doc.isolated||!doc.visibleDocument||doc.customerPortalVisible||doc.adminPanelVisible||doc.printAreaDisplay==='none');
+  if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length || printIsolationFailures.length) {
+    console.error('Visual audit failed: customer view isolation, payment visibility, booking search, print isolation, browser errors, or viewport overflow check failed.');
     process.exitCode = 1;
   } else {
     console.log('Visual audit passed: exclusive customer views, payment visibility, search layout, and all viewport checks are valid.');
