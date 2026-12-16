@@ -17,7 +17,7 @@ test('customer portal booking ID allocation avoids collisions with admin booking
 
 test('booking display serials start at 1000 and allocate atomically without changing primary IDs', () => {
   assert.match(backend, /erpPrivate\/bookingDisplayCounter/);
-  assert.ok(backend.includes('Number(current)>=999?Number(current):999'));
+  assert.ok(backend.includes('Number(current.value)>=999?Number(current.value):999'));
   assert.match(backend, /return last\+amount/);
   assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
   assert.match(backend, /const booking=\{id,bookingNo,/);
