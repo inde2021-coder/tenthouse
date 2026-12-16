@@ -246,3 +246,35 @@
     width:100%!important;
   }
 }
+
+/* Keep the booking back action at the top of every saved theme's CSS grid.
+   Without a named area, grid auto-placement appended this first DOM button
+   after the last explicit section (often below the Submit button). */
+@media (min-width:761px) {
+  html.rk-ref1 #customerFirstPortal .rk-customer-form {
+    grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;
+    grid-template-areas:"back-home back-home" "identity payment" "event payment" "items payment" "submit submit"!important;
+  }
+  html.rk-ref2 #customerFirstPortal .rk-customer-form {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;
+  }
+  html.rk-ref3 #customerFirstPortal .rk-customer-form {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-areas:"back-home back-home" "identity event" "items items" "payment payment" "submit submit"!important;
+  }
+  html.rk-ref4 #customerFirstPortal .rk-customer-form,
+  html.rk-ref5 #customerFirstPortal .rk-customer-form {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;
+  }
+  html.rk-ref1 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref2 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref3 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref4 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref5 #customerFirstPortal .rk-booking-back-home {
+    grid-area:back-home!important;
+    grid-column:1/-1!important;
+    justify-self:start!important;
+  }
+}
