@@ -7197,12 +7197,12 @@ html body #customerFirstPortal :is(input,select,textarea):disabled{
  (function(){
    function addTableSearch(){
      document.querySelectorAll('.table-responsive table').forEach(table=>{
-       if(table.closest('#printableSlipArea')||table.dataset.searchReady==='1')return;
+       if(table.closest('#printableSlipArea'))return;
+       if(table.dataset.searchReady==='1'){table._rkApplySearch?.();return;}
        const wrap=table.closest('.table-responsive');if(!wrap)return;
        table.dataset.searchReady='1';
        const shell=document.createElement('div');shell.className='table-search-shell';
        const toolbar=document.createElement('div');toolbar.className='table-search-toolbar';
-       if(table.dataset.searchReady==='1'){table._rkApplySearch?.();return;}
        const bookingTable=table.querySelector('#bookingTableBody')||table.id==='bookingTable';
        const caption=document.createElement('span');caption.className='table-search-caption';caption.textContent=bookingTable?'Booking Search':'रिकॉर्ड';
        const count=document.createElement('output');count.className='table-search-count';count.setAttribute('aria-live','polite');
