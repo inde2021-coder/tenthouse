@@ -409,6 +409,8 @@ fs.mkdirSync(outputDir, { recursive: true });
             isolated:document.body.classList.contains('rk-print-isolated'),
             visibleDocument:!!area?.querySelector('.rk-print-document, .rk-slip, .rk-rental-invoice'),
             printAreaDisplay:area?getComputedStyle(area).display:'missing',
+            htmlBackground:getComputedStyle(document.documentElement).backgroundColor,
+            bodyBackground:getComputedStyle(document.body).backgroundColor,
             customerPortalVisible:visible(customer),
             adminPanelVisible:visible(admin),
             customerPortalDisplay:customer?getComputedStyle(customer).display:'missing',
@@ -482,7 +484,7 @@ fs.mkdirSync(outputDir, { recursive: true });
       !item.bookingSearchCaptured || (footer && footer.display !== 'none') ||
       (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder)) || paymentFailure;
   });
-  const printIsolationFailures=(report.printDocuments||[]).filter(doc=>!doc.isolated||!doc.visibleDocument||doc.customerPortalVisible||doc.adminPanelVisible||doc.printAreaDisplay==='none');
+  const printIsolationFailures=(report.printDocuments||[]).filter(doc=>!doc.isolated||!doc.visibleDocument||doc.customerPortalVisible||doc.adminPanelVisible||doc.printAreaDisplay==='none'||doc.htmlBackground!=='rgb(255, 255, 255)'||doc.bodyBackground!=='rgb(255, 255, 255)');
   if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length || printIsolationFailures.length) {
     console.error('Visual audit failed: customer view isolation, payment visibility, booking search, print isolation, browser errors, or viewport overflow check failed.');
     process.exitCode = 1;
