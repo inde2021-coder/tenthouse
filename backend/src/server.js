@@ -166,6 +166,56 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
     clearTimeout(timeout);
   }
 }
+async function firebaseRestReadWithEtag(path, { timeoutMs = 12000 } = {}) {
+  if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
+  const tokenResult = await adminCredential.getAccessToken();
+  const accessToken = tokenResult?.access_token;
+  if (!accessToken) throw new Error('Firebase service-account access token is unavailable.');
+  const safePath = String(path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const url = new URL(`${firebaseDatabaseURL}/${safePath}.json`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { method: 'GET', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'X-Firebase-ETag': 'true' }, cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error(`Firebase database read failed (HTTP ${response.status}).`);
+    return { value: await response.json(), etag: response.headers.get('ETag') };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`Firebase database read timed out after ${timeoutMs}ms.`);
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+async function firebaseRestConditionalWrite(path, method, value, etag, { timeoutMs = 12000 } = {}) {
+  if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
+  const tokenResult = await adminCredential.getAccessToken();
+  const accessToken = tokenResult?.access_token;
+  if (!accessToken) throw new Error('Firebase service-account access token is unavailable.');
+  const safePath = String(path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const url = new URL(`${firebaseDatabaseURL}/${safePath}.json`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const headers = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
+    if (value !== undefined) headers['Content-Type'] = 'application/json';
+    if (etag) headers['If-Match'] = etag;
+    const response = await fetch(url, { method, headers, body: value === undefined ? undefined : JSON.stringify(value), cache: 'no-store', signal: controller.signal });
+    if (response.status === 412) return { committed: false, value: null };
+    if (!response.ok) throw new Error(`Firebase database write failed (HTTP ${response.status}).`);
+    const result = method === 'DELETE' ? null : await response.json().catch(() => value);
+    return { committed: true, value: result };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`Firebase database write timed out after ${timeoutMs}ms.`);
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+async function firebaseRestCreateIfAbsent(path, value) {
+  const current = await firebaseRestReadWithEtag(path);
+  if (current.value !== null) return false;
+  const result = await firebaseRestConditionalWrite(path, 'PUT', value, current.etag);
+  return result.committed;
+}
+async function firebaseRestDelete(path) {
+  await firebaseRestConditionalWrite(path, 'DELETE', undefined, null);
+}
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
@@ -1684,14 +1734,14 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     let utrKey=null;
     if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
-      const unique=await storeCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(id),createdAt:new Date().toISOString()});
+      const unique=await firebaseRestCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(id),createdAt:new Date().toISOString()});
       if(!unique)return res.status(409).json({error:'यह UTR पहले किसी भुगतान में दर्ज हो चुका है।'});
     }
-    const saved=await storeCreateIfAbsent('erpData/customerBookings/'+String(id),booking);
-    if(!saved){if(utrKey)await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें।'});}
+    const saved=await firebaseRestCreateIfAbsent('erpData/customerBookings/'+String(id),booking);
+    if(!saved){if(utrKey)await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें।'});}
     if(utrKey){
-      try{await storeSet('erpData/payments/advance-'+id,{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt});}
-      catch(error){await storeDelete('erpData/customerBookings/'+String(id)).catch(()=>{});await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});throw error;}
+      try{await firebaseRestConditionalWrite('erpData/payments/advance-'+id,'PUT',{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt},null);}
+      catch(error){await firebaseRestDelete('erpData/customerBookings/'+String(id)).catch(()=>{});await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});throw error;}
     }
     // The booking is already durable at this point. Audit logging is secondary:
     // an audit write failure must never turn a successfully saved booking into an
@@ -1720,14 +1770,15 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
   if(!adminDb)throw new Error('Booking serial counter database is unavailable.');
-  const ref=adminDb.ref('erpPrivate/bookingDisplayCounter');
-  const result=await ref.transaction(current=>{
-    const last=Number.isSafeInteger(Number(current))&&Number(current)>=999?Number(current):999;
-    return last+amount;
-  });
-  if(!result.committed)throw new Error('Booking serial allocation could not be committed.');
-  const last=Number(result.snapshot.val());
-  return Array.from({length:amount},(_,index)=>last-amount+index+1);
+  const path='erpPrivate/bookingDisplayCounter';
+  for(let attempt=0;attempt<8;attempt++){
+    const current=await firebaseRestReadWithEtag(path);
+    const last=Number.isSafeInteger(Number(current.value))&&Number(current.value)>=999?Number(current.value):999;
+    const next=last+amount;
+    const result=await firebaseRestConditionalWrite(path,'PUT',next,current.etag);
+    if(result.committed)return Array.from({length:amount},(_,index)=>next-amount+index+1);
+  }
+  throw new Error('Booking serial allocation conflicted repeatedly; please retry.');
 }
 
 app.post('/api/bookings/allocate-display-numbers', authAdmin, requireDurableStore, async (req,res) => {
