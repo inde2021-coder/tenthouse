@@ -2026,6 +2026,15 @@ test('stock form update uses authenticated optimistic-concurrency backend save',
   assert.match(success,/Stock अपडेट सुरक्षित हुआ/);
 });
 
+test('stock reservation mutation lock lease outlives the serverless request window', () => {
+  const start = server.indexOf('async function acquireStockReservationLock()');
+  const end = server.indexOf('async function reserveCustomerBookingStock', start);
+  assert.ok(start >= 0 && end > start);
+  const lock = server.slice(start, end);
+  assert.match(lock, /expiresAt: Date\.now\(\) \+ 180_000/);
+  assert.match(server, /lease longer than the serverless request window/);
+});
+
 test('stock save retries a transient RTDB abort once from a fresh durable snapshot', () => {
   const start = backend.indexOf("app.post('/api/admin/stock/save'");
   const end = backend.indexOf("app.post('/api/admin/stock/delete'", start);
