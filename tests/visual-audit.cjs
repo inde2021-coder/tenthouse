@@ -13,7 +13,7 @@ fs.mkdirSync(outputDir, { recursive: true });
   const report = {
     target: baseURL,
     generatedAt: new Date().toISOString(),
-    safety: 'Read-only UI audit. API writes, Firebase auth/database and payment endpoints are blocked. Only the public stock catalog is mocked with synthetic test data.',
+    safety: 'Production API, Firebase auth/database and payment writes are blocked. One synthetic customer booking POST is accepted only by an in-browser Playwright mock and stored in isolated browser localStorage; no external service or real business data is changed.',
     viewports: [],
     pageErrors: [],
     consoleErrors: [],
@@ -64,6 +64,15 @@ fs.mkdirSync(outputDir, { recursive: true });
           { name: 'Serving Bowl', nameEn: 'Serving Bowl', nameHi: 'सर्विंग कटोरी', qty: 120, singleRent: 2, setRent: 1 }
         ] })
       }));
+      await page.route('**/api/customer/bookings', async route => {
+        if(route.request().method()!=='POST') return route.fulfill({status:405,contentType:'application/json',body:JSON.stringify({ok:false,error:'Visual audit mock accepts POST only'})});
+        const payload=route.request().postDataJSON();
+        const booking={
+          ...payload,id:'visual-demo-001',bookingNo:'DEMO-001',status:'Pending',
+          items:(payload.items||[]).map(item=>({...item,rentPrice:2,missingCharge:20,returnedQty:0,missingQty:0}))
+        };
+        return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({ok:true,booking})});
+      });
       await page.route('**/api/public/google-client-id', route => route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -83,15 +92,8 @@ fs.mkdirSync(outputDir, { recursive: true });
           {name:'Steel Plate',nameEn:'Steel Plate',nameHi:'स्टील प्लेट',itemCode:'9001',qty:250,singleRent:2,setRent:1,missingCharge:20,barcode:'VISUAL-9001',quality:'अच्छा'},
           {name:'Steel Glass',nameEn:'Steel Glass',nameHi:'स्टील गिलास',itemCode:'9002',qty:300,singleRent:1,setRent:1,missingCharge:10,barcode:'VISUAL-9002',quality:'अच्छा'}
         ];
-        const demoBooking={
-          id:'visual-demo-001',bookingNo:'DEMO-001',name:'परीक्षण ग्राहक',mob:'0000000000',
-          address:'परीक्षण पता, जबलपुर',date:'16-12-2026',status:'Dispatched',source:'admin',
-          items:[{name:'Steel Plate',nameEn:'Steel Plate',qty:100,source:'admin',rentPrice:2,returnedQty:25,missingQty:5}],
-          dispatchEntries:[{itemIndex:0,itemName:'Steel Plate',qty:100,source:'admin',date:'16-12-2026'}],
-          actualReturnDate:'16-12-2026'
-        };
         localStorage.setItem('realStockDatabase',JSON.stringify(demoStock));
-        localStorage.setItem('softwareBookings',JSON.stringify([demoBooking]));
+        localStorage.setItem('softwareBookings',JSON.stringify([]));
         window.loadStockDropdowns?.();
         window.loadRealStockList?.();
         window.loadDispatchTable?.();
@@ -354,6 +356,42 @@ fs.mkdirSync(outputDir, { recursive: true });
           };
         });
         bookingScreens.formMetrics = bookingFormMetrics;
+
+        // Submit one complete booking through the real customer form. The POST is
+        // intercepted by the in-browser mock above; the returned booking is local-only.
+        await page.locator('#portalCustName').fill('परीक्षण ग्राहक');
+        await page.locator('#portalCustMob').fill('0000000000');
+        await page.locator('#portalCustAddress').fill('परीक्षण पता, जबलपुर');
+        await page.locator('#portalEventType').selectOption('Marriage');
+        await page.locator('#portalGuestCount').fill('100');
+        const demoDates=await page.evaluate(()=>{
+          const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+1);
+          const r=new Date(d);r.setDate(r.getDate()+1);
+          const fmt=x=>new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10);
+          return {dispatch:fmt(d),returnDate:fmt(r)};
+        });
+        await page.locator('#portalEventDate').fill(demoDates.dispatch);
+        await page.locator('#portalReturnDate').fill(demoDates.returnDate);
+        await page.locator('#portalStockSelect').selectOption('Dinner Plate');
+        await page.locator('#portalItemQty').fill('100');
+        await page.locator('#customerFirstPortal button[onclick="addSelectedItemToCart()"]').click();
+        await page.locator('#portalPayMode').selectOption('Cash');
+        await page.locator('#customerFirstPortal .rk-customer-submit').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('softwareBookings')||'[]').some(b=>String(b.id)==='visual-demo-001'),{timeout:8000});
+        const demoBookingResult=await page.evaluate(()=>{
+          const rows=JSON.parse(localStorage.getItem('softwareBookings')||'[]');
+          const booking=rows.find(b=>String(b.id)==='visual-demo-001');
+          if(!booking)return {submitted:false};
+          booking.status='Dispatched';
+          booking.dispatchEntries=(booking.items||[]).map((item,index)=>({itemIndex:index,itemName:item.name,qty:item.qty,source:'admin',date:booking.date}));
+          booking.items=(booking.items||[]).map(item=>({...item,returnedQty:25,missingQty:5}));
+          booking.actualReturnDate=new Date().toLocaleDateString('en-GB');
+          localStorage.setItem('softwareBookings',JSON.stringify(rows));
+          return {submitted:true,bookingNo:booking.bookingNo,itemCount:booking.items.length,dispatchQty:booking.dispatchEntries.reduce((n,e)=>n+Number(e.qty||0),0)};
+        });
+        if(!demoBookingResult.submitted)throw new Error('Demo booking form did not persist the mocked booking response locally');
+        report.demoBooking=demoBookingResult;
+
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(100);
       }
