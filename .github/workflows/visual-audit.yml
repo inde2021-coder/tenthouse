@@ -2,6 +2,9 @@ name: Tenthouse visual audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'audit/visual-functional-completion-2026-12-16'
 
 permissions:
   contents: read
@@ -36,6 +39,8 @@ jobs:
           cat /tmp/tenthouse-visual-server.log
           exit 1
       - name: Capture mobile, tablet, desktop and print views
+        env:
+          VISUAL_CAPTURE_ONLY: '1'
         run: node tests/visual-audit.cjs
       - name: Upload visual audit screenshots and report
         if: always()
