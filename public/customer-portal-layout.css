@@ -354,3 +354,28 @@
     width:100%!important;max-width:100%!important;
   }
 }
+
+/* Authoritative compact track view, keyed to the portal's actual state attribute. */
+html body #customerFirstPortal[data-customer-view="track"]{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+  bottom:auto!important;left:auto!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+}
+html body #customerFirstPortal[data-customer-view="track"] .customer-scroll-wrap{
+  flex:0 0 auto!important;height:auto!important;min-height:0!important;
+  max-width:100%!important;margin:0 auto!important;padding:12px 12px 18px!important;
+  gap:8px!important;overflow:visible!important;
+}
+html body #customerFirstPortal[data-customer-view="track"] .rk-hero-marquee,
+html body #customerFirstPortal[data-customer-view="track"] .rk-developer-footer,
+html body #customerFirstPortal[data-customer-view="track"] .rk-reference-benefits,
+html body #customerFirstPortal[data-customer-view="track"] .rk-reference-quick{
+  display:none!important;visibility:hidden!important;
+}
+html body #customerFirstPortal[data-customer-view="track"] .rk-customer-shell{
+  width:100%!important;max-width:760px!important;height:auto!important;
+  min-height:0!important;margin:0 auto!important;padding:0!important;
+}
+html body #customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{
+  width:100%!important;max-width:660px!important;margin:8px auto 16px!important;
+}
