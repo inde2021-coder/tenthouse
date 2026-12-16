@@ -2442,7 +2442,7 @@ app.put(['/api/customer/bookings/:id/workflow','/api/admin/bookings/:id/workflow
       current=>{
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
-        if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
+        if(!sourceMatches(current)){sourceMismatch=true;return false;}
         if (Array.isArray(workflowUpdates.partPayments)) {
           const paymentIds = workflowUpdates.partPayments.map(payment => String(payment.id || '').trim()).filter(Boolean);
           if (new Set(paymentIds).size !== paymentIds.length) {
