@@ -87,7 +87,7 @@ fs.mkdirSync(outputDir, { recursive: true });
       const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForTimeout(1200);
       // Isolated local-only demo fixture: never sent to Firebase or the backend.
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         const demoStock=Array.from({length:26},(_,index)=>({
           name:index===0?'Steel Plate':index===1?'Steel Glass':'Visual Item '+String(index+1).padStart(2,'0'),
           nameEn:index===0?'Steel Plate':index===1?'Steel Glass':'Visual Item '+String(index+1).padStart(2,'0'),
@@ -98,7 +98,7 @@ fs.mkdirSync(outputDir, { recursive: true });
         localStorage.setItem('realStockDatabase',JSON.stringify(demoStock));
         localStorage.setItem('softwareBookings',JSON.stringify([]));
         window.loadStockDropdowns?.();
-        window.loadRealStockList?.();
+        await window.loadRealStockList?.();
         window.loadDispatchTable?.();
       });
       await page.evaluate(() => window.setCustomerPanelView?.('home'));
@@ -423,7 +423,7 @@ fs.mkdirSync(outputDir, { recursive: true });
           });
           if(!report.paymentBookingNumberLookup.supported||report.paymentBookingNumberLookup.displayNumber!=='DEMO-001'||!report.paymentBookingNumberLookup.usesDisplayNumberForEntry||!report.paymentBookingNumberLookup.resolvesDisplayNumber||!report.paymentBookingNumberLookup.keepsInternalId)throw new Error('Payment Entry must display and resolve the public Booking Number while preserving the internal Firebase ID for API writes');
           await page.evaluate(()=>document.querySelectorAll('#adminPanel .page-section').forEach(section=>section.classList.toggle('active',section.id==='stock')));
-          await page.waitForTimeout(100);
+          await page.waitForFunction(()=>document.querySelectorAll('#stockTableBody tr').length===26,{timeout:3000}).catch(()=>{});
           report.stockList=await page.evaluate(()=>{
             const viewport=document.getElementById('rkStockTableViewport');
             return {rows:document.querySelectorAll('#stockTableBody tr').length,scrollHeight:viewport?.scrollHeight||0,clientHeight:viewport?.clientHeight||0,verticalOverflow:!!viewport&&viewport.scrollHeight>viewport.clientHeight+10,shopAddressField:!!document.getElementById('settingBusinessAddress')};
@@ -433,7 +433,10 @@ fs.mkdirSync(outputDir, { recursive: true });
           await page.waitForTimeout(80);
           report.stockList.lastVisibleRow=await page.locator('#stockTableBody tr:last-child').innerText();
           await page.screenshot({path:path.join(outputDir,'admin-stock-26-rows-bottom.png'),fullPage:false,animations:'disabled'});
-          if(report.stockList.rows!==26||!report.stockList.verticalOverflow||!report.stockList.lastVisibleRow.includes('Visual Item 26')||!report.stockList.shopAddressField)throw new Error('Admin Stock did not render and scroll through all 26 rows or Settings shop address field is missing');
+          if(!report.stockList.shopAddressField)throw new Error('Settings shop address field #settingBusinessAddress is missing');
+          if(report.stockList.rows!==26)throw new Error('Admin Stock rendered '+report.stockList.rows+' rows; expected 26');
+          if(!report.stockList.verticalOverflow)throw new Error('Admin Stock viewport has no vertical overflow for 26 rows');
+          if(!String(report.stockList.lastVisibleRow||'').includes('Visual Item 26'))throw new Error('Admin Stock bottom row is not reachable: '+String(report.stockList.lastVisibleRow||'empty'));
           await page.evaluate(()=>{
             const admin=document.querySelector('#adminPanel');
             if(admin)admin.style.setProperty('display','none','important');
