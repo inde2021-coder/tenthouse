@@ -3353,7 +3353,7 @@ This short source note deliberately contains no UI markup or script/style tags.
                 if(!response.ok){
                     const fieldErrors=data.details?.fieldErrors||{};
                     const detail=Object.entries(fieldErrors).flatMap(([field,messages])=>(Array.isArray(messages)?messages:[messages]).map(message=>field+': '+message)).join(' · ');
-                    throw new Error([data.error||'बुकिंग सर्वर पर सेव नहीं हुई',detail].filter(Boolean).join(' — '));
+                    throw new Error(['HTTP '+response.status,data.error||'बुकिंग सर्वर पर सेव नहीं हुई',detail].filter(Boolean).join(' — '));
                 }
                 const booking=data.booking;
                 if(data.ok!==true||!booking||booking.id==null)throw new Error(data.message||'सर्वर ने बुकिंग सेव होने की पुष्टि नहीं दी।');
