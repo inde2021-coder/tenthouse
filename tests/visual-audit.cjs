@@ -192,6 +192,10 @@ fs.mkdirSync(outputDir, { recursive: true });
         }
       }
 
+      // Return to the home hero before opening the booking form; search's back action opens booking directly.
+      await page.evaluate(() => window.setCustomerPanelView?.('home'));
+      await page.waitForTimeout(180);
+
       // Capture the complete booking flow visually without submitting or writing data.
       const bookingScreens = { captured: false, sections: [], paymentStates: [] };
       const bookingButton = page.getByRole('button', { name: /^बुकिंग करें$/ }).first();
