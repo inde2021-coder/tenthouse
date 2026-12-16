@@ -147,12 +147,13 @@ fs.mkdirSync(outputDir, { recursive: true });
 
       // The customer search and booking return controls are safe navigation-only actions.
       let searchCaptured = false;
+      let bookingSearchLayout = null;
       const searchButton = page.getByRole('button', { name: /पुरानी बुकिंग खोज/ }).first();
       if (await searchButton.count() && await searchButton.isVisible()) {
         await searchButton.click({ timeout: 5000 });
         await page.waitForTimeout(250);
         report.viewports[report.viewports.length] = report.viewports[report.viewports.length] || {};
-        const bookingSearchLayout = await page.evaluate(() => {
+        bookingSearchLayout = await page.evaluate(() => {
           const selectors = [
             '#customerFirstPortal',
             '#customerFirstPortal .customer-scroll-wrap',
@@ -201,7 +202,7 @@ fs.mkdirSync(outputDir, { recursive: true });
         httpStatus: response?.status() ?? null,
         ...initialMetrics,
         bookingSearchCaptured: searchCaptured,
-        bookingSearchLayout: typeof bookingSearchLayout === 'undefined' ? null : bookingSearchLayout
+        bookingSearchLayout
       });
       await context.close();
     }
