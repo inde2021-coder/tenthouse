@@ -22,8 +22,8 @@ test('cancelled backend bookings are imported on a fresh Admin device for search
   const start = html.indexOf('async function syncCustomerBookingsFromBackend');
   const end = html.indexOf('function startCustomerBookingAutoSync', start);
   const sync = html.slice(start, end);
-  assert.doesNotMatch(sync, /if\\(remote\\.status===['"]Cancelled['"]\\)/,
+  assert.doesNotMatch(sync, /if\(remote\.status===['"]Cancelled['"]\)/,
     'cancelled records must use the same import/merge path as other booking statuses');
-  assert.match(sync, /if\\(!existing\\)\\{[\\s\\S]*?local\\.push\\(imported\\);byId\\.set\\(key,imported\\);added\\+\\+/);
-  assert.match(sync, /Object\\.assign\\(existing,remote/);
+  assert.match(sync, /if\(!existing\)\{[\s\S]*?local\.push\(imported\);byId\.set\(key,imported\);added\+\+/);
+  assert.match(sync, /Object\.assign\(existing,remote/);
 });
