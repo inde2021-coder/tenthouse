@@ -49,3 +49,7 @@ test('all document-specific print presentation is consolidated in the authoritat
  assert.match(css,/rk-shop-brand img/);
  for(const old of ['rk-colorful-print-slips-v1','rk-compact-color-print-v2','rk-reference-exact-print-format-v1','rk-reliable-invoice-slip-print-fix']) assert.equal(html.includes(old),false,old+' legacy print layer removed');
 });
+
+test('legacy hero viewport rules cannot reapply a dark document print background',()=>{
+ assert.doesNotMatch(html, /@media\\s+print\\s*\\{html body #printableSlipArea \\.rk-print-document\\{background:#10233a!important/);
+});
