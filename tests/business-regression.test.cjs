@@ -3843,6 +3843,20 @@ test('customer booking serials and durable writes use bounded Firebase REST comp
   assert.match(route, /firebaseRestCreateIfAbsent\('erpData\/customerBookings\//);
   assert.match(route, /firebaseRestConditionalWrite\('erpData\/payments\/advance-/);
 });
+test('customer booking request IDs are atomically idempotent across concurrent submissions', () => {
+  const routeStart=backend.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd=backend.indexOf("\napp.",routeStart+10);
+  const route=backend.slice(routeStart,routeEnd>routeStart?routeEnd:undefined);
+  assert.match(route,/customerBookingRequestIndex\/\+phoneKey\(parsed\.data\.requestId\)/);
+  assert.match(route,/const priorIndex=await storeGet\(requestIndexPath\)/);
+  assert.match(route,/firebaseRestCreateIfAbsent\(requestIndexPath,\{bookingId:String\(id\),createdAt:booking\.createdAt\}\)/);
+  assert.match(route,/idempotent:true/);
+  assert.ok(route.indexOf("firebaseRestCreateIfAbsent('erpData/customerBookings/'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath"));
+  assert.ok(route.indexOf("firebaseRestConditionalWrite('erpData/payments/advance-'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath"),
+    'the idempotency key is claimed only after the optional payment write succeeds');
+  assert.match(route,/firebaseRestDelete\('erpData\/payments\/advance-'\+id\)/);
+});
+
 test('new customer bookings queue pending WhatsApp template only after durable booking save', () => {
   const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
   assert.notEqual(routeStart, -1, 'customer booking endpoint must exist');
