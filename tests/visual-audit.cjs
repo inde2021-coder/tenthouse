@@ -22,9 +22,11 @@ fs.mkdirSync(outputDir, { recursive: true });
 
   try {
     for (const viewport of [
+      { name: 'mobile-compact', width: 320, height: 740 },
       { name: 'mobile', width: 390, height: 844 },
       { name: 'tablet', width: 768, height: 1024 },
-      { name: 'desktop', width: 1440, height: 900 }
+      { name: 'desktop', width: 1440, height: 900 },
+      { name: 'desktop-wide', width: 1920, height: 1080 }
     ]) {
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
