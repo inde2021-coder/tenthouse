@@ -18,3 +18,13 @@ test('customer hero booking and search actions remain tappable and exclusive on 
     assert.match(html, /id="rkTrackMobile"/, file + ' must keep the mobile verification field');
   }
 });
+
+
+test('customer booking tracker translates every persisted workflow status', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'backend/public/index.html'), 'utf8');
+  const match = html.match(/const statusLabels=\\{([^}]+)\\};/);
+  assert.ok(match, 'customer tracker status label map must exist');
+  for (const status of ['Pending Approval', 'Confirmed', 'Rejected', 'Cancelled', 'Dispatched', 'Partially Returned', 'Returned']) {
+    assert.match(match[1], new RegExp("['\\\"]?" + status.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + "['\\\"]?:"), status + ' must have a customer-facing label');
+  }
+});
