@@ -9239,7 +9239,7 @@ function ensureActions(){
   if(complete){complete.disabled=!hasRemaining;complete.title=hasRemaining?'बाकी सामान Dispatch करें':'इस बुकिंग का पूरा सामान पहले ही Dispatch हो चुका है';}
   if(complete)complete.onclick=()=>{const id=selectedId(),booking=selectedBooking();if(id&&booking&&hasRemaining)completeDispatch(id,bookingSourceKey(booking));else showActionMessage(id?'इस बुकिंग का पूरा सामान पहले ही Dispatch हो चुका है।':'पहले Booking खोजें।','warning');};
   if(print)print.onclick=()=>{const id=selectedId(),booking=selectedBooking();if(id&&booking)printDispatchSlip(id,bookingSourceKey(booking));else showActionMessage('पहले Booking खोजें।','error');};
-  if(wa)wa.onclick=()=>{const id=selectedId();if(id)sendWhatsAppMessage(id,'dispatch');else showActionMessage('पहले Booking खोजें।','error');};
+  if(wa)wa.onclick=()=>{const id=selectedId(),booking=selectedBooking();if(id&&booking)sendWhatsAppMessage(id,'dispatch',bookingSourceKey(booking));else showActionMessage('पहले Booking खोजें।','error');};
  }
  window.printDispatchSlip=function(id,source=''){
   const candidates=getBookings().filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob||'')===String(id))&&(!source||bookingSourceKey(x)===String(source).trim().toLowerCase()));

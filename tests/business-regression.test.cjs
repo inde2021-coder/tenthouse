@@ -4328,5 +4328,6 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.match(dispatch, /const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch accepts source while retaining the legacy function signature');
   assert.match(dispatch, /bookings\.filter\(x=>String\(x\.id\)===String\(id\)&&\(!source\|\|bookingSourceKey\(x\)===String\(source\)\.trim\(\)\.toLowerCase\(\)\)\)/, 'dispatch must not select the first duplicate ID');
   assert.match(module, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
+  assert.match(module, /sendWhatsAppMessage\(id,'dispatch',bookingSourceKey\(booking\)\)/, 'WhatsApp action must preserve booking source');
   assert.match(html, /window\.printDispatchSlip=function\(id,source=''\)/, 'dispatch slip lookup must accept the selected source');
 });
