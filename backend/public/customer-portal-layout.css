@@ -278,3 +278,26 @@
     justify-self:start!important;
   }
 }
+
+/* The one-column phone layout also needs an explicit first grid area;
+   otherwise the back button auto-places after the submit action. */
+@media (max-width:720px) {
+  html.rk-ref1 #customerFirstPortal .rk-customer-form,
+  html.rk-ref2 #customerFirstPortal .rk-customer-form,
+  html.rk-ref3 #customerFirstPortal .rk-customer-form,
+  html.rk-ref4 #customerFirstPortal .rk-customer-form,
+  html.rk-ref5 #customerFirstPortal .rk-customer-form {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;
+  }
+  html.rk-ref1 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref2 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref3 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref4 #customerFirstPortal .rk-booking-back-home,
+  html.rk-ref5 #customerFirstPortal .rk-booking-back-home {
+    grid-area:back-home!important;
+    grid-column:1/-1!important;
+    width:100%!important;
+    justify-self:stretch!important;
+  }
+}
