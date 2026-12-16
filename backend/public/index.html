@@ -3344,11 +3344,19 @@ This short source note deliberately contains no UI markup or script/style tags.
             if(globalThis.__rkCustomerBookingInProgress){showActionMessage('बुकिंग पहले से सर्वर पर भेजी जा रही है; कृपया प्रतीक्षा करें।','warning');return;}
             globalThis.__rkCustomerBookingInProgress=true;
             try{
-                const response=await fetch(api+'/api/customer/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+                if(!api)throw new Error('Backend API URL उपलब्ध नहीं है। पेज रीफ्रेश करें और Admin से Backend URL जाँचें।');
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/customer/bookings',{
+                    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+                    body:JSON.stringify(payload),cache:'no-store'
+                });
                 const data=await response.json().catch(()=>({}));
-                if(!response.ok)throw new Error(data.error||'बुकिंग सर्वर पर सेव नहीं हुई');
+                if(!response.ok){
+                    const fieldErrors=data.details?.fieldErrors||{};
+                    const detail=Object.entries(fieldErrors).flatMap(([field,messages])=>(Array.isArray(messages)?messages:[messages]).map(message=>field+': '+message)).join(' · ');
+                    throw new Error([data.error||'बुकिंग सर्वर पर सेव नहीं हुई',detail].filter(Boolean).join(' — '));
+                }
                 const booking=data.booking;
-                if(!booking||booking.id==null)throw new Error('सर्वर से सही Booking ID नहीं मिली');
+                if(data.ok!==true||!booking||booking.id==null)throw new Error(data.message||'सर्वर ने बुकिंग सेव होने की पुष्टि नहीं दी।');
                 const bookings=safeGetStorage('softwareBookings',[]);
                 if(!bookings.some(x=>String(x.id)===String(booking.id)))bookings.push(booking);
                 safeSetStorage('softwareBookings',bookings);
@@ -5653,7 +5661,6 @@ This short source note deliberately contains no UI markup or script/style tags.
         try { if (typeof loadThirdPartyLedger === "function") window.loadThirdPartyLedger = loadThirdPartyLedger; } catch (_) {}
         try { if (typeof mergeDuplicateStockRows === "function") window.mergeDuplicateStockRows = mergeDuplicateStockRows; } catch (_) {}
         try { if (typeof moneyToPaise === "function") window.moneyToPaise = moneyToPaise; } catch (_) {}
-        try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
         try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
         try { if (typeof refreshLocalAdminGate === "function") window.refreshLocalAdminGate = refreshLocalAdminGate; } catch (_) {}
         try { if (typeof handleLocalAdminLogin === "function") window.handleLocalAdminLogin = handleLocalAdminLogin; } catch (_) {}
@@ -5711,111 +5718,6 @@ This short source note deliberately contains no UI markup or script/style tags.
         try { if (typeof updateDynamicPaymentQR === "function") window.updateDynamicPaymentQR = updateDynamicPaymentQR; } catch (_) {}
         try { if (typeof updatePaymentTotals === "function") window.updatePaymentTotals = updatePaymentTotals; } catch (_) {}
         try { if (typeof verifyCustomerOtp === "function") window.verifyCustomerOtp = verifyCustomerOtp; } catch (_) {}
-        // Robust inline-action compatibility: expose every main-script function explicitly.
-        // This keeps table buttons callable even when embedded WebView/global binding differs.
-        try { if (typeof addItemToPendingBookingDispatch === "function") window.addItemToPendingBookingDispatch = addItemToPendingBookingDispatch; } catch (_) {}
-        try { if (typeof addSelectedItemToCart === "function") window.addSelectedItemToCart = addSelectedItemToCart; } catch (_) {}
-        try { if (typeof addShortageToParty === "function") window.addShortageToParty = addShortageToParty; } catch (_) {}
-        try { if (typeof addThirdPartyItemToDispatch === "function") window.addThirdPartyItemToDispatch = addThirdPartyItemToDispatch; } catch (_) {}
-
-        try { if (typeof applyCustomerTableSearch === "function") window.applyCustomerTableSearch = applyCustomerTableSearch; } catch (_) {}
-        try { if (typeof applyInvoiceAdjustments === "function") window.applyInvoiceAdjustments = applyInvoiceAdjustments; } catch (_) {}
-        try { if (typeof approveBooking === "function") window.approveBooking = approveBooking; } catch (_) {}
-        try { if (typeof calculateBookingBaseRent === "function") window.calculateBookingBaseRent = calculateBookingBaseRent; } catch (_) {}
-        try { if (typeof calculateBookingTotalRent === "function") window.calculateBookingTotalRent = calculateBookingTotalRent; } catch (_) {}
-        try { if (typeof calculateRentalDays === "function") window.calculateRentalDays = calculateRentalDays; } catch (_) {}
-        try { if (typeof changeCalendarMonth === "function") window.changeCalendarMonth = changeCalendarMonth; } catch (_) {}
-        try { if (typeof closeAppMenu === "function") window.closeAppMenu = closeAppMenu; } catch (_) {}
-        try { if (typeof closeBarcodeModal === "function") window.closeBarcodeModal = closeBarcodeModal; } catch (_) {}
-        try { if (typeof closeWelcomeOverlay === "function") window.closeWelcomeOverlay = closeWelcomeOverlay; } catch (_) {}
-        try { if (typeof completeDispatch === "function") window.completeDispatch = completeDispatch; } catch (_) {}
-        try { if (typeof completeManualReturnProcess === "function") window.completeManualReturnProcess = completeManualReturnProcess; } catch (_) {}
-        try { if (typeof currentPaymentBooking === "function") window.currentPaymentBooking = currentPaymentBooking; } catch (_) {}
-        try { if (typeof deleteBooking === "function") window.deleteBooking = deleteBooking; } catch (_) {}
-        try { if (typeof deleteBookingFromPaymentLedger === "function") window.deleteBookingFromPaymentLedger = deleteBookingFromPaymentLedger; } catch (_) {}
-        try { if (typeof deleteIncomeExpense === "function") window.deleteIncomeExpense = deleteIncomeExpense; } catch (_) {}
-        try { if (typeof deletePurchase === "function") window.deletePurchase = deletePurchase; } catch (_) {}
-        try { if (typeof deleteStockItem === "function") window.deleteStockItem = deleteStockItem; } catch (_) {}
-        try { if (typeof deleteThirdPartyEntry === "function") window.deleteThirdPartyEntry = deleteThirdPartyEntry; } catch (_) {}
-        try { if (typeof deleteThirdPartyPayment === "function") window.deleteThirdPartyPayment = deleteThirdPartyPayment; } catch (_) {}
-        try { if (typeof editBooking === "function") window.editBooking = editBooking; } catch (_) {}
-        try { if (typeof editIncomeExpense === "function") window.editIncomeExpense = editIncomeExpense; } catch (_) {}
-        try { if (typeof editPurchase === "function") window.editPurchase = editPurchase; } catch (_) {}
-        try { if (typeof editStockItem === "function") window.editStockItem = editStockItem; } catch (_) {}
-        try { if (typeof editThirdPartyEntry === "function") window.editThirdPartyEntry = editThirdPartyEntry; } catch (_) {}
-        try { if (typeof escapeHtml === "function") window.escapeHtml = escapeHtml; } catch (_) {}
-        try { if (typeof escapeJs === "function") window.escapeJs = escapeJs; } catch (_) {}
-        try { if (typeof exportFullBackup === "function") window.exportFullBackup = exportFullBackup; } catch (_) {}
-        try { if (typeof exportGstr1Report === "function") window.exportGstr1Report = exportGstr1Report; } catch (_) {}
-        try { if (typeof exportLedgerToExcel === "function") window.exportLedgerToExcel = exportLedgerToExcel; } catch (_) {}
-        try { if (typeof generatePaymentQr === "function") window.generatePaymentQr = generatePaymentQr; } catch (_) {}
-        try { if (typeof getBookingPaidAmount === "function") window.getBookingPaidAmount = getBookingPaidAmount; } catch (_) {}
-        try { if (typeof getEffectiveMissingCharge === "function") window.getEffectiveMissingCharge = getEffectiveMissingCharge; } catch (_) {}
-        try { if (typeof handleDirectAdminLogin === "function") window.handleDirectAdminLogin = handleDirectAdminLogin; } catch (_) {}
-        try { if (typeof handleImageUpload === "function") window.handleImageUpload = handleImageUpload; } catch (_) {}
-        try { if (typeof handleShopNameTripleClick === "function") window.handleShopNameTripleClick = handleShopNameTripleClick; } catch (_) {}
-        try { if (typeof importStockFromCSV === "function") window.importStockFromCSV = importStockFromCSV; } catch (_) {}
-        try { if (typeof initFirebaseConnection === "function") window.initFirebaseConnection = initFirebaseConnection; } catch (_) {}
-        try { if (typeof loadAllFirebaseData === "function") window.loadAllFirebaseData = loadAllFirebaseData; } catch (_) {}
-        try { if (typeof loadBookingsListTable === "function") window.loadBookingsListTable = loadBookingsListTable; } catch (_) {}
-        try { if (typeof loadCalendarGrid === "function") window.loadCalendarGrid = loadCalendarGrid; } catch (_) {}
-        try { if (typeof loadCustomerList === "function") window.loadCustomerList = loadCustomerList; } catch (_) {}
-        try { if (typeof loadDispatchTable === "function") window.loadDispatchTable = loadDispatchTable; } catch (_) {}
-        try { if (typeof loadIncomeExpenseTable === "function") window.loadIncomeExpenseTable = loadIncomeExpenseTable; } catch (_) {}
-        try { if (typeof loadInstallmentsTable === "function") window.loadInstallmentsTable = loadInstallmentsTable; } catch (_) {}
-        try { if (typeof loadMasterLedgerData === "function") window.loadMasterLedgerData = loadMasterLedgerData; } catch (_) {}
-        try { if (typeof loadPaymentLedgerTable === "function") window.loadPaymentLedgerTable = loadPaymentLedgerTable; } catch (_) {}
-        try { if (typeof loadPurchaseTable === "function") window.loadPurchaseTable = loadPurchaseTable; } catch (_) {}
-        try { if (typeof loadRealStockList === "function") window.loadRealStockList = loadRealStockList; } catch (_) {}
-        try { if (typeof loadReturnBookingForCounting === "function") window.loadReturnBookingForCounting = loadReturnBookingForCounting; } catch (_) {}
-        try { if (typeof loadSettingsToUI === "function") window.loadSettingsToUI = loadSettingsToUI; } catch (_) {}
-        try { if (typeof loadStockDropdowns === "function") window.loadStockDropdowns = loadStockDropdowns; } catch (_) {}
-        try { if (typeof loadThirdPartyDropdownsForDispatch === "function") window.loadThirdPartyDropdownsForDispatch = loadThirdPartyDropdownsForDispatch; } catch (_) {}
-        try { if (typeof loadThirdPartyLedger === "function") window.loadThirdPartyLedger = loadThirdPartyLedger; } catch (_) {}
-        try { if (typeof mergeDuplicateStockRows === "function") window.mergeDuplicateStockRows = mergeDuplicateStockRows; } catch (_) {}
-        try { if (typeof moneyToPaise === "function") window.moneyToPaise = moneyToPaise; } catch (_) {}
-        try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
-        try { if (typeof openDueInstallment === "function") window.openDueInstallment = openDueInstallment; } catch (_) {}
-        try { if (typeof phoneCallLink === "function") window.phoneCallLink = phoneCallLink; } catch (_) {}
-        try { if (typeof populateTpItemsForParty === "function") window.populateTpItemsForParty = populateTpItemsForParty; } catch (_) {}
-        try { if (typeof printDispatchSlip === "function") window.printDispatchSlip = printDispatchSlip; } catch (_) {}
-        try { if (typeof printInvoice === "function") window.printInvoice = printInvoice; } catch (_) {}
-        try { if (typeof printReturnSlip === "function") window.printReturnSlip = printReturnSlip; } catch (_) {}
-        try { if (typeof printSingleBarcode === "function") window.printSingleBarcode = printSingleBarcode; } catch (_) {}
-        try { if (typeof recordThirdPartyPayment === "function") window.recordThirdPartyPayment = recordThirdPartyPayment; } catch (_) {}
-        try { if (typeof recoverMissingItem === "function") window.recoverMissingItem = recoverMissingItem; } catch (_) {}
-        try { if (typeof rejectBooking === "function") window.rejectBooking = rejectBooking; } catch (_) {}
-        try { if (typeof renderCustomerCart === "function") window.renderCustomerCart = renderCustomerCart; } catch (_) {}
-        try { if (typeof renderDashboardLineGraph === "function") window.renderDashboardLineGraph = renderDashboardLineGraph; } catch (_) {}
-        try { if (typeof renderMissingItems === "function") window.renderMissingItems = renderMissingItems; } catch (_) {}
-        try { if (typeof renderMissingRecoveryRows === "function") window.renderMissingRecoveryRows = renderMissingRecoveryRows; } catch (_) {}
-        try { if (typeof renderStockShortages === "function") window.renderStockShortages = renderStockShortages; } catch (_) {}
-        try { if (typeof resetAllSoftwareData === "function") window.resetAllSoftwareData = resetAllSoftwareData; } catch (_) {}
-        try { if (typeof resetSettingsSection === "function") window.resetSettingsSection = resetSettingsSection; } catch (_) {}
-        try { if (typeof restoreFullBackup === "function") window.restoreFullBackup = restoreFullBackup; } catch (_) {}
-        try { if (typeof returnToCustomerPortal === "function") window.returnToCustomerPortal = returnToCustomerPortal; } catch (_) {}
-        try { if (typeof runOcrScan === "function") window.runOcrScan = runOcrScan; } catch (_) {}
-        try { if (typeof safeGetStorage === "function") window.safeGetStorage = safeGetStorage; } catch (_) {}
-        try { if (typeof safeSetStorage === "function") window.safeSetStorage = safeSetStorage; } catch (_) {}
-        try { if (typeof saveCustomerBooking === "function") window.saveCustomerBooking = saveCustomerBooking; } catch (_) {}
-        try { if (typeof saveDailyExpense === "function") window.saveDailyExpense = saveDailyExpense; } catch (_) {}
-        try { if (typeof saveInstallment === "function") window.saveInstallment = saveInstallment; } catch (_) {}
-        try { if (typeof savePurchaseEntry === "function") window.savePurchaseEntry = savePurchaseEntry; } catch (_) {}
-        try { if (typeof saveSettings === "function") window.saveSettings = saveSettings; } catch (_) {}
-        try { if (typeof saveSettingsSection === "function") window.saveSettingsSection = saveSettingsSection; } catch (_) {}
-        try { if (typeof saveStockItemReal === "function") window.saveStockItemReal = saveStockItemReal; } catch (_) {}
-        try { if (typeof saveThirdPartyEntry === "function") window.saveThirdPartyEntry = saveThirdPartyEntry; } catch (_) {}
-        try { if (typeof searchBillingCustomer === "function") window.searchBillingCustomer = searchBillingCustomer; } catch (_) {}
-        try { if (typeof searchDispatchBooking === "function") window.searchDispatchBooking = searchDispatchBooking; } catch (_) {}
-        try { if (typeof sendWhatsAppMessage === "function") window.sendWhatsAppMessage = sendWhatsAppMessage; } catch (_) {}
-        try { if (typeof showActionMessage === "function") window.showActionMessage = showActionMessage; } catch (_) {}
-
-        try { if (typeof switchTab === "function") window.switchTab = switchTab; } catch (_) {}
-        try { if (typeof syncToCloud === "function") window.syncToCloud = syncToCloud; } catch (_) {}
-        try { if (typeof toggleAppMenu === "function") window.toggleAppMenu = toggleAppMenu; } catch (_) {}
-        try { if (typeof togglePaymentFields === "function") window.togglePaymentFields = togglePaymentFields; } catch (_) {}
-        try { if (typeof toggleThirdPartyDispatchBox === "function") window.toggleThirdPartyDispatchBox = toggleThirdPartyDispatchBox; } catch (_) {}
-        try { if (typeof updateDynamicPaymentQR === "function") window.updateDynamicPaymentQR = updateDynamicPaymentQR; } catch (_) {}
         // Explicit global exports are required by inline HTML handlers and the secret admin entry.
         try { if (typeof revealAdminGate === "function") window.revealAdminGate = revealAdminGate; } catch (_) {}
         try { if (typeof openCustomerLogin === "function") window.openCustomerLogin = openCustomerLogin; } catch (_) {}
