@@ -185,6 +185,14 @@ async function firebaseRestReadWithEtag(path, { timeoutMs = 12000 } = {}) {
   } finally { clearTimeout(timeout); }
 }
 async function firebaseRestConditionalWrite(path, method, value, etag, { timeoutMs = 12000 } = {}) {
+  if (isFirebaseDatabaseEmulator) {
+    if (!adminDb) throw new Error('Firebase database emulator is not configured.');
+    if (etag) throw new Error('ETag writes are handled through emulator transactions.');
+    const ref = adminDb.ref(path);
+    if (method === 'DELETE') { await ref.remove(); return { committed: true, value: null }; }
+    if (method === 'PUT') { await ref.set(value); return { committed: true, value }; }
+    throw new Error('Unsupported Firebase emulator write method.');
+  }
   if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
   const tokenResult = await adminCredential.getAccessToken();
   const accessToken = tokenResult?.access_token;
@@ -208,6 +216,13 @@ async function firebaseRestConditionalWrite(path, method, value, etag, { timeout
   } finally { clearTimeout(timeout); }
 }
 async function firebaseRestCreateIfAbsent(path, value) {
+  // Emulator Admin SDK transactions provide the same create-if-absent guarantee
+  // without requiring a production service-account OAuth token.
+  if (isFirebaseDatabaseEmulator) {
+    if (!adminDb) throw new Error('Firebase database emulator is not configured.');
+    const result = await adminDb.ref(path).transaction(current => current === null ? value : undefined);
+    return result.committed;
+  }
   const current = await firebaseRestReadWithEtag(path);
   if (current.value !== null) return false;
   if (!current.etag) throw new Error('Firebase did not return an ETag; safe create was stopped.');
@@ -1859,8 +1874,17 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
 });
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
-  if(!adminCredential || !firebaseDatabaseURL)throw new Error('Booking serial counter database is unavailable.');
   const path='erpPrivate/bookingDisplayCounter';
+  if(isFirebaseDatabaseEmulator&&adminDb){
+    const result=await adminDb.ref(path).transaction(current=>{
+      const last=Number.isSafeInteger(Number(current))&&Number(current)>=999?Number(current):999;
+      return last+amount;
+    });
+    if(!result.committed)throw new Error('Booking serial allocation could not be committed.');
+    const next=Number(result.snapshot.val());
+    return Array.from({length:amount},(_,index)=>next-amount+index+1);
+  }
+  if(!adminCredential || !firebaseDatabaseURL)throw new Error('Booking serial counter database is unavailable.');
   for(let attempt=0;attempt<8;attempt++){
     const current=await firebaseRestReadWithEtag(path);
     if(!current.etag)throw new Error('Firebase did not return an ETag; safe booking serial allocation was stopped.');
