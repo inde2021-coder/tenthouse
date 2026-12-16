@@ -191,7 +191,7 @@
   html.rk-ref5 #customerFirstPortal .rk-customer-shell {
     display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
-    grid-template-areas:"booking" "tracking" "benefits" "quick" "footer"!important;
+    grid-template-areas:"booking" "tracking" "benefits" "footer"!important;
     align-items:start!important;
   }
   html.rk-ref1 #customerFirstPortal .rk-customer-form,
@@ -201,7 +201,7 @@
   html.rk-ref5 #customerFirstPortal .rk-customer-form {
     display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
-    grid-template-areas:"identity" "event" "items" "payment" "submit"!important;
+    grid-template-areas:"back-home" "identity" "event" "items" "payment" "submit"!important;
     gap:10px!important;
   }
   html.rk-ref1 #customerFirstPortal .rk-customer-form,
@@ -241,6 +241,7 @@
   html.rk-ref3 #customerFirstPortal .rk-booking-back-home,
   html.rk-ref4 #customerFirstPortal .rk-booking-back-home,
   html.rk-ref5 #customerFirstPortal .rk-booking-back-home {
+    grid-area:back-home!important;
     grid-column:1/-1!important;
     width:100%!important;
   }
