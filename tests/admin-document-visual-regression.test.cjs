@@ -51,5 +51,5 @@ test('all document-specific print presentation is consolidated in the authoritat
 });
 
 test('legacy hero viewport rules cannot reapply a dark document print background',()=>{
- assert.doesNotMatch(html, /@media\\s+print\\s*\\{html body #printableSlipArea \\.rk-print-document\\{background:#10233a!important/);
+ assert.equal(html.includes('@media print{html body #printableSlipArea .rk-print-document{background:#10233a!important'),false);
 });
