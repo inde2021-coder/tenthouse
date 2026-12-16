@@ -3712,6 +3712,8 @@ test('Admin-origin dispatch and return use the authenticated server workflow and
   assert.match(route,/source:z\.enum\(\['customer-portal','whatsapp','admin'\]\)/);
   assert.match(route,/resolveAdminBookingRecordPath\(req\.params\.id\)/);
   assert.match(route,/reserveCustomerBookingStock\(candidateWorkflowBooking, workflowSource\)/);
+  assert.match(route,/if\(!sourceMatches\(current\)\)\{sourceMismatch=true;return false;\}/);
+  assert.match(route,/releaseCustomerBookingStockReservation\(req\.params\.id, workflowSource\)/);
   const sync=sourceBetween('async function syncCustomerBookingWorkflow(booking,queueOnFailure=true)','async function flushPendingCustomerWorkflowSync()');
   assert.match(sync,/source==='admin'\?'\/api\/admin\/bookings\/'/);
   const dispatch=sourceBetween('async function completeDispatch(id)','function printDispatchSlip(id)');
