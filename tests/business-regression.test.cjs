@@ -3881,7 +3881,7 @@ test('dispatch itemized controller is the single owner of booking selection, ite
   assert.match(itemized,/window\.searchDispatchBooking=function\(\)/);
   assert.match(itemized,/function ensureActions\(\)/);
   assert.match(itemized,/completeDispatch\(id,bookingSourceKey\(booking\)\)/);
-  assert.match(itemized,/printDispatchSlip\(id\)/);
+  assert.match(itemized,/printDispatchSlip\(id,bookingSourceKey\(booking\)\)/);
 });
 
 test('dispatch item table renders the selected booking and refreshes after persisted item changes', () => {

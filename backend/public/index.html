@@ -9241,7 +9241,8 @@ function ensureActions(){
   if(print)print.onclick=()=>{const id=selectedId(),booking=selectedBooking();if(id&&booking)printDispatchSlip(id,bookingSourceKey(booking));else showActionMessage('पहले Booking खोजें।','error');};
   if(wa)wa.onclick=()=>{const id=selectedId(),booking=selectedBooking();if(id&&booking)sendWhatsAppMessage(id,'dispatch',bookingSourceKey(booking));else showActionMessage('पहले Booking खोजें।','error');};
  }
- window.printDispatchSlip=function(id,source=''){
+ window.printDispatchSlip=function(id){
+  const source=arguments.length>1?arguments[1]:'';
   const candidates=getBookings().filter(x=>(String(x.id)===String(id)||String(x.bookingNo||'')===String(id)||String(x.mob||'')===String(id))&&(!source||bookingSourceKey(x)===String(source).trim().toLowerCase()));
   if(candidates.length!==1){showActionMessage(candidates.length?'एक से अधिक बुकिंग मिली हैं। Booking ID से खोजें।':'बुकिंग नहीं मिली।','error');return;}
   const b=candidates[0],settings=safeGetStorage('softwareSettings',{})||{};
