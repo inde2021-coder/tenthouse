@@ -24,6 +24,7 @@ import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
+import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -301,6 +302,48 @@ async function storeTransitionPendingPayment(path, update) {
   memoryStore.set(path, next);
   return next;
 }
+async function claimCustomerBookingRequest(requestId, bookingId) {
+  const path = 'erpPrivate/customerBookingRequests/' + requestId;
+  const owner = crypto.randomUUID();
+  const claim = { bookingId: String(bookingId), owner };
+  if (adminDb) {
+    const result = await adminDb.ref(path).transaction(current => {
+      const decision = evaluateRequestIdClaim(current, claim);
+      return decision.claimed ? decision.record : undefined;
+    }, undefined, false);
+    return { claimed: result.committed, record: result.snapshot?.val() || null, owner, path };
+  }
+  if (isProd) throw new Error('Persistent Firebase database is not configured.');
+  const decision = evaluateRequestIdClaim(memoryStore.get(path) || null, claim);
+  if (decision.claimed) memoryStore.set(path, decision.record);
+  return { claimed: decision.claimed, record: decision.record, owner, path };
+}
+async function completeCustomerBookingRequest(claim) {
+  if (!claim) return false;
+  if (adminDb) {
+    const result = await adminDb.ref(claim.path).transaction(current =>
+      completeRequestIdClaim(current, claim.owner), undefined, false);
+    return result.committed;
+  }
+  const next = completeRequestIdClaim(memoryStore.get(claim.path), claim.owner);
+  if (!next) return false;
+  memoryStore.set(claim.path, next);
+  return true;
+}
+async function releaseCustomerBookingRequest(claim) {
+  if (!claim) return false;
+  if (adminDb) {
+    const result = await adminDb.ref(claim.path).transaction(current =>
+      releaseRequestIdClaim(current, claim.owner), undefined, false);
+    return result.committed;
+  }
+  const next = releaseRequestIdClaim(memoryStore.get(claim.path), claim.owner);
+  if (next === undefined) return false;
+  if (next === null) memoryStore.delete(claim.path);
+  else memoryStore.set(claim.path, next);
+  return true;
+}
+
 async function storeCreateIfAbsent(path, value) {
   if (adminDb) {
     const result = await adminDb.ref(path).transaction(current => current === null ? value : undefined);
@@ -1640,10 +1683,16 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   const parsed=customerBookingSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
   if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
+  let requestClaim = null, bookingPersisted = false, utrKey = null;
   try{
     if(parsed.data.requestId){
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+      const indexed=await storeGet('erpPrivate/customerBookingRequests/'+parsed.data.requestId);
+      if(indexed?.bookingId){
+        const indexedBooking=await storeGet('erpData/customerBookings/'+String(indexed.bookingId));
+        if(indexedBooking)return res.status(200).json({ok:true,booking:indexedBooking,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+      }
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
@@ -1678,20 +1727,50 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     let id=Date.now()*1000+crypto.randomInt(0,1000);
     while(adminBookingIds.has(String(id)) || await storeGet('erpData/customerBookings/'+String(id)))id++;
     const [bookingNo]=await allocateBookingDisplayNumbers(1);
+    if(parsed.data.requestId){
+      requestClaim=await claimCustomerBookingRequest(parsed.data.requestId,id);
+      if(!requestClaim.claimed){
+        const existing=requestClaim.record?.bookingId
+          ? await storeGet('erpData/customerBookings/'+String(requestClaim.record.bookingId))
+          : null;
+        if(existing)return res.status(200).json({ok:true,booking:existing,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+        res.set('Retry-After','2');
+        return res.status(409).json({error:'यह बुकिंग पहले से सुरक्षित की जा रही है। कृपया कुछ सेकंड बाद स्थिति जाँचें।',code:'booking_request_in_progress'});
+      }
+    }
     const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
       advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
-    let utrKey=null;
-    if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
+        if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
       const unique=await storeCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(id),createdAt:new Date().toISOString()});
-      if(!unique)return res.status(409).json({error:'यह UTR पहले किसी भुगतान में दर्ज हो चुका है।'});
+      if(!unique){
+        await releaseCustomerBookingRequest(requestClaim).catch(()=>{});
+        requestClaim=null;
+        return res.status(409).json({error:'यह UTR पहले किसी भुगतान में दर्ज हो चुका है।'});
+      }
     }
     const saved=await storeCreateIfAbsent('erpData/customerBookings/'+String(id),booking);
-    if(!saved){if(utrKey)await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें।'});}
+    if(!saved){
+      if(utrKey)await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});
+      await releaseCustomerBookingRequest(requestClaim).catch(()=>{});
+      requestClaim=null;
+      return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें。'});
+    }
+    bookingPersisted=true;
+    if(requestClaim){
+      await completeCustomerBookingRequest(requestClaim).catch(error=>console.error('Customer booking idempotency completion failed:',error.message));
+    }
     if(utrKey){
       try{await storeSet('erpData/payments/advance-'+id,{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt});}
-      catch(error){await storeDelete('erpData/customerBookings/'+String(id)).catch(()=>{});await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});throw error;}
+      catch(error){
+        await storeDelete('erpData/customerBookings/'+String(id)).catch(()=>{});
+        await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});
+        bookingPersisted=false;
+        await releaseCustomerBookingRequest(requestClaim).catch(()=>{});
+        requestClaim=null;
+        throw error;
+      }
     }
     // The booking is already durable at this point. Audit logging is secondary:
     // an audit write failure must never turn a successfully saved booking into an
@@ -1715,7 +1794,13 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       console.error('Admin new-booking WhatsApp alert failed:', notificationResults[1].reason?.message || notificationResults[1].reason);
     }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
-  }catch(error){res.status(503).json({error:error.message});}
+  }catch(error){
+    if(!bookingPersisted){
+      if(utrKey)await storeDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});
+      await releaseCustomerBookingRequest(requestClaim).catch(()=>{});
+    }
+    res.status(503).json({error:error.message});
+  }
 });
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
