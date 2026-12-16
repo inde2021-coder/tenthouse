@@ -1308,7 +1308,8 @@ test('customer booking intake always remains pending despite overlapping dates o
   assert.match(route, /Booking intake records customer demand, not final stock allocation/);
   assert.doesNotMatch(route, /alreadyReserved|physicalAvailable|stock availability|स्टॉक उपलब्ध नहीं है/);
   assert.match(route, /const adminBookingIds = new Set/);
-  assert.match(route, /const bookingPath='erpData\/customerBookings\/'\+String\(id\)/);\n  assert.match(route, /firebaseRestCreateIfAbsent\(bookingPath,booking\)/);
+  assert.match(route, /const bookingPath='erpData\/customerBookings\/'\+String\(id\)/);
+  assert.match(route, /firebaseRestCreateIfAbsent\(bookingPath,booking\)/);
 });
 
 
@@ -3566,7 +3567,8 @@ test('payment gateway settings explain merchant onboarding and keep secrets out 
 test('rental invoice and dispatch/return slips use GST-free A4 business print layouts with separate stamp dates',()=>{
   assert.match(html,/RENTAL INVOICE \/ किराया बिल/);assert.match(html,/Dispatch No\.:/);assert.match(html,/Return No\.:/);
   assert.match(html,/rkPrintStampHtml\(settings,'dispatchStamp','DISPATCH'/);assert.match(html,/rkPrintStampHtml\(settings,'returnStamp','RECEIVED'/);assert.match(html,/rkPrintStampHtml\(settings,'paidStamp','PAID'/);
-  assert.match(html,/rkDefaultStampSvg\(kind,dateText\)/);assert.match(html,/rkDispatchStampPreview/);assert.match(html,/@page\s*\{\s*size:\s*A4\s*;\s*margin:\s*10mm/);\n  assert.match(html,/@page\s*\{\s*size:A4 portrait/);const invoiceStart=html.indexOf('function searchBillingCustomer()'),invoiceEnd=html.indexOf('function ',invoiceStart+20);assert.doesNotMatch(html.slice(invoiceStart,invoiceEnd),/GSTIN\s*:/i);
+  assert.match(html,/rkDefaultStampSvg\(kind,dateText\)/);assert.match(html,/rkDispatchStampPreview/);assert.match(html,/@page\s*\{\s*size:\s*A4\s*;\s*margin:\s*10mm/);
+  assert.match(html,/@page\s*\{\s*size:A4 portrait/);const invoiceStart=html.indexOf('function searchBillingCustomer()'),invoiceEnd=html.indexOf('function ',invoiceStart+20);assert.doesNotMatch(html.slice(invoiceStart,invoiceEnd),/GSTIN\s*:/i);
 });
 
 
