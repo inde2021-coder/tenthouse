@@ -1314,6 +1314,47 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 </style>
 
 <link rel="stylesheet" href="./customer-portal-layout.css?v=1">
+<style id="rk-print-isolation-final-fix-2026-12-16">
+/* The printable area is a direct body child. Hide the app roots explicitly so
+   higher-specificity screen rules cannot re-enable the customer/admin shells. */
+@media print {
+  html body.rk-print-isolated > #actionToast,
+  html body.rk-print-isolated > #rkSyncStatus,
+  html body.rk-print-isolated > #welcomeOverlay,
+  html body.rk-print-isolated > #barcodePrintModal,
+  html body.rk-print-isolated > #customerFirstPortal,
+  html body.rk-print-isolated > #adminPanel {
+    display:none!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+  html body.rk-print-isolated > #printableSlipArea {
+    display:block!important;
+    visibility:visible!important;
+    position:static!important;
+    inset:auto!important;
+    width:100%!important;
+    max-width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    background:#fff!important;
+    background-image:none!important;
+    color:#111!important;
+    box-shadow:none!important;
+    filter:none!important;
+    transform:none!important;
+    zoom:1!important;
+  }
+  html body.rk-print-isolated > #printableSlipArea,
+  html body.rk-print-isolated > #printableSlipArea * {
+    visibility:visible!important;
+  }
+}
+</style>
 </head>
 <body>
 
