@@ -4323,10 +4323,18 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             globalThis.__rkCustomerBookingInProgress=true;
             try{
                 if(!api)throw new Error('Backend API URL उपलब्ध नहीं है। पेज रीफ्रेश करें और Admin से Backend URL जाँचें।');
-                const response=await fetch(api.replace(/\/+$/,'')+'/api/customer/bookings',{
-                    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-                    body:JSON.stringify(payload),cache:'no-store'
-                });
+                const controller=new AbortController();
+                const requestTimeout=setTimeout(()=>controller.abort(),25000);
+                let response;
+                try{
+                    response=await fetch(api.replace(/\/+$/,'')+'/api/customer/bookings',{
+                        method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+                        body:JSON.stringify(payload),cache:'no-store',signal:controller.signal
+                    });
+                }catch(error){
+                    if(error?.name==='AbortError')throw new Error('सर्वर से 25 सेकंड में जवाब नहीं मिला। आपका अनुरोध ID सुरक्षित है; कृपया उसी बुकिंग को दोबारा भेजें।');
+                    throw error;
+                }finally{clearTimeout(requestTimeout);}
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok){
                     const fieldErrors=data.details?.fieldErrors||{};
