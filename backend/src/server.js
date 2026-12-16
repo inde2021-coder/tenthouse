@@ -2174,6 +2174,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
   if(!/^\d{10,16}$/.test(req.params.id))return res.status(400).json({error:'Invalid booking ID.'});
   const parsed=z.object({verified:z.boolean(),source:z.enum(['customer-portal','whatsapp']),note:z.string().max(300).optional()}).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'verified boolean required.'});
+  const sourceMatches=record=>String(record?.source||'customer-portal')===parsed.data.source;
   try{
     const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
     if(resolved?.ambiguous)return res.status(409).json({error:'Multiple customer booking records match this ID and source. Manual reconciliation is required.'});
@@ -2252,6 +2253,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
     source:z.enum(['customer-portal','whatsapp'])
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid booking edits.',details:parsed.error.flatten()});
+  const sourceMatches=record=>String(record?.source||'customer-portal')===parsed.data.source;
   if([parsed.data.date,parsed.data.returnDate].filter(Boolean).some(date=>!isValidIsoDate(date)))return res.status(400).json({error:'बुकिंग और वापसी की तारीख वास्तविक कैलेंडर तारीख होनी चाहिए।'});
   try{
     const resolved=await resolveCustomerBookingRecordPath(req.params.id,parsed.data.source);
