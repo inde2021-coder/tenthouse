@@ -77,6 +77,13 @@ fs.mkdirSync(outputDir, { recursive: true });
 
       const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForTimeout(1200);
+      await page.evaluate(() => window.setCustomerPanelView?.('home'));
+      await page.waitForFunction(() => {
+        const root=document.querySelector('#customerFirstPortal');
+        const shell=root?.querySelector('.rk-customer-shell');
+        const form=root?.querySelector('.rk-customer-form');
+        return root?.dataset.customerView==='home' && getComputedStyle(shell).display==='none' && getComputedStyle(form).display==='none';
+      }, { timeout: 8000 });
 
       const inspect = async () => page.evaluate(() => {
         const visible = element => {
@@ -93,7 +100,16 @@ fs.mkdirSync(outputDir, { recursive: true });
           return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 40;
         }).sort((a,b) => b.scrollHeight - a.scrollHeight).slice(0, 12);
         scrollables.forEach((element,index) => element.setAttribute('data-visual-audit-scroll',String(index)));
+        const root=document.querySelector('#customerFirstPortal');
+        const shell=root?.querySelector('.rk-customer-shell');
+        const form=root?.querySelector('.rk-customer-form');
         return {
+          customerViewState: {
+            view: root?.dataset.customerView || '',
+            shellDisplay: shell ? getComputedStyle(shell).display : 'missing',
+            formDisplay: form ? getComputedStyle(form).display : 'missing',
+            heroDisplay: root?.querySelector('.rk-customer-hero') ? getComputedStyle(root.querySelector('.rk-customer-hero')).display : 'missing'
+          },
           title: document.title,
           documentWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
@@ -326,12 +342,24 @@ fs.mkdirSync(outputDir, { recursive: true });
     const footer = layout['#customerFirstPortal .rk-developer-footer'];
     const marquee = layout['#customerFirstPortal .rk-hero-marquee'];
     const placeholder = layout['#customerFirstPortal #rkTrackBookingId']?.placeholderColor;
-    return (footer && footer.display !== 'none') || (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder));
+    const home = item.customerViewState || {};
+    const booking = item.bookingScreens?.formMetrics || {};
+    const payments = item.bookingScreens?.paymentStates || [];
+    const paymentFailure = payments.length !== 3 || payments.some(state =>
+      (state.mode === 'Cash' && (state.qrVisible || state.advanceAmountVisible)) ||
+      (state.mode === 'UPI' && (!state.qrVisible || !state.advanceAmountVisible)) ||
+      (state.mode === 'Advance' && (state.qrVisible || !state.advanceAmountVisible))
+    );
+    return home.view !== 'home' || home.shellDisplay !== 'none' || home.formDisplay !== 'none' ||
+      home.heroDisplay === 'none' || !booking.formVisible || booking.view !== 'booking' ||
+      !item.bookingSearchCaptured || (footer && footer.display !== 'none') ||
+      (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder)) || paymentFailure;
   });
-  if (process.env.VISUAL_CAPTURE_ONLY === '1') {
-    console.log('Capture-only mode: screenshots and layout metrics collected; no pass/fail checks executed.');
-  } else if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) {
+  if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) {
+    console.error('Visual audit failed: customer view isolation, payment visibility, booking search, browser errors, or viewport overflow check failed.');
     process.exitCode = 1;
+  } else {
+    console.log('Visual audit passed: exclusive customer views, payment visibility, search layout, and all viewport checks are valid.');
   }
 })().catch(error => {
   console.error(error);
