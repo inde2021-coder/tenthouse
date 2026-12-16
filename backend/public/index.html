@@ -1399,8 +1399,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 </div></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
+                <button type="button" class="rk-booking-back-home" onclick="setCustomerPanelView('home')" aria-label="मुख्य पेज पर वापस जाएँ"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> मुख्य पेज पर वापस जाएँ</button>
                 <form class="rk-customer-form" aria-label="नई ग्राहक बुकिंग" onsubmit="saveCustomerBooking(event)">
-                    <button type="button" class="rk-booking-back-home" onclick="setCustomerPanelView('home')" aria-label="मुख्य पेज पर वापस जाएँ"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> मुख्य पेज पर वापस जाएँ</button>
+                    
                     <div class="glass-card-blue rk-customer-section rk-customer-identity">
                         <div style="font-size: 14px; font-weight: 800; color: var(--primary-blue); margin-bottom: 8px;"><i class="fa-solid fa-user"></i> ग्राहक विवरण</div>
                         <div class="form-grid">
@@ -6837,6 +6838,31 @@ html body #customerFirstPortal :is(input,select,textarea):disabled{
 }
 @media(max-width:760px){
   #adminPanel .main-content:has(#dashboard.active)>.rk-admin-top-brand{min-height:82px!important}
+}
+</style>
+
+
+<style id="rk-booking-back-button-correct-position-2026-12-16">
+/* Back navigation is a sibling above the form, never a form-grid cell. */
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-shell{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;
+}
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-back-home{
+ order:0!important;align-self:flex-start!important;flex:0 0 auto!important;
+ display:inline-flex!important;position:relative!important;inset:auto!important;
+ grid-column:auto!important;justify-self:auto!important;width:auto!important;
+ min-width:0!important;max-width:100%!important;min-height:42px!important;
+ margin:0 0 2px!important;padding:10px 16px!important;align-items:center!important;
+ justify-content:center!important;gap:9px!important;border:1px solid rgba(111,178,255,.72)!important;
+ border-radius:11px!important;background:linear-gradient(135deg,#174d9b,#10294f)!important;
+ color:#f5f9ff!important;font-weight:850!important;line-height:1.35!important;
+ box-shadow:0 5px 14px rgba(0,0,0,.2)!important;
+}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{order:1!important;width:100%!important}
+@media(max-width:560px){
+ #customerFirstPortal[data-customer-view="booking"] .rk-booking-back-home{
+  align-self:stretch!important;width:100%!important;min-height:44px!important;
+ }
 }
 </style>
 
