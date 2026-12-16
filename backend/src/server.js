@@ -384,6 +384,36 @@ async function storeTransitionPendingPayment(path, update) {
   memoryStore.set(path, next);
   return next;
 }
+async function acquireCustomerBookingRequestLock(requestId) {
+  const key=phoneKey(requestId);
+  const path='erpPrivate/customerBookingRequestLocks/'+key;
+  const owner=crypto.randomUUID();
+  const now=Date.now();
+  const lockValue={owner,expiresAt:now+120000,createdAt:new Date(now).toISOString()};
+  if(adminDb){
+    const ref=adminDb.ref(path);
+    const result=await ref.transaction(current=>{
+      if(current&&Number(current.expiresAt)>Date.now())return;
+      return lockValue;
+    });
+    if(!result.committed)return null;
+    return {
+      release:async()=>{
+        await ref.transaction(current=>current?.owner===owner?null:undefined);
+      }
+    };
+  }
+  if(isProd)throw new Error('Persistent Firebase database is not configured.');
+  const current=memoryStore.get(path);
+  if(current&&Number(current.expiresAt)>Date.now())return null;
+  memoryStore.set(path,lockValue);
+  return {
+    release:async()=>{
+      if(memoryStore.get(path)?.owner===owner)memoryStore.delete(path);
+    }
+  };
+}
+
 async function storeCreateIfAbsent(path, value) {
   if (adminDb) {
     const result = await adminDb.ref(path).transaction(current => current === null ? value : undefined);
@@ -1728,9 +1758,28 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   const parsed=customerBookingSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
   if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
+  let releaseRequestLock=null;
   try{
     const requestIndexPath=parsed.data.requestId?'erpPrivate/customerBookingRequestIndex/'+phoneKey(parsed.data.requestId):null;
     if(requestIndexPath){
+      // Serialize the full booking transaction for this idempotency key. Without
+      // this lease, concurrent requests can both pass recovery, then one can
+      // delete the booking another request has already indexed.
+      const requestLock=await acquireCustomerBookingRequestLock(parsed.data.requestId);
+      if(!requestLock){
+        // The first request owns this key. Wait briefly for its durable index
+        // rather than creating a second booking or returning a false success.
+        for(let attempt=0;attempt<40;attempt++){
+          const inFlightIndex=await storeGet(requestIndexPath);
+          if(inFlightIndex?.bookingId){
+            const inFlightBooking=await storeGet('erpData/customerBookings/'+String(inFlightIndex.bookingId));
+            if(inFlightBooking)return res.status(200).json({ok:true,booking:inFlightBooking,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+          }
+          await new Promise(resolve=>setTimeout(resolve,100));
+        }
+        return res.status(503).json({error:'बुकिंग अनुरोध अभी प्रोसेस में है; उसी अनुरोध को थोड़ी देर बाद दोबारा भेजें।'});
+      }
+      releaseRequestLock=requestLock.release;
       const priorIndex=await storeGet(requestIndexPath);
       if(priorIndex?.bookingId){
         const prior=await storeGet('erpData/customerBookings/'+String(priorIndex.bookingId));
@@ -1876,6 +1925,9 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     }
     res.status(201).json({ok:true,booking,message:'बुकिंग Admin Panel में approval के लिए भेज दी गई। Advance payment UTR सत्यापन के लिए Pending है।'});
   }catch(error){res.status(503).json({error:error.message});}
+  finally{
+    if(releaseRequestLock)await releaseRequestLock().catch(error=>console.error('Customer booking request lock release failed:',error.message));
+  }
 });
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
