@@ -499,6 +499,11 @@ async function storeTransitionCustomerBooking(requestedId, predicate, update) {
   return { committed: true, outcome: 'updated', booking };
 }
 
+function nextBookingWorkflowRevision(current) {
+  const revision = Number(current?.workflowRevision);
+  return Number.isSafeInteger(revision) && revision >= 0 ? revision + 1 : 1;
+}
+
 function auditBookingSummary(booking) {
   if (!booking || typeof booking !== 'object') return null;
   return {
@@ -2067,6 +2072,7 @@ app.patch('/api/admin/bookings/:id/status', authAdmin, requireDurableStore, asyn
       },
       current => ({
         ...current, id: current.id ?? req.params.id, status: parsed.data.status,
+        workflowRevision: nextBookingWorkflowRevision(current),
         updatedAt: new Date().toISOString(),
         ...(parsed.data.status === 'Confirmed' ? { confirmedAt: new Date().toISOString() } : {}),
         ...(parsed.data.status === 'Rejected' ? { rejectedAt: new Date().toISOString(), rejectionReason: parsed.data.reason || '' } : {}),
@@ -2127,7 +2133,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
         before=auditBookingSummary(current);return true;
       },
       current=>({...current,id:current.id??req.params.id,advancePaymentVerified:parsed.data.verified,advancePaymentStatus:desiredStatus,
-        advancePaymentNote:parsed.data.note||'',updatedAt:new Date().toISOString()})
+        advancePaymentNote:parsed.data.note||'',workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()})
     );
     if(!booking){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -2200,7 +2206,7 @@ app.put('/api/customer/bookings/:id', authAdmin, requireDurableStore, async (req
         if(candidate.returnDate<candidate.date){dateError=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,...parsed.data,status:'Pending',updatedAt:new Date().toISOString()};}
+      current=>{const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,...parsed.data,status:'Pending',workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()};}
     );
     if(!next){
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
@@ -2349,6 +2355,8 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
     const existingWorkflowBooking = await storeGet(path);
     if (!existingWorkflowBooking) return res.status(404).json({error:'Customer booking not found.'});
+    const expectedWorkflowRevision = Number.isSafeInteger(Number(existingWorkflowBooking.workflowRevision)) && Number(existingWorkflowBooking.workflowRevision) >= 0
+      ? Number(existingWorkflowBooking.workflowRevision) : 0;
     if (String(existingWorkflowBooking.source || 'customer-portal') !== parsed.data.source) return res.status(409).json({error:'Booking Source does not match this record.'});
     const candidateWorkflowBooking = { ...existingWorkflowBooking, ...parsed.data };
     let workflowReservationPrepared = false;
@@ -2366,13 +2374,15 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
         notFound=false;validationError=null;sourceMismatch=false;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
-        if (String(current.updatedAt || current.createdAt || '') !== String(existingWorkflowBooking.updatedAt || existingWorkflowBooking.createdAt || '')) return false;
+        const currentWorkflowRevision = Number.isSafeInteger(Number(current.workflowRevision)) && Number(current.workflowRevision) >= 0
+          ? Number(current.workflowRevision) : 0;
+        if (currentWorkflowRevision !== expectedWorkflowRevision) return false;
         validationError=validateBookingWorkflowConsistency(current,parsed.data);
         if(validationError)return false;
         before=auditBookingSummary(current);
         return true;
       },
-      current=>({...current,id:current.id??req.params.id,...parsed.data,updatedAt:new Date().toISOString()})
+      current=>({...current,id:current.id??req.params.id,...parsed.data,workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()})
     );
     if(!updated){
       if (workflowReservationPrepared) {
@@ -2532,7 +2542,7 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
            current.status!==parsed.data.status){decisionConflict=true;return false;}
         before=auditBookingSummary(current);return true;
       },
-      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,status:parsed.data.status,updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
+      current=>{const updatedAt=new Date().toISOString();const {confirmedAt,rejectedAt,cancelledAt,...preserved}=current;return {...preserved,id:current.id??req.params.id,status:parsed.data.status,workflowRevision:nextBookingWorkflowRevision(current),updatedAt,...(parsed.data.status==='Confirmed'?{confirmedAt:updatedAt}:{}),...(parsed.data.status==='Rejected'?{rejectedAt:updatedAt}:{}),...(parsed.data.status==='Cancelled'?{cancelledAt:updatedAt}:{})};}
     );
     if(!booking){
       const latest=await storeGet(path);
