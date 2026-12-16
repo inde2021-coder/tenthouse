@@ -217,7 +217,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     'Read-only UI audit. Writes/auth/payment endpoints were blocked; customer stock and Google client ID were synthetic visual mocks.',
     '',
     ...report.viewports.map(item =>
-      `- **${item.name}** (${item.width}×${item.height}): HTTP ${item.httpStatus}; horizontal overflow: ${item.horizontalOverflow}; visible buttons: ${item.visibleButtons}; visible fields: ${item.visibleFields}; nested scroll containers: ${item.scrollContainers.length}; booking search captured: ${item.bookingSearchCaptured}`
+      `- **${item.name}** (${item.width}×${item.height}): HTTP ${item.httpStatus}; horizontal overflow: ${item.horizontalOverflow}; visible buttons: ${item.visibleButtons}; visible fields: ${item.visibleFields}; nested scroll containers: ${(item.scrollContainers || []).length}; booking search captured: ${item.bookingSearchCaptured}`
     ),
     '',
     `- Browser page errors: ${report.pageErrors.length}`,
