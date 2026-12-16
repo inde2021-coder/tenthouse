@@ -323,7 +323,11 @@ fs.mkdirSync(outputDir, { recursive: true });
     const placeholder = layout['#customerFirstPortal #rkTrackBookingId']?.placeholderColor;
     return (footer && footer.display !== 'none') || (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder));
   });
-  if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) process.exitCode = 1;
+  if (process.env.VISUAL_CAPTURE_ONLY === '1') {
+    console.log('Capture-only mode: screenshots and layout metrics collected; no pass/fail checks executed.');
+  } else if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) {
+    process.exitCode = 1;
+  }
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
