@@ -53,3 +53,11 @@ test('all document-specific print presentation is consolidated in the authoritat
 test('legacy hero viewport rules cannot reapply a dark document print background',()=>{
  assert.equal(html.includes('@media print{html body #printableSlipArea .rk-print-document{background:#10233a!important'),false);
 });
+
+test('no late stylesheet can override white document preview or print surfaces with a dark theme',()=>{
+ const heroStyle=html.match(/<style id="rk-hero-viewport-fit-v2">([\s\S]*?)<\/style>/);
+ assert.ok(heroStyle);
+ assert.doesNotMatch(heroStyle[1], /#printableSlipArea \.rk-print-document/);
+ assert.doesNotMatch(html, /background:#10233a!important/);
+ assert.match(css, /#printableSlipArea[^}]*background:#fff!important/);
+});
