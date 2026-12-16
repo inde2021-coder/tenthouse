@@ -18,7 +18,7 @@ test('customer portal booking ID allocation avoids collisions with admin booking
 test('booking display serials start at 1000 and allocate atomically without changing primary IDs', () => {
   assert.match(backend, /erpPrivate\/bookingDisplayCounter/);
   assert.ok(backend.includes('Number(current.value)>=999?Number(current.value):999'));
-  assert.match(backend, /return last\+amount/);
+  assert.match(backend, /const next=last\+amount/);\n  assert.match(backend, /firebaseRestConditionalWrite\(path,'PUT',next,current\.etag\)/);
   assert.match(backend, /const \[bookingNo\]=await allocateBookingDisplayNumbers\(1\)/);
   assert.match(backend, /const booking=\{id,bookingNo,/);
   assert.match(backend, /bookingNo:booking\.bookingNo\|\|null/);
