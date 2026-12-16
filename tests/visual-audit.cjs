@@ -77,6 +77,25 @@ fs.mkdirSync(outputDir, { recursive: true });
 
       const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForTimeout(1200);
+      // Isolated local-only demo fixture: never sent to Firebase or the backend.
+      await page.evaluate(() => {
+        const demoStock=[
+          {name:'Steel Plate',nameEn:'Steel Plate',nameHi:'स्टील प्लेट',itemCode:'9001',qty:250,singleRent:2,setRent:1,missingCharge:20,barcode:'VISUAL-9001',quality:'अच्छा'},
+          {name:'Steel Glass',nameEn:'Steel Glass',nameHi:'स्टील गिलास',itemCode:'9002',qty:300,singleRent:1,setRent:1,missingCharge:10,barcode:'VISUAL-9002',quality:'अच्छा'}
+        ];
+        const demoBooking={
+          id:'visual-demo-001',bookingNo:'DEMO-001',name:'परीक्षण ग्राहक',mob:'0000000000',
+          address:'परीक्षण पता, जबलपुर',date:'16-12-2026',status:'Dispatched',source:'admin',
+          items:[{name:'Steel Plate',nameEn:'Steel Plate',qty:100,source:'admin',rentPrice:2,returnedQty:25,missingQty:5}],
+          dispatchEntries:[{itemIndex:0,itemName:'Steel Plate',qty:100,source:'admin',date:'16-12-2026'}],
+          actualReturnDate:'16-12-2026'
+        };
+        localStorage.setItem('realStockDatabase',JSON.stringify(demoStock));
+        localStorage.setItem('softwareBookings',JSON.stringify([demoBooking]));
+        window.loadStockDropdowns?.();
+        window.loadRealStockList?.();
+        window.loadDispatchTable?.();
+      });
       await page.evaluate(() => window.setCustomerPanelView?.('home'));
       await page.waitForFunction(() => {
         const root=document.querySelector('#customerFirstPortal');
@@ -339,22 +358,60 @@ fs.mkdirSync(outputDir, { recursive: true });
         await page.waitForTimeout(100);
       }
 
-      // Exercise the app's real print-isolation helper with synthetic, non-persistent data.
-      // The previous audit only toggled print media; that bypassed printWithStampImages()
-      // and falsely included the customer page behind the invoice in the generated PDF.
-      await page.evaluate(async () => {
-        const area=document.querySelector('#printableSlipArea');
-        if(!area)return;
-        area.dataset.printRestore='invoice';
-        area.innerHTML='<article class="rk-print-document rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr><tr><td>स्टील गिलास</td><td>100</td><td>₹1</td><td>₹100</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹300</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹200</td></tr></tfoot></table></article>';
-        area.style.setProperty('display','block','important');
-        window.print=()=>{};
-        if(typeof window.printWithStampImages==='function') await window.printWithStampImages('a4');
-        else {
-          area.classList.add('print-area-active');
-          document.body.classList.add('rk-print-isolated');
-        }
-      });
+      // Run the actual Invoice, Dispatch Slip and Return Slip preview functions against
+      // the synthetic localStorage booking above; all print dialogs are intercepted.
+      await page.evaluate(() => { window.print=()=>{}; });
+      const printDocuments = [
+        {name:'dispatch', prepare:() => window.printDispatchSlip?.('visual-demo-001')},
+        {name:'return', prepare:() => {
+          const input=document.querySelector('#returnBarcodeInput');
+          if(input)input.value='visual-demo-001';
+          const source=document.querySelector('#returnBookingSource');
+          if(source)source.value='';
+          window.printReturnSlip?.();
+        }},
+        {name:'invoice', prepare:() => {
+          const source=document.querySelector('#billingInvoicePreview');
+          if(source)source.innerHTML='<article class="rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹200</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹100</td></tr></tfoot></table></article>';
+          window.printInvoice?.();
+        }}
+      ];
+      const printResults=[];
+      for(const doc of printDocuments){
+        await page.evaluate(async name => {
+          const area=document.querySelector('#printableSlipArea');
+          if(area){area.innerHTML='';area.style.display='none';area.className='';delete area.dataset.printRestore;}
+          document.body.classList.remove('rk-print-isolated');
+          if(name==='dispatch')window.printDispatchSlip?.('visual-demo-001');
+          if(name==='return'){
+            const input=document.querySelector('#returnBarcodeInput');
+            if(input)input.value='visual-demo-001';
+            const source=document.querySelector('#returnBookingSource');
+            if(source)source.value='';
+            window.printReturnSlip?.();
+          }
+          if(name==='invoice'){
+            const source=document.querySelector('#billingInvoicePreview');
+            if(source)source.innerHTML='<article class="rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹200</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹100</td></tr></tfoot></table></article>';
+            window.printInvoice?.();
+          }
+        },doc.name);
+        await page.evaluate(async () => {
+          if(typeof window.printWithStampImages==='function') await window.printWithStampImages('a4');
+        });
+        await page.emulateMedia({media:'print'});
+        const areaState=await page.evaluate(()=>({
+          isolated:document.body.classList.contains('rk-print-isolated'),
+          visibleDocument:!!document.querySelector('#printableSlipArea .rk-print-document, #printableSlipArea .rk-slip, #printableSlipArea .rk-rental-invoice'),
+          printableText:(document.querySelector('#printableSlipArea')?.innerText||'').slice(0,500)
+        }));
+        await page.screenshot({path:path.join(outputDir,'desktop-'+doc.name+'-print-preview.png'),fullPage:true,animations:'disabled'});
+        if(viewport.name==='desktop') await page.pdf({path:path.join(outputDir,'desktop-'+doc.name+'-print-preview.pdf'),format:'A4',printBackground:true,preferCSSPageSize:true});
+        printResults.push({name:doc.name,...areaState});
+        await page.emulateMedia({media:'screen'});
+        await page.evaluate(()=>window.closePrintableSlipPreview?.());
+      }
+      report.printDocuments=printResults;
       await page.emulateMedia({ media: 'print' });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-print-media.png'), fullPage: true, animations: 'disabled' });
       if (viewport.name === 'desktop') {
