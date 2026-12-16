@@ -2539,10 +2539,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 for(const remote of data.bookings){
                     if(!remote||remote.id===undefined||remote.id===null)continue;
                     const key=(['customer-portal','whatsapp'].includes(String(remote.source||''))?String(remote.source):'customer-portal')+':'+String(remote.id),existing=byId.get(key);
-                    if(remote.status==='Cancelled'){
-                        if(existing&&remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){Object.assign(existing,remote);updated++;}
-                        continue;
-                    }
                     if(!existing){
                         const imported={...remote,source:remote.source||'customer-portal'};
                         local.push(imported);byId.set(key,imported);added++;
