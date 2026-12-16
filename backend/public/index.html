@@ -2559,7 +2559,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             dueAmount:existing.dueAmount
                         };
                         Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});
-                        for(const [field,value] of Object.entries(operational))if(value!==undefined)existing[field]=value;
+                        for(const [field,value] of Object.entries(operational))if(value!==undefined&&!Object.prototype.hasOwnProperty.call(remote,field))existing[field]=value;
                         updated++;
                     }
                 }
