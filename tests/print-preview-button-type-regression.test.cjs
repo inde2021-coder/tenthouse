@@ -8,9 +8,10 @@ const path = require('node:path');
 test('all authored and generated frontend buttons declare an explicit button type', () => {
   const root = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
-  const buttons = [...html.matchAll(/<button\\b([^>]*)>/gi)];
+  const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
+  assert.ok(buttons.length >= 100, 'button audit must inspect authored and generated controls');
   const missing = buttons
-    .filter(match => !/\\btype\\s*=\\s*["'](?:button|submit|reset)["']/i.test(match[1]))
+    .filter(match => !/\btype\s*=\s*["'](?:button|submit|reset)["']/i.test(match[1]))
     .map(match => html.slice(match.index, match.index + 180));
   assert.deepEqual(missing, [], 'every button must explicitly declare type=button, submit, or reset');
 });
