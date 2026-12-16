@@ -4300,13 +4300,13 @@ test('TEST booking generates matching dispatch and return slip previews without 
 
 
 test('Admin Google fallback button is restored when Google Identity Services initialization fails', () => {
-  assert.match(html, /#welcomeOverlay #rkGoogleLoginBtn\\[hidden\\]\\{display:none!important\\}/);
+  assert.match(html, /#welcomeOverlay #rkGoogleLoginBtn\[hidden\]\{display:none!important\}/);
   const start = html.indexOf("window.google.accounts.id.renderButton");
   const end = html.indexOf("if(document.readyState==='loading')", start);
   assert.ok(start >= 0 && end > start, 'Google Identity Services initialization block must exist');
   const block = html.slice(start, end);
-  assert.match(block, /loginButton\\.hidden=true/);
-  assert.match(block, /catch\\(error\\)\\{[\\s\\S]*loginButton\\.hidden=false/);
-  assert.match(block, /loginButton\\.removeAttribute\\('aria-hidden'\\)/);
-  assert.match(block, /gisContainer\\.style\\.display='none'/);
+  assert.match(block, /loginButton\.hidden=true/);
+  assert.match(block, /catch\(error\)\{[\s\S]*loginButton\.hidden=false/);
+  assert.match(block, /loginButton\.removeAttribute\('aria-hidden'\)/);
+  assert.match(block, /gisContainer\.style\.display='none'/);
 });
