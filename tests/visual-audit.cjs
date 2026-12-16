@@ -422,7 +422,7 @@ fs.mkdirSync(outputDir, { recursive: true });
             return {supported:true,displayNumber:input.value,usesDisplayNumberForEntry:source.includes("paymentBookingId').value=getBookingDisplayNumber(b)")&&source.includes("pid.value=getBookingDisplayNumber(b)"),resolvesDisplayNumber:source.includes("String(getBookingDisplayNumber(row))===q"),keepsInternalId:source.includes("bookingId:String(b.id)")};
           });
           if(!report.paymentBookingNumberLookup.supported||report.paymentBookingNumberLookup.displayNumber!=='DEMO-001'||!report.paymentBookingNumberLookup.usesDisplayNumberForEntry||!report.paymentBookingNumberLookup.resolvesDisplayNumber||!report.paymentBookingNumberLookup.keepsInternalId)throw new Error('Payment Entry must display and resolve the public Booking Number while preserving the internal Firebase ID for API writes');
-          await page.evaluate(()=>document.querySelectorAll('#adminPanel .page-section').forEach(section=>section.classList.toggle('active',section.id==='stock')));
+          await page.evaluate(()=>{const stockNav=document.querySelector('#adminPanel .menu-item[onclick*=\"stock\"]');if(typeof window.switchTab==='function')window.switchTab('stock',stockNav);else stockNav?.click();});
           await page.waitForFunction(()=>document.querySelectorAll('#stockTableBody tr').length===26,{timeout:3000}).catch(()=>{});
           report.stockList=await page.evaluate(()=>{
             const viewport=document.getElementById('rkStockTableViewport');
