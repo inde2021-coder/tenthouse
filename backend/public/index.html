@@ -9795,6 +9795,57 @@ html,body{min-height:100%;background:#050b18!important}
  #welcomeOverlay .rk-admin-gate-card{width:100%!important;max-width:440px!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;padding:22px 17px 18px!important;border-radius:20px!important}
  #welcomeOverlay .rk-gate-divider{margin:13px 0!important}
 }
+
+/* Unified dark-navy form controls: visible placeholders and no white input surfaces. */
+html body #adminPanel :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea,.form-control,.form-input,.input-field,.search-input),
+html body #welcomeOverlay :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea),
+html body #adminPanel #bill :is(input,select,textarea){
+  box-sizing:border-box!important;
+  background:linear-gradient(145deg,#0b1b2d 0%,#10243a 100%)!important;
+  color:#edf5ff!important;
+  -webkit-text-fill-color:#edf5ff!important;
+  caret-color:#7dd3fc!important;
+  border:1px solid rgba(125,177,220,.48)!important;
+  border-radius:10px!important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.28)!important;
+}
+html body #adminPanel :is(input,textarea)::placeholder,
+html body #welcomeOverlay :is(input,textarea)::placeholder,
+html body #adminPanel #bill :is(input,textarea)::placeholder{
+  color:#b4c7dc!important;
+  -webkit-text-fill-color:#b4c7dc!important;
+  opacity:1!important;
+  letter-spacing:normal!important;
+  font-weight:500!important;
+}
+html body #adminPanel select,
+html body #welcomeOverlay select{color-scheme:dark!important}
+html body #adminPanel select option,
+html body #welcomeOverlay select option{
+  background:#10243a!important;color:#edf5ff!important;
+}
+html body #adminPanel :is(input,select,textarea):focus,
+html body #welcomeOverlay :is(input,select,textarea):focus{
+  background:linear-gradient(145deg,#10243a 0%,#142d47 100%)!important;
+  border-color:#69c4ec!important;
+  outline:2px solid rgba(105,196,236,.18)!important;
+  outline-offset:1px!important;
+  box-shadow:0 0 0 3px rgba(56,160,210,.14),inset 0 1px 3px rgba(0,0,0,.22)!important;
+}
+html body #welcomeOverlay #rkLocalPasswordInput{
+  background:linear-gradient(145deg,#0b1b2d,#10243a)!important;
+  color:#edf5ff!important;-webkit-text-fill-color:#edf5ff!important;
+}
+html body #welcomeOverlay #rkLocalPasswordInput::placeholder{
+  color:#b4c7dc!important;-webkit-text-fill-color:#b4c7dc!important;
+  opacity:1!important;letter-spacing:0!important;
+}
+html body #adminPanel :is(input,select,textarea):disabled,
+html body #welcomeOverlay :is(input,select,textarea):disabled{
+  background:#172638!important;color:#91a4b9!important;
+  -webkit-text-fill-color:#91a4b9!important;opacity:.8!important;
+}
+
 /* Tables: consistent density, readable headers and safe horizontal scrolling. */
 #adminPanel .table-responsive{box-sizing:border-box!important;max-width:100%!important;scrollbar-gutter:stable!important}
 #adminPanel .table-responsive table{font-variant-numeric:tabular-nums!important}
