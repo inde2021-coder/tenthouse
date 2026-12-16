@@ -128,7 +128,7 @@ test('customer booking API recovers a durable booking when its idempotency index
   const routeEnd = server.indexOf("\n});", routeStart);
   const route = server.slice(routeStart, routeStart + 6500);
   assert.match(route, /listCustomerBookingRecords\(\)\)\.filter/);
-  assert.match(route, /String\(row\?\.requestId\|\|'\)\s*===\s*String\(parsed\.data\.requestId\)/);
+  assert.match(route, /String\(row\?\.requestId\|\|''\)\s*===\s*String\(parsed\.data\.requestId\)/);
   assert.match(route, /recovered\.length===1/);
   assert.match(route, /firebaseRestCreateIfAbsent\(requestIndexPath/);
   assert.ok(routeEnd > routeStart);
