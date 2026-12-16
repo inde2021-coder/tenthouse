@@ -503,15 +503,12 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   assert.equal(firstCustomerBooking.body.booking.source, 'customer-portal');
   assert.equal(firstCustomerBooking.body.booking.status, 'Pending Approval');
   assert.equal(firstCustomerBooking.body.booking.bookingNo, 1000);
-  const duplicateCustomerBooking = await submitCustomerBooking(customerPayload);
-  assert.equal(duplicateCustomerBooking.status, 200, JSON.stringify(duplicateCustomerBooking.body));
-  assert.equal(duplicateCustomerBooking.body.idempotent, true);
-  assert.equal(String(duplicateCustomerBooking.body.booking.id), String(firstCustomerBooking.body.booking.id));
-
   const concurrentPayload = { ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789003' };
   const concurrentResults = await Promise.all(Array.from({ length: 5 }, () => submitCustomerBooking(concurrentPayload)));
   assert.ok(concurrentResults.every(result => [200, 201].includes(result.status)),
     JSON.stringify(concurrentResults));
+  assert.ok(concurrentResults.some(result => result.status === 200 && result.body.idempotent === true),
+    'simultaneous retries must exercise the idempotent response path');
   assert.equal(String(concurrentResults[0].body.booking.id), String(concurrentResults[1].body.booking.id),
     'simultaneous retries must resolve to exactly one durable booking');
   await backendEnv.withSecurityRulesDisabled(async context => {
