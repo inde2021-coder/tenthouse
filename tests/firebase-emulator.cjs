@@ -490,6 +490,14 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     JSON.stringify(concurrentResults));
   assert.equal(String(concurrentResults[0].body.booking.id), String(concurrentResults[1].body.booking.id),
     'simultaneous retries must resolve to exactly one durable booking');
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const collection = (await get(ref(context.database(), 'erpData/customerBookings'))).val() || {};
+    const matches = Object.values(collection).filter(record => record?.requestId === concurrentPayload.requestId);
+    assert.equal(matches.length, 1, 'concurrent retries must leave exactly one persisted booking');
+    const requestIndexKey = require('node:crypto').createHash('sha256').update(concurrentPayload.requestId).digest('hex');
+    const requestIndex = await get(ref(context.database(), `erpPrivate/customerBookingRequestIndex/${requestIndexKey}`));
+    assert.equal(requestIndex.val()?.bookingId, String(matches[0].id));
+  });
 
   const upiPayload = {
     ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789004',
