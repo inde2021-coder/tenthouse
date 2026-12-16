@@ -385,7 +385,7 @@ fs.mkdirSync(outputDir, { recursive: true });
           booking.status='Dispatched';
           booking.dispatchEntries=(booking.items||[]).map((item,index)=>({itemIndex:index,itemName:item.name,qty:item.qty,source:'admin',date:booking.date}));
           booking.items=(booking.items||[]).map(item=>({...item,returnedQty:25,missingQty:5}));
-          booking.actualReturnDate=new Date().toLocaleDateString('en-GB');
+          booking.actualReturnDate=new Date(String(booking.returnDate||booking.date)+'T00:00:00').toLocaleDateString('en-GB');
           localStorage.setItem('softwareBookings',JSON.stringify(rows));
           return {submitted:true,bookingNo:booking.bookingNo,itemCount:booking.items.length,dispatchQty:booking.dispatchEntries.reduce((n,e)=>n+Number(e.qty||0),0)};
         });
@@ -430,7 +430,9 @@ fs.mkdirSync(outputDir, { recursive: true });
           }
           if(name==='invoice'){
             const source=document.querySelector('#billingInvoicePreview');
-            if(source)source.innerHTML='<article class="rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹200</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹100</td></tr></tfoot></table></article>';
+            const booking=JSON.parse(localStorage.getItem('softwareBookings')||'[]').find(b=>String(b.id)==='visual-demo-001');
+            const invoiceDate=String(booking?.date||'').split('-').reverse().join('-');
+            if(source)source.innerHTML='<article class="rk-rental-invoice"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> '+invoiceDate+'</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>डिनर प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹200</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹100</td></tr></tfoot></table></article>';
             window.printInvoice?.();
           }
         },doc.name);
