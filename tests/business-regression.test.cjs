@@ -3972,8 +3972,8 @@ test('Dispatch actions are outside the booking table and preserve selected booki
   assert.ok(resolver.includes('row?.mobile'));
   const admin = sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor = sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
-  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
+  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId,selectedSource)'));
+  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId,selectedSource)'));
   assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
 });
 
@@ -4321,6 +4321,8 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.match(module, /bookingSourceKey\(b\)===selectedSource\(\)/, 'selected booking must be resolved by ID and source');
   assert.match(module, /input\.dataset\.selectedBookingSource=bookingSourceKey\(b\)/, 'search must retain the selected booking source');
   assert.match(module, /target=bookings\.find\(x=>String\(x\.id\)===String\(b\.id\)&&bookingSourceKey\(x\)===source\)/, 'item edits must update the same source record');
+  assert.equal((html.match(/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/g)||[]).length, 2, 'Owner and Vendor item-add flows must resolve the selected booking source');
+  assert.equal((html.match(/bookingSourceKey\(row\)===bookingSourceKey\(resolved\.booking\)/g)||[]).length, 2, 'Owner and Vendor item-add flows must update the selected source record');
   const dispatchStart = html.indexOf('async function completeDispatch(id)');
   const dispatchEnd = html.indexOf('function printDispatchSlip', dispatchStart);
   assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart, 'source-aware dispatch handler must exist');
