@@ -14,14 +14,15 @@ test('invoice offers A4 and thermal paper choices and shared print cleanup',()=>
  assert.match(body,/printWithStampImages\(\);/);
  assert.doesNotMatch(body,/printWithStampImages\('a4'\)/);
 });
-test('invoice A4 fit scaling does not override thermal width',()=>{
+test('invoice A4 keeps readable natural scale while thermal formats retain their own layout',()=>{
  const start=html.indexOf('async function printWithStampImages(format)');
  const end=html.indexOf('// Customer login opener',start);
  assert.ok(start>=0&&end>start);
  const body=html.slice(start,end);
- assert.match(body,/area\.style\.removeProperty\('width'\)/);
- assert.match(body,/if\(format==='a4'\)\{/);
- assert.match(body,/area\.dataset\.rkInvoiceFitScale=String\(fitScale\)/);
+ assert.match(body,/Never shrink an A4 invoice/);
+ assert.match(body,/area\.style\.zoom='1'/);
+ assert.match(body,/area\.style\.setProperty\('width','100%','important'\)/);
+ assert.doesNotMatch(body,/availableHeight|availableWidth|fitScale|rkInvoiceFitScale=String/);
 });
 test('Dispatch slip prints actual dispatch dates and stock source',()=>{
  const start=html.indexOf('function printDispatchSlip(id) {');
