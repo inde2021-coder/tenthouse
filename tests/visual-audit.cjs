@@ -13,7 +13,7 @@ fs.mkdirSync(outputDir, { recursive: true });
   const report = {
     target: baseURL,
     generatedAt: new Date().toISOString(),
-    safety: 'Read-only UI audit. API, Firebase auth/database and payment endpoints are blocked; no booking or stock mutations are submitted.',
+    safety: 'Read-only UI audit. API writes, Firebase auth/database and payment endpoints are blocked. Only the public stock catalog is mocked with synthetic test data.',
     viewports: [],
     pageErrors: [],
     consoleErrors: [],
@@ -47,16 +47,36 @@ fs.mkdirSync(outputDir, { recursive: true });
       });
       page.on('dialog', dialog => dialog.dismiss());
 
-      // Never allow this visual runner to mutate a live backend or Firebase project.
+      // Block all backend APIs first. The two read-only public endpoints below are mocked.
       await page.route('**/api/**', route => route.abort('blockedbyclient'));
       await page.route('https://*.firebaseio.com/**', route => route.abort('blockedbyclient'));
       await page.route('https://*.firebasedatabase.app/**', route => route.abort('blockedbyclient'));
       await page.route('https://identitytoolkit.googleapis.com/**', route => route.abort('blockedbyclient'));
       await page.route('https://securetoken.googleapis.com/**', route => route.abort('blockedbyclient'));
+      await page.route('**/api/customer/stock', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [
+          { name: 'Dinner Plate', nameEn: 'Dinner Plate', nameHi: 'डिनर प्लेट', qty: 250, singleRent: 2, setRent: 1 },
+          { name: 'Steel Glass', nameEn: 'Steel Glass', nameHi: 'स्टील गिलास', qty: 300, singleRent: 1, setRent: 1 },
+          { name: 'Serving Bowl', nameEn: 'Serving Bowl', nameHi: 'सर्विंग कटोरी', qty: 120, singleRent: 2, setRent: 1 }
+        ] })
+      }));
+      await page.route('**/api/public/google-client-id', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ clientId: 'visual-audit.apps.googleusercontent.com' })
+      }));
+      await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: 'window.google={accounts:{id:{initialize:function(){},renderButton:function(el){el.textContent="Google login (visual mock)";},prompt:function(){}}}};'
+      }));
 
       const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await page.waitForTimeout(1800);
-      const metrics = await page.evaluate(() => {
+      await page.waitForTimeout(1200);
+
+      const inspect = async () => page.evaluate(() => {
         const visible = element => {
           const style = getComputedStyle(element);
           const rect = element.getBoundingClientRect();
@@ -65,6 +85,12 @@ fs.mkdirSync(outputDir, { recursive: true });
         const buttons = [...document.querySelectorAll('button,[role="button"]')].filter(visible);
         const fields = [...document.querySelectorAll('input,select,textarea')].filter(visible);
         const headings = [...document.querySelectorAll('h1,h2,h3,[role="heading"]')].filter(visible);
+        const scrollables = [...document.querySelectorAll('body *')].filter(element => {
+          if (!visible(element)) return false;
+          const style = getComputedStyle(element);
+          return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 40;
+        }).sort((a,b) => b.scrollHeight - a.scrollHeight).slice(0, 12);
+        scrollables.forEach((element,index) => element.setAttribute('data-visual-audit-scroll',String(index)));
         return {
           title: document.title,
           documentWidth: document.documentElement.scrollWidth,
@@ -81,27 +107,61 @@ fs.mkdirSync(outputDir, { recursive: true });
             id: node.id || '',
             name: node.name || '',
             placeholder: node.placeholder || ''
-          })).slice(0, 100)
+          })).slice(0, 100),
+          scrollContainers: scrollables.map((element,index) => ({
+            index,
+            id: element.id || '',
+            className: typeof element.className === 'string' ? element.className.slice(0,180) : '',
+            tag: element.tagName.toLowerCase(),
+            scrollHeight: element.scrollHeight,
+            clientHeight: element.clientHeight,
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth
+          }))
         };
       });
 
-      await page.screenshot({
-        path: path.join(outputDir, viewport.name + '-full.png'),
-        fullPage: true,
-        animations: 'disabled'
-      });
-      await page.screenshot({
-        path: path.join(outputDir, viewport.name + '-viewport.png'),
-        fullPage: false,
-        animations: 'disabled'
-      });
+      const initialMetrics = await inspect();
+      await page.screenshot({ path: path.join(outputDir, viewport.name + '-full.png'), fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: path.join(outputDir, viewport.name + '-viewport.png'), fullPage: false, animations: 'disabled' });
+
+      // Capture the interior of nested scrolling panels; a full-page screenshot cannot expand these.
+      for (const container of initialMetrics.scrollContainers) {
+        const locator = page.locator('[data-visual-audit-scroll="' + container.index + '"]');
+        if (await locator.count()) {
+          await locator.evaluate(element => { element.scrollTop = 0; });
+          await locator.scrollIntoViewIfNeeded();
+          await page.screenshot({
+            path: path.join(outputDir, viewport.name + '-scroll-' + container.index + '-top.png'),
+            fullPage: false,
+            animations: 'disabled'
+          });
+          await locator.evaluate(element => { element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight); });
+          await page.screenshot({
+            path: path.join(outputDir, viewport.name + '-scroll-' + container.index + '-bottom.png'),
+            fullPage: false,
+            animations: 'disabled'
+          });
+        }
+      }
+
+      // The customer search and booking return controls are safe navigation-only actions.
+      let searchCaptured = false;
+      const searchButton = page.getByRole('button', { name: /पुरानी बुकिंग खोज/ }).first();
+      if (await searchButton.count() && await searchButton.isVisible()) {
+        await searchButton.click({ timeout: 5000 });
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-search.png'), fullPage: true, animations: 'disabled' });
+        searchCaptured = true;
+        const backButton = page.getByRole('button', { name: /नई बुकिंग पर वापस जाएँ|बुकिंग करें/ }).first();
+        if (await backButton.count() && await backButton.isVisible()) {
+          await backButton.click({ timeout: 5000 });
+          await page.waitForTimeout(200);
+        }
+      }
 
       await page.emulateMedia({ media: 'print' });
-      await page.screenshot({
-        path: path.join(outputDir, viewport.name + '-print-media.png'),
-        fullPage: true,
-        animations: 'disabled'
-      });
+      await page.screenshot({ path: path.join(outputDir, viewport.name + '-print-media.png'), fullPage: true, animations: 'disabled' });
       if (viewport.name === 'desktop') {
         await page.pdf({
           path: path.join(outputDir, 'desktop-print-preview.pdf'),
@@ -114,7 +174,8 @@ fs.mkdirSync(outputDir, { recursive: true });
       report.viewports.push({
         ...viewport,
         httpStatus: response?.status() ?? null,
-        ...metrics
+        ...initialMetrics,
+        bookingSearchCaptured: searchCaptured
       });
       await context.close();
     }
@@ -126,15 +187,15 @@ fs.mkdirSync(outputDir, { recursive: true });
   const summary = [
     '# Tenthouse visual audit',
     '',
-    'Read-only screenshots and layout inspection. Backend, Firebase and payment API requests were blocked.',
+    'Read-only UI audit. Writes/auth/payment endpoints were blocked; customer stock and Google client ID were synthetic visual mocks.',
     '',
     ...report.viewports.map(item =>
-      `- **${item.name}** (${item.width}×${item.height}): HTTP ${item.httpStatus}; horizontal overflow: ${item.horizontalOverflow}; visible buttons: ${item.visibleButtons}; visible fields: ${item.visibleFields}`
+      `- **${item.name}** (${item.width}×${item.height}): HTTP ${item.httpStatus}; horizontal overflow: ${item.horizontalOverflow}; visible buttons: ${item.visibleButtons}; visible fields: ${item.visibleFields}; nested scroll containers: ${item.scrollContainers.length}; booking search captured: ${item.bookingSearchCaptured}`
     ),
     '',
     `- Browser page errors: ${report.pageErrors.length}`,
     `- Console errors: ${report.consoleErrors.length}`,
-    `- Failed requests (includes intentionally blocked API calls): ${report.failedRequests.length}`
+    `- Failed requests: ${report.failedRequests.length}`
   ].join('\n');
   fs.writeFileSync(path.join(outputDir, 'SUMMARY.md'), summary + '\n');
   console.log(summary);
