@@ -152,14 +152,16 @@ fs.mkdirSync(outputDir, { recursive: true });
       if (await searchButton.count() && await searchButton.isVisible()) {
         await searchButton.click({ timeout: 5000 });
         await page.waitForTimeout(250);
-        report.viewports[report.viewports.length] = report.viewports[report.viewports.length] || {};
         bookingSearchLayout = await page.evaluate(() => {
           const selectors = [
             '#customerFirstPortal',
             '#customerFirstPortal .customer-scroll-wrap',
             '#customerFirstPortal .rk-customer-shell',
             '#customerFirstPortal .rk-booking-tracker',
-            '#customerFirstPortal .rk-developer-footer'
+            '#customerFirstPortal .rk-developer-footer',
+            '#customerFirstPortal .rk-hero-marquee',
+            '#customerFirstPortal #rkTrackBookingId',
+            '#customerFirstPortal #rkTrackMobile'
           ];
           return Object.fromEntries(selectors.map(selector => {
             const element = document.querySelector(selector);
@@ -173,7 +175,9 @@ fs.mkdirSync(outputDir, { recursive: true });
               display: style.display, position: style.position,
               marginTop: style.marginTop, marginBottom: style.marginBottom,
               paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
-              scrollHeight: element.scrollHeight, clientHeight: element.clientHeight
+              scrollHeight: element.scrollHeight, clientHeight: element.clientHeight,
+              color: style.color, backgroundColor: style.backgroundColor,
+              placeholderColor: element.matches('input') ? getComputedStyle(element, '::placeholder').color : null
             }];
           }));
         });
@@ -226,7 +230,14 @@ fs.mkdirSync(outputDir, { recursive: true });
   ].join('\n');
   fs.writeFileSync(path.join(outputDir, 'SUMMARY.md'), summary + '\n');
   console.log(summary);
-  if (report.pageErrors.length || report.viewports.some(item => item.horizontalOverflow)) process.exitCode = 1;
+  const trackFailures = report.viewports.filter(item => item.name).filter(item => {
+    const layout = item.bookingSearchLayout || {};
+    const footer = layout['#customerFirstPortal .rk-developer-footer'];
+    const marquee = layout['#customerFirstPortal .rk-hero-marquee'];
+    const placeholder = layout['#customerFirstPortal #rkTrackBookingId']?.placeholderColor;
+    return (footer && footer.display !== 'none') || (marquee && marquee.display !== 'none') || (placeholder && /white/i.test(placeholder));
+  });
+  if (report.pageErrors.length || report.viewports.some(item => item.name && item.horizontalOverflow) || trackFailures.length) process.exitCode = 1;
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
