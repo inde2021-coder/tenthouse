@@ -1307,7 +1307,7 @@ test('customer booking intake always remains pending despite overlapping dates o
   assert.match(route, /Booking intake records customer demand, not final stock allocation/);
   assert.doesNotMatch(route, /alreadyReserved|physicalAvailable|stock availability|स्टॉक उपलब्ध नहीं है/);
   assert.match(route, /const adminBookingIds = new Set/);
-  assert.match(route, /storeCreateIfAbsent\('erpData\/customerBookings\//);
+  assert.match(route, /firebaseRestCreateIfAbsent\('erpData\/customerBookings\//);
 });
 
 
