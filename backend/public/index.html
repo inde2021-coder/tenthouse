@@ -1737,7 +1737,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <button type="button" id="rkStockEdit" class="glass-btn-blue" disabled onclick="runSelectedStockAction('edit')">अपडेट</button>
                             <button type="button" id="rkStockDelete" class="action-btn danger-action" disabled onclick="runSelectedStockAction('delete')">रद्द करें</button>
                         </div>
-                        <div class="table-responsive">
+                        <div id="rkStockTableViewport" class="table-responsive" tabindex="0" role="region" aria-label="स्टॉक सूची — ऊपर नीचे और दाएं बाएं स्क्रॉल करें">
                             <table>
                                 <thead><tr><th>क्र.</th><th>सामान (हिंदी / English)</th><th>मात्रा</th><th>गुणवत्ता</th><th>सिंगल रेंट</th><th>सेट रेंट</th><th>मिसिंग चार्ज/पीस</th><th>Item Code</th><th>बारकोड</th></tr></thead>
                                 <tbody id="stockTableBody"><tr><td colspan="9" style="text-align:center;">कोई स्टॉक नहीं</td></tr></tbody>
@@ -10004,5 +10004,36 @@ html body #welcomeOverlay :is(input,select,textarea):disabled{
 #adminPanel #stockTableBody tr.rk-stock-editable-row.rk-stock-row-selected td{color:#102a43!important}
 #adminPanel .rk-stock-action-toolbar button:disabled{opacity:.45!important;cursor:not-allowed!important}
 @media(max-width:600px){#adminPanel .rk-stock-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}#adminPanel .rk-stock-action-toolbar .rk-toolbar-title{grid-column:1/-1}#adminPanel .rk-stock-action-toolbar button{width:100%!important}}
+</style>
+<style id="rk-admin-stock-vertical-scroll-fix-2026-12-16">
+/* Keep vertical and horizontal scrolling available only inside the Admin Stock grid. */
+html body #adminPanel #stock #rkStockTableViewport{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:min(68vh,720px)!important;
+  overflow-x:auto!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;
+  scrollbar-gutter:stable!important;
+  position:relative!important;
+}
+html body #adminPanel #stock #rkStockTableViewport table{min-width:900px!important}
+html body #adminPanel #stock #rkStockTableViewport thead th{
+  position:sticky!important;top:0!important;z-index:4!important;
+}
+@media(max-width:760px){
+  html body #adminPanel #stock #rkStockTableViewport{
+    max-height:min(62vh,560px)!important;
+    padding:0 0 3px!important;
+  }
+}
+@media(max-width:380px){
+  html body #adminPanel #stock #rkStockTableViewport{max-height:56vh!important}
+}
 </style>
 </body></html>
