@@ -4309,18 +4309,18 @@ test('Admin stock catalogue keeps every row reachable in its own vertically scro
 
 test('invoice and return slip stamps remain legible and print on clean white paper', () => {
   const stamp=sourceBetween('function rkDefaultStampSvg(kind,dateText)', 'function rkPrintStampHtml(settings,key,label,dateText)');
-  assert.match(stamp,/font-size="\\x27\\+\\(label\\.length>8\\?38:48\\)\\+\\x27"/);
-  assert.match(stamp,/DATE: '\\+date/);
+  assert.ok(stamp.includes("font-size=\"'+(label.length>8?38:48)+'\""));
+  assert.ok(stamp.includes("DATE: '+date"));
   const styleStart=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
   const styleEnd=html.indexOf('</style>',styleStart);
   const css=html.slice(styleStart,styleEnd);
   assert.match(css,/width:88px!important;height:88px!important/);
-  assert.match(css,/rk-invoice-terms-cell\\{width:64%!important\\}/);
-  assert.match(css,/rk-invoice-amount-cell\\{width:36%!important\\}/);
-  assert.match(css,/body\\.rk-print-isolated>#printableSlipArea tr:hover td\\{\\s*background:#fff!important/);
-  assert.match(css,/body\\.rk-print-isolated>#printableSlipArea :is\\(\\*:hover,\\*:focus\\)/);
-  const invoice=sourceBetween('function printInvoice()', 'window.addEventListener(\\'afterprint\\'');
-  assert.match(invoice,/invoiceClone\\.querySelectorAll\\('\\.no-print,\\[data-no-print\\]'\\)/);
+  assert.match(css,/rk-invoice-terms-cell\{width:64%!important\}/);
+  assert.match(css,/rk-invoice-amount-cell\{width:36%!important\}/);
+  assert.match(css,/body\.rk-print-isolated>#printableSlipArea tr:hover td\{\s*background:#fff!important/);
+  assert.match(css,/body\.rk-print-isolated>#printableSlipArea :is\(\*:hover,\*:focus\)/);
+  const invoice=sourceBetween('function printInvoice()', "window.addEventListener('afterprint'");
+  assert.match(invoice,/invoiceClone\.querySelectorAll\('\.no-print,\[data-no-print\]'\)/);
   const ret=sourceBetween('function printReturnSlip(){','function calculateDashboardStockShortages');
-  assert.match(ret,/rkPrintStampHtml\\(settings,'returnStamp','RECEIVED',returnPrintDate\\)/);
+  assert.match(ret,/rkPrintStampHtml\(settings,'returnStamp','RECEIVED',returnPrintDate\)/);
 });
