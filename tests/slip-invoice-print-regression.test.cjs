@@ -50,5 +50,11 @@ test('invoice money breakdown and customer details retain structured columns',()
 });
 test('document preview and print styling are maintained in one authoritative stylesheet',()=>{
  assert.match(html,/rk-admin-document-visual-system-2026-12-16/);
- for(const old of ['rk-print-clean-layout-final-2026-12-15','rk-slip-invoice-preview-hover-print-clean-2026-12-15','rk-print-final-legibility-v2','rk-print-page-typography-layout-v3','rk-quotation-preview-print-clean-2026-12-15','rk-document-preview-strong-paper-override-2026-12-15','rk-invoice-dispatch-return-professional-2026-12-15','rk-print-isolate-slip-invoice-only-2026-12-15']) assert.equal(html.includes(old),false,old+' must not return');
+ for(const old of ['rk-print-clean-layout-final-2026-12-15','rk-slip-invoice-preview-hover-print-clean-2026-12-15','rk-print-final-legibility-v2','rk-print-page-typography-layout-v3','rk-quotation-preview-print-clean-2026-12-15','rk-document-preview-strong-paper-override-2026-12-15','rk-invoice-dispatch-return-professional-2026-12-15','rk-print-isolate-slip-invoice-only-2026-12-15','rk-colorful-print-slips-v1','rk-compact-color-print-v2','rk-reference-exact-print-format-v1','rk-reliable-invoice-slip-print-fix']) assert.equal(html.includes(old),false,old+' must not return');
+ const centralStart=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
+ const centralEnd=html.indexOf('</style>',centralStart);
+ const centralCss=html.slice(centralStart,centralEnd);
+ assert.equal((centralCss.split('@media print').length-1),1);
+ assert.match(centralCss,/:has\(thead\)/);
+ assert.match(centralCss,/rk-shop-brand img/);
 });

@@ -42,3 +42,14 @@ test('print styles retain the A4 and thermal paper size modes',()=>{
  assert.match(css,/width:76mm!important/);
  assert.match(css,/width:54mm!important/);
 });
+
+test('all document-specific print presentation is consolidated in the authoritative stylesheet',()=>{
+ assert.equal((css.split('@media print').length-1),1);
+ assert.match(css,/:has\(thead\)/);
+ assert.match(css,/rk-shop-brand img/);
+ for(const old of ['rk-colorful-print-slips-v1','rk-compact-color-print-v2','rk-reference-exact-print-format-v1','rk-reliable-invoice-slip-print-fix']) assert.equal(html.includes(old),false,old+' legacy print layer removed');
+});
+
+test('legacy hero viewport rules cannot reapply a dark document print background',()=>{
+ assert.equal(html.includes('@media print{html body #printableSlipArea .rk-print-document{background:#10233a!important'),false);
+});
