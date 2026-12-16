@@ -151,6 +151,31 @@ fs.mkdirSync(outputDir, { recursive: true });
       if (await searchButton.count() && await searchButton.isVisible()) {
         await searchButton.click({ timeout: 5000 });
         await page.waitForTimeout(250);
+        report.viewports[report.viewports.length] = report.viewports[report.viewports.length] || {};
+        const bookingSearchLayout = await page.evaluate(() => {
+          const selectors = [
+            '#customerFirstPortal',
+            '#customerFirstPortal .customer-scroll-wrap',
+            '#customerFirstPortal .rk-customer-shell',
+            '#customerFirstPortal .rk-booking-tracker',
+            '#customerFirstPortal .rk-developer-footer'
+          ];
+          return Object.fromEntries(selectors.map(selector => {
+            const element = document.querySelector(selector);
+            if (!element) return [selector, null];
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return [selector, {
+              top: Math.round(rect.top), bottom: Math.round(rect.bottom),
+              height: Math.round(rect.height), width: Math.round(rect.width),
+              minHeight: style.minHeight, heightRule: style.height,
+              display: style.display, position: style.position,
+              marginTop: style.marginTop, marginBottom: style.marginBottom,
+              paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
+              scrollHeight: element.scrollHeight, clientHeight: element.clientHeight
+            }];
+          }));
+        });
         await page.screenshot({ path: path.join(outputDir, viewport.name + '-booking-search.png'), fullPage: true, animations: 'disabled' });
         searchCaptured = true;
         const backButton = page.getByRole('button', { name: /नई बुकिंग पर वापस जाएँ|बुकिंग करें/ }).first();
@@ -175,7 +200,8 @@ fs.mkdirSync(outputDir, { recursive: true });
         ...viewport,
         httpStatus: response?.status() ?? null,
         ...initialMetrics,
-        bookingSearchCaptured: searchCaptured
+        bookingSearchCaptured: searchCaptured,
+        bookingSearchLayout: typeof bookingSearchLayout === 'undefined' ? null : bookingSearchLayout
       });
       await context.close();
     }
