@@ -4300,10 +4300,12 @@ test('A4 invoice print preserves readable scale and slip preview hover effects a
   const printFn=sourceBetween('async function printWithStampImages(format)', '// Customer login opener');
   assert.match(printFn,/Never shrink an A4 invoice/);
   assert.doesNotMatch(printFn,/availableHeight|availableWidth|fitScale|area\.style\.zoom=String/);
-  const cssMatch=html.match(/<style id="rk-admin-document-visual-system-2026-12-16">([\\s\\S]*?)<\\/style>/);
-  assert.ok(cssMatch);
-  assert.match(cssMatch[1],/#printableSlipArea \.rk-print-document :is\(\*:hover,\*:focus,\*:active\)/);
-  assert.match(cssMatch[1],/font-size:9pt!important;line-height:1\.35!important/);
+  const cssStart=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
+  const cssEnd=html.indexOf('</style>',cssStart);
+  assert.ok(cssStart>=0&&cssEnd>cssStart);
+  const css=html.slice(cssStart,cssEnd);
+  assert.ok(css.includes('#printableSlipArea .rk-print-document :is(*:hover,*:focus,*:active)'));
+  assert.ok(css.includes('font-size:9pt!important;line-height:1.35!important'));
 });
 
 test('invoice and slip print use the authoritative isolated document stylesheet', () => {
