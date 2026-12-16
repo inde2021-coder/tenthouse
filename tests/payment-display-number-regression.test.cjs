@@ -8,12 +8,12 @@ const page = fs.readFileSync(path.join(__dirname, '..', 'backend', 'public', 'in
 
 test('payment QR UPI note and caption use the customer-facing booking number', () => {
   const start = page.indexOf('function generatePaymentQr');
-  const fallbackStart = start >= 0 ? start : page.indexOf('function createPaymentQr');
-  const qrStart = page.indexOf("encodeURIComponent('Booking '", Math.max(0, fallbackStart));
+  assert.notEqual(start, -1, 'payment QR generator must exist');
+  const qrStart = page.indexOf("encodeURIComponent('Booking '", start);
   assert.notEqual(qrStart, -1, 'payment QR booking note must exist');
   const qrContext = page.slice(qrStart, qrStart + 650);
   assert.match(qrContext, /encodeURIComponent\('Booking '\+getBookingDisplayNumber\(b\)\)/);
-  assert.match(qrContext, /paymentQrCaption'\)\.textContent='बुकिंग # '\+getBookingDisplayNumber\(b\)/);
+  assert.match(qrContext, /paymentQrCaption'\)\.textContent='बुकिंग #'\+getBookingDisplayNumber\(b\)/);
 });
 
 test('payment verification and ledger continue using the internal booking ID for record joins', () => {
