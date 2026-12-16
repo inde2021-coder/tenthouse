@@ -19,5 +19,5 @@ test('customer/WhatsApp Return workflow failure restores all inventory datasets 
   assert.match(rollback, /await persistInventoryBatch\(\[\['softwareBookings',previousState\.bookings\],\['realStockDatabase',previousState\.adminStock\],\['thirdPartyDatabase',previousState\.vendorStock\],\['missingItemsDatabase',previousState\.missing\]\]\)/, 'all four datasets must be restored atomically');
   assert.doesNotMatch(rollback, /safeSetStorageBatch\(/, 'non-atomic local-only rollback must not be used');
   assert.match(rollback, /if\(!rollbackSaved\)/, 'failed rollback must stop and show an explicit error');
-  assert.match(rollback, /दुबारा Return दर्ज न करें/, 'operator must be warned not to duplicate a return after rollback failure');
+  assert.match(rollback, /दोबारा Return दर्ज न करें/, 'operator must be warned not to duplicate a return after rollback failure');
 });
