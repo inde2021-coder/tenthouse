@@ -97,7 +97,7 @@ test('customer booking timeout preserves the same idempotency key and customer f
   assert.equal(harness.resetCount, 0);
   assert.equal(harness.sandbox.customerCart.length, 1);
   assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), true);
-  assert.match(harness.messages.at(-1).message, /25 सेकंड/);
+  assert.match(harness.messages.at(-1).message, /60 सेकंड/);
   assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
 });
 
