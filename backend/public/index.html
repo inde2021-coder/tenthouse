@@ -172,6 +172,7 @@ This short source note deliberately contains no UI markup or script/style tags.
 @media(prefers-reduced-motion:reduce){}
 </style>
     <link rel="stylesheet" href="./rk-reference-theme.css?v=17">
+    <link rel="stylesheet" href="./customer-portal-layout.css?v=1">
 <script id="rk-reference-design-activation-v2">
 (function(){
  'use strict';
@@ -5927,8 +5928,7 @@ This short source note deliberately contains no UI markup or script/style tags.
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><link rel="stylesheet" href="./customer-portal-layout.css?v=1">
-</body></html>';;
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';;
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
