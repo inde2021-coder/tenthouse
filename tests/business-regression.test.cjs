@@ -4293,3 +4293,15 @@ test('TEST booking generates matching dispatch and return slip previews without 
   assert.ok(area.innerHTML.includes('<td>2</td><td>1</td><td>0</td>'));
   assert.equal(storage.softwareBookings[0],booking,'test rendering must not mutate the saved booking');
 });
+
+
+test('Admin stock catalogue keeps every row reachable in its own vertically scrollable table', () => {
+  const cssMatch=html.match(/<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">([\\s\\S]*?)<\\/style>/);
+  assert.ok(cssMatch,'scoped stock-table scroll fix must exist');
+  assert.match(cssMatch[1],/max-height:min\\(68vh,720px\\)/);
+  assert.match(cssMatch[1],/overflow-y:auto/);
+  assert.match(cssMatch[1],/position:sticky/);
+  const renderer=sourceBetween('async function loadRealStockList()', 'function printSingleBarcode');
+  assert.match(renderer,/displayStock\\.map\\(/);
+  assert.doesNotMatch(renderer,/displayStock\\.slice\\(/,'stock renderer must not truncate the catalogue');
+});
