@@ -1709,6 +1709,20 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       if(recovered.length>1)return res.status(503).json({error:'इस अनुरोध की एक से अधिक अधूरी booking मिलीं; Admin जाँच आवश्यक है।'});
       if(recovered.length===1){
         const existing=recovered[0];
+        // Complete any UPI records if the process stopped after the booking write.
+        if(existing.payMode==='UPI'&&Number(existing.advanceAmount)>0){
+          const utr=String(existing.utrNumber||'').trim();
+          if(utr.length<6)return res.status(503).json({error:'पहले से सुरक्षित ऑनलाइन बुकिंग का UTR अधूरा है; Admin जाँच आवश्यक है।'});
+          const utrKey=phoneKey(utr.toLowerCase());
+          const utrCreated=await firebaseRestCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(existing.id),createdAt:existing.createdAt||new Date().toISOString()});
+          const utrIndex=utrCreated?{bookingId:String(existing.id)}:await storeGet('erpPrivate/utrIndex/'+utrKey);
+          if(String(utrIndex?.bookingId||'')!==String(existing.id))return res.status(409).json({error:'इस UTR का उपयोग किसी दूसरी booking में हो चुका है; Admin जाँच आवश्यक है।'});
+          const paymentPath='erpData/payments/advance-'+String(existing.id);
+          const paymentValue={id:'advance-'+existing.id,bookingId:String(existing.id),amount:Number(existing.advanceAmount),utr,method:'upi',phone:existing.mob,status:'pending-verification',createdAt:existing.createdAt||new Date().toISOString()};
+          const paymentCreated=await firebaseRestCreateIfAbsent(paymentPath,paymentValue);
+          const payment=paymentCreated?paymentValue:await storeGet(paymentPath);
+          if(String(payment?.bookingId||'')!==String(existing.id))return res.status(503).json({error:'ऑनलाइन भुगतान रिकॉर्ड सत्यापित नहीं हो सका; Admin जाँच आवश्यक है।'});
+        }
         const indexed=await firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(existing.id),createdAt:existing.createdAt||new Date().toISOString()});
         const index=indexed?{bookingId:String(existing.id)}:await storeGet(requestIndexPath);
         const original=index?.bookingId?await storeGet('erpData/customerBookings/'+String(index.bookingId)):null;
