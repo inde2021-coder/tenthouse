@@ -391,6 +391,31 @@ fs.mkdirSync(outputDir, { recursive: true });
         });
         if(!demoBookingResult.submitted)throw new Error('Demo booking form did not persist the mocked booking response locally');
         report.demoBooking=demoBookingResult;
+        if(viewport.name==='desktop'){
+          await page.evaluate(()=>{
+            const portal=document.querySelector('#customerFirstPortal');
+            const admin=document.querySelector('#adminPanel');
+            if(portal)portal.style.setProperty('display','none','important');
+            if(admin)admin.style.setProperty('display','block','important');
+            if(typeof window.showPage==='function')window.showPage('dispatch');
+            else{
+              const dispatchButton=[...(admin?.querySelectorAll('button')||[])].find(button=>/डिस्पैच/.test(button.innerText||''));
+              dispatchButton?.click();
+            }
+            window.loadDispatchTable?.();
+          });
+          await page.waitForTimeout(150);
+          report.adminDispatchAfterDemoBooking=await page.locator('#dispatchTableBody').innerText().catch(()=> '');
+          await page.screenshot({path:path.join(outputDir,'admin-dispatch-after-demo-booking.png'),fullPage:false,animations:'disabled'});
+          if(!String(report.adminDispatchAfterDemoBooking||'').includes('परीक्षण ग्राहक'))throw new Error('Admin Dispatch table did not show the Demo Booking after the customer form submit');
+          await page.evaluate(()=>{
+            const admin=document.querySelector('#adminPanel');
+            if(admin)admin.style.setProperty('display','none','important');
+            const portal=document.querySelector('#customerFirstPortal');
+            if(portal)portal.style.setProperty('display','flex','important');
+            window.setCustomerPanelView?.('home');
+          });
+        }
 
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(100);
