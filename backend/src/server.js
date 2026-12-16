@@ -1770,7 +1770,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
 });
 async function allocateBookingDisplayNumbers(count=1) {
   const amount=Math.max(1,Math.min(100,Math.floor(Number(count)||1)));
-  if(!adminDb)throw new Error('Booking serial counter database is unavailable.');
+  if(!adminCredential || !firebaseDatabaseURL)throw new Error('Booking serial counter database is unavailable.');
   const path='erpPrivate/bookingDisplayCounter';
   for(let attempt=0;attempt<8;attempt++){
     const current=await firebaseRestReadWithEtag(path);
