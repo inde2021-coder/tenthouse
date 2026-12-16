@@ -6380,11 +6380,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(!['Dispatched','Partially Returned'].includes(b.status)){showActionMessage('Return से पहले सामान Dispatch होना आवश्यक है','error');return;}
             if(!Array.isArray(b.dispatchEntries)||!b.dispatchEntries.length){showActionMessage('वास्तविक Dispatch History नहीं मिली; Booking की तय मात्रा से Stock Return नहीं किया जा सकता।','error');return;}
             const missing=safeGetStorage('missingItemsDatabase',[]),thirdParty=safeGetStorage('thirdPartyDatabase',[]);
-            let stock=normalizeStockRows(safeGetStorage('realStockDatabase',[]));
+            let stock=safeGetStorage('realStockDatabase',[]);
+            if(!Array.isArray(stock))stock=stock&&typeof stock==='object'?Object.values(stock):[];
             // Return must use the same verified Admin inventory snapshot as Dispatch;
             // otherwise a fresh device can falsely report an existing item as missing.
             if(!stock.length&&typeof fetchAuthoritativeAdminStockSnapshotIfMissing==='function'){
-              stock=normalizeStockRows(await fetchAuthoritativeAdminStockSnapshotIfMissing());
+              const recoveredStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
+              stock=Array.isArray(recoveredStock)?recoveredStock:(recoveredStock&&typeof recoveredStock==='object'?Object.values(recoveredStock):[]);
             }
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),missing:JSON.parse(JSON.stringify(missing)),adminStock:JSON.parse(JSON.stringify(stock)),vendorStock:JSON.parse(JSON.stringify(thirdParty))};
             const returnDate=prompt('वास्तविक Return की तारीख (YYYY-MM-DD)',new Date().toLocaleDateString('en-CA'));
