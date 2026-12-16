@@ -9770,4 +9770,78 @@ html,body{min-height:100%;background:#050b18!important}
 }
 </style>
 
+
+<style id="rk-admin-responsive-design-final-2026-12-16">
+/* Admin shell: reclaim vertical workspace and make navigation a true mobile drawer. */
+#adminPanel .main-content>.rk-admin-top-brand{
+  min-height:112px!important;height:auto!important;margin:8px 14px 10px!important;
+  padding:14px 22px!important;border-radius:16px!important;
+}
+#adminPanel .rk-admin-top-brand-copy{max-width:70%!important}
+#adminPanel .rk-admin-top-brand-copy>span{font-size:13px!important;margin-bottom:4px!important}
+#adminPanel .rk-admin-top-brand h1{font-size:clamp(21px,2.3vw,30px)!important;margin-bottom:4px!important}
+#adminPanel .rk-admin-top-brand p{font-size:12px!important}
+#adminPanel .rk-admin-top-brand>img{width:min(30%,300px)!important;height:95%!important;right:2%!important;opacity:.72!important}
+#adminPanel .content-body{padding:12px 16px 24px!important}
+#adminPanel .rk-admin-kpi-grid{gap:12px!important}
+#adminPanel .rk-admin-kpi{min-height:82px!important;padding:13px 14px!important;border-radius:15px!important}
+#adminPanel .page-section>h2,#adminPanel .page-section>h3{margin:0 0 12px!important}
+#adminPanel .page-section .glass-card-blue,
+#adminPanel .page-section .glass-card-green,
+#adminPanel .page-section .glass-card-purple{padding:16px!important;border-radius:16px!important}
+#adminPanel .sidebar{width:248px!important;min-width:248px!important}
+#adminPanel .menu-item{min-height:42px!important;padding:10px 12px!important;font-size:13px!important}
+#adminPanel .main-content>.header{min-height:58px!important}
+@media(max-width:900px){
+ #adminPanel .main-content>.rk-admin-top-brand{min-height:96px!important;margin:7px 10px 8px!important;padding:12px 16px!important}
+ #adminPanel .content-body{padding:10px 12px 22px!important}
+ #adminPanel .sidebar{width:260px!important;min-width:260px!important}
+}
+@media(max-width:760px){
+ #adminPanel .admin-container{position:relative!important;display:block!important}
+ #adminPanel .sidebar{
+   position:fixed!important;left:0!important;top:var(--rk-safe-top,0px)!important;
+   bottom:var(--rk-safe-bottom,0px)!important;width:min(82vw,290px)!important;
+   min-width:0!important;height:auto!important;max-height:none!important;
+   z-index:1400!important;overflow-x:hidden!important;overflow-y:auto!important;
+   box-shadow:18px 0 42px rgba(0,0,0,.48)!important;
+   transition:transform .22s ease!important;
+ }
+ #adminPanel .admin-container.sidebar-collapsed .sidebar{
+   width:min(82vw,290px)!important;min-width:0!important;
+   transform:translateX(-110%)!important;visibility:hidden!important;
+   pointer-events:none!important;
+ }
+ #adminPanel .admin-container:not(.sidebar-collapsed) .sidebar{
+   transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important;
+ }
+ #adminPanel .main-content{width:100%!important;margin:0!important}
+ #adminPanel .main-content>.rk-admin-top-brand{
+   min-height:86px!important;margin:6px 8px 8px!important;padding:11px 13px!important;
+   border-radius:13px!important;
+ }
+ #adminPanel .rk-admin-top-brand-copy{max-width:78%!important}
+ #adminPanel .rk-admin-top-brand-copy>span{font-size:11px!important}
+ #adminPanel .rk-admin-top-brand h1{font-size:clamp(18px,5vw,24px)!important}
+ #adminPanel .rk-admin-top-brand p{font-size:10px!important}
+ #adminPanel .rk-admin-top-brand>img{width:34%!important;right:0!important;opacity:.42!important}
+ #adminPanel .content-body{padding:9px 9px 20px!important}
+ #adminPanel .rk-admin-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #adminPanel .rk-admin-kpi{min-height:72px!important;padding:10px!important}
+ #adminPanel .page-section .glass-card-blue,
+ #adminPanel .page-section .glass-card-green,
+ #adminPanel .page-section .glass-card-purple{padding:12px!important}
+}
+@media(max-width:380px){
+ #adminPanel .main-content>.rk-admin-top-brand{min-height:78px!important;padding:9px 10px!important}
+ #adminPanel .rk-admin-top-brand h1{font-size:17px!important}
+ #adminPanel .rk-admin-top-brand>img{width:30%!important;opacity:.30!important}
+ #adminPanel .rk-admin-kpi-grid{gap:6px!important}
+ #adminPanel .rk-admin-kpi{padding:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #adminPanel .sidebar{transition:none!important}
+}
+</style>
+
 </body></html>
