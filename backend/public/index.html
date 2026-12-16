@@ -1316,142 +1316,6 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 
 
 
-<style id="rk-print-clean-layout-final-2026-12-15">
-/* One authoritative print theme: remove dark legacy overlays that cover invoice text. */
-@media print {
-  @page { margin: 7mm; }
-  html, body { height:auto!important; min-height:0!important; overflow:visible!important; background:#fff!important; color:#111!important; }
-  body * { visibility:hidden!important; }
-  #printableSlipArea, #printableSlipArea * { visibility:visible!important; }
-  #printableSlipArea {
-    position:absolute!important; inset:0 auto auto 0!important;
-    display:block!important; width:100%!important; max-width:100%!important;
-    height:auto!important; min-height:0!important; overflow:visible!important;
-    margin:0!important; padding:0!important; background:#fff!important;
-    color:#111!important; box-shadow:none!important; transform:none!important;
-    font-family:Arial,"Noto Sans Devanagari",sans-serif!important;
-    -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important;
-  }
-  #printableSlipArea .rk-print-document,
-  #printableSlipArea .rk-slip,
-  #printableSlipArea .rk-invoice,
-  #printableSlipArea #billingInvoicePreview,
-  #printableSlipArea > :first-child {
-    position:static!important; inset:auto!important; display:block!important;
-    box-sizing:border-box!important; width:100%!important; max-width:100%!important;
-    height:auto!important; min-height:0!important; overflow:visible!important;
-    margin:0!important; padding:5mm!important; border:1px solid #334155!important;
-    border-radius:0!important; background:#fff!important; background-image:none!important;
-    color:#111!important; font:9.5pt/1.4 Arial,"Noto Sans Devanagari",sans-serif!important;
-    box-shadow:none!important; transform:none!important;
-  }
-  #printableSlipArea .rk-print-document *,
-  #printableSlipArea .rk-slip *,
-  #printableSlipArea .rk-invoice *,
-  #printableSlipArea #billingInvoicePreview *,
-  #printableSlipArea > :first-child * {
-    position:static!important; inset:auto!important; float:none!important;
-    color:#111!important; -webkit-text-fill-color:#111!important;
-    text-shadow:none!important; opacity:1!important; filter:none!important;
-    mix-blend-mode:normal!important; background-color:transparent!important;
-    background-image:none!important; box-shadow:none!important; transform:none!important;
-    text-decoration-color:#111!important;
-  }
-  /* Explicitly flatten the previously dark navy business-header cells. */
-  #printableSlipArea .rk-print-document>table:first-of-type,
-  #printableSlipArea .rk-print-document>table:first-of-type tr,
-  #printableSlipArea .rk-print-document>table:first-of-type td,
-  #printableSlipArea .rk-print-document>table:first-of-type td:first-child {
-    background:#fff!important; background-image:none!important; color:#111!important;
-    -webkit-text-fill-color:#111!important; border:1px solid #334155!important;
-  }
-  #printableSlipArea table { display:table!important; width:100%!important; max-width:100%!important; border-collapse:collapse!important; table-layout:auto!important; margin:5px 0!important; }
-  #printableSlipArea thead { display:table-header-group!important; }
-  #printableSlipArea tbody { display:table-row-group!important; }
-  #printableSlipArea tr { display:table-row!important; break-inside:avoid!important; page-break-inside:avoid!important; }
-  #printableSlipArea th, #printableSlipArea td {
-    display:table-cell!important; background:#fff!important; color:#111!important;
-    -webkit-text-fill-color:#111!important; border:1px solid #475569!important;
-    padding:5px 6px!important; font-size:9pt!important; line-height:1.35!important;
-    white-space:normal!important; overflow-wrap:anywhere!important; vertical-align:top!important;
-  }
-  #printableSlipArea th { background:#e8edf3!important; font-weight:800!important; }
-  #printableSlipArea h1 { font-size:18pt!important; line-height:1.2!important; margin:0 0 6px!important; }
-  #printableSlipArea h2 { font-size:14pt!important; line-height:1.25!important; margin:5px 0!important; padding:0!important; border:0!important; background:transparent!important; }
-  #printableSlipArea h3 { font-size:11pt!important; line-height:1.25!important; margin:5px 0!important; padding:0!important; border:0!important; background:transparent!important; }
-  #printableSlipArea p { margin:3px 0!important; line-height:1.4!important; }
-  #printableSlipArea img, #printableSlipArea svg, #printableSlipArea canvas { max-width:100%!important; object-fit:contain!important; }
-  #printableSlipArea .rk-print-stamp { max-width:68px!important; max-height:68px!important; }
-  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none!important; visibility:hidden!important; }
-  #printableSlipArea :is(.rk-print-document,.rk-slip,.rk-invoice)::before,
-  #printableSlipArea :is(.rk-print-document,.rk-slip,.rk-invoice)::after,
-  #printableSlipArea :is(.rk-print-document,.rk-slip,.rk-invoice) *::before,
-  #printableSlipArea :is(.rk-print-document,.rk-slip,.rk-invoice) *::after {
-    content:none!important; display:none!important; visibility:hidden!important;
-  }
-  #printableSlipArea.rk-print-thermal-80 { width:76mm!important; max-width:76mm!important; }
-  #printableSlipArea.rk-print-thermal-58 { width:54mm!important; max-width:54mm!important; }
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document,
-  #printableSlipArea.rk-print-thermal-58 .rk-print-document,
-  #printableSlipArea.rk-print-thermal-80 .rk-slip,
-  #printableSlipArea.rk-print-thermal-58 .rk-slip,
-  #printableSlipArea.rk-print-thermal-80 .rk-invoice,
-  #printableSlipArea.rk-print-thermal-58 .rk-invoice { padding:2mm!important; border:0!important; font-size:8pt!important; }
-  #printableSlipArea.rk-print-thermal-80 th, #printableSlipArea.rk-print-thermal-80 td,
-  #printableSlipArea.rk-print-thermal-58 th, #printableSlipArea.rk-print-thermal-58 td { font-size:7.5pt!important; padding:2px!important; }
-}
-</style>
-<style id="rk-invoice-preview-layout-v2">
-/* Preview and print typography, balanced totals, terms QR, and fixed stamp/signature placement. */
-#billingInvoicePreview .rk-rental-invoice,#printableSlipArea .rk-rental-invoice{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;background:#fff!important;font-size:9.5pt!important;line-height:1.28!important}
-#billingInvoicePreview .rk-rental-invoice h2,#printableSlipArea .rk-rental-invoice h2{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;font-size:12pt!important;line-height:1.2!important}
-#billingInvoicePreview .rk-rental-invoice p,#printableSlipArea .rk-rental-invoice p{color:#111!important;font-size:9pt!important;line-height:1.25!important;margin:3px 0!important}
-#billingInvoicePreview .rk-invoice-amount-cell,#printableSlipArea .rk-invoice-amount-cell{text-align:right!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
-#billingInvoicePreview .rk-invoice-amount-cell h3,#printableSlipArea .rk-invoice-amount-cell h3{font-size:10pt!important;color:#111!important;line-height:1.2!important;margin:4px 0!important}
-#billingInvoicePreview .rk-invoice-qr-block,#printableSlipArea .rk-invoice-qr-block{display:flex!important;align-items:center!important;gap:8px!important;break-inside:avoid!important;page-break-inside:avoid!important}
-#billingInvoicePreview #rkInvoicePreviewQr,#printableSlipArea #rkInvoicePreviewQr{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;flex:0 0 76px!important}
-#billingInvoicePreview .rk-print-stamp,#printableSlipArea .rk-print-stamp{display:block!important;width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;object-fit:contain!important;margin:0 auto 3px!important}
-#billingInvoicePreview .rk-rental-invoice>div:last-child,#printableSlipArea .rk-rental-invoice>div:last-child{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:12px!important;margin-top:8px!important;min-height:90px!important}
-@media print{
- @page{size:A4 portrait;margin:4mm}
- html,body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
- #printableSlipArea .rk-rental-invoice,#printableSlipArea .rk-rental-invoice *{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important}
- #printableSlipArea .rk-rental-invoice{font-size:8.5pt!important;line-height:1.16!important;padding:4mm!important;background:#fff!important}
- #printableSlipArea .rk-rental-invoice *{background-color:transparent!important;background-image:none!important}
- #printableSlipArea .rk-rental-invoice table{background:#fff!important;border-collapse:collapse!important;table-layout:fixed!important;width:100%!important}
- #printableSlipArea .rk-rental-invoice th,#printableSlipArea .rk-rental-invoice td{border:1px solid #555!important;padding:3px 4px!important;font-size:8pt!important;line-height:1.16!important;vertical-align:top!important}
- #printableSlipArea .rk-invoice-amount-cell{text-align:right!important;white-space:normal!important}
- #printableSlipArea .rk-invoice-qr-block{gap:5px!important;margin-top:3px!important;padding-top:3px!important}
- #printableSlipArea #rkInvoicePreviewQr{width:62px!important;height:62px!important;max-width:62px!important;max-height:62px!important;flex-basis:62px!important}
- #printableSlipArea .rk-rental-invoice>div:last-child{margin-top:5px!important;min-height:72px!important}
- #printableSlipArea .rk-print-stamp{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important}
- #printableSlipArea .rk-invoice-terms-cell,#printableSlipArea .rk-invoice-amount-cell,#printableSlipArea .rk-invoice-signature-grid{break-inside:avoid!important;page-break-inside:avoid!important}
-}
-
-/* Balanced invoice preview: readable Hindi, clear money column, QR inside terms, and anchored stamp. */
-#billingInvoicePreview .rk-rental-invoice,#printableSlipArea .rk-rental-invoice{font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;color:#172033!important;font-size:10pt!important;line-height:1.3!important;letter-spacing:0!important}
-#billingInvoicePreview .rk-rental-invoice b,#printableSlipArea .rk-rental-invoice b{color:#111!important;font-weight:750!important}
-#billingInvoicePreview .rk-invoice-terms-cell,#printableSlipArea .rk-invoice-terms-cell{width:70%!important;text-align:left!important}
-#billingInvoicePreview .rk-invoice-amount-cell,#printableSlipArea .rk-invoice-amount-cell{width:30%!important;min-width:150px!important;text-align:right!important;vertical-align:top!important;font-variant-numeric:tabular-nums!important}
-#billingInvoicePreview .rk-invoice-amount-cell p,#printableSlipArea .rk-invoice-amount-cell p{display:flex!important;justify-content:space-between!important;gap:6px!important;text-align:right!important;white-space:normal!important}
-#billingInvoicePreview .rk-invoice-amount-cell h3,#printableSlipArea .rk-invoice-amount-cell h3{border-top:1px solid #555!important;padding-top:4px!important;font-size:11pt!important;font-weight:800!important}
-#billingInvoicePreview .rk-invoice-qr-block,#printableSlipArea .rk-invoice-qr-block{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;margin-top:6px!important;padding-top:6px!important;border-top:1px dashed #777!important;text-align:left!important}
-#billingInvoicePreview #rkInvoicePreviewQr,#printableSlipArea #rkInvoicePreviewQr{display:block!important;width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;flex:0 0 76px!important;image-rendering:pixelated!important}
-#billingInvoicePreview .rk-invoice-signature-row,#printableSlipArea .rk-invoice-signature-row{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:10px!important;margin-top:8px!important;min-height:78px!important;break-inside:avoid!important;page-break-inside:avoid!important}
-#billingInvoicePreview .rk-invoice-stamp-cell,#printableSlipArea .rk-invoice-stamp-cell{width:150px!important;min-width:120px!important;text-align:center!important;align-self:flex-end!important;break-inside:avoid!important;page-break-inside:avoid!important}
-#billingInvoicePreview .rk-invoice-stamp-cell .rk-print-stamp,#printableSlipArea .rk-invoice-stamp-cell .rk-print-stamp{width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;object-fit:contain!important;margin:0 auto 2px!important}
-@media print{
- #printableSlipArea .rk-rental-invoice{font-size:8.5pt!important;line-height:1.16!important;padding:3mm!important}
- #printableSlipArea .rk-invoice-terms-cell{width:70%!important}
- #printableSlipArea .rk-invoice-amount-cell{width:30%!important;min-width:0!important}
- #printableSlipArea .rk-invoice-amount-cell p{font-size:8pt!important;margin:2px 0!important}
- #printableSlipArea .rk-invoice-qr-block{gap:5px!important;margin-top:3px!important;padding-top:3px!important}
- #printableSlipArea #rkInvoicePreviewQr{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important;flex-basis:58px!important}
- #printableSlipArea .rk-invoice-signature-row{min-height:68px!important;margin-top:5px!important;gap:6px!important}
- #printableSlipArea .rk-invoice-stamp-cell{width:125px!important;min-width:110px!important;font-size:7.5pt!important}
- #printableSlipArea .rk-invoice-stamp-cell .rk-print-stamp{width:60px!important;height:60px!important;max-width:60px!important;max-height:60px!important}
-}
-</style>
 <style id="rk-admin-top-brand-2026">
 #adminPanel .rk-admin-top-brand{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:190px;margin:10px 5px 14px;padding:24px 28px;overflow:hidden;border:1px solid rgba(166,198,244,.34);border-radius:18px;background:linear-gradient(105deg,#071426 0%,#102d50 58%,#183d58 100%);box-shadow:0 14px 34px rgba(0,0,0,.22)}
 #adminPanel .rk-admin-top-brand:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 82% 12%,rgba(237,190,105,.2),transparent 34%),linear-gradient(90deg,rgba(4,12,24,.12),transparent)}
@@ -1549,125 +1413,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
   #customerFirstPortal .rk-hero-description{font-size:14px!important;line-height:1.55!important}
 }
 </style>
-</style>
-
-<style id="rk-invoice-summary-print-fix-2026-12-15">
-/* Stable two-column money rows for invoice preview and printed copy. */
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-breakdown,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown,
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals{display:block!important;width:100%!important;box-sizing:border-box!important;text-align:left!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-breakdown p,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown p,
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals p,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals p,
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals h3,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;width:100%!important;box-sizing:border-box!important;margin:0!important;padding:5px 6px!important;text-align:left!important;white-space:normal!important;line-height:1.35!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-breakdown p:nth-child(odd),
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown p:nth-child(odd){background:#f1f5f9!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-breakdown p:nth-child(even),
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown p:nth-child(even){background:#fff!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-breakdown strong,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown strong,
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals strong,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals strong{display:block!important;text-align:right!important;font-weight:800!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals{margin-top:7px!important;border-top:2px solid #334155!important;padding-top:5px!important;background:#f8fafc!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals h3,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals h3{font-size:10.5pt!important;font-weight:800!important;border:0!important;padding:6px!important;margin:2px 0!important}
-#billingInvoicePreview .rk-invoice-amount-cell .rk-invoice-totals .rk-invoice-balance,
-#printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals .rk-invoice-balance{border-top:1px solid #64748b!important;background:#eaf2ff!important}
-@media print{
- #printableSlipArea .rk-rental-invoice{background:#fff!important;background-image:none!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown p,
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals p,
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals h3{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;padding:4px 5px!important;font-size:8pt!important;line-height:1.25!important}
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals{background:#f8fafc!important;border:1px solid #64748b!important}
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals .rk-invoice-balance{background:#eaf2ff!important}
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown strong,
- #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals strong{white-space:nowrap!important;text-align:right!important}
-}
-</style>
-
-
-<style id="rk-print-customer-details-fix-2026-12-15">
-.rk-print-document .rk-print-customer-details{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%!important;box-sizing:border-box!important}
-.rk-print-document .rk-print-customer-details>div{display:grid!important;grid-template-columns:minmax(82px,34%) minmax(0,1fr)!important;align-items:start!important;column-gap:10px!important;padding:5px 4px!important;border-bottom:1px solid #d1d5db!important;line-height:1.35!important;text-align:left!important}
-.rk-print-document .rk-print-customer-details>div:last-child{border-bottom:0!important}
-.rk-print-document .rk-print-customer-details span{font-weight:700!important;white-space:nowrap!important;color:#374151!important}
-.rk-print-document .rk-print-customer-details strong{font-weight:700!important;overflow-wrap:anywhere!important;text-align:left!important}
-@media print{.rk-print-document .rk-print-customer-details>div{padding:4px 3px!important;column-gap:7px!important;font-size:8.5pt!important}}
-</style>
-
-
-<style id="rk-slip-invoice-preview-hover-print-clean-2026-12-15">
-/* Preview: restrained cool surface; no hover animation or color-flash. */
-#billingInvoicePreview .rk-rental-invoice,
-#billingInvoicePreview .rk-slip,
-#billingInvoicePreview .rk-print-document,
-#printableSlipArea .rk-rental-invoice,
-#printableSlipArea .rk-slip,
-#printableSlipArea .rk-print-document {
-  background:#f3f7fc!important;
-  background-image:none!important;
-  color:#172033!important;
-  border-color:#cbd8e8!important;
-}
-#billingInvoicePreview :is(*):hover,
-#billingInvoicePreview :is(*):focus,
-#printableSlipArea :is(*):hover,
-#printableSlipArea :is(*):focus {
-  transform:none!important;
-  filter:none!important;
-  box-shadow:none!important;
-  background-image:none!important;
-  transition:none!important;
-}
-#billingInvoicePreview :is(*):hover::before,
-#billingInvoicePreview :is(*):hover::after,
-#printableSlipArea :is(*):hover::before,
-#printableSlipArea :is(*):hover::after {
-  opacity:0!important;
-  transform:none!important;
-  animation:none!important;
-}
-/* Paper output: white sheet, black text, plain rows. Never print preview colors. */
-@media print {
-  html,body { background:#fff!important;background-image:none!important;color:#111!important; }
-  #printableSlipArea {
-    background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;box-shadow:none!important;filter:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  #printableSlipArea *,
-  #printableSlipArea *::before,
-  #printableSlipArea *::after {
-    background:transparent!important;background-color:transparent!important;background-image:none!important;
-    color:#111!important;-webkit-text-fill-color:#111!important;
-    text-shadow:none!important;box-shadow:none!important;filter:none!important;
-    transform:none!important;animation:none!important;transition:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  #printableSlipArea :is(.rk-print-document,.rk-slip,.rk-invoice,.rk-rental-invoice,#billingInvoicePreview) {
-    background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;border-color:#444!important;
-  }
-  #printableSlipArea table { background:transparent!important;border-collapse:collapse!important; }
-  #printableSlipArea th,#printableSlipArea td,
-  #printableSlipArea tbody tr:nth-child(odd) td,
-  #printableSlipArea tbody tr:nth-child(even) td {
-    background:transparent!important;background-color:transparent!important;
-    color:#111!important;border-color:#555!important;
-  }
-  #printableSlipArea .rk-invoice-amount-cell .rk-invoice-breakdown p,
-  #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals,
-  #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals p,
-  #printableSlipArea .rk-invoice-amount-cell .rk-invoice-totals h3,
-  #printableSlipArea .rk-invoice-amount-cell .rk-invoice-balance {
-    background:transparent!important;background-color:transparent!important;
-    color:#111!important;border-color:#555!important;
-  }
-}
 </style>
 
 </head>
@@ -9135,89 +8880,6 @@ html[class] body #customerFirstPortal #portalShopTitle #displayShopName{
 }
 @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-hero-carousel .rk-hero-image{transition:none!important;}}
 </style>
-<style id="rk-print-final-legibility-v2">
-/* Final print layer: resolves legacy light/dark print cascade conflicts. */
-@media print {
-  #printableSlipArea, #printableSlipArea * { color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; opacity:1 !important; filter:none !important; mix-blend-mode:normal !important; }
-  #printableSlipArea { background:#fff !important; color:#111 !important; overflow:visible !important; }
-  #printableSlipArea > :first-child, #printableSlipArea .rk-print-document, #printableSlipArea .rk-slip, #printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview {
-    box-sizing:border-box !important; width:100% !important; max-width:100% !important; margin:0 auto !important; padding:6mm !important;
-    background:#fff !important; background-image:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important;
-    border:1.5px solid #303846 !important; border-radius:4px !important; box-shadow:none !important;
-    font-family:Arial,"Noto Sans Devanagari",sans-serif !important; font-size:10pt !important; line-height:1.38 !important;
-    overflow:visible !important; transform:none !important;
-  }
-  #printableSlipArea .rk-print-document *, #printableSlipArea .rk-slip *, #printableSlipArea .rk-invoice *, #printableSlipArea #billingInvoicePreview * {
-    color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; background-image:none !important;
-    mix-blend-mode:normal !important; filter:none !important; opacity:1 !important;
-  }
-  #printableSlipArea .rk-print-document::before, #printableSlipArea .rk-print-document::after,
-  #printableSlipArea .rk-print-document *::before, #printableSlipArea .rk-print-document *::after,
-  #printableSlipArea .rk-slip::before, #printableSlipArea .rk-slip::after,
-  #printableSlipArea .rk-slip *::before, #printableSlipArea .rk-slip *::after,
-  #printableSlipArea .rk-invoice::before, #printableSlipArea .rk-invoice::after,
-  #printableSlipArea .rk-invoice *::before, #printableSlipArea .rk-invoice *::after { content:none !important; display:none !important; visibility:hidden !important; }
-  #printableSlipArea [style*="position:fixed"], #printableSlipArea [style*="position: fixed"],
-  #printableSlipArea [style*="position:sticky"], #printableSlipArea [style*="position: sticky"],
-  #printableSlipArea .sticky, #printableSlipArea .fixed { position:static !important; inset:auto !important; z-index:auto !important; transform:none !important; }
-  #printableSlipArea table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; table-layout:auto !important; background:#fff !important; margin:5px 0 !important; }
-  #printableSlipArea th { background:#e8edf3 !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #384252 !important; padding:6px 7px !important; font-size:9pt !important; font-weight:800 !important; line-height:1.3 !important; }
-  #printableSlipArea td { background:#fff !important; color:#111 !important; -webkit-text-fill-color:#111 !important; border:1px solid #596273 !important; padding:5px 7px !important; font-size:9pt !important; line-height:1.35 !important; vertical-align:top !important; white-space:normal !important; overflow-wrap:anywhere !important; }
-  #printableSlipArea tbody tr:nth-child(even) td { background:#f7f8fa !important; }
-  #printableSlipArea h1 { color:#111 !important; -webkit-text-fill-color:#111 !important; font-size:18pt !important; line-height:1.18 !important; margin:0 0 5px !important; font-weight:900 !important; }
-  #printableSlipArea h2 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#eef1f5 !important; border-left:4px solid #263445 !important; padding:6px 9px !important; margin:7px 0 !important; font-size:13pt !important; line-height:1.25 !important; }
-  #printableSlipArea h3 { color:#111 !important; -webkit-text-fill-color:#111 !important; background:#f1f3f6 !important; border:1px solid #8792a2 !important; padding:4px 6px !important; margin:6px 0 4px !important; font-size:10pt !important; }
-  #printableSlipArea p { margin:3px 0 !important; line-height:1.4 !important; }
-  #printableSlipArea .rk-print-stamp { max-width:70px !important; max-height:70px !important; object-fit:contain !important; }
-  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none !important; visibility:hidden !important; }
-  #printableSlipArea.rk-print-thermal-80 { width:80mm !important; max-width:80mm !important; }
-  #printableSlipArea.rk-print-thermal-58 { width:58mm !important; max-width:58mm !important; }
-  #printableSlipArea.rk-print-thermal-80 > :first-child, #printableSlipArea.rk-print-thermal-58 > :first-child,
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document, #printableSlipArea.rk-print-thermal-58 .rk-print-document,
-  #printableSlipArea.rk-print-thermal-80 .rk-slip, #printableSlipArea.rk-print-thermal-58 .rk-slip,
-  #printableSlipArea.rk-print-thermal-80 .rk-invoice, #printableSlipArea.rk-print-thermal-58 .rk-invoice { padding:2mm !important; border:0 !important; border-radius:0 !important; font-size:8pt !important; }
-  #printableSlipArea.rk-print-thermal-80 th, #printableSlipArea.rk-print-thermal-80 td,
-  #printableSlipArea.rk-print-thermal-58 th, #printableSlipArea.rk-print-thermal-58 td { font-size:7.5pt !important; padding:2px !important; }
-  #printableSlipArea.rk-print-thermal-80 td:before, #printableSlipArea.rk-print-thermal-58 td:before { content:attr(data-label) !important; display:block !important; color:#111 !important; -webkit-text-fill-color:#111 !important; font-weight:800 !important; }
-}
-
-/* Print-only ink saving: remove decorative fills while retaining readable black text and table borders. */
-@media print {
-  @page { size:A4 portrait; margin:4mm; }
-  html,body { background:#fff!important; margin:0!important; padding:0!important; }
-  #printableSlipArea,
-  #printableSlipArea * {
-    -webkit-print-color-adjust:economy!important;
-    print-color-adjust:economy!important;
-    box-shadow:none!important;
-    text-shadow:none!important;
-    background-image:none!important;
-  }
-  #printableSlipArea { background:#fff!important; color:#111!important; }
-  #printableSlipArea * { background-color:transparent!important; }
-  #printableSlipArea .rk-slip,
-  #printableSlipArea .rk-invoice,
-  #printableSlipArea #billingInvoicePreview {
-    background:#fff!important; color:#111!important; border-color:#222!important;
-    border-radius:0!important; box-shadow:none!important;
-  }
-  #printableSlipArea h1,#printableSlipArea h2,#printableSlipArea h3,
-  #printableSlipArea p,#printableSlipArea span,#printableSlipArea strong,
-  #printableSlipArea label,#printableSlipArea th,#printableSlipArea td {
-    color:#111!important;
-  }
-  #printableSlipArea th,#printableSlipArea td {
-    background:transparent!important; border:1px solid #555!important;
-  }
-  #printableSlipArea section,#printableSlipArea div { box-shadow:none!important; }
-  #printableSlipArea .no-print { display:none!important; }
-  #printableSlipArea[data-print-restore="invoice"] {
-    break-inside:avoid!important; page-break-inside:avoid!important;
-    transform-origin:top left!important;
-  }
-}
-
-</style>
 <style id="rk-customer-sync-dot-visible-v1">
 /* Green=online, blue=pending cloud sync, red=offline. */
 html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{
@@ -9231,324 +8893,6 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
 @media(max-width:420px){html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnectionDot{top:8px!important;right:9px!important}}
 </style>
 
-<style id="rk-print-page-typography-layout-v3">
-/* Final unified print and preview typography for Dispatch, Return and Invoice. */
-#printableSlipArea { color:#111!important; background:#fff!important; font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important; }
-#printableSlipArea .rk-slip,
-#printableSlipArea .rk-print-document,
-#printableSlipArea .rk-rental-invoice {
-  box-sizing:border-box!important; color:#111!important; background:#fff!important;
-  font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;
-  font-size:10pt!important; line-height:1.38!important; letter-spacing:0!important;
-  font-weight:400!important; overflow-wrap:anywhere!important;
-}
-#printableSlipArea .rk-slip h1,#printableSlipArea .rk-print-document h1 {font-size:18pt!important;line-height:1.2!important;font-weight:800!important;margin:0 0 7px!important;color:#111!important}
-#printableSlipArea .rk-slip h2,#printableSlipArea .rk-print-document h2 {font-size:14pt!important;line-height:1.25!important;font-weight:800!important;margin:5px 0!important;color:#111!important}
-#printableSlipArea .rk-slip h3,#printableSlipArea .rk-print-document h3 {font-size:11pt!important;line-height:1.25!important;font-weight:750!important;color:#111!important}
-#printableSlipArea .rk-slip p,#printableSlipArea .rk-print-document p {font-size:9.5pt!important;line-height:1.4!important;margin:4px 0!important;color:#111!important}
-#printableSlipArea .rk-slip b,#printableSlipArea .rk-print-document b,
-#printableSlipArea .rk-rental-invoice b {font-weight:750!important;color:#111!important}
-#printableSlipArea table {width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important}
-#printableSlipArea th,#printableSlipArea td {box-sizing:border-box!important;padding:6px 7px!important;border:1px solid #475569!important;color:#111!important;background:#fff!important;font-size:9pt!important;line-height:1.35!important;vertical-align:middle!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
-#printableSlipArea th {background:#e8edf3!important;font-weight:800!important;text-align:center!important}
-#printableSlipArea td {font-weight:500!important}
-#printableSlipArea .rk-print-stamp {display:block!important;width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;object-fit:contain!important;margin:0 auto 4px!important}
-#printableSlipArea .rk-dispatch-slip>div[style*="display:flex"],
-#printableSlipArea .rk-return-slip>div[style*="display:flex"] {display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:12px!important;break-inside:avoid!important;page-break-inside:avoid!important}
-#printableSlipArea .rk-dispatch-slip table:first-of-type td,
-#printableSlipArea .rk-return-slip table:first-of-type td {width:auto!important}
-#printableSlipArea .rk-rental-invoice {font-size:9pt!important;line-height:1.25!important}
-#printableSlipArea .rk-rental-invoice th,#printableSlipArea .rk-rental-invoice td {font-size:8.5pt!important;padding:4px 5px!important}
-#printableSlipArea .rk-rental-invoice h2 {font-size:13pt!important}
-#printableSlipArea .rk-invoice-amount-cell {font-variant-numeric:tabular-nums!important;text-align:right!important}
-#printableSlipArea .rk-invoice-qr-block {break-inside:avoid!important;page-break-inside:avoid!important}
-@media print {
-  @page { margin:7mm; }
-  html,body {margin:0!important;padding:0!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}
-  body * {visibility:hidden!important}
-  #printableSlipArea,#printableSlipArea * {visibility:visible!important}
-  #printableSlipArea {position:absolute!important;inset:0 auto auto 0!important;display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:#fff!important;color:#111!important;overflow:visible!important;zoom:1!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-  #printableSlipArea .rk-slip,#printableSlipArea .rk-print-document,#printableSlipArea .rk-rental-invoice {
-    position:static!important;display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
-    margin:0!important;padding:5mm!important;border:1px solid #334155!important;border-radius:0!important;
-    background:#fff!important;color:#111!important;box-shadow:none!important;transform:none!important;
-    font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif!important;font-size:9.5pt!important;line-height:1.32!important;
-    break-inside:auto!important;page-break-inside:auto!important;
-  }
-  #printableSlipArea * {color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;opacity:1!important;filter:none!important;mix-blend-mode:normal!important;box-shadow:none!important;text-decoration-color:#111!important}
-  #printableSlipArea table {width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important;break-inside:auto!important}
-  #printableSlipArea thead {display:table-header-group!important}
-  #printableSlipArea tfoot {display:table-footer-group!important}
-  #printableSlipArea tr {break-inside:avoid!important;page-break-inside:avoid!important}
-  #printableSlipArea th,#printableSlipArea td {font-size:8.8pt!important;line-height:1.28!important;padding:4px 5px!important;border:1px solid #475569!important;background:#fff!important;color:#111!important;white-space:normal!important;overflow-wrap:anywhere!important}
-  #printableSlipArea th {background:#e8edf3!important;font-weight:800!important}
-  #printableSlipArea .rk-slip h1 {font-size:17pt!important}
-  #printableSlipArea .rk-slip h2 {font-size:13pt!important}
-  #printableSlipArea .rk-slip h3 {font-size:10.5pt!important}
-  #printableSlipArea .rk-print-stamp {width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important}
-  #printableSlipArea .rk-dispatch-slip>div[style*="display:flex"],
-  #printableSlipArea .rk-return-slip>div[style*="display:flex"] {break-inside:avoid!important;page-break-inside:avoid!important;min-height:76px!important;margin-top:10px!important}
-  #printableSlipArea .rk-rental-invoice {font-size:8.5pt!important;line-height:1.2!important;padding:3mm!important}
-  #printableSlipArea .rk-rental-invoice th,#printableSlipArea .rk-rental-invoice td {font-size:7.8pt!important;padding:3px 4px!important}
-  #printableSlipArea .rk-invoice-qr-block,#printableSlipArea .rk-invoice-signature-row,#printableSlipArea .rk-invoice-stamp-cell {break-inside:avoid!important;page-break-inside:avoid!important}
-  #printableSlipArea img,#printableSlipArea svg,#printableSlipArea canvas {max-width:100%!important;object-fit:contain!important}
-  #printableSlipArea .no-print,#printableSlipArea .rk-print-format-picker {display:none!important;visibility:hidden!important}
-  #printableSlipArea :is(.rk-slip,.rk-print-document,.rk-rental-invoice)::before,
-  #printableSlipArea :is(.rk-slip,.rk-print-document,.rk-rental-invoice)::after,
-  #printableSlipArea :is(.rk-slip,.rk-print-document,.rk-rental-invoice) *::before,
-  #printableSlipArea :is(.rk-slip,.rk-print-document,.rk-rental-invoice) *::after {content:none!important;display:none!important}
-  #printableSlipArea.rk-print-thermal-80 {width:76mm!important;max-width:76mm!important}
-  #printableSlipArea.rk-print-thermal-58 {width:54mm!important;max-width:54mm!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-slip,#printableSlipArea.rk-print-thermal-58 .rk-slip,
-  #printableSlipArea.rk-print-thermal-80 .rk-rental-invoice,#printableSlipArea.rk-print-thermal-58 .rk-rental-invoice {padding:2mm!important;border:0!important;font-size:7.5pt!important}
-  #printableSlipArea.rk-print-thermal-80 th,#printableSlipArea.rk-print-thermal-80 td,
-  #printableSlipArea.rk-print-thermal-58 th,#printableSlipArea.rk-print-thermal-58 td {font-size:7pt!important;padding:2px!important}
-}
-</style>
-<style id="rk-quotation-preview-print-clean-2026-12-15">
-/* Quotation / tax-invoice preview: light paper-like surface, no hover decoration. */
-html body #documents #businessDocumentPreview .rk-slip{
-  background:#f5f8fc!important;background-image:none!important;color:#172033!important;
-  border:1px solid #cbd5e1!important;box-shadow:0 3px 12px rgba(15,23,42,.08)!important;
-}
-html body #documents #businessDocumentPreview .rk-slip :is(h1,h2,h3,h4,p,span,b,strong,td,th,div,small){
-  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body #documents #businessDocumentPreview .rk-slip header{border-color:#94a3b8!important}
-html body #documents #businessDocumentPreview .rk-slip header h2{color:#172554!important;-webkit-text-fill-color:#172554!important}
-html body #documents #businessDocumentPreview .rk-slip header h3{
-  background:#e7eef8!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
-}
-html body #documents #businessDocumentPreview .rk-document-preview-table th{
-  background:#e8eef6!important;color:#172554!important;-webkit-text-fill-color:#172554!important;border:1px solid #94a3b8!important;
-}
-html body #documents #businessDocumentPreview .rk-document-preview-table td,
-html body #documents #businessDocumentPreview .rk-document-preview-table tfoot td,
-html body #documents #businessDocumentPreview .rk-document-preview-table tfoot th{
-  background:#fff!important;background-image:none!important;color:#172033!important;
-  -webkit-text-fill-color:#172033!important;border:1px solid #94a3b8!important;
-}
-html body #documents #businessDocumentPreview :is(*):hover,
-html body #documents #businessDocumentPreview :is(*):focus{
-  transform:none!important;filter:none!important;box-shadow:none!important;
-  background-image:none!important;transition:none!important;animation:none!important;
-}
-html body #documents #businessDocumentPreview :is(*):hover::before,
-html body #documents #businessDocumentPreview :is(*):hover::after{
-  opacity:0!important;transform:none!important;animation:none!important;
-}
-/* The document print handler copies the preview into #printableSlipArea and sets
-   data-print-restore="document". Print that copy as plain white paper only. */
-@media print{
-  @page{background:#fff!important}
-  html,body{background:#fff!important;background-image:none!important;color:#111!important}
-  html body #printableSlipArea[data-print-restore="document"]{
-    display:block!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;box-shadow:none!important;filter:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] *,
-  html body #printableSlipArea[data-print-restore="document"] *::before,
-  html body #printableSlipArea[data-print-restore="document"] *::after{
-    background:transparent!important;background-color:transparent!important;background-image:none!important;
-    color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;
-    box-shadow:none!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important;
-    -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-slip{
-    background:#fff!important;background-color:#fff!important;background-image:none!important;
-    color:#111!important;border:1px solid #555!important;border-radius:0!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-    color:#111!important;-webkit-text-fill-color:#111!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table{
-    width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
-  }
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table th,
-  html body #printableSlipArea[data-print-restore="document"] .rk-document-preview-table td{
-    background:transparent!important;background-color:transparent!important;background-image:none!important;
-    color:#111!important;-webkit-text-fill-color:#111!important;border:1px solid #555!important;
-    text-shadow:none!important;box-shadow:none!important;
-  }
-}
-</style>
-
-<style id="rk-document-preview-strong-paper-override-2026-12-15">
-/* Higher-specificity paper rules override legacy dark-glass document styles. */
-html body #documents #businessDocumentPreview article.rk-slip{
-  display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
-  margin:0 auto!important;padding:26px 30px!important;overflow:visible!important;
-  background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
-  box-shadow:none!important;filter:none!important;transform:none!important;
-  font:14px/1.55 Arial,'Noto Sans Devanagari',sans-serif!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-  color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header{
-  display:block!important;margin:0 0 20px!important;padding:0 0 14px!important;
-  border-bottom:2px solid #1e3a5f!important;text-align:center!important;background:#fff!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header h2{
-  margin:0 0 5px!important;font-size:25px!important;line-height:1.3!important;
-  font-weight:800!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip header h3{
-  display:inline-block!important;margin:9px 0 0!important;padding:5px 14px!important;
-  background:#edf2f7!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important;
-  border:1px solid #cbd5e1!important;border-radius:3px!important;font-size:13px!important;letter-spacing:.06em!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table{
-  width:100%!important;max-width:100%!important;margin:18px 0!important;border-collapse:collapse!important;
-  table-layout:fixed!important;background:#fff!important;color:#172033!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table th{
-  padding:10px 9px!important;background:#eaf0f6!important;color:#142b49!important;
-  -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;text-align:left!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table td{
-  padding:9px!important;background:#fff!important;color:#172033!important;
-  -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;overflow-wrap:anywhere!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot th,
-html body #documents #businessDocumentPreview article.rk-slip table.rk-document-preview-table tfoot td{
-  background:#f3f6fa!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-weight:700!important;
-}
-html body #documents #businessDocumentPreview article.rk-slip :is(*):hover,
-html body #documents #businessDocumentPreview article.rk-slip :is(*):focus{
-  transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
-}
-@media(max-width:700px){
- html body #documents #businessDocumentPreview article.rk-slip{padding:15px!important}
- html body #documents #businessDocumentPreview article.rk-slip header h2{font-size:20px!important}
-}
-/* Identical clean paper when the preview is copied into the print mount. */
-@media print{
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip{
-  display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:12mm!important;
-  box-sizing:border-box!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  font:10pt/1.4 Arial,'Noto Sans Devanagari',sans-serif!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
-  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip header{
-  border-bottom:2px solid #333!important;padding-bottom:8px!important;margin-bottom:12px!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip table{
-  width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th,
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip td{
-  padding:6px 7px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;
-  -webkit-text-fill-color:#111!important;overflow-wrap:anywhere!important;
- }
- html body.rk-print-isolated #printableSlipArea[data-print-restore="document"] article.rk-slip th{
-  background:#edf1f5!important;font-weight:800!important;
- }
-}
-</style>
-<style id="rk-invoice-dispatch-return-professional-2026-12-15">
-/* Unified professional paper layout for invoice, dispatch slip and return slip. */
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
- box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 auto!important;
- padding:22px!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
- color:#172033!important;border:1px solid #cbd5e1!important;border-radius:4px!important;
- box-shadow:none!important;filter:none!important;transform:none!important;
- font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:10pt!important;line-height:1.45!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
- color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h2{
- color:#142b49!important;-webkit-text-fill-color:#142b49!important;font-size:19pt!important;line-height:1.2!important;
- font-weight:800!important;margin:0 0 8px!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) h3{
- color:#17365d!important;-webkit-text-fill-color:#17365d!important;font-size:12pt!important;
- background:#edf2f7!important;border:1px solid #cbd5e1!important;border-radius:3px!important;
- padding:7px 9px!important;margin:8px 0!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
- width:100%!important;max-width:100%!important;border-collapse:collapse!important;border-spacing:0!important;
- table-layout:auto!important;margin:14px 0!important;background:#fff!important;color:#172033!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
- padding:9px 8px!important;background:#eaf0f6!important;color:#142b49!important;
- -webkit-text-fill-color:#142b49!important;border:1px solid #9aaabd!important;font-weight:800!important;
- text-align:left!important;vertical-align:middle!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
- padding:8px!important;background:#fff!important;color:#172033!important;
- -webkit-text-fill-color:#172033!important;border:1px solid #b8c3d1!important;vertical-align:top!important;
- overflow-wrap:anywhere!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(odd) td,
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tbody tr:nth-child(even) td{
- background:#fff!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) section{
- margin:10px 0!important;padding:10px!important;border:1px solid #d7dee8!important;
- border-radius:3px!important;background:#fff!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(.rk-invoice-breakdown,.rk-invoice-totals,.rk-invoice-balance){
- background:#fff!important;color:#172033!important;border-color:#cbd5e1!important;
-}
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):hover,
-html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(*):focus{
- transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;
-}
-@media(max-width:700px){
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){padding:12px!important;font-size:9pt!important}
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
- html body :is(#billingInvoicePreview,#printableSlipArea) :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{padding:5px!important;font-size:8.5pt!important}
-}
-@media print{
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){
-  width:100%!important;max-width:100%!important;margin:0!important;padding:8mm!important;
-  background:#fff!important;background-color:#fff!important;background-image:none!important;
-  color:#111!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  font:9pt/1.35 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;
-  -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th,label){
-  color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) table{
-  width:100%!important;border-collapse:collapse!important;table-layout:auto!important;page-break-inside:auto!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) tr{
-  break-inside:avoid!important;page-break-inside:avoid!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th,
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) td{
-  padding:5px 6px!important;border:1px solid #555!important;background:#fff!important;
-  color:#111!important;-webkit-text-fill-color:#111!important;font-size:8.5pt!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) th{
-  background:#edf1f5!important;font-weight:800!important;
- }
- html body.rk-print-isolated #printableSlipArea :is(.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) .no-print{display:none!important}
-}
-</style>
-<style id="rk-print-isolate-slip-invoice-only-2026-12-15">
-/* Print only the document mounted in #printableSlipArea; hide every app-level sibling. */
-@media print{
-  html body.rk-print-isolated{background:#fff!important;background-image:none!important;}
-  html body.rk-print-isolated > *:not(#printableSlipArea){display:none!important;visibility:hidden!important;}
-  html body.rk-print-isolated > #printableSlipArea{
-    display:block!important;visibility:visible!important;position:absolute!important;
-    inset:0 auto auto 0!important;width:100%!important;height:auto!important;
-    min-height:0!important;max-width:100%!important;overflow:visible!important;
-    margin:0!important;padding:0!important;background:#fff!important;color:#111!important;
-  }
-  html body.rk-print-isolated > #printableSlipArea,
-  html body.rk-print-isolated > #printableSlipArea *{visibility:visible!important;}
-}
-</style>
 <style id="rk-admin-document-visual-system-2026-12-16">
 /* Admin: consistent dark shell, readable controls and clean high-contrast data tables. */
 html body #adminPanel{color:#eaf1fb!important;background:#091321!important;font:13px/1.45 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important}
@@ -9604,6 +8948,92 @@ html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocu
  body.rk-print-isolated>#printableSlipArea :is(.no-print,.rk-print-format-picker){display:none!important;visibility:hidden!important}
  body.rk-print-isolated>#printableSlipArea .rk-print-stamp{max-width:60px!important;max-height:60px!important;object-fit:contain!important}
  body.rk-print-isolated>#printableSlipArea :is(.rk-invoice-qr-block,.rk-invoice-signature-row,.rk-invoice-stamp-cell){break-inside:avoid!important;page-break-inside:avoid!important}
+ body.rk-print-isolated>#printableSlipArea.rk-print-thermal-80{width:76mm!important;max-width:76mm!important}
+ body.rk-print-isolated>#printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important}
+ body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) :is(.rk-print-document,.rk-slip,.rk-rental-invoice){padding:2mm!important;font-size:8pt!important}
+ body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) th,body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) td{font-size:7.5pt!important;padding:2px!important}
+}
+
+/* One source of truth for document preview, invoice breakdown and print layout. */
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip),
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document),
+html body #documents #businessDocumentPreview article.rk-slip{
+ box-sizing:border-box!important;background:#fff!important;background-color:#fff!important;background-image:none!important;
+ color:#172033!important;-webkit-text-fill-color:#172033!important;border:1px solid #cbd5e1!important;
+ border-radius:5px!important;box-shadow:none!important;filter:none!important;
+ font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:10pt!important;line-height:1.4!important;
+}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) :is(h1,h2,h3,h4,p,span,b,strong,small,div,label,td,th),
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) :is(h1,h2,h3,h4,p,span,b,strong,small,div,label,td,th),
+html body #documents #businessDocumentPreview article.rk-slip :is(h1,h2,h3,h4,p,span,b,strong,small,div,td,th){
+ color:#172033!important;-webkit-text-fill-color:#172033!important;text-shadow:none!important;
+}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) h1,
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) h1,
+html body #documents #businessDocumentPreview article.rk-slip h1{font-size:22pt!important;line-height:1.2!important;font-weight:850!important;color:#102b4c!important}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) h2,
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) h2,
+html body #documents #businessDocumentPreview article.rk-slip h2{font-size:18pt!important;line-height:1.25!important;font-weight:850!important;color:#102b4c!important}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) table,
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) table,
+html body #documents #businessDocumentPreview article.rk-slip table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) th,
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) th,
+html body #documents #businessDocumentPreview article.rk-slip th{background:#e8eef6!important;color:#142b49!important;-webkit-text-fill-color:#142b49!important;border:1px solid #91a4ba!important;padding:8px!important;font-size:9pt!important;font-weight:850!important}
+html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) td,
+html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip,.rk-print-document) td,
+html body #documents #businessDocumentPreview article.rk-slip td{background:#fff!important;color:#172033!important;-webkit-text-fill-color:#172033!important;border:1px solid #b8c5d4!important;padding:7px!important;font-size:9pt!important;line-height:1.35!important;overflow-wrap:anywhere!important;vertical-align:top!important}
+html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocumentPreview :is(*):hover,
+html body #billingInvoicePreview :is(*):focus,html body #documents #businessDocumentPreview :is(*):focus{
+ transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important;background-image:none!important;
+}
+/* Invoice-specific structure: aligned money rows, QR, stamp and customer identity. */
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-terms-cell{width:70%!important;text-align:left!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell{width:30%!important;min-width:0!important;text-align:right!important;vertical-align:top!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown,.rk-invoice-totals){display:block!important;width:100%!important;box-sizing:border-box!important;text-align:left!important;background:#f8fafc!important;color:#172033!important;border:1px solid #cbd5e1!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown p,.rk-invoice-totals p,.rk-invoice-totals h3){
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:8px!important;
+ width:100%!important;box-sizing:border-box!important;margin:0!important;padding:5px 6px!important;text-align:left!important;white-space:normal!important;line-height:1.3!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown strong,.rk-invoice-totals strong){display:block!important;text-align:right!important;font-weight:800!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell .rk-invoice-totals{margin-top:7px!important;border-top:2px solid #334155!important;padding-top:5px!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell .rk-invoice-balance{border-top:1px solid #64748b!important;background:#eaf2ff!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-qr-block{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;break-inside:avoid!important;page-break-inside:avoid!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) #rkInvoicePreviewQr{display:block!important;width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;flex:0 0 68px!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-print-stamp{display:block!important;width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;object-fit:contain!important;margin:0 auto 3px!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-signature-row{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:8px!important;margin-top:8px!important;min-height:70px!important;break-inside:avoid!important;page-break-inside:avoid!important}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-stamp-cell{width:130px!important;min-width:100px!important;text-align:center!important;align-self:flex-end!important;break-inside:avoid!important;page-break-inside:avoid!important}
+html body .rk-print-document .rk-print-customer-details{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%!important;box-sizing:border-box!important}
+html body .rk-print-document .rk-print-customer-details>div{display:grid!important;grid-template-columns:minmax(82px,34%) minmax(0,1fr)!important;align-items:start!important;column-gap:8px!important;padding:5px 4px!important;border-bottom:1px solid #d1d5db!important;line-height:1.35!important;text-align:left!important}
+html body .rk-print-document .rk-print-customer-details>div:last-child{border-bottom:0!important}
+html body .rk-print-document .rk-print-customer-details span{font-weight:700!important;white-space:nowrap!important;color:#374151!important}
+html body .rk-print-document .rk-print-customer-details strong{font-weight:700!important;overflow-wrap:anywhere!important;text-align:left!important}
+@media print{
+ @page{size:A4 portrait;margin:7mm}
+ html,body{width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+ body.rk-print-isolated>*:not(#printableSlipArea){display:none!important;visibility:hidden!important}
+ body.rk-print-isolated>#printableSlipArea{position:static!important;inset:auto!important;display:block!important;visibility:visible!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;color:#111!important;box-shadow:none!important;filter:none!important;zoom:1!important}
+ body.rk-print-isolated>#printableSlipArea *{visibility:visible!important}
+ body.rk-print-isolated>#printableSlipArea :is(.rk-print-document,.rk-slip,.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){position:static!important;display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:5mm!important;border:0!important;border-radius:0!important;background:#fff!important;background-color:#fff!important;background-image:none!important;color:#111!important;-webkit-text-fill-color:#111!important;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:9.5pt!important;line-height:1.32!important;box-shadow:none!important;filter:none!important;transform:none!important;overflow:visible!important;break-inside:auto!important;page-break-inside:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body.rk-print-isolated>#printableSlipArea :is(.rk-print-document,.rk-slip,.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) *{color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;filter:none!important;transform:none!important;opacity:1!important;background-image:none!important}
+ body.rk-print-isolated>#printableSlipArea table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important;break-inside:auto!important}
+ body.rk-print-isolated>#printableSlipArea thead{display:table-header-group!important}
+ body.rk-print-isolated>#printableSlipArea tr{break-inside:avoid!important;page-break-inside:avoid!important}
+ body.rk-print-isolated>#printableSlipArea th,body.rk-print-isolated>#printableSlipArea td{padding:4px 5px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;font-size:8.5pt!important;line-height:1.28!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.rk-print-isolated>#printableSlipArea th{background:#e9edf2!important;font-weight:850!important}
+ body.rk-print-isolated>#printableSlipArea h1{font-size:18pt!important;line-height:1.2!important}
+ body.rk-print-isolated>#printableSlipArea h2{font-size:14pt!important;line-height:1.25!important}
+ body.rk-print-isolated>#printableSlipArea h3{font-size:11pt!important;line-height:1.3!important}
+ body.rk-print-isolated>#printableSlipArea :is(.no-print,.rk-print-format-picker){display:none!important;visibility:hidden!important}
+ body.rk-print-isolated>#printableSlipArea .rk-print-stamp{max-width:60px!important;max-height:60px!important;object-fit:contain!important}
+ body.rk-print-isolated>#printableSlipArea :is(.rk-invoice-qr-block,.rk-invoice-signature-row,.rk-invoice-stamp-cell){break-inside:avoid!important;page-break-inside:avoid!important}
+ body.rk-print-isolated>#printableSlipArea .rk-invoice-amount-cell :is(.rk-invoice-breakdown p,.rk-invoice-totals p,.rk-invoice-totals h3){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:6px!important;padding:3px 4px!important;font-size:8pt!important}
+ body.rk-print-isolated>#printableSlipArea .rk-invoice-amount-cell{width:30%!important;min-width:0!important}
+ body.rk-print-isolated>#printableSlipArea .rk-invoice-terms-cell{width:70%!important}
+ body.rk-print-isolated>#printableSlipArea .rk-invoice-qr-block{gap:5px!important}
+ body.rk-print-isolated>#printableSlipArea #rkInvoicePreviewQr{width:56px!important;height:56px!important;max-width:56px!important;max-height:56px!important;flex-basis:56px!important}
+ body.rk-print-isolated>#printableSlipArea .rk-invoice-signature-row{min-height:62px!important;margin-top:5px!important}
+ body.rk-print-isolated>#printableSlipArea .rk-print-customer-details>div{padding:3px!important;column-gap:6px!important;font-size:8pt!important}
  body.rk-print-isolated>#printableSlipArea.rk-print-thermal-80{width:76mm!important;max-width:76mm!important}
  body.rk-print-isolated>#printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important}
  body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) :is(.rk-print-document,.rk-slip,.rk-rental-invoice){padding:2mm!important;font-size:8pt!important}
