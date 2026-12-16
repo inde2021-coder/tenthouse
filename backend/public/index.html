@@ -9772,6 +9772,57 @@ html,body{min-height:100%;background:#050b18!important}
 
 
 <style id="rk-admin-responsive-design-final-2026-12-16">
+/* Admin login: balanced card, clear hierarchy, comfortable touch targets. */
+#welcomeOverlay{overflow-y:auto!important;overscroll-behavior:contain!important}
+#welcomeOverlay .rk-admin-gate-card{
+  box-sizing:border-box!important;width:min(92vw,440px)!important;
+  max-height:calc(100dvh - 36px)!important;overflow-y:auto!important;
+  padding:30px 30px 24px!important;border:1px solid rgba(199,220,247,.24)!important;
+  border-radius:24px!important;background:linear-gradient(155deg,#17263b 0%,#0d1727 72%,#101d30 100%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.08)!important;
+}
+#welcomeOverlay .rk-admin-gate-mark{margin:0 auto 12px!important}
+#welcomeOverlay .rk-gate-eyebrow{font-size:10px!important;letter-spacing:.16em!important;color:#e8c98e!important;font-weight:850!important}
+#welcomeOverlay #rkAdminGateTitle{font-size:clamp(24px,5vw,30px)!important;line-height:1.2!important;margin:8px 0!important;color:#fff!important}
+#welcomeOverlay .rk-gate-subtitle{max-width:340px;margin:0 auto 18px!important;color:#c5d4e7!important;font-size:13px!important;line-height:1.65!important}
+#welcomeOverlay .rk-gate-google,#welcomeOverlay .rk-gate-local{width:100%!important;min-height:46px!important;border-radius:12px!important;font-weight:800!important}
+#welcomeOverlay .rk-admin-local-option{padding:15px!important;border:1px solid rgba(148,177,211,.2)!important;border-radius:15px!important;background:rgba(5,13,25,.36)!important}
+#welcomeOverlay #rkLocalPasswordInput{box-sizing:border-box!important;width:100%!important;min-height:46px!important;margin:10px 0!important;padding:11px 13px!important;border:1px solid #526985!important;border-radius:10px!important;background:#f8fafc!important;color:#172033!important;font-size:15px!important}
+#welcomeOverlay .rk-gate-hint{font-size:11px!important;line-height:1.5!important;color:#aebfd4!important}
+#welcomeOverlay .rk-admin-cancel{min-height:40px!important;margin-top:14px!important}
+@media(max-width:560px){
+ #welcomeOverlay{align-items:flex-start!important;padding:12px!important}
+ #welcomeOverlay .rk-admin-gate-card{width:100%!important;max-width:440px!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;padding:22px 17px 18px!important;border-radius:20px!important}
+ #welcomeOverlay .rk-gate-divider{margin:13px 0!important}
+}
+/* Tables: consistent density, readable headers and safe horizontal scrolling. */
+#adminPanel .table-responsive{box-sizing:border-box!important;max-width:100%!important;scrollbar-gutter:stable!important}
+#adminPanel .table-responsive table{font-variant-numeric:tabular-nums!important}
+#adminPanel .table-responsive thead th{font-size:12px!important;line-height:1.35!important;letter-spacing:.01em!important}
+#adminPanel .table-responsive tbody td{line-height:1.45!important;vertical-align:middle!important}
+#adminPanel .table-responsive tbody tr:hover td,
+#adminPanel .table-responsive tbody tr:focus-within td{filter:none!important;text-shadow:none!important}
+#adminPanel .table-responsive td.table-actions{min-width:132px!important}
+#adminPanel .table-responsive td.table-actions button{min-height:34px!important}
+#adminPanel .table-responsive input:focus-visible,
+#adminPanel .table-responsive select:focus-visible,
+#adminPanel .table-responsive button:focus-visible{outline:2px solid #7dd3fc!important;outline-offset:2px!important}
+@media(max-width:760px){
+ #adminPanel .table-responsive{max-height:min(56vh,520px)!important;overscroll-behavior:contain!important}
+ #adminPanel .table-responsive table{min-width:680px!important}
+ #adminPanel .table-responsive thead th{font-size:11px!important;padding:10px 11px!important}
+ #adminPanel .table-responsive tbody td{font-size:12px!important;padding:10px 11px!important}
+ #adminPanel .table-responsive td.table-actions{min-width:140px!important}
+ #adminPanel .table-responsive td.table-actions button{min-height:36px!important;padding:7px 9px!important}
+ #adminPanel .rk-page-action-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #adminPanel .rk-page-action-toolbar>*{min-width:0!important}
+}
+@media(max-width:380px){
+ #adminPanel .table-responsive{max-height:52vh!important;padding:5px!important}
+ #adminPanel .table-responsive table{min-width:640px!important}
+ #adminPanel .table-responsive th,#adminPanel .table-responsive td{padding:9px 10px!important}
+}
+
 /* Admin shell: reclaim vertical workspace and make navigation a true mobile drawer. */
 #adminPanel .main-content>.rk-admin-top-brand{
   min-height:112px!important;height:auto!important;margin:8px 14px 10px!important;
