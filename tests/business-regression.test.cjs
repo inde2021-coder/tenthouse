@@ -4257,14 +4257,17 @@ test('invoice print removes no-print blocks as DOM nodes instead of truncating n
   assert.doesNotMatch(html, /area\.innerHTML=source\.innerHTML\.replace\(/);
 });
 
-test('invoice and slip print stylesheet wins over legacy admin display rules and keeps page content printable', () => {
-  assert.match(html, /id="rk-reliable-invoice-slip-print-fix"/);
-  assert.match(html, /#adminPanel #printableSlipArea\.print-area-active\s*\{\s*display:block !important/);
-  assert.match(html, /#adminPanel #printableSlipArea\s*\{\s*display:none !important/);
-  assert.match(html, /#printableSlipArea thead\s*\{\s*display:table-header-group !important/);
-  assert.match(html, /#printableSlipArea tr\s*\{\s*page-break-inside:avoid !important; break-inside:avoid !important/);
-  assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-80/);
-  assert.match(html, /#adminPanel #printableSlipArea\.rk-print-thermal-58/);
+test('invoice and slip print use the authoritative isolated document stylesheet', () => {
+  const match=html.match(/<style id="rk-admin-document-visual-system-2026-12-16">([\s\S]*?)<\/style>/);
+  assert.ok(match,'authoritative document stylesheet exists');
+  const css=match[1];
+  assert.match(css, /body\.rk-print-isolated>#printableSlipArea\{[^}]*display:block!important/);
+  assert.match(css, /body\.rk-print-isolated>#printableSlipArea thead\{display:table-header-group!important/);
+  assert.match(css, /body\.rk-print-isolated>#printableSlipArea tr\{break-inside:avoid!important;page-break-inside:avoid!important/);
+  assert.match(css, /body\.rk-print-isolated>#printableSlipArea\.rk-print-thermal-80/);
+  assert.match(css, /body\.rk-print-isolated>#printableSlipArea\.rk-print-thermal-58/);
+  assert.equal((css.match(/@media\\s+print/g)||[]).length,1,'one authoritative document print block');
+  assert.doesNotMatch(html, /id="rk-reliable-invoice-slip-print-fix"/);
 });
 
 
