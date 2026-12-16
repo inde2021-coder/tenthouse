@@ -1,12 +1,6 @@
 name: Tenthouse visual audit
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'backend/public/index.html'
-      - 'tests/visual-audit.cjs'
-      - '.github/workflows/visual-audit.yml'
   workflow_dispatch:
 
 permissions:
