@@ -1442,7 +1442,7 @@ test('customer booking admin actions confirm edit response and label soft-delete
   const edit=html.slice(editStart,editEnd);
   assert.ok(edit.includes('data.ok!==true||!data.booking||String(data.booking.id)!==String(id)'), 'edit must verify the backend returned the selected booking');
   assert.ok(edit.includes('Object.assign(b,data.booking)'), 'local state must use the confirmed backend booking');
-  assert.ok(html.includes('class="action-btn danger-action">रद्द करें</button>'), 'the action must be labelled Cancel because it preserves the record');
+  assert.ok(html.includes('id="rkBookingCancel" class="action-btn danger-action" onclick="runSelectedBookingAction(\'cancel\')" disabled>रद्द करें</button>'), 'the dedicated Cancel action must preserve the record and invoke the selected-row toolbar');
   assert.ok(html.includes('बुकिंग #${id} को रद्द करें? रिकॉर्ड, भुगतान, Advance और Ledger सुरक्षित रहेंगे।'), 'the confirmation must explain that cancellation retains financial history');
   const rejectStart=html.indexOf('async function rejectBooking(id)');
   const rejectEnd=html.indexOf('async function editBooking(id)',rejectStart);
