@@ -14,6 +14,16 @@ test('invoice offers A4 and thermal paper choices and shared print cleanup',()=>
  assert.match(body,/printWithStampImages\(\);/);
  assert.doesNotMatch(body,/printWithStampImages\('a4'\)/);
 });
+test('invoice money rows and customer identity remain readable on white paper',()=>{
+ const start=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
+ const end=html.indexOf('</style>',start);
+ assert.ok(start>=0&&end>start);
+ const css=html.slice(start,end);
+ assert.ok(css.includes('.rk-invoice-amount-cell :is(.rk-invoice-breakdown p,.rk-invoice-totals p,.rk-invoice-totals h3){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:6px!important;padding:3px 4px!important;font-size:9pt!important}'));
+ assert.ok(css.includes('.rk-print-customer-details>div{padding:3px!important;column-gap:6px!important;font-size:9pt!important}'));
+ assert.ok(css.includes('#printableSlipArea th{background:#fff!important;font-weight:850!important}'));
+});
+
 test('invoice A4 keeps readable natural scale while thermal formats retain their own layout',()=>{
  const start=html.indexOf('async function printWithStampImages(format)');
  const end=html.indexOf('// Customer login opener',start);
