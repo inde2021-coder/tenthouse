@@ -407,7 +407,9 @@ fs.mkdirSync(outputDir, { recursive: true });
           report.adminDispatchAfterDemoBooking=await page.locator('#dispatch').innerText();
           await page.screenshot({path:path.join(outputDir,'admin-dispatch-after-demo-booking.png'),fullPage:false,animations:'disabled'});
           const dispatchText=String(report.adminDispatchAfterDemoBooking||'');
+          report.dispatchCompleteDisabled=await page.locator('#rkDispatchComplete').isDisabled();
           if(!dispatchText.includes('DEMO-001')||!dispatchText.includes('परीक्षण ग्राहक')||!dispatchText.includes('Dinner Plate'))throw new Error('Admin Dispatch details did not show the Demo Booking customer and item after search');
+          if(!report.dispatchCompleteDisabled)throw new Error('Dispatch action remained enabled even though all demo booking quantities were already dispatched');
           await page.evaluate(()=>{
             const admin=document.querySelector('#adminPanel');
             if(admin)admin.style.setProperty('display','none','important');
