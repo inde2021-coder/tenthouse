@@ -9536,4 +9536,22 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
  #customerFirstPortal[data-customer-view="track"] .rk-booking-tracker{width:calc(100% - 16px)!important;}
 }
 </style>
+
+<style id="rk-customer-booking-view-cleanup-2026-12-16">
+/* Booking is a focused task view: keep the shop identity and form, remove home-only motion and promo blocks. */
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-hero,
+#customerFirstPortal[data-customer-view="booking"] .rk-hero-marquee,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-benefits,
+#customerFirstPortal[data-customer-view="booking"] .rk-reference-quick,
+#customerFirstPortal[data-customer-view="booking"] .rk-developer-footer{
+  display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+#customerFirstPortal[data-customer-view="booking"] .rk-customer-form{
+  display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-tracker{display:none!important;visibility:hidden!important;}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-actions{position:relative!important;z-index:12!important;pointer-events:auto!important;}
+#customerFirstPortal[data-customer-view="home"] .rk-hero-marquee{position:relative!important;z-index:1!important;pointer-events:none!important;}
+</style>
 </body></html>
