@@ -525,6 +525,20 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     assert.equal(requestLock.exists(), false, 'request lock must be released after the booking transaction');
   });
 
+  const expiredLockPayload = { ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789005' };
+  const expiredLockKey = require('node:crypto').createHash('sha256').update(expiredLockPayload.requestId).digest('hex');
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    await set(ref(context.database(), `erpPrivate/customerBookingRequestLocks/${expiredLockKey}`), {
+      owner: 'interrupted-worker', expiresAt: Date.now() - 1000
+    });
+  });
+  const expiredLockRetry = await submitCustomerBooking(expiredLockPayload);
+  assert.equal(expiredLockRetry.status, 201, JSON.stringify(expiredLockRetry.body));
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const expiredLock = await get(ref(context.database(), `erpPrivate/customerBookingRequestLocks/${expiredLockKey}`));
+    assert.equal(expiredLock.exists(), false, 'expired request lock must be reclaimed and released');
+  });
+
   const upiPayload = {
     ...customerPayload, requestId: 'd1d6a1a0-7a3b-4c6d-9e8f-123456789004',
     advanceAmount: 75, payMode: 'UPI', utrNumber: '123456789012'
