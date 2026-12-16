@@ -4293,3 +4293,33 @@ test('TEST booking generates matching dispatch and return slip previews without 
   assert.ok(area.innerHTML.includes('<td>2</td><td>1</td><td>0</td>'));
   assert.equal(storage.softwareBookings[0],booking,'test rendering must not mutate the saved booking');
 });
+
+
+test('Admin stock catalogue keeps every row reachable in its own vertically scrollable table', () => {
+  const cssMatch=html.match(/<style id="rk-stock-table-vertical-scroll-fix-2026-12-16">([\s\S]*?)<\/style>/);
+  assert.ok(cssMatch,'scoped stock-table scroll fix must exist');
+  assert.match(cssMatch[1],/max-height:min\(68vh,720px\)/);
+  assert.match(cssMatch[1],/overflow-y:auto/);
+  assert.match(cssMatch[1],/position:sticky/);
+  const renderer=sourceBetween('async function loadRealStockList()', 'function printSingleBarcode');
+  assert.match(renderer,/displayStock\.map\(/);
+  assert.doesNotMatch(renderer,/displayStock\.slice\(/,'stock renderer must not truncate the catalogue');
+});
+
+test('invoice and return slip stamps remain legible and print on clean white paper', () => {
+  const stamp=sourceBetween('function rkDefaultStampSvg(kind,dateText)', 'function rkPrintStampHtml(settings,key,label,dateText)');
+  assert.ok(stamp.includes("font-size=\"'+(label.length>8?38:48)+'\""));
+  assert.ok(stamp.includes("DATE: '+date"));
+  const styleStart=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
+  const styleEnd=html.indexOf('</style>',styleStart);
+  const css=html.slice(styleStart,styleEnd);
+  assert.match(css,/width:88px!important;height:88px!important/);
+  assert.match(css,/rk-invoice-terms-cell\{width:64%!important\}/);
+  assert.match(css,/rk-invoice-amount-cell\{width:36%!important\}/);
+  assert.match(css,/body\.rk-print-isolated>#printableSlipArea tr:hover td\{\s*background:#fff!important/);
+  assert.match(css,/body\.rk-print-isolated>#printableSlipArea :is\(\*:hover,\*:focus\)/);
+  const invoice=sourceBetween('function printInvoice()', "window.addEventListener('afterprint'");
+  assert.match(invoice,/invoiceClone\.querySelectorAll\('\.no-print,\[data-no-print\]'\)/);
+  const ret=sourceBetween('function printReturnSlip(){','function calculateDashboardStockShortages');
+  assert.match(ret,/rkPrintStampHtml\(settings,'returnStamp','RECEIVED',returnPrintDate\)/);
+});
