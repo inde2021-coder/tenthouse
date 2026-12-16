@@ -54,7 +54,7 @@ test('document preview and print styling are maintained in one authoritative sty
  const centralStart=html.indexOf('<style id="rk-admin-document-visual-system-2026-12-16">');
  const centralEnd=html.indexOf('</style>',centralStart);
  const centralCss=html.slice(centralStart,centralEnd);
- assert.equal((centralCss.match(/@media\s+print/g)||[]).length,1);
+ assert.equal((centralCss.split('@media print').length-1),1);
  assert.match(centralCss,/:has\(thead\)/);
  assert.match(centralCss,/rk-shop-brand img/);
 });
