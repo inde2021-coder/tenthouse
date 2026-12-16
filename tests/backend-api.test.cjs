@@ -702,6 +702,13 @@ test('booking workflow enforces dispatch and return quantity/date invariants end
   });
   assert.equal(earlyReturn.status, 400, 'return cannot predate the dispatch');
 
+  const sourceMismatchWithoutItemName = await update({
+    status: 'Partially Returned', items: [{ ...item, returnedQty: 1, missingQty: 9 }], dispatchEntries,
+    returnEntries: [{ date: '2026-12-14', mode: 'PARTIAL', items: [{ itemIndex: 0, qty: 1, source: 'admin' }] }]
+  });
+  assert.equal(sourceMismatchWithoutItemName.status, 400, 'return source must match even when the optional itemName is omitted');
+  assert.match((await sourceMismatchWithoutItemName.json()).error, /stock source/);
+
   const partialEntries = [{ date: '2026-12-14', mode: 'PARTIAL', items: [{ itemIndex: 0, itemName: item.name, qty: 5, source: 'third-party', partyName: item.partyName }] }];
   const partial = await update({
     status: 'Partially Returned', items: [{ ...item, returnedQty: 5, missingQty: 5 }],
