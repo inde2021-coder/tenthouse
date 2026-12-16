@@ -4321,10 +4321,11 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.match(module, /bookingSourceKey\(b\)===selectedSource\(\)/, 'selected booking must be resolved by ID and source');
   assert.match(module, /input\.dataset\.selectedBookingSource=bookingSourceKey\(b\)/, 'search must retain the selected booking source');
   assert.match(module, /target=bookings\.find\(x=>String\(x\.id\)===String\(b\.id\)&&bookingSourceKey\(x\)===source\)/, 'item edits must update the same source record');
-  const dispatchStart = html.indexOf('async function completeDispatch(id, source=\'\')');
+  const dispatchStart = html.indexOf('async function completeDispatch(id)');
   const dispatchEnd = html.indexOf('function printDispatchSlip', dispatchStart);
   assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart, 'source-aware dispatch handler must exist');
   const dispatch = html.slice(dispatchStart, dispatchEnd);
+  assert.match(dispatch, /const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch accepts source while retaining the legacy function signature');
   assert.match(dispatch, /bookings\.filter\(x=>String\(x\.id\)===String\(id\)&&\(!source\|\|bookingSourceKey\(x\)===String\(source\)\.trim\(\)\.toLowerCase\(\)\)\)/, 'dispatch must not select the first duplicate ID');
   assert.match(module, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
   assert.match(html, /window\.printDispatchSlip=function\(id,source=''\)/, 'dispatch slip lookup must accept the selected source');
