@@ -4719,7 +4719,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }
         }
 
-        async function completeDispatch(id, source='') {
+        async function completeDispatch(id) {
+            const source=arguments.length>1?arguments[1]:'';
             const persistInventoryBatch = typeof safeSetStorageBatchAndConfirmCloud === 'function' ? safeSetStorageBatchAndConfirmCloud : safeSetStorageBatch;
             if(globalThis.__rkDispatchInProgress){showActionMessage('यह प्रक्रिया पहले से चल रही है; कृपया प्रतीक्षा करें','warning');return;}
             globalThis.__rkDispatchInProgress=true;

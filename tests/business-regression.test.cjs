@@ -3880,7 +3880,7 @@ test('dispatch itemized controller is the single owner of booking selection, ite
   assert.match(itemized,/window\.loadDispatchTable=renderItems/);
   assert.match(itemized,/window\.searchDispatchBooking=function\(\)/);
   assert.match(itemized,/function ensureActions\(\)/);
-  assert.match(itemized,/completeDispatch\(id\)/);
+  assert.match(itemized,/completeDispatch\(id,bookingSourceKey\(booking\)\)/);
   assert.match(itemized,/printDispatchSlip\(id\)/);
 });
 
