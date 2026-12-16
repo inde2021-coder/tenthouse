@@ -598,8 +598,8 @@ test('dispatch order additions report success only after booking storage succeed
   const vendor=html.slice(html.indexOf('async function addThirdPartyItemToDispatch()'),html.indexOf('function searchDispatchBooking()'));
   assert.ok(admin.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))"),'admin dispatch add must check storage result');
   assert.ok(vendor.includes("if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))"),'vendor dispatch add must check storage result');
-  assert.ok(admin.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;"),'admin dispatch must mutate the booking object that is actually persisted');
-  assert.ok(vendor.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')):null;"),'vendor dispatch must mutate the booking object that is actually persisted');
+  assert.ok(admin.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')&&bookingSourceKey(row)===bookingSourceKey(resolved.booking)):null;"),'admin dispatch must mutate the selected source booking object that is actually persisted');
+  assert.ok(vendor.includes("let b=resolved.booking?bookings.find(row=>String(row?.id??'')===String(resolved.booking.id??'')&&bookingSourceKey(row)===bookingSourceKey(resolved.booking)):null;"),'vendor dispatch must mutate the selected source booking object that is actually persisted');
   assert.ok(!admin.includes("safeSetStorage('softwareBookings', bookings);\n                loadDispatchTable();"),'admin add must not announce success after unchecked save');
   assert.ok(!vendor.includes("safeSetStorage('softwareBookings', bookings);\n                loadDispatchTable();"),'vendor add must not announce success after unchecked save');
 });
@@ -3880,8 +3880,8 @@ test('dispatch itemized controller is the single owner of booking selection, ite
   assert.match(itemized,/window\.loadDispatchTable=renderItems/);
   assert.match(itemized,/window\.searchDispatchBooking=function\(\)/);
   assert.match(itemized,/function ensureActions\(\)/);
-  assert.match(itemized,/completeDispatch\(id\)/);
-  assert.match(itemized,/printDispatchSlip\(id\)/);
+  assert.match(itemized,/completeDispatch\(id,bookingSourceKey\(booking\)\)/);
+  assert.match(itemized,/printDispatchSlip\(id,bookingSourceKey\(booking\)\)/);
 });
 
 test('dispatch item table renders the selected booking and refreshes after persisted item changes', () => {
@@ -3972,8 +3972,8 @@ test('Dispatch actions are outside the booking table and preserve selected booki
   assert.ok(resolver.includes('row?.mobile'));
   const admin = sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor = sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
-  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId)'));
+  assert.ok(admin.includes('resolveDispatchBookingQuery(searchId,selectedId,selectedSource)'));
+  assert.ok(vendor.includes('resolveDispatchBookingQuery(searchId,selectedId,selectedSource)'));
   assert.ok(admin.includes('resolved.multiple') && vendor.includes('resolved.multiple'));
 });
 
@@ -4035,8 +4035,8 @@ test('dispatch search and add use one normalized booking resolver and retain the
   assert.match(search,/dataset\.selectedBookingId/);
   const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
-  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/);
+  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/);
 });
 
 test('stock edits allow zero on-hand quantity while new stock still requires a positive quantity', () => {
@@ -4309,4 +4309,28 @@ test('Admin Google fallback button is restored when Google Identity Services ini
   assert.match(block, /catch\(error\)\{[\s\S]*loginButton\.hidden=false/);
   assert.match(block, /loginButton\.removeAttribute\('aria-hidden'\)/);
   assert.match(block, /gisContainer\.style\.display='none'/);
+});
+
+
+test('dispatch booking selection keeps the selected booking source through edit, dispatch and slip print', () => {
+  const moduleStart = html.indexOf('<script id="rk-dispatch-itemized-v2">');
+  const moduleEnd = html.indexOf('</script>', moduleStart);
+  assert.ok(moduleStart >= 0 && moduleEnd > moduleStart, 'itemized dispatch module must exist');
+  const module = html.slice(moduleStart, moduleEnd);
+  assert.match(module, /const selectedSource=\(\)=>String\(\$\('dispatchSearchId'\)\?\.dataset\?\.selectedBookingSource\|\|''\)/, 'selected source must be retained in the dispatch search state');
+  assert.match(module, /bookingSourceKey\(b\)===selectedSource\(\)/, 'selected booking must be resolved by ID and source');
+  assert.match(module, /input\.dataset\.selectedBookingSource=bookingSourceKey\(b\)/, 'search must retain the selected booking source');
+  assert.match(module, /target=bookings\.find\(x=>String\(x\.id\)===String\(b\.id\)&&bookingSourceKey\(x\)===source\)/, 'item edits must update the same source record');
+  assert.equal((html.match(/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/g)||[]).length, 2, 'Owner and Vendor item-add flows must resolve the selected booking source');
+  assert.equal((html.match(/bookingSourceKey\(row\)===bookingSourceKey\(resolved\.booking\)/g)||[]).length, 2, 'Owner and Vendor item-add flows must update the selected source record');
+  const dispatchStart = html.indexOf('async function completeDispatch(id)');
+  const dispatchEnd = html.indexOf('function printDispatchSlip', dispatchStart);
+  assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart, 'source-aware dispatch handler must exist');
+  const dispatch = html.slice(dispatchStart, dispatchEnd);
+  assert.match(dispatch, /const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch accepts source while retaining the legacy function signature');
+  assert.match(dispatch, /bookings\.filter\(x=>String\(x\.id\)===String\(id\)&&\(!source\|\|bookingSourceKey\(x\)===String\(source\)\.trim\(\)\.toLowerCase\(\)\)\)/, 'dispatch must not select the first duplicate ID');
+  assert.match(module, /printDispatchSlip\(id,bookingSourceKey\(booking\)\)/, 'print action must preserve booking source');
+  assert.match(module, /sendWhatsAppMessage\(id,'dispatch',bookingSourceKey\(booking\)\)/, 'WhatsApp action must preserve booking source');
+  assert.match(html, /window\.printDispatchSlip=function\(id\)/, 'dispatch slip keeps its legacy callable signature');
+  assert.match(html, /window\.printDispatchSlip=function\(id\)\{\s*const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch slip accepts the selected booking source');
 });
