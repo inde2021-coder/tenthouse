@@ -34,7 +34,7 @@ test('print isolates the chosen document, uses white paper, and preserves A4 and
  assert.match(css,/rk-print-thermal-80/);
  assert.match(css,/rk-print-thermal-58/);
  assert.match(css,/size:A4 portrait/);
- assert.equal((css.match(/@media\s+print/g)||[]).length,1,'one print block owns document print rules');
+ assert.equal((css.split('@media print').length-1),1,'one print block owns document print rules');
  assert.match(css,/:has\(thead\)/);
  assert.match(css,/rk-shop-brand img/);
 });
