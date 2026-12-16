@@ -89,6 +89,7 @@ test('customer booking submit preserves form and cart when the API rejects the r
   assert.equal(harness.resetCount, 0);
   assert.equal(harness.sandbox.customerCart.length, 1);
   assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
+  assert.match(harness.messages.at(-1).message, /HTTP 400/);
   assert.match(harness.messages.at(-1).message, /किराया उपलब्ध नहीं/);
   assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), true);
 });
