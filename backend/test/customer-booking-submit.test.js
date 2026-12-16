@@ -121,3 +121,19 @@ test('customer portal submit, stock add, OTP and view buttons retain one callabl
   assert.equal((html.match(/\b(?:async\s+)?function saveCustomerBooking\s*\(/g) || []).length, 1);
   assert.equal((html.match(/\b(?:async\s+)?function addSelectedItemToCart\s*\(/g) || []).length, 1);
 });
+
+test('all inline UI event handlers resolve to a declared or explicitly exposed function', () => {
+  const attributes = [...html.matchAll(/\bon(?:click|submit|change|input|keydown|keyup|focus|blur|load|error)\s*=\s*["']([^"']+)["']/g)]
+    .map(match => match[1]);
+  const calls = new Set();
+  for (const value of attributes) {
+    for (const match of value.matchAll(/(?:^|[;{}])\s*([A-Za-z_$][\w$]*)\s*\(/g)) calls.add(match[1]);
+  }
+  const declared = new Set([...html.matchAll(/\b(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]));
+  const exposed = new Set([...html.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=/g)].map(match => match[1]));
+  const builtins = new Set(['if','for','while','switch','return','setTimeout','setInterval','clearTimeout','clearInterval',
+    'alert','confirm','prompt','parseInt','parseFloat','Number','String','Boolean','Date','Math','JSON','Array','Object',
+    'console','fetch','URL','encodeURIComponent','decodeURIComponent']);
+  assert.deepEqual([...calls].filter(name => !declared.has(name) && !exposed.has(name) && !builtins.has(name)), []);
+  assert.ok(attributes.length >= 100, 'audit should cover the full inline event-handler surface');
+});
