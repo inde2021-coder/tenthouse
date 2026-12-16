@@ -210,6 +210,7 @@ async function firebaseRestConditionalWrite(path, method, value, etag, { timeout
 async function firebaseRestCreateIfAbsent(path, value) {
   const current = await firebaseRestReadWithEtag(path);
   if (current.value !== null) return false;
+  if (!current.etag) throw new Error('Firebase did not return an ETag; safe create was stopped.');
   const result = await firebaseRestConditionalWrite(path, 'PUT', value, current.etag);
   return result.committed;
 }
@@ -1773,6 +1774,7 @@ async function allocateBookingDisplayNumbers(count=1) {
   const path='erpPrivate/bookingDisplayCounter';
   for(let attempt=0;attempt<8;attempt++){
     const current=await firebaseRestReadWithEtag(path);
+    if(!current.etag)throw new Error('Firebase did not return an ETag; safe booking serial allocation was stopped.');
     const last=Number.isSafeInteger(Number(current.value))&&Number(current.value)>=999?Number(current.value):999;
     const next=last+amount;
     const result=await firebaseRestConditionalWrite(path,'PUT',next,current.etag);
