@@ -364,7 +364,13 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     await set(ref(database, `erpData/customerBookings/${bookingId}`), {
       id: bookingId, source: 'customer-portal', name: 'Sandbox E2E Customer', mob: '9876543210',
       status: 'Confirmed', date: '2026-12-14', returnDate: '2026-12-14', items: [item],
-      dispatchEntries: [], returnEntries: [], advanceAmount: 0, totalPaid: 0, paidAmt: 0, dueAmount: 50
+      dispatchEntries: [], returnEntries: [], advanceAmount: 0, totalPaid: 0, paidAmt: 0, dueAmount: 50,
+      workflowRevision: 0
+    });
+    await set(ref(database, 'erpData/customerBookings/1234567898766'), {
+      id: '1234567898766', source: 'customer-portal', name: 'Concurrent Workflow Customer', mob: '9876543211',
+      status: 'Pending Approval', date: '2026-12-14', returnDate: '2026-12-14', items: [],
+      dispatchEntries: [], returnEntries: [], advanceAmount: 0, workflowRevision: 0
     });
   });
 
@@ -385,13 +391,14 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
   }
   assert.equal(ready, true, `Backend did not become Firebase-ready. ${stderr}`);
 
-  const update = async payload => {
-    const response = await fetch(`${base}/api/customer/bookings/${bookingId}/workflow`, {
+  const updateForId = async (id, payload) => {
+    const response = await fetch(`${base}/api/customer/bookings/${id}/workflow`, {
       method: 'PUT', headers: { 'content-type': 'application/json', 'x-admin-token': adminToken },
       body: JSON.stringify({ source: 'customer-portal', ...payload })
     });
     return { status: response.status, body: await response.json() };
   };
+  const update = payload => updateForId(bookingId, payload);
   const readState = async () => {
     let state;
     await backendEnv.withSecurityRulesDisabled(async context => {
@@ -422,6 +429,18 @@ test('RTDB emulator: client stock transactions and backend dispatch/return/payme
     const result = await compareAndMerge(adminClientDb, { stock: baseline }, { stock: rows });
     assert.equal(result.committed, true, 'authenticated client stock update must commit through the production three-way merge helper');
   };
+
+  const concurrentWorkflowUpdates = await Promise.all([
+    updateForId('1234567898766', { status: 'Pending Approval', items: [], dispatchEntries: [], returnEntries: [], otherCharges: 11 }),
+    updateForId('1234567898766', { status: 'Pending Approval', items: [], dispatchEntries: [], returnEntries: [], otherCharges: 22 })
+  ]);
+  assert.deepEqual(concurrentWorkflowUpdates.map(result => result.status).sort(), [200, 409],
+    'only one concurrent workflow snapshot may commit; the stale writer must conflict');
+  await backendEnv.withSecurityRulesDisabled(async context => {
+    const booking = await get(ref(context.database(), 'erpData/customerBookings/1234567898766'));
+    assert.equal(booking.val()?.workflowRevision, 1, 'a successful workflow mutation must increment its revision exactly once');
+    assert.ok([11, 22].includes(booking.val()?.otherCharges), 'the winning workflow update must persist atomically');
+  });
 
   const dispatchEntries = [{ itemIndex: 0, itemName: item.name, qty: 10, date: '2026-12-14', unitRent: 5, source: 'admin', partyName: '' }];
   const overDispatch = await update({ status: 'Confirmed', items: [item], dispatchEntries: [{ ...dispatchEntries[0], qty: 11 }] });
