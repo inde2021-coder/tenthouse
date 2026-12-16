@@ -24,6 +24,7 @@ import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
+import { getBusinessDate } from './business-date.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -1316,7 +1317,7 @@ async function createWhatsAppPendingBooking(draft, sender, inboxId) {
   if (!data.name || !data.address || !data.eventType || !data.guestCount || !data.date || !data.returnDate || !requestedItems.length) {
     throw new Error('बुकिंग की सभी जरूरी जानकारी उपलब्ध नहीं है।');
   }
-  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < new Date().toISOString().slice(0,10) || data.returnDate < data.date) {
+  if (!isValidIsoDate(data.date) || !isValidIsoDate(data.returnDate) || data.date < getBusinessDate() || data.returnDate < data.date) {
     throw new Error('कार्यक्रम और वापसी की तारीख सही/भविष्य की होनी चाहिए।');
   }
   const stockValue = await storeGet('tent_erp_data/stock');
@@ -1698,7 +1699,7 @@ const customerBookingSchema = z.object({
 app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (req,res) => {
   const parsed=customerBookingSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
-  if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
+  if(parsed.data.date < getBusinessDate())return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
   let requestClaim = null, bookingPersisted = false, utrKey = null;
   try{
     if(parsed.data.requestId){
