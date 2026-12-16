@@ -1692,9 +1692,14 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
   if(!parsed.success)return res.status(400).json({error:'बुकिंग विवरण सही भरें।',details:parsed.error.flatten()});
   if(parsed.data.date < new Date().toISOString().slice(0,10))return res.status(400).json({error:'बुकिंग तारीख आज या भविष्य की होनी चाहिए।'});
   try{
-    if(parsed.data.requestId){
-      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
-      if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    const requestIndexPath=parsed.data.requestId?'erpPrivate/customerBookingRequestIndex/'+phoneKey(parsed.data.requestId):null;
+    if(requestIndexPath){
+      const priorIndex=await storeGet(requestIndexPath);
+      if(priorIndex?.bookingId){
+        const prior=await storeGet('erpData/customerBookings/'+String(priorIndex.bookingId));
+        if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+        return res.status(503).json({error:'बुकिंग अनुरोध पहले से प्रोसेस में है; कुछ देर बाद उसी अनुरोध को दोबारा भेजें।'});
+      }
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
@@ -1732,17 +1737,39 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
     const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
       advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
+    const bookingPath='erpData/customerBookings/'+String(id);
+    const saved=await firebaseRestCreateIfAbsent(bookingPath,booking);
+    if(!saved)return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें।'});
+    // A request ID is a durable idempotency key. Create the booking first, then
+    // atomically claim the key; concurrent retries keep only the winning record.
+    if(requestIndexPath){
+      const indexed=await firebaseRestCreateIfAbsent(requestIndexPath,{bookingId:String(id),createdAt:booking.createdAt});
+      if(!indexed){
+        const priorIndex=await storeGet(requestIndexPath);
+        const prior=priorIndex?.bookingId?await storeGet('erpData/customerBookings/'+String(priorIndex.bookingId)):null;
+        await firebaseRestDelete(bookingPath).catch(()=>{});
+        if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+        return res.status(503).json({error:'बुकिंग अनुरोध पहले से प्रोसेस में है; उसी अनुरोध को दोबारा भेजें।'});
+      }
+    }
     let utrKey=null;
     if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
       const unique=await firebaseRestCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(id),createdAt:new Date().toISOString()});
-      if(!unique)return res.status(409).json({error:'यह UTR पहले किसी भुगतान में दर्ज हो चुका है।'});
+      if(!unique){
+        if(requestIndexPath)await firebaseRestDelete(requestIndexPath).catch(()=>{});
+        await firebaseRestDelete(bookingPath).catch(()=>{});
+        return res.status(409).json({error:'यह UTR पहले किसी भुगतान में दर्ज हो चुका है।'});
+      }
     }
-    const saved=await firebaseRestCreateIfAbsent('erpData/customerBookings/'+String(id),booking);
-    if(!saved){if(utrKey)await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें।'});}
     if(utrKey){
       try{await firebaseRestConditionalWrite('erpData/payments/advance-'+id,'PUT',{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt},null);}
-      catch(error){await firebaseRestDelete('erpData/customerBookings/'+String(id)).catch(()=>{});await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});throw error;}
+      catch(error){
+        await firebaseRestDelete(bookingPath).catch(()=>{});
+        if(requestIndexPath)await firebaseRestDelete(requestIndexPath).catch(()=>{});
+        await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});
+        throw error;
+      }
     }
     // The booking is already durable at this point. Audit logging is secondary:
     // an audit write failure must never turn a successfully saved booking into an
