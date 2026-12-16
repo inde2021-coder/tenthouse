@@ -4035,8 +4035,8 @@ test('dispatch search and add use one normalized booking resolver and retain the
   assert.match(search,/dataset\.selectedBookingId/);
   const admin=sourceBetween('async function addItemToPendingBookingDispatch()', 'async function addThirdPartyItemToDispatch()');
   const vendor=sourceBetween('async function addThirdPartyItemToDispatch()', 'function searchDispatchBooking()');
-  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
-  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId\)/);
+  assert.match(admin,/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/);
+  assert.match(vendor,/resolveDispatchBookingQuery\(searchId,selectedId,selectedSource\)/);
 });
 
 test('stock edits allow zero on-hand quantity while new stock still requires a positive quantity', () => {
