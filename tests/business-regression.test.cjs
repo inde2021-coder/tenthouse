@@ -3641,8 +3641,8 @@ test('backend blocks switching a finalized customer booking decision until an ad
   assert.ok(route.includes("finalDecisionStatuses.has(String(current.status||''))"),
     'the transition must reject switching away from an existing final decision');
   assert.ok(route.includes('Booking decision is already final'));
-  assert.ok(backend.includes("status:'Pending',updatedAt:new Date().toISOString()"),
-    'admin booking edits must reopen the decision by resetting status to Pending');
+  assert.ok(backend.includes("status:'Pending',workflowRevision:nextBookingWorkflowRevision(current),updatedAt:new Date().toISOString()"),
+    'admin booking edits must reopen the decision by resetting status to Pending and advance its concurrency revision');
 });
 test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JWT verification', () => {
   const start = backend.indexOf("app.get('/api/cron/whatsapp-outbox/github-actions'");
