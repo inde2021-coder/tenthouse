@@ -123,6 +123,17 @@ test('customer booking API remains public for customer intake but requires durab
   assert.match(server, /res\.status\(201\)\.json\(\{ok:true,booking/);
 });
 
+test('customer booking API recovers a durable booking when its idempotency index write was interrupted', () => {
+  const routeStart = server.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd = server.indexOf("\n});", routeStart);
+  const route = server.slice(routeStart, routeStart + 6500);
+  assert.match(route, /listCustomerBookingRecords\(\)\)\.filter/);
+  assert.match(route, /String\(row\?\.requestId\|\|'\)===String\(parsed\.data\.requestId\)/);
+  assert.match(route, /recovered\.length===1/);
+  assert.match(route, /firebaseRestCreateIfAbsent\(requestIndexPath/);
+  assert.ok(routeEnd > routeStart);
+});
+
 test('inline global handler bridge contains no duplicate window assignments', () => {
   const assignments = [...html.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=\s*\1/g)].map(match => match[1]);
   const counts = new Map();
