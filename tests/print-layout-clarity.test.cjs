@@ -10,7 +10,7 @@ const end=html.indexOf('</style>',start);
 const css=html.slice(start,end);
 test('one authoritative stylesheet owns document preview and print presentation',()=>{
  assert.ok(start>0&&end>start);
- for(const old of ['rk-print-clean-layout-final-2026-12-15','rk-slip-invoice-preview-hover-print-clean-2026-12-15','rk-print-final-legibility-v2','rk-print-page-typography-layout-v3','rk-quotation-preview-print-clean-2026-12-15','rk-document-preview-strong-paper-override-2026-12-15','rk-invoice-dispatch-return-professional-2026-12-15','rk-print-isolate-slip-invoice-only-2026-12-15']) assert.equal(html.includes(old),false,old+' legacy layer removed');
+ for(const old of ['rk-print-clean-layout-final-2026-12-15','rk-slip-invoice-preview-hover-print-clean-2026-12-15','rk-print-final-legibility-v2','rk-print-page-typography-layout-v3','rk-quotation-preview-print-clean-2026-12-15','rk-document-preview-strong-paper-override-2026-12-15','rk-invoice-dispatch-return-professional-2026-12-15','rk-print-isolate-slip-invoice-only-2026-12-15','rk-colorful-print-slips-v1','rk-compact-color-print-v2','rk-reference-exact-print-format-v1','rk-reliable-invoice-slip-print-fix']) assert.equal(html.includes(old),false,old+' legacy layer removed');
  assert.match(css,/businessDocumentPreview article\.rk-slip/);
  assert.match(css,/billingInvoicePreview/);
  assert.match(css,/background:#fff!important/);
@@ -34,6 +34,9 @@ test('print isolates the chosen document, uses white paper, and preserves A4 and
  assert.match(css,/rk-print-thermal-80/);
  assert.match(css,/rk-print-thermal-58/);
  assert.match(css,/size:A4 portrait/);
+ assert.equal((css.match(/@media\s+print/g)||[]).length,1,'one print block owns document print rules');
+ assert.match(css,/:has\(thead\)/);
+ assert.match(css,/rk-shop-brand img/);
 });
 test('preview hover and focus effects are disabled for business documents',()=>{
  assert.match(css,/businessDocumentPreview :is\(\*\):hover/);
