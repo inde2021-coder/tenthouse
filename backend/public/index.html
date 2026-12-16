@@ -4668,7 +4668,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             let adminStock=safeGetStorage('realStockDatabase',[]);
             if(!Array.isArray(adminStock))adminStock=normalizeStockRows(adminStock);
             const needsAdminInventory=items.some(item=>item?.source!=='third-party'&&Number(item?.qty)>0);
-            if(!adminStock.length&&needsAdminInventory&&typeof fetchAuthoritativeAdminStockSnapshotIfMissing==='function')adminStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
+            if(!adminStock.length&&typeof fetchAuthoritativeAdminStockSnapshotIfMissing==='function')adminStock=await fetchAuthoritativeAdminStockSnapshotIfMissing();
             const vendorStock=safeGetStorage('thirdPartyDatabase',[]);
             const previousState={bookings:JSON.parse(JSON.stringify(bookings)),adminStock:JSON.parse(JSON.stringify(adminStock)),vendorStock:JSON.parse(JSON.stringify(vendorStock))};
             const catalog=[
@@ -7202,14 +7202,16 @@ html body #customerFirstPortal :is(input,select,textarea):disabled{
        table.dataset.searchReady='1';
        const shell=document.createElement('div');shell.className='table-search-shell';
        const toolbar=document.createElement('div');toolbar.className='table-search-toolbar';
-       const caption=document.createElement('span');caption.className='table-search-caption';caption.textContent='रिकॉर्ड';
+       if(table.dataset.searchReady==='1'){table._rkApplySearch?.();return;}
+       const bookingTable=table.querySelector('#bookingTableBody')||table.id==='bookingTable';
+       const caption=document.createElement('span');caption.className='table-search-caption';caption.textContent=bookingTable?'Booking Search':'रिकॉर्ड';
        const count=document.createElement('output');count.className='table-search-count';count.setAttribute('aria-live','polite');
-       const box=document.createElement('input');box.type='search';box.className='table-search-input';box.placeholder='इस टेबल में खोजें…';box.setAttribute('aria-label','इस टेबल में खोजें');
+       const box=document.createElement('input');box.type='search';box.className='table-search-input';box.placeholder=bookingTable?'Booking ID / ग्राहक / मोबाइल / तारीख खोजें…':'इस टेबल में खोजें…';box.setAttribute('aria-label',bookingTable?'Booking ID, ग्राहक, मोबाइल या तारीख से खोजें':'इस टेबल में खोजें');
        box.autocomplete='off';box.spellcheck=false;
        /* Keep the search controls outside the horizontally scrollable table container. */
        wrap.parentNode.insertBefore(shell,wrap);shell.appendChild(toolbar);toolbar.append(caption,count);shell.appendChild(box);shell.appendChild(wrap);
        const filterRows=()=>{const q=box.value.trim().toLocaleLowerCase('hi');const rows=[...table.querySelectorAll('tbody tr')];let visible=0;rows.forEach(tr=>{const match=!q||tr.textContent.toLocaleLowerCase('hi').includes(q);tr.style.display=match?'':'none';if(match)visible++;});count.textContent=q?visible+' / '+rows.length+' दिख रहे':'कुल '+rows.length;};
-       filterRows();box.addEventListener('input',filterRows);
+       table._rkApplySearch=filterRows;filterRows();box.addEventListener('input',filterRows);
      });
    }
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addTableSearch();const observer=new MutationObserver(addTableSearch);observer.observe(document.body,{childList:true,subtree:true});});
