@@ -400,76 +400,9 @@ button:not(:disabled):hover::before,.btn:hover::before,.action-btn:hover::before
 @media(prefers-reduced-motion:reduce){.table-responsive tbody tr{transition:none}}
 </style>
 
-<style id="rk-colorful-print-slips-v1">
-/* Colorful, printer-friendly dispatch, return and invoice print design */
-#printableSlipArea { color:#172033; }
-#printableSlipArea .rk-slip { box-sizing:border-box; color:#172033 !important; font-family:Arial,"Noto Sans Devanagari",sans-serif !important; border:1px solid #d7e4f4; border-radius:12px; padding:16px; background:linear-gradient(145deg,#f7fbff 0%,#ffffff 52%,#f2f8ff 100%) !important; }
-#printableSlipArea .rk-dispatch-slip { border-color:#b9d7fb !important; background:linear-gradient(145deg,#edf6ff 0%,#ffffff 56%,#eaf4ff 100%) !important; }
-#printableSlipArea .rk-return-slip { border-color:#bde8d0 !important; background:linear-gradient(145deg,#effcf5 0%,#ffffff 56%,#eff8ff 100%) !important; }
-#printableSlipArea .rk-slip h2 { color:#174a86 !important; font-weight:800 !important; }
-#printableSlipArea .rk-dispatch-slip h3 { color:#173d70 !important; background:#d8eaff !important; border:1px solid #b8d5fa !important; border-radius:7px; padding:8px !important; }
-#printableSlipArea .rk-return-slip h3 { color:#145b3b !important; background:#d9f4e4 !important; border:1px solid #b7e5ca !important; border-radius:7px; padding:8px !important; }
-#printableSlipArea table { width:100% !important; border-collapse:separate !important; border-spacing:0 !important; margin-top:12px !important; color:#182235 !important; background:#fff !important; }
-#printableSlipArea th { background:#dcecff !important; color:#193b66 !important; font-weight:800 !important; border:1px solid #b9cfe9 !important; padding:8px 7px !important; }
-#printableSlipArea td { color:#182235 !important; border:1px solid #d7e1ee !important; padding:7px !important; }
-#printableSlipArea tbody tr:nth-child(odd) td { background:#f0f7ff !important; }
-#printableSlipArea tbody tr:nth-child(even) td { background:#f0fbf5 !important; }
-#printableSlipArea section { border-radius:9px !important; }
-#printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview { background:#f7fbff !important; color:#172033 !important; }
-#printableSlipArea h1, #printableSlipArea h2, #printableSlipArea h3 { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-@media print {
-  @page { margin:8mm; }
-  html, body { background:#fff !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-  body * { visibility:hidden !important; }
-  #printableSlipArea, #printableSlipArea * { visibility:visible !important; }
-  #printableSlipArea { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; height:auto !important; overflow:visible !important; display:block !important; padding:0 !important; margin:0 !important; background:#fff !important; color:#172033 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-  #printableSlipArea .rk-slip { padding:12px !important; border-radius:8px !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-  #printableSlipArea table, #printableSlipArea tr, #printableSlipArea th, #printableSlipArea td, #printableSlipArea section { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-  #printableSlipArea th { background:#dcecff !important; color:#193b66 !important; }
-  #printableSlipArea tbody tr:nth-child(odd) td { background:#f0f7ff !important; }
-  #printableSlipArea tbody tr:nth-child(even) td { background:#f0fbf5 !important; }
-  #printableSlipArea .no-print { display:none !important; }
-  #printableSlipArea svg { display:block !important; max-width:100% !important; }
-}
-</style>
 
-<style id="rk-compact-color-print-v2">
-/* Compact ink-conscious invoice, dispatch and return print layout */
-#printableSlipArea { max-width:100%; }
-#printableSlipArea .rk-slip,
-#printableSlipArea .rk-invoice,
-#printableSlipArea #billingInvoicePreview {
-  box-sizing:border-box !important; padding:7px !important; margin:0 !important;
-  border-radius:5px !important; box-shadow:none !important; background:#fff !important;
-  color:#172033 !important; font-size:9pt !important; line-height:1.2 !important;
-}
-#printableSlipArea h1 {font-size:16pt !important; line-height:1.15 !important; margin:0 0 4px !important;}
-#printableSlipArea h2 {font-size:13pt !important; line-height:1.15 !important; margin:2px 0 5px !important;}
-#printableSlipArea h3 {font-size:10pt !important; line-height:1.15 !important; margin:4px 0 3px !important; padding:4px 5px !important;}
-#printableSlipArea p {margin:2px 0 !important;}
-#printableSlipArea section {margin:3px 0 !important; padding:4px !important; border-radius:4px !important;}
-#printableSlipArea table {width:100% !important; border-collapse:collapse !important; table-layout:auto !important; margin:4px 0 !important; page-break-inside:auto !important;}
-#printableSlipArea thead {display:table-header-group !important;}
-#printableSlipArea tr {page-break-inside:avoid !important; break-inside:avoid !important;}
-#printableSlipArea th, #printableSlipArea td {font-size:8.5pt !important; line-height:1.15 !important; padding:3px 4px !important; border:1px solid #cbd5e1 !important; color:#172033 !important; overflow-wrap:anywhere !important;}
-#printableSlipArea th {background:#dcecff !important; color:#234b78 !important; font-weight:700 !important;}
-#printableSlipArea tbody tr:nth-child(odd) td {background:#f1f7ff !important;}
-#printableSlipArea tbody tr:nth-child(even) td {background:#f0faf4 !important;}
-#printableSlipArea .rk-dispatch-slip h3 {background:#e1efff !important;color:#234b78 !important;}
-#printableSlipArea .rk-return-slip h3 {background:#e1f6e9 !important;color:#226344 !important;}
-#printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview {border:1px solid #d5e0ee !important;}
-#printableSlipArea img, #printableSlipArea svg {max-height:48px !important; max-width:100% !important; object-fit:contain !important;}
-@media print {
-  @page { size:auto; margin:5mm; }
-  html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
-  #printableSlipArea {position:absolute !important; left:0 !important; top:0 !important; width:100% !important; max-width:100% !important; padding:0 !important; margin:0 !important; background:#fff !important;}
-  #printableSlipArea, #printableSlipArea * {-webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;}
-  #printableSlipArea .rk-slip, #printableSlipArea .rk-invoice, #printableSlipArea #billingInvoicePreview {padding:5px !important; margin:0 !important; border-radius:3px !important;}
-  #printableSlipArea th, #printableSlipArea td {padding:2.5px 3px !important; font-size:8pt !important;}
-  #printableSlipArea .no-print {display:none !important;}
-  #printableSlipArea * {max-width:100%;}
-}
-</style>
+
+
 
 
 <style id="rk-shop-logo-hd-print-v1">
@@ -479,14 +412,7 @@ button:not(:disabled):hover::before,.btn:hover::before,.action-btn:hover::before
 .rk-shop-brand .rk-shop-name{min-width:0;overflow-wrap:anywhere;text-align:left;font-weight:800;line-height:1.15;margin:0!important;}
 .rk-shop-brand .rk-shop-meta{margin:3px 0 0!important;}
 #settingShopLogoPreview{display:none;max-width:150px;max-height:90px;object-fit:contain;padding:6px;border:1px solid #dbeafe;border-radius:10px;background:#fff;}
-@media print{
- @page{margin:6mm;}
- #printableSlipArea .rk-shop-brand{gap:7px;margin:0 auto 3px;break-inside:avoid;}
- #printableSlipArea .rk-shop-brand img{max-width:62px!important;max-height:48px!important;object-fit:contain!important;}
- #printableSlipArea .rk-shop-brand .rk-shop-name{font-size:15pt!important;line-height:1.08!important;}
- #printableSlipArea .rk-shop-brand .rk-shop-meta{font-size:8.5pt!important;}
- #printableSlipArea img{image-rendering:auto;}
-}
+
 </style>
 
 
@@ -510,33 +436,7 @@ button:not(:disabled):hover::before,.btn:hover::before,.action-btn:hover::before
   }
 </style>
 
-<style id="rk-reference-exact-print-format-v1">
-/* Reference-style compact black-and-white bill/dispatch/return print */
-#printableSlipArea {font-family:Arial,"Noto Sans Devanagari",sans-serif!important;color:#111!important;background:#fff!important;}
-#printableSlipArea .rk-slip,#printableSlipArea .rk-invoice,#printableSlipArea #billingInvoicePreview {box-sizing:border-box!important;width:100%!important;max-width:100%!important;background:#fff!important;color:#111!important;border:3px solid #111!important;border-radius:0!important;padding:8px!important;margin:0 auto!important;box-shadow:none!important;}
-#printableSlipArea h1,#printableSlipArea h2,#printableSlipArea h3 {color:#111!important;font-family:Arial,"Noto Sans Devanagari",sans-serif!important;}
-#printableSlipArea h1 {font-size:13pt!important;line-height:1.1!important;margin:0 0 3px!important;}
-#printableSlipArea h2 {font-size:10pt!important;line-height:1.1!important;margin:2px 0 3px!important;}
-#printableSlipArea h3 {font-size:9pt!important;line-height:1.1!important;margin:3px 0!important;padding:3px!important;background:#eee!important;border:1px solid #555!important;border-radius:0!important;}
-#printableSlipArea p {margin:1px 0!important;line-height:1.15!important;}
-#printableSlipArea table {width:100%!important;border-collapse:collapse!important;table-layout:auto!important;margin:3px 0!important;background:#fff!important;}
-#printableSlipArea th,#printableSlipArea td {font-family:Arial,"Noto Sans Devanagari",sans-serif!important;font-size:7.5pt!important;line-height:1.12!important;padding:2px 3px!important;border:1px solid #777!important;color:#111!important;white-space:normal!important;overflow-wrap:anywhere!important;}
-#printableSlipArea th {background:#e8e8e8!important;color:#111!important;font-weight:700!important;}
-#printableSlipArea tbody tr:nth-child(odd) td,#printableSlipArea tbody tr:nth-child(even) td {background:#fff!important;}
-#printableSlipArea img,#printableSlipArea svg,#printableSlipArea canvas {max-width:100%!important;object-fit:contain!important;}
-#printableSlipArea .rk-shop-brand {break-inside:avoid!important;}
-@page {size:A4 portrait;margin:7mm;}
-@media print {
- html,body {background:#fff!important;margin:0!important;padding:0!important;}
- body * {visibility:hidden!important;}
- #printableSlipArea,#printableSlipArea * {visibility:visible!important;}
- #printableSlipArea {position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important;}
- #printableSlipArea .rk-slip,#printableSlipArea .rk-invoice,#printableSlipArea #billingInvoicePreview {width:100%!important;max-width:100%!important;padding:6px!important;margin:0!important;border:3px solid #111!important;border-radius:0!important;box-shadow:none!important;break-inside:avoid!important;}
- #printableSlipArea th,#printableSlipArea td {font-size:7.5pt!important;padding:2px 3px!important;}
- #printableSlipArea .no-print {display:none!important;}
- #printableSlipArea img,#printableSlipArea svg,#printableSlipArea canvas {max-height:32mm!important;max-width:32mm!important;}
-}
-</style>
+
 
 
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -8274,29 +8174,7 @@ html,body,#customerFirstPortal,#adminPanel,
 @media(max-width:760px){#third-party .rk-vendor-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#third-party .rk-vendor-search-wrap{grid-template-columns:1fr}#third-party #tpVendorSearchCount{white-space:normal}}
 @media(max-width:420px){#third-party .rk-vendor-page-head{padding:14px}#third-party .rk-vendor-metric{padding:10px}#third-party .rk-vendor-metric strong{font-size:16px}}
 </style>
-<style id="rk-reliable-invoice-slip-print-fix">
-@media print {
 
-  html, body { width:100% !important; min-width:0 !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; overflow:visible !important; background:#fff !important; }
-  body * { visibility:hidden !important; }
-  #printableSlipArea, #printableSlipArea * { visibility:visible !important; }
-  #printableSlipArea, #adminPanel #printableSlipArea { display:none !important; }
-  #printableSlipArea.print-area-active, #adminPanel #printableSlipArea.print-area-active { display:block !important; position:absolute !important; inset:0 auto auto 0 !important; width:100% !important; max-width:100% !important; min-width:0 !important; height:auto !important; min-height:0 !important; overflow:visible !important; box-sizing:border-box !important; margin:0 !important; padding:0 !important; border:0 !important; box-shadow:none !important; transform:none !important; background:#fff !important; color:#111 !important; font-family:Arial,"Noto Sans Devanagari",sans-serif !important; font-size:10pt !important; }
-  #adminPanel { position:static !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; transform:none !important; }
-  #printableSlipArea .rk-print-document { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 auto !important; box-sizing:border-box !important; overflow:visible !important; }
-  #printableSlipArea table { width:100% !important; max-width:100% !important; border-collapse:collapse !important; table-layout:auto !important; page-break-inside:auto !important; break-inside:auto !important; }
-  #printableSlipArea thead { display:table-header-group !important; }
-  #printableSlipArea tfoot { display:table-footer-group !important; }
-  #printableSlipArea tr { page-break-inside:avoid !important; break-inside:avoid !important; }
-  #printableSlipArea th, #printableSlipArea td { white-space:normal !important; overflow-wrap:anywhere !important; word-break:normal !important; vertical-align:top !important; }
-  #printableSlipArea img, #printableSlipArea canvas, #printableSlipArea svg { max-width:100% !important; height:auto !important; object-fit:contain !important; }
-  #printableSlipArea .rk-print-stamp { width:112px !important; height:112px !important; object-fit:contain !important; break-inside:avoid !important; }
-  #printableSlipArea .no-print, #printableSlipArea .rk-print-format-picker { display:none !important; visibility:hidden !important; }
-  #adminPanel #printableSlipArea.rk-print-thermal-80 { width:80mm !important; max-width:80mm !important; }
-  #adminPanel #printableSlipArea.rk-print-thermal-58 { width:58mm !important; max-width:58mm !important; }
-  #printableSlipArea.rk-print-thermal-80 table, #printableSlipArea.rk-print-thermal-58 table { table-layout:fixed !important; }
-}
-</style>
 <style id="rk-final-admin-and-hero-overrides">
   /* Marathi-capable Devanagari display lettering in the customer brand. */
   #customerFirstPortal #portalShopTitle #displayShopName{font-family:'Amita','Tillana','Yatra One','Tiro Devanagari Hindi',serif!important}
@@ -8929,30 +8807,7 @@ html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-sl
 html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) td,html body #printableSlipArea :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip) td,html body #documents #businessDocumentPreview article.rk-slip td{background:#fff!important;color:#172033!important;-webkit-text-fill-color:#172033!important;border:1px solid #b8c5d4!important;padding:8px!important;font-size:9.5pt!important;line-height:1.4!important;overflow-wrap:anywhere!important;vertical-align:top!important}
 html body #billingInvoicePreview :is(.rk-invoice-breakdown,.rk-invoice-totals,.rk-invoice-balance),html body #printableSlipArea :is(.rk-invoice-breakdown,.rk-invoice-totals,.rk-invoice-balance){background:#f8fafc!important;color:#172033!important;border:1px solid #cbd5e1!important}
 html body #billingInvoicePreview :is(*):hover,html body #documents #businessDocumentPreview :is(*):hover{transform:none!important;filter:none!important;box-shadow:none!important;animation:none!important;transition:none!important}
-@media print{
- 
- html,body{width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#111!important}
- body.rk-print-isolated>*:not(#printableSlipArea){display:none!important;visibility:hidden!important}
- body.rk-print-isolated>#printableSlipArea{position:static!important;inset:auto!important;display:block!important;visibility:visible!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;color:#111!important;box-shadow:none!important;filter:none!important;zoom:1!important}
- body.rk-print-isolated>#printableSlipArea *{visibility:visible!important}
- body.rk-print-isolated>#printableSlipArea :is(.rk-print-document,.rk-slip,.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip){position:static!important;display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:6mm!important;border:0!important;border-radius:0!important;background:#fff!important;background-color:#fff!important;background-image:none!important;color:#111!important;-webkit-text-fill-color:#111!important;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important;font-size:10pt!important;line-height:1.38!important;box-shadow:none!important;filter:none!important;transform:none!important;overflow:visible!important;break-inside:auto!important;page-break-inside:auto!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- body.rk-print-isolated>#printableSlipArea :is(.rk-print-document,.rk-slip,.rk-rental-invoice,.rk-dispatch-slip,.rk-return-slip) *{color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;filter:none!important;transform:none!important;opacity:1!important;background-image:none!important;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif!important}
- body.rk-print-isolated>#printableSlipArea table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:auto!important;break-inside:auto!important}
- body.rk-print-isolated>#printableSlipArea thead{display:table-header-group!important}
- body.rk-print-isolated>#printableSlipArea tr{break-inside:avoid!important;page-break-inside:avoid!important}
- body.rk-print-isolated>#printableSlipArea th,body.rk-print-isolated>#printableSlipArea td{padding:5px 6px!important;border:1px solid #555!important;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;font-size:9pt!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere!important}
- body.rk-print-isolated>#printableSlipArea th{background:#e9edf2!important;font-weight:850!important}
- body.rk-print-isolated>#printableSlipArea h1{font-size:19pt!important;line-height:1.2!important}
- body.rk-print-isolated>#printableSlipArea h2{font-size:15pt!important;line-height:1.25!important}
- body.rk-print-isolated>#printableSlipArea h3{font-size:11pt!important;line-height:1.3!important}
- body.rk-print-isolated>#printableSlipArea :is(.no-print,.rk-print-format-picker){display:none!important;visibility:hidden!important}
- body.rk-print-isolated>#printableSlipArea .rk-print-stamp{max-width:60px!important;max-height:60px!important;object-fit:contain!important}
- body.rk-print-isolated>#printableSlipArea :is(.rk-invoice-qr-block,.rk-invoice-signature-row,.rk-invoice-stamp-cell){break-inside:avoid!important;page-break-inside:avoid!important}
- body.rk-print-isolated>#printableSlipArea.rk-print-thermal-80{width:76mm!important;max-width:76mm!important}
- body.rk-print-isolated>#printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important}
- body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) :is(.rk-print-document,.rk-slip,.rk-rental-invoice){padding:2mm!important;font-size:8pt!important}
- body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) th,body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) td{font-size:7.5pt!important;padding:2px!important}
-}
+
 
 /* One source of truth for document preview, invoice breakdown and print layout. */
 html body #billingInvoicePreview :is(.rk-rental-invoice,.rk-slip,.rk-dispatch-slip,.rk-return-slip),
@@ -9038,6 +8893,33 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
  body.rk-print-isolated>#printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important}
  body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) :is(.rk-print-document,.rk-slip,.rk-rental-invoice){padding:2mm!important;font-size:8pt!important}
  body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) th,body.rk-print-isolated>#printableSlipArea:is(.rk-print-thermal-80,.rk-print-thermal-58) td{font-size:7.5pt!important;padding:2px!important}
+
+
+ 
+ #printableSlipArea .rk-shop-brand{gap:7px;margin:0 auto 3px;break-inside:avoid;}
+ #printableSlipArea .rk-shop-brand img{max-width:62px!important;max-height:48px!important;object-fit:contain!important;}
+ #printableSlipArea .rk-shop-brand .rk-shop-name{font-size:15pt!important;line-height:1.08!important;}
+ #printableSlipArea .rk-shop-brand .rk-shop-meta{font-size:8.5pt!important;}
+ #printableSlipArea img{image-rendering:auto;}
+
+.rk-rate-warning{break-inside:avoid!important;page-break-inside:avoid!important}
+.rk-return-slip table,.rk-invoice-compact-table{page-break-inside:avoid!important}
+.rk-rate-warning{break-inside:avoid;page-break-inside:avoid}
+#printableSlipArea .rk-print-stamp{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;object-fit:contain!important}
+#printableSlipArea .rk-print-document [style*="min-height:125px"],#printableSlipArea .rk-print-document [style*="min-height:120px"]{min-height:78px!important;margin-top:9px!important;gap:8px!important}
+#printableSlipArea #billUpiQr{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead),#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead){display:block!important;width:100%!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) thead,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) thead{display:none!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody{display:block!important;width:100%!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody tr,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody tr{display:block!important;width:100%!important;padding:3px 0!important;border-bottom:1px dashed #777!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td{display:flex!important;justify-content:space-between!important;gap:5px!important;width:100%!important;padding:2px 0!important;border:0!important;text-align:right!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td:before,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td:before{content:attr(data-label);font-weight:800!important;text-align:left!important;flex:1 1 auto!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document table:not(:has(thead)) td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:not(:has(thead)) td{display:block!important;width:100%!important;padding:2px!important;border:0!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-stamp,#printableSlipArea.rk-print-thermal-58 .rk-print-stamp{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:120px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:120px"]{display:block!important;min-height:0!important;margin-top:7px!important}
+#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{display:block!important;min-width:0!important;width:100%!important;text-align:center!important;margin:8px auto!important}
+#printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+.rk-return-slip table,.rk-invoice-compact-table{page-break-inside:avoid}
 }
 </style>
 <script id="rk-google-identity-services-web-login">
@@ -9148,48 +9030,13 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
 
 /* Make missing rental rates explicit; never fabricate a charge. */
 .rk-rate-warning{margin:6px 0;padding:7px 9px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;font-size:11px;font-weight:800;border-radius:6px}
-@media print{.rk-rate-warning{break-inside:avoid;page-break-inside:avoid}}
+
 /* Professional compact print system: A4 plus 80mm/58mm receipt printers. */
 .rk-print-format-picker{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#172033;font:700 13px Arial,'Noto Sans Devanagari',sans-serif}
 .rk-print-format-picker strong{width:100%;text-align:center;font-size:14px}
 .rk-print-format-note{width:100%;margin:0!important;text-align:center;color:#475569;font-size:11px;font-weight:600}
 .rk-print-format-picker button{border:1px solid #1e40af;border-radius:8px;padding:9px 14px;background:#1e40af;color:#fff;font-weight:800;cursor:pointer}
-@media print{
-  #printableSlipArea{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;overflow:visible!important}
-  #printableSlipArea .rk-print-document{width:100%!important;max-width:100%!important;margin:0 auto!important;padding:5mm!important;box-sizing:border-box!important;border:1px solid #cbd5e1!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;font:9pt/1.35 Arial,'Noto Sans Devanagari',sans-serif!important}
-  #printableSlipArea .rk-print-document h1{font-size:19pt!important;line-height:1.15!important;margin:0 0 4px!important}
-  #printableSlipArea .rk-print-document h2{font-size:14pt!important;line-height:1.2!important;margin:3px 0 6px!important;color:#17345f!important}
-  #printableSlipArea .rk-print-document h3{font-size:11pt!important;margin:3px 0!important}
-  #printableSlipArea .rk-print-document p{margin:2px 0!important}
-  #printableSlipArea .rk-print-document table{width:100%!important;max-width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;margin:5px 0!important}
-  #printableSlipArea .rk-print-document th,#printableSlipArea .rk-print-document td{padding:4px 5px!important;border:1px solid #64748b!important;font-size:8.5pt!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;color:#111!important}
-  #printableSlipArea .rk-print-document th{background:#eaf1f8!important;font-weight:800!important}
-  #printableSlipArea .rk-print-stamp{width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;object-fit:contain!important}
-  #printableSlipArea .rk-print-document [style*="min-height:125px"],#printableSlipArea .rk-print-document [style*="min-height:120px"]{min-height:78px!important;margin-top:9px!important;gap:8px!important}
-  #printableSlipArea .rk-print-document section{break-inside:avoid;page-break-inside:avoid}
-  #printableSlipArea .rk-print-document tr{break-inside:avoid;page-break-inside:avoid}
-  #printableSlipArea #billUpiQr{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important}
-  #printableSlipArea .no-print{display:none!important}
-  #printableSlipArea.rk-print-thermal-80{width:76mm!important;max-width:76mm!important;margin:0 auto!important}
-  #printableSlipArea.rk-print-thermal-58{width:54mm!important;max-width:54mm!important;margin:0 auto!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document,#printableSlipArea.rk-print-thermal-58 .rk-print-document{width:100%!important;max-width:100%!important;padding:1.5mm!important;border:0!important;font-size:8pt!important;line-height:1.25!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document h1,#printableSlipArea.rk-print-thermal-58 .rk-print-document h1{font-size:12pt!important;text-align:center!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document h2,#printableSlipArea.rk-print-thermal-58 .rk-print-document h2{font-size:10pt!important;text-align:center!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table,#printableSlipArea.rk-print-thermal-58 .rk-print-document table{margin:3px 0!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document th,#printableSlipArea.rk-print-thermal-80 .rk-print-document td,#printableSlipArea.rk-print-thermal-58 .rk-print-document th,#printableSlipArea.rk-print-thermal-58 .rk-print-document td{font-size:7.2pt!important;padding:2px!important;border-color:#777!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead),#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead){display:block!important;width:100%!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) thead,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) thead{display:none!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody{display:block!important;width:100%!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody tr,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody tr{display:block!important;width:100%!important;padding:3px 0!important;border-bottom:1px dashed #777!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td{display:flex!important;justify-content:space-between!important;gap:5px!important;width:100%!important;padding:2px 0!important;border:0!important;text-align:right!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:has(thead) tbody td:before,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:has(thead) tbody td:before{content:attr(data-label);font-weight:800!important;text-align:left!important;flex:1 1 auto!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document table:not(:has(thead)) td,#printableSlipArea.rk-print-thermal-58 .rk-print-document table:not(:has(thead)) td{display:block!important;width:100%!important;padding:2px!important;border:0!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-stamp,#printableSlipArea.rk-print-thermal-58 .rk-print-stamp{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-height:120px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:125px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-height:120px"]{display:block!important;min-height:0!important;margin-top:7px!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document [style*="min-width:150px"],#printableSlipArea.rk-print-thermal-58 .rk-print-document [style*="min-width:150px"]{display:block!important;min-width:0!important;width:100%!important;text-align:center!important;margin:8px auto!important}
-  #printableSlipArea.rk-print-thermal-80 #billUpiQr,#printableSlipArea.rk-print-thermal-58 #billUpiQr{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
-  #printableSlipArea.rk-print-thermal-80 .rk-print-document section,#printableSlipArea.rk-print-thermal-58 .rk-print-document section{margin:4px 0!important;padding:4px!important}
-}
+
 
 
 
@@ -9197,7 +9044,7 @@ html body .rk-print-document .rk-print-customer-details strong{font-weight:700!i
 #customerFirstPortal .rk-customer-brand h1{font-size:clamp(29px,4.4vw,46px)!important;line-height:1.12!important;letter-spacing:0!important;white-space:nowrap!important}
 @media(max-width:700px){#customerFirstPortal .rk-customer-brand h1{font-size:clamp(25px,6.5vw,34px)!important;white-space:normal!important}}
 .rk-return-compact-table,.rk-invoice-compact-table{font-size:11px!important}.rk-return-compact-table th,.rk-return-compact-table td,.rk-invoice-compact-table th,.rk-invoice-compact-table td{padding:4px 5px!important}
-@media print{.rk-return-slip table,.rk-invoice-compact-table{page-break-inside:avoid}}
+
 
 /* Return booking-search result panels must stay in the Admin dark theme. */
 #adminPanel #return .rk-return-booking-summary{
