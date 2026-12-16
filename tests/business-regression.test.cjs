@@ -1308,7 +1308,7 @@ test('customer booking intake always remains pending despite overlapping dates o
   assert.match(route, /Booking intake records customer demand, not final stock allocation/);
   assert.doesNotMatch(route, /alreadyReserved|physicalAvailable|stock availability|स्टॉक उपलब्ध नहीं है/);
   assert.match(route, /const adminBookingIds = new Set/);
-  assert.match(route, /firebaseRestCreateIfAbsent\('erpData\/customerBookings\//);
+  assert.match(route, /const bookingPath='erpData\/customerBookings\/'\+String\(id\)/);\n  assert.match(route, /firebaseRestCreateIfAbsent\(bookingPath,booking\)/);
 });
 
 
@@ -3566,7 +3566,7 @@ test('payment gateway settings explain merchant onboarding and keep secrets out 
 test('rental invoice and dispatch/return slips use GST-free A4 business print layouts with separate stamp dates',()=>{
   assert.match(html,/RENTAL INVOICE \/ किराया बिल/);assert.match(html,/Dispatch No\.:/);assert.match(html,/Return No\.:/);
   assert.match(html,/rkPrintStampHtml\(settings,'dispatchStamp','DISPATCH'/);assert.match(html,/rkPrintStampHtml\(settings,'returnStamp','RECEIVED'/);assert.match(html,/rkPrintStampHtml\(settings,'paidStamp','PAID'/);
-  assert.match(html,/rkDefaultStampSvg\(kind,dateText\)/);assert.match(html,/rkDispatchStampPreview/);assert.match(html,/A4 landscape/);const invoiceStart=html.indexOf('function searchBillingCustomer()'),invoiceEnd=html.indexOf('function ',invoiceStart+20);assert.doesNotMatch(html.slice(invoiceStart,invoiceEnd),/GSTIN\s*:/i);
+  assert.match(html,/rkDefaultStampSvg\(kind,dateText\)/);assert.match(html,/rkDispatchStampPreview/);assert.match(html,/@page\s*\{\s*size:\s*A4\s*;\s*margin:\s*10mm/);\n  assert.match(html,/@page\s*\{\s*size:A4 portrait/);const invoiceStart=html.indexOf('function searchBillingCustomer()'),invoiceEnd=html.indexOf('function ',invoiceStart+20);assert.doesNotMatch(html.slice(invoiceStart,invoiceEnd),/GSTIN\s*:/i);
 });
 
 
@@ -3841,18 +3841,18 @@ test('customer booking serials and durable writes use bounded Firebase REST comp
   const routeEnd = backend.indexOf("\napp.", routeStart + 10);
   const route = backend.slice(routeStart, routeEnd > routeStart ? routeEnd : undefined);
   assert.match(route, /firebaseRestCreateIfAbsent\('erpPrivate\/utrIndex\//);
-  assert.match(route, /firebaseRestCreateIfAbsent\('erpData\/customerBookings\//);
+  assert.match(route, /firebaseRestCreateIfAbsent\(bookingPath,booking\)/);
   assert.match(route, /firebaseRestConditionalWrite\('erpData\/payments\/advance-/);
 });
 test('customer booking request IDs are atomically idempotent across concurrent submissions', () => {
   const routeStart=backend.indexOf("app.post('/api/customer/bookings'");
   const routeEnd=backend.indexOf("\napp.",routeStart+10);
   const route=backend.slice(routeStart,routeEnd>routeStart?routeEnd:undefined);
-  assert.match(route,/customerBookingRequestIndex\/\+phoneKey\(parsed\.data\.requestId\)/);
+  assert.match(route,/erpPrivate\/customerBookingRequestIndex\/\+phoneKey\(parsed\.data\.requestId\)/);
   assert.match(route,/const priorIndex=await storeGet\(requestIndexPath\)/);
   assert.match(route,/firebaseRestCreateIfAbsent\(requestIndexPath,\{bookingId:String\(id\),createdAt:booking\.createdAt\}\)/);
   assert.match(route,/idempotent:true/);
-  assert.ok(route.indexOf("firebaseRestCreateIfAbsent('erpData/customerBookings/'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath"));
+  assert.ok(route.indexOf('firebaseRestCreateIfAbsent(bookingPath,booking)')<route.indexOf('firebaseRestCreateIfAbsent(requestIndexPath'));
   assert.ok(route.indexOf("firebaseRestConditionalWrite('erpData/payments/advance-'")<route.indexOf("firebaseRestCreateIfAbsent(requestIndexPath"),
     'the idempotency key is claimed only after the optional payment write succeeds');
   assert.match(route,/firebaseRestDelete\('erpData\/payments\/advance-'\+id\)/);
@@ -3861,7 +3861,7 @@ test('customer booking request IDs are atomically idempotent across concurrent s
 test('new customer bookings queue pending WhatsApp template only after durable booking save', () => {
   const routeStart = backend.indexOf("app.post('/api/customer/bookings'");
   assert.notEqual(routeStart, -1, 'customer booking endpoint must exist');
-  const saveIndex = backend.indexOf("const saved=await firebaseRestCreateIfAbsent('erpData/customerBookings/'", routeStart);
+  const saveIndex = backend.indexOf("const saved=await firebaseRestCreateIfAbsent(bookingPath,booking)", routeStart);
   const pendingAlertIndex = backend.indexOf("await queueCustomerWhatsAppTemplate(booking, 'booking-pending', 'pending', [", routeStart);
   const adminAlertIndex = backend.indexOf("await queueAdminBookingWhatsAppAlert(booking)", routeStart);
   assert.ok(saveIndex > routeStart, 'booking must be durably stored');
