@@ -1745,7 +1745,12 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
       let unique=false;
       try{unique=await firebaseRestCreateIfAbsent('erpPrivate/utrIndex/'+utrKey,{bookingId:String(id),createdAt:new Date().toISOString()});}
-      catch(error){await firebaseRestDelete(bookingPath).catch(()=>{});throw error;}
+      catch(error){
+        const uncertainIndex=await storeGet('erpPrivate/utrIndex/'+utrKey).catch(()=>undefined);
+        if(String(uncertainIndex?.bookingId||'')===String(id))await firebaseRestDelete('erpPrivate/utrIndex/'+utrKey).catch(()=>{});
+        await firebaseRestDelete(bookingPath).catch(()=>{});
+        throw error;
+      }
       if(!unique){
         const priorIndex=requestIndexPath?await storeGet(requestIndexPath).catch(()=>null):null;
         const prior=priorIndex?.bookingId?await storeGet('erpData/customerBookings/'+String(priorIndex.bookingId)).catch(()=>null):null;
