@@ -162,11 +162,22 @@ export function checkStockReservationAvailability(stockValue, reservations, cand
   const candidateSource = String(candidate?.source || '');
   const conflicts = [];
   for (const [key, qty] of requested) {
-    const row = stockRows.find(item => String(item?.name || item?.nameEn || item?.item || '').trim().toLowerCase() === key);
-    if (!row) {
+    const matches = stockRows.filter(item => String(item?.name || item?.nameEn || item?.item || '').trim().toLowerCase() === key);
+    if (!matches.length) {
       conflicts.push({ name: key, requested: qty, available: 0, reserved: 0 });
       continue;
     }
+    // Customer booking and reservation records identify stock by name. If legacy
+    // data contains duplicate names, choosing the first row can undercount stock
+    // or apply the wrong rental rate. Fail closed until Admin reconciles the rows.
+    if (matches.length > 1) {
+      return {
+        ok: false, code: 'ambiguous_stock_identity',
+        conflicts: [{ name: key, requested: qty, available: 0, reserved: 0, duplicateRows: matches.length }],
+        error: 'स्टॉक में इस सामान के नाम की एक से अधिक प्रविष्टियाँ हैं। Admin पहले duplicate stock रिकॉर्ड ठीक करें।'
+      };
+    }
+    const row = matches[0];
     const total = Math.max(0, Math.floor(Number(row.qty) || 0));
     const reserved = (Array.isArray(reservations) ? reservations : []).reduce((sum, reservation) => {
       if (!reservation || (candidateId && String(reservation.bookingId) === candidateId && String(reservation.source || candidateSource) === candidateSource)) return sum;
