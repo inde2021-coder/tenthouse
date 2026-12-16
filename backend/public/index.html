@@ -7206,7 +7206,7 @@ html body #customerFirstPortal :is(input,select,textarea):disabled{
    function addTableSearch(){
      document.querySelectorAll('.table-responsive table').forEach(table=>{
        if(table.closest('#printableSlipArea'))return;
-       if(table.dataset.searchReady==='1'){table._rkApplySearch?.();return;}
+       if(table.dataset.searchReady==='1')return;
        const wrap=table.closest('.table-responsive');if(!wrap)return;
        table.dataset.searchReady='1';
        const shell=document.createElement('div');shell.className='table-search-shell';
@@ -7220,6 +7220,7 @@ html body #customerFirstPortal :is(input,select,textarea):disabled{
        wrap.parentNode.insertBefore(shell,wrap);shell.appendChild(toolbar);toolbar.append(caption,count);shell.appendChild(box);shell.appendChild(wrap);
        const filterRows=()=>{const q=box.value.trim().toLocaleLowerCase('hi');const rows=[...table.querySelectorAll('tbody tr')];let visible=0;rows.forEach(tr=>{const match=!q||tr.textContent.toLocaleLowerCase('hi').includes(q);tr.style.display=match?'':'none';if(match)visible++;});count.textContent=q?visible+' / '+rows.length+' दिख रहे':'कुल '+rows.length;};
        table._rkApplySearch=filterRows;filterRows();box.addEventListener('input',filterRows);
+       const tbody=table.tBodies?.[0];if(tbody){const rowsObserver=new MutationObserver(filterRows);rowsObserver.observe(tbody,{childList:true,subtree:true});}
      });
    }
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addTableSearch();const observer=new MutationObserver(addTableSearch);observer.observe(document.body,{childList:true,subtree:true});});
