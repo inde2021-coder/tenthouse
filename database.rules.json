@@ -11,6 +11,13 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": false
       }
+    },
+    "erpData": {
+      "customerBookings": {
+        ".indexOn": [
+          "requestId"
+        ]
+      }
     }
   }
 }
