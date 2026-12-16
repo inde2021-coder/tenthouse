@@ -5961,7 +5961,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const search=document.getElementById('billSearchInput'); if(search) search.value=String(b.id);
             const sourceSelect=document.getElementById('billBookingSource');if(sourceSelect)sourceSelect.value=bookingSourceKey(b);
             const sourceField=document.getElementById('paymentBookingSource');if(sourceField)sourceField.value=bookingSourceKey(b);
-            const pid=document.getElementById('paymentBookingId'); if(pid) pid.value=String(b.id);
+            const pid=document.getElementById('paymentBookingId'); if(pid) pid.value=getBookingDisplayNumber(b);
             if(typeof searchBillingCustomer==='function') searchBillingCustomer();
             const old=document.getElementById('paymentAlreadyPaid'); if(old) old.value=getBookingPaidAmount(b);
             const total=document.getElementById('paymentTotalAmount'); if(total) total.value=calculateBookingTotalRent(b);
