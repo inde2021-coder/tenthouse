@@ -143,6 +143,49 @@ fs.mkdirSync(outputDir, { recursive: true });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-full.png'), fullPage: true, animations: 'disabled' });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-viewport.png'), fullPage: false, animations: 'disabled' });
 
+      // Capture login and admin design without authenticating or mutating business data.
+      if (viewport.name === 'mobile' || viewport.name === 'desktop') {
+        await page.evaluate(() => {
+          const gate=document.querySelector('#welcomeOverlay');
+          if(gate){gate.style.setProperty('display','flex','important');gate.style.setProperty('visibility','visible','important');}
+        });
+        await page.screenshot({path:path.join(outputDir,viewport.name+'-admin-login-card.png'),fullPage:false,animations:'disabled'});
+        await page.evaluate(() => {
+          const gate=document.querySelector('#welcomeOverlay');
+          if(gate)gate.style.setProperty('display','none','important');
+          const portal=document.querySelector('#customerFirstPortal');
+          const admin=document.querySelector('#adminPanel');
+          if(portal)portal.style.setProperty('display','none','important');
+          if(admin){admin.style.setProperty('display','block','important');admin.style.setProperty('position','fixed','important');admin.style.setProperty('inset','0','important');}
+          const shell=admin?.querySelector('.admin-container');
+          shell?.classList.remove('sidebar-collapsed');
+          const sections=[...(admin?.querySelectorAll('.page-section')||[])];
+          sections.forEach(section=>section.classList.remove('active'));
+          const dashboard=sections.find(section=>section.id==='dashboard')||sections[0];
+          dashboard?.classList.add('active');
+        });
+        await page.waitForTimeout(120);
+        await page.screenshot({path:path.join(outputDir,viewport.name+'-admin-dashboard.png'),fullPage:false,animations:'disabled'});
+        if(viewport.name==='desktop'){
+          const sectionIds=await page.locator('#adminPanel .page-section').evaluateAll(nodes=>nodes.map(node=>node.id).filter(Boolean));
+          for(const sectionId of sectionIds){
+            await page.evaluate(id=>{
+              const root=document.querySelector('#adminPanel');
+              root?.querySelectorAll('.page-section').forEach(section=>section.classList.toggle('active',section.id===id));
+            },sectionId);
+            await page.waitForTimeout(50);
+            await page.screenshot({path:path.join(outputDir,'admin-section-'+sectionId+'.png'),fullPage:false,animations:'disabled'});
+          }
+        }
+        await page.evaluate(() => {
+          const admin=document.querySelector('#adminPanel');
+          if(admin)admin.style.setProperty('display','none','important');
+          const portal=document.querySelector('#customerFirstPortal');
+          if(portal)portal.style.setProperty('display','flex','important');
+          window.setCustomerPanelView?.('home');
+        });
+      }
+
       // Capture the interior of nested scrolling panels; a full-page screenshot cannot expand these.
       for (const container of initialMetrics.scrollContainers) {
         const locator = page.locator('[data-visual-audit-scroll="' + container.index + '"]');
@@ -296,6 +339,15 @@ fs.mkdirSync(outputDir, { recursive: true });
         await page.waitForTimeout(100);
       }
 
+      // Print a synthetic representative document in the actual printable area (no real customer data).
+      await page.evaluate(() => {
+        const area=document.querySelector('#printableSlipArea');
+        if(!area)return;
+        area.classList.add('print-area-active');
+        area.innerHTML='<article class="rk-print-document"><header style="text-align:center"><h2>राधे कृष्ण टेंट हाउस</h2><h3>BOOKING INVOICE / बिल</h3></header><p><b>ग्राहक:</b> परीक्षण ग्राहक　 <b>मोबाइल:</b> 0000000000</p><p><b>बुकिंग नंबर:</b> DEMO-001　 <b>तारीख:</b> 16-12-2026</p><table><thead><tr><th>सामान</th><th>मात्रा</th><th>किराया</th><th>राशि</th></tr></thead><tbody><tr><td>स्टील प्लेट</td><td>100</td><td>₹2</td><td>₹200</td></tr><tr><td>स्टील गिलास</td><td>100</td><td>₹1</td><td>₹100</td></tr></tbody><tfoot><tr><th colspan="3">कुल राशि</th><th>₹300</th></tr><tr><td colspan="3">जमा / बकाया</td><td>₹100 / ₹200</td></tr></tfoot></table></article>';
+        area.style.setProperty('display','block','important');
+        area.style.setProperty('background','#fff','important');
+      });
       await page.emulateMedia({ media: 'print' });
       await page.screenshot({ path: path.join(outputDir, viewport.name + '-print-media.png'), fullPage: true, animations: 'disabled' });
       if (viewport.name === 'desktop') {
