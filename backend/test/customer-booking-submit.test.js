@@ -83,7 +83,7 @@ test('customer booking submit sends one validated JSON request and only clears t
 
 test('customer booking submit preserves form and cart when the API rejects the request', async () => {
   const harness = createHarness(async () => ({
-    ok: false, async json() { return { error: 'Stock catalog में किराया दर तय नहीं है।', details: { fieldErrors: { items: ['किराया उपलब्ध नहीं'] } } }; }
+    ok: false, status: 400, async json() { return { error: 'Stock catalog में किराया दर तय नहीं है।', details: { fieldErrors: { items: ['किराया उपलब्ध नहीं'] } } }; }
   }));
   await harness.sandbox.saveCustomerBooking({ preventDefault() {}, target: harness.form });
   assert.equal(harness.resetCount, 0);
