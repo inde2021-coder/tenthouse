@@ -2550,16 +2550,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         const imported={...remote,source:remote.source||'customer-portal'};
                         local.push(imported);byId.set(key,imported);added++;
                     }else if(remote.updatedAt&&(!existing.updatedAt||remote.updatedAt>existing.updatedAt)){
-                        const operational={
-                            dispatchEntries:existing.dispatchEntries,
-                            returnEntries:existing.returnEntries,
-                            partPayments:existing.partPayments,
-                            totalPaid:existing.totalPaid,
-                            paidAmt:existing.paidAmt,
-                            dueAmount:existing.dueAmount
-                        };
+                        // Object.assign naturally preserves legacy local fields omitted by the API.
+                        // Never reapply local operational snapshots over fields explicitly returned by
+                        // the backend: another Admin device may have newer Dispatch/Return/Payment data.
                         Object.assign(existing,remote,{source:remote.source||existing.source||'customer-portal'});
-                        for(const [field,value] of Object.entries(operational))if(value!==undefined)existing[field]=value;
                         updated++;
                     }
                 }
