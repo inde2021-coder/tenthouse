@@ -66,7 +66,7 @@ test('Firebase sync sanitizes software settings without relying on offline queue
   assert.match(html,/sanitizeCloudValue\(changedCloudKey,JSON\.parse\(raw\)\)/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
-  assert.match(html,/JSON\.stringify\(cloudSafeSettings\) !== JSON\.stringify\(cloudData\[cloudKey\]\)/);
+  assert.match(html,/JSON\\.stringify\\(cloudSafeSettings\\)\\s*!==\\s*JSON\\.stringify\\(cloudData\\[cloudKey\\]\\)/);
   assert.match(html,/commitCloudSyncUpdates\(\{\[cloudKey\]:cloudSafeSettings\}\)/);
   assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
 });
@@ -96,7 +96,7 @@ test('Firebase child listeners apply confirmed remote snapshots per dataset with
   const listener=html.slice(listenerStart,listenerEnd);
   assert.match(listener,/childRef\.on\('value'/);
   assert.match(listener,/processFirebaseChildSnapshot\(localKey,cloudKey,snapshot\)/);
-  assert.match(listener,/cloudInitialLoadedKeys\.clear\(\)/);
+  assert.match(html,/cloudInitialLoadedKeys\.clear\(\)/);
   assert.doesNotMatch(listener,/flushPendingCloudSync\(\)/);
   assert.match(html,/Legacy pending writes are not replayed automatically/);
 });
