@@ -264,6 +264,26 @@ async function acquireOtpSendLock(phone) {
     if (memoryStore.get(path)?.owner === owner) memoryStore.delete(path);
   };
 }
+async function claimOtpSendWindow(phone) {
+  const path='erpPrivate/otpSendLimits/'+phoneKey(phone),now=Date.now();
+  const next=current=>{
+    const start=Number(current?.windowStartedAt)||now;
+    const sends=Number(current?.sends)||0;
+    if(Number(current?.nextAllowedAt)>now)return {allowed:false,reason:'cooldown'};
+    if(now-start>=15*60_000)return {allowed:true,record:{windowStartedAt:now,sends:1,nextAllowedAt:now+30_000}};
+    if(sends>=5)return {allowed:false,reason:'limit'};
+    return {allowed:true,record:{windowStartedAt:start,sends:sends+1,nextAllowedAt:now+30_000}};
+  };
+  if(adminDb){
+    let decision={allowed:false,reason:'conflict'};
+    const result=await adminDb.ref(path).transaction(current=>{decision=next(current);return decision.allowed?decision.record:undefined;});
+    return result.committed?{allowed:true}:{allowed:false,reason:decision.reason};
+  }
+  if(isProd)throw new Error('Persistent Firebase database is not configured.');
+  const decision=next(memoryStore.get(path));
+  if(decision.allowed)memoryStore.set(path,decision.record);
+  return {allowed:decision.allowed,reason:decision.reason};
+}
 async function consumeOtpAttempt(path, expectedDigest) {
   const now = Date.now();
   const matches = record => {
@@ -991,15 +1011,18 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
 });
 
 // Reports presence/configuration only; never returns secret values.
-app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
-  const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
+app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
+  const otpSettings=await storeGet('tent_erp_data/settings').catch(()=>null);
+  const provider = String(otpSettings?.smsGatewayProvider || process.env.OTP_PROVIDER || 'none').toLowerCase();
   const secretOk = (process.env.OTP_HMAC_SECRET || '').length >= 32 && !/replace_with|unsafe-dev/i.test(process.env.OTP_HMAC_SECRET || '');
+  const templateId=String(otpSettings?.smsTemplateId || process.env.MSG91_TEMPLATE_ID || '').trim();
+  const smsEnabled=otpSettings?.smsGatewayEnabled===true;
   const otpReady = provider === 'twilio'
-    ? !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
+    ? !!(smsEnabled && process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
     : provider === 'msg91'
-      ? !!(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID && secretOk)
+      ? !!(smsEnabled && process.env.MSG91_AUTH_KEY && templateId && secretOk)
       : provider === 'demo' ? !isProd : false;
-  res.json({ ok: true, environment: deploymentEnvironment, checks: {
+  res.json({ ok: true, environment: deploymentEnvironment, otp: { channel:String(otpSettings?.otpChannel||'off'), smsProvider:provider, smsEnabled, verificationTokenRequired:String(otpSettings?.otpChannel||'off')!=='off' }, checks: {
     firebaseAdminAuthReady: !!(adminAuth && adminDb),
     otpHmacSecret: secretOk,
     otpProvider: provider,
@@ -1283,11 +1306,14 @@ app.post('/api/otp/send', otpLimiter, requireDurableStore, async (req, res) => {
   if (hmacSecret.length < 32 || /replace_with|unsafe-dev/i.test(hmacSecret)) return res.status(503).json({ error: 'OTP_HMAC_SECRET सेट नहीं है या बहुत कमजोर है; कम-से-कम 32 अक्षरों का अलग secret सेट करें।' });
   const digest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   const otpPath = 'erpPrivate/otp/' + phoneKey(phone);
-  const otpRecord = { digest, expires: Date.now() + Number(process.env.OTP_TTL_SECONDS || 300) * 1000, tries: 0 };
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const otpRecord = { digest, expires: Date.now() + otpTtlSeconds * 1000, tries: 0 };
   let releaseSendLock = null;
   try {
     releaseSendLock = await acquireOtpSendLock(phone);
     if (!releaseSendLock) return res.status(409).json({ error: 'इस मोबाइल नंबर पर OTP भेजने का अनुरोध पहले से चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।' });
+    const sendWindow=await claimOtpSendWindow(phone);
+    if(!sendWindow.allowed){res.set('Retry-After',sendWindow.reason==='cooldown'?'30':'900');return res.status(429).json({error:sendWindow.reason==='cooldown'?'OTP दोबारा भेजने से पहले 30 सेकंड प्रतीक्षा करें।':'इस मोबाइल नंबर पर 15 मिनट में अधिकतम 5 OTP अनुरोध की सीमा पूरी हुई।'});}
     // Persist the verifier BEFORE sending so a delivered OTP can never arrive
     // before its matching digest is available for verification.
     await storeSet(otpPath, otpRecord);
