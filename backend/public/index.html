@@ -1499,9 +1499,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     <div class="glass-card-blue rk-customer-section rk-customer-payment">
                         <div class="rk-customer-section-title"><i class="fa-solid fa-credit-card"></i> एडवांस पेमेंट</div>
                         <div class="form-grid rk-customer-payment-grid" style="grid-template-columns:minmax(0,1fr) !important">
-                            <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option><option value="Advance">एडवांस पेमेंट (नकद)</option></select></div>
+                            <div><label for="portalPayMode">मोड</label><select id="portalPayMode" onchange="togglePaymentFields()"><option value="Cash">नकद (Cash)</option><option value="UPI">ऑनलाइन (UPI/QR)</option><option value="Advance">एडवांस पेमेंट (नकद)</option><option value="Gateway">ऑनलाइन Gateway (Razorpay / Cashfree / PhonePe)</option></select></div>
                             <div id="portalAdvanceAmountField" hidden style="display:none"><label for="portalAdvanceAmount">एडवांस राशि (₹)</label><input type="number" id="portalAdvanceAmount" min="0" placeholder="0" oninput="togglePaymentFields()"></div>
                         </div>
+                        <div id="gatewayPaymentInfo" hidden style="display:none;margin-top:10px;padding:10px;border-radius:12px;background:rgba(20,80,120,.18);text-align:center"><p style="margin:0">बुकिंग सेव होने के बाद Admin Settings में चुने गए Gateway से सुरक्षित Advance Payment करें। UTR की जरूरत नहीं होगी।</p></div>
                         <div id="onlinePaymentSection" hidden aria-hidden="true" style="display: none; margin-top: 10px; text-align: center; padding: 10px; background: #e4ebf5; border-radius: 14px;">
                             <canvas id="dynamicQrCanvas" width="180" height="180" aria-label="Advance payment QR" style="width:180px;height:180px;max-width:100%;background:#fff;margin-bottom:6px"></canvas>
                             <p id="portalQrHint" style="font-size:12px;margin:4px 0 8px">QR स्कैन करके UTR दर्ज करें</p>
@@ -4448,6 +4449,49 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // Enforce the declared default view after legacy styles and markup have loaded.
         setCustomerPanelView('home');
 
+        async function startCustomerGatewayCheckout(api, booking, amount, mobile) {
+            const base=api.replace(/\\/+$/,'');
+            const idempotencyKey=window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():('gw_'+Date.now()+'_'+Math.random().toString(36).slice(2,14));
+            const response=await fetch(base+'/api/customer/payments/gateway/create-order',{
+                method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',
+                body:JSON.stringify({bookingId:String(booking.id),mobile:String(mobile),amount:Number(amount),idempotencyKey})
+            });
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok||!data.ok||!data.checkout)throw new Error(data.error||'Gateway payment order create नहीं हो पाया।');
+            const verify=async()=>{
+                const checked=await fetch(base+'/api/customer/payments/gateway/'+encodeURIComponent(data.order.id)+'/verify-status',{
+                    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',
+                    body:JSON.stringify({mobile:String(mobile)})
+                });
+                const result=await checked.json().catch(()=>({}));
+                if(!checked.ok)throw new Error(result.error||'Payment status verify नहीं हो पाया।');
+                if(result.verified)showActionMessage('₹'+Number(result.amount).toFixed(2)+' भुगतान सफल और Booking Ledger में दर्ज हो गया।','success');
+                else showActionMessage('Payment अभी '+String(result.status||'pending')+' है। दोबारा भुगतान न करें; Booking Status में जाँचें।','warning');
+                return result;
+            };
+            if(data.order.provider==='razorpay'){
+                if(!window.Razorpay)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=resolve;s.onerror=()=>reject(new Error('Razorpay Checkout load नहीं हुआ।'));document.head.appendChild(s);});
+                const checkout=new Razorpay({key:data.checkout.keyId,order_id:data.checkout.orderId,amount:data.checkout.amount,currency:data.checkout.currency,
+                    name:'राधे कृष्ण टेंट हाउस',description:'Booking Advance #'+String(booking.bookingNo||booking.id),
+                    prefill:{contact:String(mobile)},theme:{color:'#1769aa'},
+                    handler:async()=>{try{await verify();}catch(error){showActionMessage(error.message,'warning');}}
+                });
+                checkout.on('payment.failed',()=>showActionMessage('Payment पूरा नहीं हुआ। Booking सुरक्षित है; Payment Status दोबारा जाँचें।','warning'));
+                checkout.open();return;
+            }
+            try{sessionStorage.setItem('tenthousePendingGatewayPayment',JSON.stringify({orderId:data.order.id,mobile:String(mobile),provider:data.order.provider,api:base}));}catch(_){}
+            if(data.order.provider==='cashfree'){
+                if(!window.Cashfree)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://sdk.cashfree.com/js/v3/cashfree.js';s.onload=resolve;s.onerror=()=>reject(new Error('Cashfree Checkout load नहीं हुआ।'));document.head.appendChild(s);});
+                const cashfree=Cashfree({mode:data.checkout.mode});
+                await cashfree.checkout({paymentSessionId:data.checkout.paymentSessionId,redirectTarget:'_self'});return;
+            }
+            if(data.order.provider==='phonepe'){
+                if(!data.checkout.redirectUrl)throw new Error('PhonePe checkout URL उपलब्ध नहीं है।');
+                window.location.assign(data.checkout.redirectUrl);return;
+            }
+            throw new Error('Unsupported payment gateway.');
+        }
+
         async function saveCustomerBooking(event) {
             event.preventDefault();
             const dispatchDate=document.getElementById('portalEventDate')?.value||'';
@@ -4462,7 +4506,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const advance=Number(document.getElementById('portalAdvanceAmount')?.value||0);
             if(!Number.isFinite(advance)||advance<0){showActionMessage('एडवांस राशि शून्य या उससे अधिक होनी चाहिए','error');return;}
             const otpSettings=safeGetStorage('softwareSettings',{}),otpMode=otpSettings.otpChannel||'off',phoneForOtp=document.getElementById('portalCustMob').value.trim();
-            const selectedPayMode=document.getElementById('portalPayMode').value,payMode=selectedPayMode==='Advance'?'Cash':selectedPayMode,utrNumber=String(document.getElementById('portalUtrNumber')?.value||'').trim();
+            const selectedPayMode=document.getElementById('portalPayMode').value,payMode=selectedPayMode==='Advance'?'Cash':(selectedPayMode==='Gateway'?'Gateway':selectedPayMode),utrNumber=String(document.getElementById('portalUtrNumber')?.value||'').trim();
+            if(selectedPayMode==='Gateway'&&!(advance>0)){showActionMessage('Gateway payment के लिए Advance राशि दर्ज करें।','error');document.getElementById('portalAdvanceAmount')?.focus();return;}
             if(payMode==='UPI'&&advance>0&&customerCart.length===0){showActionMessage('ऑनलाइन एडवांस भुगतान के लिए पहले कम-से-कम एक सामान चुनें','error');document.getElementById('portalStockSelect')?.focus();return;}
             if(payMode==='UPI'&&advance>0&&utrNumber.length<6){showActionMessage('ऑनलाइन एडवांस भुगतान के बाद UTR नंबर (कम-से-कम 6 अक्षर) दर्ज करें','error');return;}
             if(payMode==='UPI'&&advance>0&&!String(otpSettings.upiId||'').trim()){showActionMessage('ऑनलाइन QR बनाने के लिए Admin Settings में UPI ID दर्ज करें','error');return;}
@@ -4505,6 +4550,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 const booking=data.booking;
                 if(data.ok!==true||!booking||booking.id==null)throw new Error(data.message||'सर्वर ने बुकिंग सेव होने की पुष्टि नहीं दी।');
+                if(selectedPayMode==='Gateway'&&advance>0){
+                    try{await startCustomerGatewayCheckout(api,booking,advance,phoneForOtp);}
+                    catch(paymentError){showActionMessage('बुकिंग सुरक्षित हो गई है, लेकिन Gateway payment शुरू नहीं हुआ: '+paymentError.message+' Admin से संपर्क करें।','warning');}
+                }
                 const bookings=safeGetStorage('softwareBookings',[]);
                 if(!bookings.some(x=>String(x.id)===String(booking.id)))bookings.push(booking);
                 safeSetStorage('softwareBookings',bookings);
@@ -5184,12 +5233,30 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const mode=document.getElementById('portalPayMode')?.value;
             const amountField=document.getElementById('portalAdvanceAmountField');
             const sec=document.getElementById('onlinePaymentSection');
-            const amountSelected=mode==='UPI'||mode==='Advance';
+            const amountSelected=mode==='UPI'||mode==='Advance'||mode==='Gateway';
             const onlineSelected=mode==='UPI';
+            const gatewaySelected=mode==='Gateway';
+            const gatewayInfo=document.getElementById('gatewayPaymentInfo');
             if(amountField){amountField.hidden=!amountSelected;amountField.style.display=amountSelected?'block':'none';}
             if(sec){sec.hidden=!onlineSelected;sec.setAttribute('aria-hidden',onlineSelected?'false':'true');sec.style.display=onlineSelected?'block':'none';}
+            if(gatewayInfo){gatewayInfo.hidden=!gatewaySelected;gatewayInfo.style.display=gatewaySelected?'block':'none';}
             updateDynamicPaymentQR();
         }
+
+        function restoreCustomerGatewayPaymentStatus(){
+            let pending=null;try{pending=JSON.parse(sessionStorage.getItem('tenthousePendingGatewayPayment')||'null');}catch(_){}
+            const params=new URLSearchParams(location.search),returnedOrder=params.get('order_id'),returnProvider=params.get('payment_return');
+            if(!pending||!returnedOrder||!returnProvider||String(pending.orderId)!==String(returnedOrder))return;
+            history.replaceState({},document.title,location.pathname+location.hash);
+            fetch(pending.api+'/api/customer/payments/gateway/'+encodeURIComponent(pending.orderId)+'/verify-status',{
+                method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',
+                body:JSON.stringify({mobile:pending.mobile})
+            }).then(r=>r.json().then(data=>({ok:r.ok,data}))).then(({ok,data})=>{
+                if(ok&&data.verified){sessionStorage.removeItem('tenthousePendingGatewayPayment');showActionMessage('₹'+Number(data.amount).toFixed(2)+' भुगतान सफल और Booking Ledger में दर्ज हो गया।','success');}
+                else showActionMessage('Gateway से लौटे हैं, लेकिन Payment अभी '+String(data.status||data.error||'pending')+' है। दोबारा भुगतान न करें; कुछ देर बाद status जाँचें।','warning');
+            }).catch(()=>showActionMessage('Payment status अभी उपलब्ध नहीं है। दोबारा भुगतान न करें; Booking Status में जाँचें।','warning'));
+        }
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreCustomerGatewayPaymentStatus,{once:true});else restoreCustomerGatewayPaymentStatus();
 
         function normalizeDispatchBookingLookup(value){
             return String(value??'').trim().toLocaleLowerCase('en-IN').replace(/\s+/g,'');
