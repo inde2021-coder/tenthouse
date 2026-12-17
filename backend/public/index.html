@@ -4755,7 +4755,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
             if(b.mob&&typeof sendSelectedBookingSlipPdf==='function'){
                 window.rkSelectedBookingActionId=bookingId;
-                await sendSelectedBookingSlipPdf();
+                void sendSelectedBookingSlipPdf().catch(error=>{console.error('Automatic Booking Slip PDF failed:',error);});
             }
             }finally{decisionLocks.delete(decisionKey);}
         }
@@ -5024,7 +5024,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             loadAllFirebaseData();showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?'Dispatch Firebase में सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी':'Dispatch इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');
             if(b.mob&&typeof printDispatchSlip==='function'&&typeof sendWhatsAppPdfDocument==='function'){
                 printDispatchSlip(id,source);
-                if(document.querySelector('#printableSlipArea .rk-dispatch-slip'))await sendWhatsAppPdfDocument('dispatch-slip',b.id,b.mob,null);
+                if(document.querySelector('#printableSlipArea .rk-dispatch-slip'))void sendWhatsAppPdfDocument('dispatch-slip',b.id,b.mob,null);
             }
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
 
@@ -6290,7 +6290,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             searchBillingCustomer();
             if(!quiet){
                 showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
-                if(b.mob&&typeof sendCurrentInvoiceWhatsAppPdf==='function')await sendCurrentInvoiceWhatsAppPdf();
+                if(b.mob&&typeof sendCurrentInvoiceWhatsAppPdf==='function')void sendCurrentInvoiceWhatsAppPdf();
             }
         }
         // Bill adjustment fields recalculate only after the admin presses राशि अपडेट करें; avoid Firebase writes on every keystroke.
@@ -6797,7 +6797,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }
             if(b.mob&&typeof printReturnSlip==='function'&&typeof sendWhatsAppPdfDocument==='function'){
                 printReturnSlip();
-                if(document.querySelector('#printableSlipArea .rk-return-slip'))await sendWhatsAppPdfDocument('return-slip',b.id,b.mob,null);
+                if(document.querySelector('#printableSlipArea .rk-return-slip'))void sendWhatsAppPdfDocument('return-slip',b.id,b.mob,null);
             }
             activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
             showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें'):'Return इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');
