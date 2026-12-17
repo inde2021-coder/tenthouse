@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents, getWhatsAppManualRetryAuditStatus } from '../src/whatsapp.js';
+import { createWhatsAppOutboxManualRetryHandler } from '../src/whatsapp-outbox-retry-route.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -182,4 +183,98 @@ test('manual outbox retry audit maps every delivery outcome to its durable statu
   assert.equal(getWhatsAppManualRetryAuditStatus({ skipped: true }), 'skipped');
   assert.equal(getWhatsAppManualRetryAuditStatus({ sent: false, terminal: false, skipped: false }), 'retry');
   assert.equal(getWhatsAppManualRetryAuditStatus({}), 'retry');
+});
+
+
+test('manual outbox retry route persists the actual delivery outcome in its audit event', async () => {
+  const outcomes = [
+    [{ sent: true, providerMessageId: 'wamid.test' }, 'sent'],
+    [{ sent: false, terminal: true, error: 'API access blocked' }, 'dead-letter'],
+    [{ skipped: true }, 'skipped'],
+    [{ sent: false, terminal: false, attempts: 1 }, 'retry']
+  ];
+  const id = 'a'.repeat(64);
+
+  for (const [deliveryResult, expectedStatus] of outcomes) {
+    let auditEvent = null;
+    let response = null;
+    const handler = createWhatsAppOutboxManualRetryHandler({
+      storeGet: async path => {
+        assert.equal(path, 'erpData/whatsappOutbox/' + id);
+        return { status: 'dead-letter', attempts: 3 };
+      },
+      storeTransitionRecord: async (path, predicate, update) => {
+        assert.equal(path, 'erpData/whatsappOutbox/' + id);
+        const current = { status: 'dead-letter', attempts: 3 };
+        assert.equal(predicate(current), true);
+        const transitioned = update(current);
+        assert.equal(transitioned.status, 'retry');
+        assert.equal(transitioned.attempts, 0);
+        assert.equal(transitioned.lastError, '');
+        return transitioned;
+      },
+      deliverWhatsAppOutboxItem: async requestedId => {
+        assert.equal(requestedId, id);
+        return deliveryResult;
+      },
+      appendAuditEvent: async event => { auditEvent = event; },
+      getWhatsAppManualRetryAuditStatus
+    });
+    const res = {
+      status(code) { response = { status: code }; return this; },
+      json(body) { response = { ...(response || {}), body }; return this; }
+    };
+
+    await handler({ params: { id }, actor: { type: 'admin', id: 'test-admin' } }, res);
+
+    assert.equal(response.body.ok, true);
+    assert.deepEqual(response.body.result, deliveryResult);
+    assert.equal(auditEvent.action, 'whatsapp_outbox_manual_retry');
+    assert.deepEqual(auditEvent.before, { status: 'dead-letter', attempts: 3 });
+    assert.deepEqual(auditEvent.after, { status: expectedStatus });
+    assert.deepEqual(auditEvent.actor, { type: 'admin', id: 'test-admin' });
+  }
+});
+
+test('manual outbox retry route rejects malformed IDs without reading or delivering', async () => {
+  let touchedStore = false;
+  const handler = createWhatsAppOutboxManualRetryHandler({
+    storeGet: async () => { touchedStore = true; },
+    storeTransitionRecord: async () => { touchedStore = true; },
+    deliverWhatsAppOutboxItem: async () => { touchedStore = true; },
+    appendAuditEvent: async () => { touchedStore = true; },
+    getWhatsAppManualRetryAuditStatus
+  });
+  let response;
+  const res = {
+    status(code) { response = { status: code }; return this; },
+    json(body) { response.body = body; return this; }
+  };
+  await handler({ params: { id: 'not-a-valid-id' } }, res);
+  assert.equal(response.status, 400);
+  assert.equal(touchedStore, false);
+});
+
+test('manual outbox retry route returns 404 and does not deliver or audit when the atomic claim fails', async () => {
+  let delivered = false;
+  let audited = false;
+  const handler = createWhatsAppOutboxManualRetryHandler({
+    storeGet: async () => ({ status: 'sent', attempts: 1 }),
+    storeTransitionRecord: async (_path, predicate) => {
+      assert.equal(predicate({ status: 'sent', attempts: 1 }), false);
+      return null;
+    },
+    deliverWhatsAppOutboxItem: async () => { delivered = true; return { skipped: true }; },
+    appendAuditEvent: async () => { audited = true; },
+    getWhatsAppManualRetryAuditStatus
+  });
+  let response;
+  const res = {
+    status(code) { response = { status: code }; return this; },
+    json(body) { response.body = body; return this; }
+  };
+  await handler({ params: { id: 'b'.repeat(64) } }, res);
+  assert.equal(response.status, 404);
+  assert.equal(delivered, false);
+  assert.equal(audited, false);
 });
