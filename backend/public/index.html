@@ -6237,9 +6237,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             });
             bookings.forEach(b=>(Array.isArray(b.partPayments)?b.partPayments:[]).forEach((p,index)=>{
                 const amount=Math.max(0,Number(p.amount)||0);if(!amount)return;
-                const method=String(p.method||'').toLowerCase(),isCash=method==='cash',isOnline=!isCash;
+                const method=String(p.method||'').toLowerCase(),isCash=method==='cash';
                 if(isCash)cashSum+=amount;else onlineSum+=amount;
-                const label=isCash?'Cash किस्त':(method==='upi'?'UPI किस्त':(['razorpay','cashfree','phonepe'].includes(method)?'Gateway किस्त · '+method.toUpperCase():'Online किस्त')),modeClass=isCash?'rk-payment-mode-cash':'rk-payment-mode-online',rowClass=isCash?'rk-payment-cash-row':'rk-payment-online-row';
+                let label='Online किस्त';
+                if(isCash)label='Cash किस्त';
+                else if(method==='upi')label='UPI किस्त';
+                else if(['razorpay','cashfree','phonepe'].includes(method))label='Gateway किस्त · '+method.toUpperCase();
+                const modeClass=isCash?'rk-payment-mode-cash':'rk-payment-mode-online',rowClass=isCash?'rk-payment-cash-row':'rk-payment-online-row';
                 rows.push(`<tr class="${rowClass}"><td>#${escapeHtml(getBookingDisplayNumber(b))}</td><td>${escapeHtml(b.name||'-')}</td><td>${phoneCallLink(b.mob||'')}</td><td>${money(amount)}</td><td><span class="rk-payment-mode ${modeClass}">${label}</span></td><td>-</td><td>जमा · ${escapeHtml(p.date||'')}</td><td>Installment</td></tr>`);
             }));
             if(document.getElementById('totalCashSum'))document.getElementById('totalCashSum').textContent=money(cashSum);
