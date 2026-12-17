@@ -1728,6 +1728,67 @@ app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (
   await runWhatsAppOutboxSweep(res);
 });
 
+app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async (_req,res) => {
+  const result={
+    ok:true,
+    credentials:{accessTokenConfigured:!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim(),phoneNumberIdConfigured:!!String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim(),appSecretConfigured:!!String(process.env.WHATSAPP_APP_SECRET||'').trim(),webhookVerifyTokenConfigured:!!String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||'').trim()},
+    phoneNumber:{checked:false,ok:false},
+    storage:{bucket:configuredFirebaseStorageBucket,checked:false,exists:false},
+    templates:{}
+  };
+  try{
+    const settings=await storeGet('tent_erp_data/settings')||{};
+    const wabaId=String(process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
+    const version=process.env.WHATSAPP_API_VERSION||'v23.0';
+    const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
+    const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    if(token&&phoneId){
+      result.phoneNumber.checked=true;
+      try{
+        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(phoneId)}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(12000)});
+        const data=await response.json().catch(()=>({}));
+        result.phoneNumber={checked:true,ok:response.ok,id:data.id||null,displayPhoneNumber:data.display_phone_number||null,verifiedName:data.verified_name||null,qualityRating:data.quality_rating||null,codeVerificationStatus:data.code_verification_status||null,error:response.ok?null:{message:data.error?.message||'Meta phone-number lookup failed.',code:data.error?.code||null,errorSubcode:data.error?.error_subcode||null}};
+      }catch(error){result.phoneNumber={checked:true,ok:false,error:{message:String(error.message||error).slice(0,300)}};}
+    }
+    try{
+      const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+      const [exists]=await bucket.exists();
+      result.storage={bucket:configuredFirebaseStorageBucket,checked:true,exists:exists===true,error:exists?null:'Configured Firebase Storage bucket does not exist or is not accessible.'};
+    }catch(error){result.storage={bucket:configuredFirebaseStorageBucket,checked:true,exists:false,error:String(error.message||error).slice(0,300)};}
+    const templateKeys=Object.keys(CUSTOMER_WHATSAPP_TEMPLATES);
+    for(const key of templateKeys){
+      const definition=CUSTOMER_WHATSAPP_TEMPLATES[key];
+      const saved=settings.whatsappTemplates?.[key]||{};
+      const name=String(saved.name||process.env[definition.envName]||'').trim();
+      const language=String(saved.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
+      result.templates[key]={configured:!!name,name:name||null,language,requiredBodyParameters:definition.parameterCount,status:name?'approval-not-checked':'not-configured'};
+    }
+    const otpName=String(settings.waOtpTemplate||process.env.WHATSAPP_OTP_TEMPLATE_NAME||'').trim();
+    result.templates.otp={configured:!!otpName,name:otpName||null,language:String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),status:otpName?'approval-not-checked':'not-configured'};
+    if(wabaId&&token){
+      try{
+        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category&limit=100`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
+        const data=await response.json().catch(()=>({}));
+        if(response.ok&&Array.isArray(data.data)){
+          const approved=data.data;
+          for(const template of Object.values(result.templates)){
+            if(!template.name)continue;
+            const match=approved.find(item=>String(item.name).toLowerCase()===String(template.name).toLowerCase()&&String(item.language)===String(template.language));
+            template.status=match?.status||'not-found-or-language-mismatch';
+            if(match)template.category=match.category||null;
+          }
+          result.templateCatalog={checked:true,count:approved.length,templates:approved.map(item=>({name:item.name,status:item.status,language:item.language,category:item.category}))};
+        }else result.templateCatalog={checked:true,ok:false,error:data.error?.message||'Meta template catalog lookup failed.',code:data.error?.code||null};
+      }catch(error){result.templateCatalog={checked:true,ok:false,error:String(error.message||error).slice(0,300)};}
+    }else result.templateCatalog={checked:false,reason:'Set WHATSAPP_BUSINESS_ACCOUNT_ID to verify Meta approval and language status.'};
+    result.whatsappReady=result.credentials.accessTokenConfigured&&result.credentials.phoneNumberIdConfigured&&result.phoneNumber.ok===true;
+    result.pdfSendReady=result.whatsappReady;
+    result.pdfArchiveReady=result.storage.exists===true;
+    result.templateReady=Object.fromEntries(Object.entries(result.templates).map(([key,value])=>[key,value.configured&&value.status==='APPROVED']));
+    res.set('Cache-Control','no-store').json(result);
+  }catch(error){res.status(503).json({ok:false,error:'WhatsApp diagnostics could not be completed.',detail:String(error.message||error).slice(0,300)});}
+});
+
 app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res) => {
   try {
     const messages = (await storeList('erpData/whatsappOutbox'))
