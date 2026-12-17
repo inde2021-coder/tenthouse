@@ -1134,7 +1134,7 @@ async function sendWhatsAppDocument(to, mediaId, filename, caption='', phoneIdOv
   if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
-async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi', phoneIdOverride) {
+async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi', phoneIdOverride, documentHeader = null) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
@@ -1146,7 +1146,10 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
       messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\D/g,''),
       type:'template', template:{
         name:templateName, language:{code:language},
-        ...(parameters.length?{components:[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]}:{})
+        ...((documentHeader?.mediaId||parameters.length)?{components:[
+          ...(documentHeader?.mediaId?[{type:'header',parameters:[{type:'document',document:{id:String(documentHeader.mediaId),filename:String(documentHeader.filename||'document.pdf').slice(0,120)}}]}]:[]),
+          ...(parameters.length?[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]:[])
+        ]}:{})
       }
     })
   });
@@ -1274,11 +1277,13 @@ async function deliverWhatsAppOutboxItem(id) {
   );
   if (!item || !claimed) return { skipped:true };
   try {
-    const provider = item.document?.mediaId
-      ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body, item.phoneNumberId)
-      : item.template?.templateName
-        ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId)
-        : Array.isArray(item.buttons) && item.buttons.length
+    const provider = item.document?.mediaId && item.template?.documentHeader === true
+      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId, {mediaId:item.document.mediaId,filename:item.document.filename || 'document.pdf'})
+      : item.document?.mediaId
+        ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body, item.phoneNumberId)
+        : item.template?.templateName
+          ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId)
+          : Array.isArray(item.buttons) && item.buttons.length
         ? await sendWhatsAppButtons(item.to, item.body, item.buttons, item.phoneNumberId)
         : await sendWhatsAppText(item.to, item.body, item.phoneNumberId);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
@@ -1787,6 +1792,9 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
             template.status=match?.status||'not-found-or-language-mismatch';
             if(match)template.category=match.category||null;
             template.components=Array.isArray(match.components)?match.components:[];
+            const header=template.components.find(component=>String(component.type||'').toUpperCase()==='HEADER');
+            template.supportsDocumentHeader=String(header?.format||'').toUpperCase()==='DOCUMENT';
+            template.documentHeaderConfigured=settings.whatsappTemplates?.[key]?.documentHeader===true;
           }
           result.templateCatalog={checked:true,count:approved.length,templates:approved.map(item=>({name:item.name,status:item.status,language:item.language,category:item.category,components:Array.isArray(item.components)?item.components:[]}))};
         }else result.templateCatalog={checked:true,ok:false,error:data.error?.message||'Meta template catalog lookup failed.',code:data.error?.code||null};
@@ -2793,7 +2801,8 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
     filename:z.string().trim().min(1).max(120),
     pdfBase64:z.string().min(100).max(4_300_000),
-    caption:z.string().trim().max(1024).optional()
+    caption:z.string().trim().max(1024).optional(),
+    templateParams:z.array(z.string().max(500)).max(10).optional()
   }).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
   let buffer;
@@ -2832,6 +2841,18 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     }
     const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
     const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    const documentTemplateKey=({ 'booking-slip':'confirmation', invoice:'bill', 'dispatch-slip':'dispatched', 'return-slip':'returned' })[parsed.data.documentType];
+    const configuredDocumentTemplate=waSettings.whatsappTemplates?.[documentTemplateKey]||{};
+    let documentTemplate=null;
+    if(configuredDocumentTemplate.documentHeader===true){
+      const definition=CUSTOMER_WHATSAPP_TEMPLATES[documentTemplateKey];
+      const templateName=String(configuredDocumentTemplate.name||process.env[definition.envName]||'').trim();
+      const language=String(configuredDocumentTemplate.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
+      const templateParams=Array.isArray(parsed.data.templateParams)?parsed.data.templateParams:[];
+      if(!templateName)throw new Error('इस PDF के लिए Approved Document Header Template सेट नहीं है।');
+      if(templateParams.length!==definition.parameterCount)throw new Error('Document Template में '+definition.parameterCount+' Body Parameters आवश्यक हैं।');
+      documentTemplate={templateName,templateParams,language,documentHeader:true};
+    }
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
@@ -2844,7 +2865,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     }
     const filename=safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf';
     const mediaId=await uploadWhatsAppDocumentMedia(buffer,filename,phoneNumberId);
-    const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,null,{
+    const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,documentTemplate,{
       mediaId,filename,storagePath:archiveSaved?objectPath:null,archiveSaved,archiveError,documentType:parsed.data.documentType,sha256:digest
     });
     const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
