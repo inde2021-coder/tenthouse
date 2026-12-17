@@ -140,12 +140,16 @@ test('normalizes Indian WhatsApp numbers and rejects malformed recipients', asyn
   assert.equal(normalizeWhatsAppPhone(''), '');
 });
 
-test('automatic WhatsApp payment reminders run only in the two intended date windows', async () => {
+test('automatic WhatsApp payment reminders repeat every 30 days after return only', async () => {
   const { getWhatsAppPaymentReminderStage } = await import('../src/whatsapp-reminders.js');
   const booking = { status:'Confirmed', date:'2026-12-20', returnDate:'2026-12-21' };
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-17'), 'before-event-3d');
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-22'), 'after-return-1d');
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-18'), null);
-  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, status:'Pending Approval' }, '2026-12-17'), null);
-  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, returnDate:'2026-02-30' }, '2026-02-27'), null);
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-24'), null);
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-20'), 'after-return-30d');
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-02-19'), 'after-return-60d');
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-03-21'), 'after-return-90d');
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-19'), null);
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-21'), null);
+  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, status:'Pending Approval' }, '2027-01-20'), null);
+  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, returnDate:'2026-02-30' }, '2027-01-20'), null);
+  assert.equal(getWhatsAppPaymentReminderStage({ status:'Confirmed', date:'2026-12-20' }, '2027-01-20'), null);
 });
