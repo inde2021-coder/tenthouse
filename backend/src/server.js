@@ -2703,6 +2703,7 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     idempotencyKey:z.string().trim().regex(/^[A-Za-z0-9_-]{12,100}$/)
   }).strict().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Booking ID, registered mobile, payment amount and unique request key are required.'});
+  let claimedIdemPath=null;
   try {
     const mobile=parsed.data.mobile.replace(/\D/g,'').slice(-10);
     const collection=await storeGet('erpData/customerBookings');
@@ -2723,7 +2724,7 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     const due=balanceDue>0?balanceDue:advanceDue;
     const amount=Math.round(parsed.data.amount*100)/100;
     if(!(due>0))return res.status(409).json({error:'इस booking में अभी payable advance या due amount उपलब्ध नहीं है। Admin से bill/due update कराएँ।'});
-    if(amount>due+0.001)return res.status(400).json({error:'Payment amount booking के payable amount से अधिक नहीं हो सकता।',dueAmount:due});
+    if(amount>due+0.001||(paymentKind==='advance'&&Math.abs(amount-due)>0.001))return res.status(400).json({error:paymentKind==='advance'?'Advance gateway payment पूरी advance राशि का होना चाहिए।':'Payment amount booking के payable amount से अधिक नहीं हो सकता।',dueAmount:due});
     if(['Rejected','Cancelled'].includes(String(booking.status||'')))return res.status(409).json({error:'Cancelled या rejected booking पर payment स्वीकार नहीं है।'});
     const idemHash=phoneKey(parsed.data.idempotencyKey);
     const idemPath='erpPrivate/paymentGatewayRequests/'+idemHash;
@@ -2731,10 +2732,13 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     if(prior?.orderId){
       const existing=await storeGet('erpData/paymentGatewayOrders/'+prior.orderId);
       if(existing&&existing.bookingId===parsed.data.bookingId&&Number(existing.amount)===amount&&existing.provider===provider&&existing.status==='created')
-        return res.set('Cache-Control','no-store').json({ok:true,order:existing,checkout:existing.checkout,idempotent:true});
-      return res.status(409).json({error:'यह payment request key पहले उपयोग हो चुकी है। नई कोशिश के लिए नया request key बनाएँ।'});
+        return res.set('Cache-Control','no-store').json({ok:true,order:{id:existing.id,provider,mode,amount,currency:'INR',status:'created'},checkout:existing.checkout,idempotent:true});
+      return res.status(409).json({error:'यह payment request key पहले उपयोग हो चुकी है या process हो रही है। नई कोशिश के लिए नया request key बनाएँ।'});
     }
     const orderId='th_'+Date.now().toString(36)+'_'+crypto.randomBytes(8).toString('hex');
+    const claimed=await storeCreateIfAbsent(idemPath,{orderId,status:'creating',bookingId:parsed.data.bookingId,amount,provider,createdAt:new Date().toISOString()});
+    if(!claimed)return res.status(409).json({error:'यह payment request पहले ही process हो रही है।'});
+    claimedIdemPath=idemPath;
     const origin=String(process.env.PUBLIC_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app').replace(/\/$/,'');
     const providerOrder=await createProviderOrder({
       provider,mode,amount:Math.round(amount*100),orderId,
@@ -2749,14 +2753,12 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     };
     const saved=await storeCreateIfAbsent('erpData/paymentGatewayOrders/'+orderId,record);
     if(!saved)return res.status(409).json({error:'Payment order ID collision; कृपया पुनः प्रयास करें।'});
-    const claimed=await storeCreateIfAbsent(idemPath,{orderId,createdAt:record.createdAt});
-    if(!claimed){
-      await storeDelete('erpData/paymentGatewayOrders/'+orderId).catch(()=>{});
-      return res.status(409).json({error:'यह payment request पहले ही process हो रही है।'});
-    }
+    await storeSet(idemPath,{orderId,status:'created',bookingId:parsed.data.bookingId,amount,provider,createdAt:record.createdAt});
+    claimedIdemPath=null;
     await appendAuditEvent({action:'gateway_payment_order_created',entityType:'payment_gateway_order',entityId:orderId,after:{provider,mode,amount,status:record.status},source:'customer-portal',note:'Provider order created; payment not yet verified'});
     return res.status(201).set('Cache-Control','no-store').json({ok:true,order:{id:orderId,provider,mode,amount,currency:'INR',status:'created'},checkout:providerOrder.checkout});
   } catch(error) {
+    if(claimedIdemPath)await storeDelete(claimedIdemPath).catch(()=>{});
     console.error('Gateway order creation failed:',error.message);
     return res.status(502).json({error:'Payment order create नहीं हो पाया। कुछ देर बाद पुनः प्रयास करें।'});
   }
