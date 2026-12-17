@@ -2226,8 +2226,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const filename='RK-'+documentType+'-'+String(booking.bookingNo||booking.id)+'.pdf';
                 const dataUri=await window.html2pdf().set({
                     margin:[7,7,7,7],filename,
-                    image:{type:'jpeg',quality:0.94},
-                    html2canvas:{scale:1.7,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:820},
+                    image:{type:'jpeg',quality:0.88},
+                    html2canvas:{scale:1.35,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:820},
                     jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
                 }).from(staging).outputPdf('datauristring');
                 const pdfBase64=String(dataUri).split(',').pop();
