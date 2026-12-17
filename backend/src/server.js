@@ -2903,6 +2903,7 @@ app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurabl
     await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,webhookReceivedAt:new Date().toISOString(),webhookEventId:eventId,updatedAt:new Date().toISOString()}));
     const refreshed=await storeGet(orderPath);
     const result=await reconcileGatewayOrder(orderPath,refreshed||order);
+    if(!result.verified)return res.status(500).json({error:'Provider has not confirmed the payment yet; webhook retry is required.',status:result.status});
     await storeSet(eventPath,{...eventRecord,status:'processed',processedAt:new Date().toISOString(),resultStatus:result.status});
     return res.status(200).json({ok:true,...result});
   }catch(error){
