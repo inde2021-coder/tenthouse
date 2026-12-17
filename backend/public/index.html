@@ -2583,7 +2583,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                                 if(!recovered)showActionMessage('Firebase '+cloudKey+' डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
                             });
                         });
-                    }                });
+                    }
             } catch (e) {
                 console.error('Firebase initialization failed:', e);
                 showActionMessage('Firebase शुरू नहीं हुआ: '+e.message,'error');
@@ -4192,6 +4192,43 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const missingCharge=getMissingChargeTotal(b);
             const other=Math.max(0,Number(b.otherCharges)||0),discount=Math.max(0,Number(b.discountAmount)||0);
             return Math.max(0,Math.round((rentalTotal+other+missingCharge-discount)*100)/100);
+        }
+
+        const RK_CLOUD_DATASET_RENDERERS = {
+            softwareBookings:['loadBookingsListTable','loadCustomerList','loadDispatchTable','loadInstallmentsTable','loadPaymentLedgerTable','loadMasterLedgerData','loadCalendarGrid','renderStockShortages','renderDocumentRecentList'],
+            realStockDatabase:['loadStockDropdowns','loadRealStockList','loadDispatchTable','renderStockShortages'],
+            thirdPartyDatabase:['loadStockDropdowns','loadThirdPartyLedger','renderStockShortages'],
+            thirdPartyPayments:['loadThirdPartyLedger','loadMasterLedgerData'],
+            purchaseDatabase:['loadPurchaseTable','loadMasterLedgerData'],
+            incomeExpenseDatabase:['loadIncomeExpenseTable','loadMasterLedgerData'],
+            softwareSettings:['loadSettingsToUI','renderBusinessCard'],
+            missingItemsDatabase:['renderMissingItems','renderStockShortages','loadMasterLedgerData'],
+            quotationDatabase:['renderDocumentRecentList'],
+            taxInvoiceDatabase:['renderDocumentRecentList'],
+            rkPaymentLedger:['loadPaymentLedgerTable','loadMasterLedgerData']
+        };
+        let rkCloudRenderFrame=0;
+        const rkPendingCloudRenderKeys=new Set();
+        function renderCloudDataset(localKey){
+            if(!RK_CLOUD_DATASET_RENDERERS[localKey])return;
+            rkPendingCloudRenderKeys.add(localKey);
+            if(rkCloudRenderFrame)return;
+            const render=()=>{
+                rkCloudRenderFrame=0;
+                const functions=new Set();
+                for(const key of rkPendingCloudRenderKeys){
+                    for(const name of RK_CLOUD_DATASET_RENDERERS[key]||[])functions.add(name);
+                }
+                rkPendingCloudRenderKeys.clear();
+                for(const name of functions){
+                    const fn=window[name];
+                    if(typeof fn==='function'){
+                        try{fn();}catch(error){console.error('Firebase partial render failed:',name,error);}
+                    }
+                }
+            };
+            if(typeof window.requestAnimationFrame==='function')rkCloudRenderFrame=window.requestAnimationFrame(render)||-1;
+            else rkCloudRenderFrame=window.setTimeout(render,16);
         }
 
         // Coalesce bursts of Firebase/local updates into one Admin DOM refresh per frame.
