@@ -2883,8 +2883,8 @@ app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurabl
     }
     if(provider==='phonepe'){
       const prefix=order.mode==='live'?'PHONEPE_LIVE_':'PHONEPE_TEST_';
-      const username=String(process.env[prefix+'WEBHOOK_USERNAME']||process.env.PHONEPE_WEBHOOK_USERNAME||'');
-      const password=String(process.env[prefix+'WEBHOOK_PASSWORD']||process.env.PHONEPE_WEBHOOK_PASSWORD||'');
+      const username=String(process.env[prefix+'WEBHOOK_USERNAME']||'');
+      const password=String(process.env[prefix+'WEBHOOK_PASSWORD']||'');
       valid=verifyPhonePeBasicWebhook({authorization:req.get('authorization'),username,password});
     }
     if(!valid)return res.status(401).json({error:'Invalid payment webhook signature/authentication.'});
