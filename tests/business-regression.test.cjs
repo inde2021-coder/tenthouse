@@ -4207,15 +4207,14 @@ test('stock list still renders when barcode metadata cannot be synced to Firebas
   assert.ok(!renderer.slice(barcodeSaveStart,barcodeSaveEnd).includes('return;'),'barcode sync failure must not abort stock list rendering');
 });
 
-test('legacy pending queue compaction preserves earliest baselines and latest dataset values before local booking writes', () => {
-  const compact=sourceBetween('function compactPendingCloudQueue()', '        function queuePendingCloudBatch(entries, expectedBaseline)');
-  assert.match(html,/compactPendingCloudQueue\(\);/);
-  assert.match(compact,/stableCloudJson\(value\)===stableCloudJson\(latestUpdates\[key\]\)/);
-  assert.match(compact,/if\(!baselineSeen\.has\(key\)\)[\s\S]*?baselineSeen\.add\(key\)[\s\S]*?baseline\[key\]=batch\.baseline\[key\]/);
-  assert.match(compact,/updates\[key\]=value/);
-  assert.match(compact,/localStorage\.setItem\('rkPendingCloudBatches',JSON\.stringify\(compacted\)\)/);
+test('critical batch writes enforce online Firebase confirmation instead of persisting new offline queue entries', () => {
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
-  assert.ok(batch.indexOf('compactPendingCloudQueue();') < batch.indexOf('safeSetStorageBatch(entries)'));
+  assert.match(batch,/if\(!authenticated\)[\s\S]*?कोई बदलाव सेव नहीं किया गया/);
+  assert.ok(batch.indexOf('if(!authenticated)') < batch.indexOf('safeSetStorageBatch(entries)'));
+  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline,options\)/);
+  assert.doesNotMatch(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(batch,/Online-only: a failed or unconfirmed Firebase write is not a successful save/);
+  assert.match(batch,/localStorage\.removeItem\(key\)/);
 });
 
 test('dispatch save failures expose the actual local storage cause instead of a misleading Firebase-only error', () => {
