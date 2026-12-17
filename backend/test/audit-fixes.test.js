@@ -119,3 +119,13 @@ test('WhatsApp PDF supports approved DOCUMENT-header templates outside the custo
   assert.match(html, /documentHeader\.checked=config\.documentHeader===true/);
   assert.match(server, /documentHeaderReady=template\.documentHeaderConfigured===true&&template\.supportsDocumentHeader===true/);
 });
+
+test('confirmed Firebase batches re-render only the datasets they changed', () => {
+  const start = html.indexOf('async function safeSetStorageBatchAndConfirmCloud(entries)');
+  const end = html.indexOf('// Best-effort multi-key persistence', start);
+  const body = html.slice(start, end);
+  assert.match(body, /entries\.forEach\(\(\[key\]\)=>renderCloudDataset\(key\)\)/);
+  assert.doesNotMatch(body, /if\(localWasMerged\)loadAllFirebaseData\(\)/);
+  assert.match(body, /Firebase में बदलाव की पुष्टि नहीं मिली/);
+  assert.doesNotMatch(body, /Inventory batch सुरक्षित queue नहीं हो सका/);
+});
