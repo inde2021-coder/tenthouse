@@ -130,9 +130,9 @@ export function buildWhatsAppProviderError(data, httpStatus) {
 
 /** Normalize an Indian mobile or international E.164-style WhatsApp recipient to digits. */
 export function normalizeWhatsAppPhone(value) {
-  let digits = String(value || '').replace(/\\D/g, '');
+  let digits = String(value || '').split('').filter(char => char >= '0' && char <= '9').join('');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
   if (digits.length === 10) digits = '91' + digits;
-  return /^[1-9]\\d{9,14}$/.test(digits) ? digits : '';
+  return digits.length >= 10 && digits.length <= 15 && digits[0] !== '0' ? digits : '';
 }
