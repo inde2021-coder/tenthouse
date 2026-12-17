@@ -2813,6 +2813,22 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     if(!/^[A-Za-z0-9+/]*={0,2}$/.test(base64)||base64.length%4!==0)return res.status(400).json({error:'PDF data is not valid base64.'});
     buffer=decodeWhatsAppPdfBase64(base64);
     if(!adminApp)throw new Error('Firebase Admin is not configured.');
+    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
+    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
+    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    const documentTemplateKey=({ 'booking-slip':'confirmation', invoice:'bill', 'dispatch-slip':'dispatched', 'return-slip':'returned' })[parsed.data.documentType];
+    const configuredDocumentTemplate=waSettings.whatsappTemplates?.[documentTemplateKey]||{};
+    let documentTemplate=null;
+    if(configuredDocumentTemplate.documentHeader===true){
+      const definition=CUSTOMER_WHATSAPP_TEMPLATES[documentTemplateKey];
+      const templateName=String(configuredDocumentTemplate.name||process.env[definition.envName]||'').trim();
+      const language=String(configuredDocumentTemplate.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
+      const templateParams=Array.isArray(parsed.data.templateParams)?parsed.data.templateParams:[];
+      if(!templateName)throw new Error('इस PDF के लिए Approved Document Header Template सेट नहीं है।');
+      if(templateParams.length!==definition.parameterCount)throw new Error('Document Template में '+definition.parameterCount+' Body Parameters आवश्यक हैं।');
+      documentTemplate={templateName,templateParams,language,documentHeader:true};
+    }
     const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
     const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
@@ -2831,27 +2847,13 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       if(existing.document?.mediaId && ['queued','retry'].includes(String(existing.status||''))){
         await storeTransitionRecord('erpData/whatsappOutbox/'+existingId,
           current=>!!current && ['queued','retry'].includes(String(current.status||'')),
-          current=>({...current,nextAttemptAt:new Date().toISOString(),updatedAt:new Date().toISOString()})
+          current=>({...current,...(documentTemplate?{template:documentTemplate}:{}),phoneNumberId:phoneNumberId||current.phoneNumberId,nextAttemptAt:new Date().toISOString(),updatedAt:new Date().toISOString()})
         );
         const retried=await deliverWhatsAppOutboxItem(existingId);
         const latest=await storeGet('erpData/whatsappOutbox/'+existingId);
         return res.status(retried.sent?200:202).json({ok:true,duplicate:true,sent:retried.sent===true,outboxId:existingId,status:latest?.status||existing.status,providerMessageId:latest?.providerMessageId||null,error:retried.error||latest?.lastError||null,archiveSaved:latest?.document?.archiveSaved===true,archiveError:latest?.document?.archiveError||null});
       }
       return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
-    }
-    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
-    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
-    const documentTemplateKey=({ 'booking-slip':'confirmation', invoice:'bill', 'dispatch-slip':'dispatched', 'return-slip':'returned' })[parsed.data.documentType];
-    const configuredDocumentTemplate=waSettings.whatsappTemplates?.[documentTemplateKey]||{};
-    let documentTemplate=null;
-    if(configuredDocumentTemplate.documentHeader===true){
-      const definition=CUSTOMER_WHATSAPP_TEMPLATES[documentTemplateKey];
-      const templateName=String(configuredDocumentTemplate.name||process.env[definition.envName]||'').trim();
-      const language=String(configuredDocumentTemplate.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
-      const templateParams=Array.isArray(parsed.data.templateParams)?parsed.data.templateParams:[];
-      if(!templateName)throw new Error('इस PDF के लिए Approved Document Header Template सेट नहीं है।');
-      if(templateParams.length!==definition.parameterCount)throw new Error('Document Template में '+definition.parameterCount+' Body Parameters आवश्यक हैं।');
-      documentTemplate={templateName,templateParams,language,documentHeader:true};
     }
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
