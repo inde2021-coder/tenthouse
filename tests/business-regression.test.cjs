@@ -4078,7 +4078,11 @@ test('customer payment defaults to Cash and reveals advance amount or QR only fo
   const portal=sourceBetween('<!-- Customer Portal -->', '<!-- Admin Panel -->');
   const updater=sourceBetween('function updateDynamicPaymentQR()', 'function togglePaymentFields()');
   const toggler=sourceBetween('function togglePaymentFields()', 'function normalizeDispatchBookingLookup');
-  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><option value="Advance">एडवांस पेमेंट \(नकद\)<\/option><\/select>/);
+  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><option value="Advance">एडवांस पेमेंट \(नकद\)<\/option><option value="Gateway">ऑनलाइन Gateway \(Razorpay \/ Cashfree \/ PhonePe\)<\/option><\/select>/);
+  assert.match(portal, /id="gatewayPaymentInfo" hidden/);
+  const bookingSubmit=sourceBetween('async function saveCustomerBooking(event)', 'function parseBulkBookingRows');
+  assert.match(bookingSubmit, /selectedPayMode==='Gateway'\?\'Gateway\'/);
+  assert.match(bookingSubmit, /await startCustomerGatewayCheckout\(api,booking,advance,phoneForOtp\)/);
   assert.match(portal, /id="onlinePaymentSection" hidden aria-hidden="true"/);
   assert.match(updater, /onlineSelected=document\.getElementById\('portalPayMode'\)\?\.value==='UPI'/);
   assert.match(updater, /section\.hidden=!onlineSelected/);
