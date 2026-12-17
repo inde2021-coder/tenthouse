@@ -1681,6 +1681,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <button type="button" id="rkBookingReject" class="action-btn danger-action" onclick="runSelectedBookingAction('reject')" disabled>रिजेक्ट</button>
                             <button type="button" id="rkBookingEdit" class="glass-btn-blue" onclick="runSelectedBookingAction('edit')" disabled>अपडेट</button>
                             <button type="button" id="rkBookingCancel" class="action-btn danger-action" onclick="runSelectedBookingAction('cancel')" disabled>रद्द करें</button>
+                            <button type="button" id="rkBookingSendSlip" class="glass-btn-whatsapp" onclick="sendSelectedBookingSlipPdf()" disabled>Booking Slip WhatsApp PDF</button>
                             <button type="button" id="rkBookingVerifyUtr" class="glass-btn-green" onclick="runSelectedBookingAction('verify-utr')" hidden disabled>UTR सत्यापित</button>
                             <button type="button" id="rkBookingRejectUtr" class="action-btn danger-action" onclick="runSelectedBookingAction('reject-utr')" hidden disabled>UTR अस्वीकार</button>
                         </div>
@@ -2239,7 +2240,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     body:JSON.stringify({
                         to:digits,bookingId:String(booking.id),documentType,
                         filename,pdfBase64,
-                        caption:'राधे कृष्ण टेंट हाउस — '+({invoice:'आपका Invoice',dispatch:'आपकी Dispatch Slip',return:'आपकी Return Slip','booking-slip':'आपकी Booking Slip'}[documentType]||'आपका दस्तावेज़')
+                        caption:'राधे कृष्ण टेंट हाउस — '+({invoice:'आपका Invoice','dispatch-slip':'आपकी Dispatch Slip',return:'आपकी Return Slip','booking-slip':'आपकी Booking Slip'}[documentType]||'आपका दस्तावेज़')
                     })
                 });
                 const result=await response.json().catch(()=>({}));
@@ -2276,7 +2277,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
             printWithStampImages();
         }
-        window.addEventListener('afterprint',()=>{document.body.classList.remove('rk-print-isolated');const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;delete area.dataset.documentType;if(['invoice','return','dispatch','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
+        window.addEventListener('afterprint',()=>{document.body.classList.remove('rk-print-isolated');const area=document.getElementById('printableSlipArea');if(area){area.style.zoom='';area.style.removeProperty('width');delete area.dataset.rkInvoiceFitScale;area.classList.remove('print-area-active','rk-print-a4','rk-print-thermal-80','rk-print-thermal-58');delete area.dataset.printFormat;delete area.dataset.documentType;if(['invoice','return','dispatch-slip','document','card'].includes(area.dataset.printRestore)){area.innerHTML='';area.style.display='none';delete area.dataset.printRestore;}}document.getElementById('rk-print-page-format')?.remove();const barcode=document.getElementById('barcodePrintModal');if(barcode?.classList.contains('barcode-print-active')){barcode.classList.remove('barcode-print-active');barcode.style.display='none';}});
 
         const RK_INITIAL_RENTAL_STOCK = [{"name":"Ganji + Jhakni","nameEn":"Ganji + Jhakni","nameHi":"","itemCode":"0001","qty":9,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK001","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glass","nameEn":"Glass","nameHi":"","itemCode":"0002","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK002","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Tap","nameEn":"Chawal Tap","nameHi":"","itemCode":"0003","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK003","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kawcha","nameEn":"Kawcha","nameHi":"","itemCode":"0004","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK004","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Steel Balti","nameEn":"Steel Balti","nameHi":"","itemCode":"0005","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK005","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kalai Balti","nameEn":"Kalai Balti","nameHi":"","itemCode":"0006","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK006","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chawal Chhanna","nameEn":"Chawal Chhanna","nameHi":"","itemCode":"0007","qty":3,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK007","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chulha","nameEn":"Chulha","nameHi":"","itemCode":"0008","qty":6,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK008","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Drum","nameEn":"Pani Drum","nameHi":"","itemCode":"0009","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK009","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Table","nameEn":"Table","nameHi":"","itemCode":"0010","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK010","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Glainder Machine","nameEn":"Glainder Machine","nameHi":"","itemCode":"0011","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK011","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dhama + Dhakkan","nameEn":"Dhama + Dhakkan","nameHi":"","itemCode":"0012","qty":7,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK012","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Dawla","nameEn":"Dawla","nameHi":"","itemCode":"0013","qty":12,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK013","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Chammach","nameEn":"Chammach","nameHi":"","itemCode":"0014","qty":10,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK014","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Kadai","nameEn":"Kadai","nameHi":"","itemCode":"0015","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK015","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"RO Kent","nameEn":"RO Kent","nameHi":"","itemCode":"0016","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK016","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali Blue","nameEn":"Thali Blue","nameHi":"","itemCode":"0017","qty":200,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK017","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Thali White","nameEn":"Thali White","nameHi":"","itemCode":"0018","qty":300,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK018","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Pani Tray","nameEn":"Pani Tray","nameHi":"","itemCode":"0019","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK019","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Tin","nameEn":"Tray Tin","nameHi":"","itemCode":"0020","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK020","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Tray Plastic","nameEn":"Tray Plastic","nameHi":"","itemCode":"0021","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK021","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Danda Ganji","nameEn":"Danda Ganji","nameHi":"","itemCode":"0022","qty":4,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK022","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Katori","nameEn":"Katori","nameHi":"","itemCode":"0023","qty":500,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK023","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Roti Tawa","nameEn":"Roti Tawa","nameHi":"","itemCode":"0024","qty":1,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK024","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"Carret","nameEn":"Carret","nameHi":"","itemCode":"0025","qty":8,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK025","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]},{"name":"1/2 Drum","nameEn":"1/2 Drum","nameHi":"","itemCode":"0026","qty":2,"setRent":0,"singleRent":0,"missingCharge":0,"missingUnitPrice":0,"barcode":"ITM-RKSTK026","quality":"अच्छा","qualityOptions":["अच्छा","सामान्य","मरम्मत योग्य","खराब"]}];
 
@@ -4551,6 +4552,33 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
         }
 
+        async function sendSelectedBookingSlipPdf(){
+            const id=String(window.rkSelectedBookingActionId||'');
+            const booking=safeGetStorage('softwareBookings',[]).find(row=>String(row.id)===id);
+            if(!booking){showActionMessage('पहले Booking Table में बुकिंग चुनें।','warning');return;}
+            if(!normalizeCustomerWhatsAppDigits(booking.mob)){showActionMessage('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।','error');return;}
+            const settings=safeGetStorage('softwareSettings',{});
+            const area=document.getElementById('printableSlipArea');
+            if(!area){showActionMessage('PDF Preview क्षेत्र उपलब्ध नहीं है।','error');return;}
+            area.dataset.printRestore='document';area.style.display='block';
+            const items=(Array.isArray(booking.items)?booking.items:[]).map((item,index)=>
+                '<tr><td>'+(index+1)+'</td><td>'+escapeHtml(getStockHindiName(item)||item.name||'सामान')+'</td><td>'+Math.max(0,Number(item.qty)||0)+'</td></tr>'
+            ).join('');
+            area.innerHTML='<article class="rk-slip rk-print-document" style="background:#fff;color:#111;padding:18px;font-family:Arial,\\'Noto Sans Devanagari\\',sans-serif">'+
+                '<h2 style="text-align:center">'+escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')+'</h2>'+
+                '<p style="text-align:center">बुकिंग पर्ची / BOOKING SLIP</p>'+
+                '<table style="width:100%;border-collapse:collapse" border="1"><tbody>'+
+                '<tr><td>Booking No.</td><td>#'+escapeHtml(getBookingDisplayNumber(booking))+'</td><td>स्थिति</td><td>'+escapeHtml(booking.status||'Pending')+'</td></tr>'+
+                '<tr><td>ग्राहक</td><td>'+escapeHtml(booking.name||'-')+'</td><td>मोबाइल</td><td>'+escapeHtml(booking.mob||'-')+'</td></tr>'+
+                '<tr><td>पता</td><td colspan="3">'+escapeHtml(booking.address||'-')+'</td></tr>'+
+                '<tr><td>कार्यक्रम</td><td>'+escapeHtml(booking.eventType||'-')+'</td><td>कार्यक्रम तारीख</td><td>'+escapeHtml(booking.date||'-')+'</td></tr>'+
+                '<tr><td>वापसी तारीख</td><td colspan="3">'+escapeHtml(booking.returnDate||'-')+'</td></tr>'+
+                '</tbody></table><h3>बुक किया गया सामान</h3>'+
+                '<table style="width:100%;border-collapse:collapse" border="1"><thead><tr><th>क्रम</th><th>सामान</th><th>मात्रा</th></tr></thead><tbody>'+items+'</tbody></table>'+
+                '<p style="margin-top:18px">राधे कृष्ण टेंट हाउस · '+escapeHtml(settings.contactNo||'')+'</p></article>';
+            await sendWhatsAppPdfDocument('booking-slip',booking.id,booking.mob,null);
+        }
+
         function selectBookingActionRow(row){
             const tbody=document.getElementById('bookingTableBody');
             const id=String(row?.dataset?.bookingId||'');
@@ -4565,7 +4593,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const title=document.getElementById('bookingActionTitle');
             if(title)title.textContent='चुनी हुई Booking #'+getBookingDisplayNumber(booking)+' के Actions';
             const finalDecision=['Confirmed','Rejected'].includes(String(booking.status||''));
-            ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel'].forEach(buttonId=>{
+            ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingSendSlip'].forEach(buttonId=>{
                 const button=document.getElementById(buttonId);if(button)button.disabled=false;
             });
             const confirmButton=document.getElementById('rkBookingConfirm');
@@ -4616,7 +4644,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 window.rkSelectedBookingActionId='';
                 const title=document.getElementById('bookingActionTitle');
                 if(title)title.textContent='पहले टेबल में Booking चुनें';
-                ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingVerifyUtr','rkBookingRejectUtr'].forEach(buttonId=>{
+                ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingSendSlip','rkBookingVerifyUtr','rkBookingRejectUtr'].forEach(buttonId=>{
                     const button=document.getElementById(buttonId);if(button){button.disabled=true;button.hidden=buttonId==='rkBookingVerifyUtr'||buttonId==='rkBookingRejectUtr';}
                 });
             }
@@ -4985,7 +5013,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>Dispatch Date</th><th>सामान का नाम</th><th>Stock Source</th><th>Dispatch Quantity</th></tr></thead><tbody>${rows.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(e.date)}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.source)}</td><td>${e.qty}</td></tr>`).join('')}</tbody></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>प्राप्तकर्ता हस्ताक्षर</b><br><br>___________________</div><div class="rk-slip-stamp-cell" style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'dispatchStamp','DISPATCH',new Date().toLocaleDateString('en-GB'))}<b>अधिकृत हस्ताक्षर</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
                 ${settings.termsConditions?`<section style="margin-top:14px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
-                <div class="no-print" style="margin-top:20px;text-align:center"><button type="button" onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button type="button" onclick="sendWhatsAppPdfDocument('dispatch','${escapeJs(b.id)}','${escapeJs(b.mob)}',this)" class="glass-btn-whatsapp">WhatsApp PDF भेजें</button><button type="button" onclick="closePrintableSlipPreview()" class="action-btn">बंद करें</button></div>
+                <div class="no-print" style="margin-top:20px;text-align:center"><button type="button" onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button type="button" onclick="sendWhatsAppPdfDocument('dispatch-slip','${escapeJs(b.id)}','${escapeJs(b.mob)}',this)" class="glass-btn-whatsapp">WhatsApp PDF भेजें</button><button type="button" onclick="closePrintableSlipPreview()" class="action-btn">बंद करें</button></div>
               </div>`;
 ;
         }
@@ -5027,7 +5055,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               }
             }
             const digits=normalizeCustomerWhatsAppDigits(b.mob);
-            if(['dispatch','bill','return'].includes(type)){
+            if(['dispatch-slip','bill','return'].includes(type)){
               if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
               const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
               const waWindow=window.open(waUrl,'_blank');
