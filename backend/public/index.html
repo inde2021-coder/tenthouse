@@ -2414,6 +2414,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             cloudSnapshotProcessing=Promise.resolve();
             cloudListenerAttached=false;
         }
+        // Legacy pending writes are not replayed automatically; each live child snapshot is reconciled against its own baseline.
         async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot){
             const cloudData=snapshot.exists()?{[changedCloudKey]:snapshot.val()}:{};
             const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
