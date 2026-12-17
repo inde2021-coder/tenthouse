@@ -27,3 +27,36 @@ export function getWhatsAppPaymentReminderStage(booking, todayValue) {
   if (daysAfterReturn < 30 || daysAfterReturn % 30 !== 0) return null;
   return 'after-return-' + daysAfterReturn + 'd';
 }
+
+
+export function getWhatsAppPaymentReminderDelivery(queued, existingOutboxItem = null) {
+  if (!queued || typeof queued !== 'object') {
+    return { status: 'error', sent: false, reason: 'invalid-queue-result' };
+  }
+  if (queued.duplicate === true) {
+    if (!existingOutboxItem || typeof existingOutboxItem !== 'object') {
+      return { status: 'error', sent: false, reason: 'duplicate-outbox-record-missing' };
+    }
+    const existingStatus = String(existingOutboxItem.status || '').trim().toLowerCase();
+    if (['sent', 'delivered', 'read'].includes(existingStatus)) {
+      return { status: 'already-sent', sent: true, reason: null };
+    }
+    if (existingStatus === 'dead-letter') {
+      return { status: 'dead-letter', sent: false, reason: existingOutboxItem.lastError || 'WhatsApp message is in dead-letter.' };
+    }
+    if (existingStatus === 'retry') {
+      return { status: 'retry-pending', sent: false, reason: existingOutboxItem.lastError || 'WhatsApp message is waiting for retry.' };
+    }
+    if (['queued', 'processing'].includes(existingStatus)) {
+      return { status: 'already-queued', sent: false, reason: null };
+    }
+    return { status: 'error', sent: false, reason: 'unexpected-outbox-status:' + (existingStatus || 'missing') };
+  }
+  if (queued.skipped === true) {
+    return { status: 'skipped', sent: false, reason: queued.reason || 'WhatsApp message was skipped.' };
+  }
+  if (queued.sent === true) {
+    return { status: 'sent', sent: true, reason: null };
+  }
+  return { status: 'retry-pending', sent: false, reason: queued.error || 'WhatsApp message is not yet sent.' };
+}
