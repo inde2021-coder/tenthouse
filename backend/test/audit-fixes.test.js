@@ -118,7 +118,7 @@ test('WhatsApp PDF supports approved DOCUMENT-header templates outside the custo
   assert.match(html, /documentHeader:documentHeader\?\.checked===true/);
   assert.match(html, /documentHeader\.checked=config\.documentHeader===true/);
   assert.match(server, /documentHeaderReady=template\.documentHeaderConfigured===true&&template\.supportsDocumentHeader===true/);
-  assert.match(server, /actualBodyParameters=\(bodyText\.match/);
+  assert.match(server, /bodyParameterIndexes=\[\.\.\.bodyText\.matchAll/);
   assert.match(server, /parameterCountMatches=template\.actualBodyParameters===template\.requiredBodyParameters/);
   assert.match(server, /value\.parameterCountMatches===true/);
   assert.match(html, /Body Params:/);
