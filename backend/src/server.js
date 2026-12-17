@@ -28,7 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
-import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, isCashfreeWebhookTimestampFresh, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
+import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -2879,7 +2879,7 @@ app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurabl
     if(provider==='razorpay')valid=verifyRazorpayWebhookSignature({rawBody,signature:req.get('x-razorpay-signature'),secret});
     if(provider==='cashfree'){
       const timestamp=req.get('x-webhook-timestamp');
-      valid=isCashfreeWebhookTimestampFresh(timestamp)&&verifyCashfreeWebhookSignature({rawBody,signature:req.get('x-webhook-signature'),timestamp,secret});
+      valid=verifyCashfreeWebhookSignature({rawBody,signature:req.get('x-webhook-signature'),timestamp,secret});
     }
     if(provider==='phonepe'){
       const prefix=order.mode==='live'?'PHONEPE_LIVE_':'PHONEPE_TEST_';
