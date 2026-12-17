@@ -19,6 +19,8 @@ test('gateway credential status never exposes secret values', () => {
   const result = getGatewayCredentialStatus('razorpay', 'test');
   assert.deepEqual(result, { configured: true, publicKey: 'rzp_test_public' });
   assert.equal(JSON.stringify(result).includes('not-returned'), false);
+  delete process.env.RAZORPAY_TEST_KEY_ID;
+  delete process.env.RAZORPAY_TEST_KEY_SECRET;
 });
 
 test('gateway credentials never fall back across TEST and LIVE modes', () => {
