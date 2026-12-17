@@ -41,7 +41,20 @@ jobs:
             -H "Authorization: Bearer $OIDC_TOKEN" \
             "https://tenthouse2026.vercel.app/api/cron/whatsapp-outbox/github-actions")"
           printf '%s\n' "$response" | jq .
-          if ! printf '%s\n' "$response" | jq -e '.ok == true and all(.results[]?; .sent != false)' >/dev/null; then
-            printf '%s\n' "$response" | jq -r '[.results[]? | select(.sent == false) | "Message " + (.id // "unknown") + ": " + (.error // "delivery failed")] | join("\n")'
+          if ! printf '%s\n' "$response" | jq -e '
+            .ok == true
+            and all(.results[]?; .sent != false)
+            and all(.paymentReminders.results[]?;
+              (.status // "") as $status |
+              ($status != "retry-pending" and $status != "skipped" and $status != "error")
+            )
+          ' >/dev/null; then
+            printf '%s\n' "$response" | jq -r '
+              [
+                (.results[]? | select(.sent == false) | "Message " + (.id // "unknown") + ": " + (.error // "delivery failed")),
+                (.paymentReminders.results[]? | select(.status == "retry-pending" or .status == "skipped" or .status == "error") |
+                  "Payment reminder for booking " + (.bookingId // "unknown") + " (" + (.stage // "unknown") + "): " + (.reason // .error // .status))
+              ] | join("\n")
+            '
             exit 1
           fi
