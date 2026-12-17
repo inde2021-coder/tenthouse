@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, extractBearerToken, normalizeWhatsAppPhone } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
@@ -1070,12 +1070,6 @@ const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
   returned: { name:'item_return', language:'hi' },
   dispatched: { name:'item_dispached', language:'hi' }
 });
-function normalizeWhatsAppPhone(value) {
-  let digits=String(value || '').replace(/\D/g,'');
-  if (digits.length===11 && digits.startsWith('0')) digits=digits.slice(1);
-  if (digits.length===10) digits='91'+digits;
-  return /^91\d{10}$/.test(digits) ? digits : '';
-}
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
   const to=normalizeWhatsAppPhone(booking.mob || booking.whatsappFrom);
@@ -1131,18 +1125,20 @@ async function queueAdminBookingWhatsAppAlert(booking) {
 }
 
 async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, template = null) {
+  const normalizedTo = normalizeWhatsAppPhone(to);
+  if (!normalizedTo) throw new Error('WhatsApp ग्राहक का मोबाइल नंबर सही नहीं है।');
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
   const record = {
-    id, idempotencyKey: String(idempotencyKey), to: normalizeWhatsAppPhone(to),
+    id, idempotencyKey: String(idempotencyKey), to: normalizedTo,
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
   };
   const inserted = await storeCreateIfAbsent(path, record);
   if (!inserted) return { id, duplicate: true };
-  await deliverWhatsAppOutboxItem(id);
-  return { id, duplicate: false };
+  const delivery = await deliverWhatsAppOutboxItem(id);
+  return { id, duplicate: false, ...delivery };
 }
 
 async function deliverWhatsAppOutboxItem(id) {
@@ -2528,11 +2524,17 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
   }catch(error){res.status(503).json({error:error.message});}
 });
 
-app.post('/api/whatsapp/send', whatsappSendLimiter, authAdmin, async (req,res) => {
-  const parsed = z.object({ to: phoneSchema, message: z.string().min(1).max(4000) }).safeParse(req.body);
+app.post('/api/whatsapp/send', whatsappSendLimiter, authAdmin, requireDurableStore, async (req,res) => {
+  const parsed = z.object({ to: phoneSchema, message: z.string().trim().min(1).max(4000) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Valid to and message are required.' });
-  try { const provider = await sendWhatsAppText(parsed.data.to, parsed.data.message); await appendAuditEvent({ actor: req.actor,action:'whatsapp_message_sent',entityType:'whatsapp_message',entityId:String(provider?.messageId || provider?.id || crypto.randomUUID()),before:null,after:{provider:provider?.provider||null,status:'accepted'},note:'Provider accepted outbound message; delivery receipt is separate'}); res.json({ ok: true, provider }); }
-  catch(e) { res.status(502).json({ error: e.message }); }
+  try {
+    const to = normalizeWhatsAppPhone(parsed.data.to);
+    if (!to) return res.status(400).json({ error: 'Valid WhatsApp mobile number is required.' });
+    const queued = await queueWhatsAppMessage('admin-send:' + crypto.randomUUID(), to, parsed.data.message);
+    const item = await storeGet('erpData/whatsappOutbox/' + queued.id);
+    await appendAuditEvent({ actor:req.actor,action:'whatsapp_message_queued',entityType:'whatsapp_message',entityId:queued.id,before:null,after:{status:item?.status||'queued',providerMessageId:item?.providerMessageId||null},note:'Admin outbound WhatsApp message queued with durable retry and delivery tracking' });
+    res.json({ ok:true, outboxId:queued.id, status:item?.status||'queued', providerMessageId:item?.providerMessageId||null, delivery:queued.sent===true?'provider-accepted':item?.status||'queued' });
+  } catch(e) { res.status(502).json({ error:e.message }); }
 });
 
 app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
