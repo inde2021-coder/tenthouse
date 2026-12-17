@@ -77,7 +77,7 @@ const configuredOrigins = (process.env.PUBLIC_ORIGIN || '').split(',').map(s => 
 // Firebase ID-token requests still require the server-verified admin UID grant.
 const allowedOrigins = new Set([...configuredOrigins, 'https://appassets.androidplatform.net']);
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.has(origin)) return cb(null, true); return cb(null, false); }, methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allowedHeaders: ['Content-Type','Authorization'] }));
-app.use(express.json({ limit: '16mb', verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
+app.use(express.json({ limit: '4.3mb', verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 const configuredApiLimit = Number.parseInt(process.env.API_RATE_LIMIT_MAX || '60', 10);
 const apiRateLimitMax = Number.isSafeInteger(configuredApiLimit) && configuredApiLimit > 0 ? configuredApiLimit : 60;
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: apiRateLimitMax, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -2612,7 +2612,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     bookingId:z.string().trim().min(1).max(100),
     documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
     filename:z.string().trim().min(1).max(120),
-    pdfBase64:z.string().min(100).max(14_000_000),
+    pdfBase64:z.string().min(100).max(4_300_000),
     caption:z.string().trim().max(1024).optional()
   }).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
