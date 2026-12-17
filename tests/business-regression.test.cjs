@@ -56,7 +56,7 @@ test('customer booking workflow accepts missing-item recovery mode used by the U
 });
 
 test('Firebase settings sync strips admin tokens, API keys, and payment gateway secrets', () => {
-  const code=sourceBetween('function sanitizeCloudSettings(settings)', '        // Keep local writes immediate');
+  const code=sourceBetween('function sanitizeCloudSettings(settings)', '        // Mirror API-confirmed cache writes');
   const context={Object,Array};
   const result=vm.runInNewContext(code+';sanitizeCloudSettings({businessName:"RK Tent House",backendApiUrl:"https://api.example",aiAccessToken:"admin-secret",payGatewayKey:"gateway-secret",publicApiKey:"public-but-sensitive",termsConditions:"Terms",otpChannel:"off"})',context);
   assert.deepEqual({...result},{businessName:"RK Tent House",backendApiUrl:"https://api.example",termsConditions:"Terms",otpChannel:"off"});
