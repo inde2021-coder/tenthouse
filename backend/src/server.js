@@ -1177,11 +1177,16 @@ async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, par
   const saved=settings.whatsappTemplates && typeof settings.whatsappTemplates==='object' ? settings.whatsappTemplates[templateKey] || {} : {};
   const templateName=String(saved.name || process.env[definition.envName] || '').trim();
   const language=String(saved.language || process.env[definition.languageEnv] || definition.defaultLanguage).trim();
-  if (!templateName) return { skipped:true, reason:'template-not-configured', templateKey, requiredParameters:definition.parameterCount };
+  if (!templateName) {
+    console.warn('WhatsApp customer template skipped: no approved template configured for',templateKey);
+    return { skipped:true, reason:'template-not-configured', templateKey, requiredParameters:definition.parameterCount };
+  }
   if (!/^[a-z0-9_]{1,512}$/i.test(templateName) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(language)) {
+    console.warn('WhatsApp customer template skipped: invalid template name/language for',templateKey);
     return { skipped:true, reason:'invalid-template-configuration', templateKey };
   }
   if (!Array.isArray(parameters) || parameters.length !== definition.parameterCount) {
+    console.warn('WhatsApp customer template skipped: body parameter count mismatch for',templateKey);
     return { skipped:true, reason:'template-parameter-count-mismatch', templateKey, requiredParameters:definition.parameterCount };
   }
   return queueWhatsAppMessage(
@@ -1690,8 +1695,9 @@ async function runWhatsAppPaymentReminderSweep() {
       );
       results.push({
         bookingId: String(booking.id), stage,
-        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : 'queued',
-        reason: queued.reason || null
+        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : queued.sent===true ? 'sent' : 'retry-pending',
+        sent:queued.sent===true,
+        reason: queued.reason || queued.error || null
       });
     } catch (error) {
       results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
