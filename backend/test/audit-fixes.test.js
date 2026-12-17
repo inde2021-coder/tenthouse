@@ -64,5 +64,7 @@ test('Admin diagnostics report Meta template approval and Storage readiness with
   assert.match(route, /message_templates\?fields=name,status,language,category/);
   assert.match(route, /bucket\.exists\(\)/);
   assert.match(route, /accessTokenConfigured/);
+  assert.match(route, /settings\.waBusinessAccountId/);
+  assert.match(html, /settingWaBusinessAccountId/);
   assert.doesNotMatch(route, /accessToken:\s*token/);
 });
