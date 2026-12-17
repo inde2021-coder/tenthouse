@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import {
   createProviderOrder,
   getGatewayCredentialStatus,
+  getGatewayWebhookCredentialStatus,
   verifyRazorpayPaymentSignature,
   verifyCashfreeWebhookSignature,
   verifyPhonePeBasicWebhook,
@@ -18,6 +19,20 @@ test('gateway credential status never exposes secret values', () => {
   const result = getGatewayCredentialStatus('razorpay', 'test');
   assert.deepEqual(result, { configured: true, publicKey: 'rzp_test_public' });
   assert.equal(JSON.stringify(result).includes('not-returned'), false);
+});
+
+test('gateway credentials never fall back across TEST and LIVE modes', () => {
+  process.env.RAZORPAY_KEY_ID='legacy-live-key';
+  process.env.RAZORPAY_KEY_SECRET='legacy-live-secret';
+  process.env.PHONEPE_WEBHOOK_USERNAME='legacy-user';
+  process.env.PHONEPE_WEBHOOK_PASSWORD='legacy-password';
+  assert.deepEqual(getGatewayCredentialStatus('razorpay','test'),{configured:false,publicKey:''});
+  assert.deepEqual(getGatewayCredentialStatus('razorpay','live'),{configured:false,publicKey:''});
+  assert.deepEqual(getGatewayWebhookCredentialStatus('phonepe','test'),{configured:false});
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+  delete process.env.PHONEPE_WEBHOOK_USERNAME;
+  delete process.env.PHONEPE_WEBHOOK_PASSWORD;
 });
 
 test('gateway order validation rejects invalid amount, customer and insecure origin before network calls', async () => {
