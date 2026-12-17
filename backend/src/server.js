@@ -1028,6 +1028,7 @@ app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
     otpProvider: provider,
     smsOtpReady: otpReady,
     whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappOtpReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
     whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
@@ -1261,7 +1262,11 @@ async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
   const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${process.env.OTP_TTL_SECONDS || 300} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
-  if (channel === 'whatsapp') return sendWhatsAppText(phone, msg, settings.waPhoneId);
+  if (channel === 'whatsapp') {
+    const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
+    if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
+    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'));
+  }
   if (provider === 'twilio') {
     const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
     if (!sid || !token || !from) throw new Error('Twilio SMS credentials are not configured.');
