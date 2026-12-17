@@ -142,3 +142,26 @@ export function normalizeWhatsAppPhone(value) {
   if (digits.length === 10) digits = '91' + digits;
   return digits.length >= 10 && digits.length <= 15 && digits[0] !== '0' ? digits : '';
 }
+
+export function buildWhatsAppTemplateComponents(parameters = [], documentHeader = null) {
+  const components = [];
+  if (documentHeader?.mediaId) {
+    components.push({
+      type: 'header',
+      parameters: [{
+        type: 'document',
+        document: {
+          id: String(documentHeader.mediaId),
+          filename: String(documentHeader.filename || 'document.pdf').slice(0, 120)
+        }
+      }]
+    });
+  }
+  if (Array.isArray(parameters) && parameters.length) {
+    components.push({
+      type: 'body',
+      parameters: parameters.map(value => ({ type: 'text', text: String(value).slice(0, 500) }))
+    });
+  }
+  return components;
+}
