@@ -42,7 +42,8 @@ test('WhatsApp PDF sends continue when the Firebase Storage archive bucket is un
   assert.match(route, /let archiveSaved=false,archiveError=null/);
   assert.match(route, /catch\(storageError\)/);
   assert.match(route, /const mediaId=await uploadWhatsAppDocumentMedia/);
-  assert.match(route, /sent:queued\.sent===true/);
+  assert.match(route, /sent:retried\.sent===true/);
+  assert.match(route, /const sent=queued\.sent===true/);
   assert.match(route, /archiveSaved,archiveError/);
   assert.match(route, /\['sent','delivered','read'\]/);
 });
