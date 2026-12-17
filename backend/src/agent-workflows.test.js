@@ -4,6 +4,7 @@ import { detectAgentIntent, extractAgentSearchTerm, runAgentAction, summarizeBoo
 
 test('routes Hindi and English requests to the correct free workflow agent', () => {
   assert.deepEqual(detectAgentIntent('स्टॉक में कितने बर्तन हैं'), { agent: 'stock', action: 'stock-summary' });
+  assert.deepEqual(detectAgentIntent('stock'), { agent: 'stock', action: 'stock-summary' });
   assert.deepEqual(detectAgentIntent('बकाया पेमेंट बताओ'), { agent: 'billing', action: 'due-summary' });
   assert.deepEqual(detectAgentIntent('WhatsApp queue status'), { agent: 'whatsapp', action: 'whatsapp-queue-summary' });
   assert.deepEqual(detectAgentIntent('booking summary'), { agent: 'booking', action: 'booking-summary' });
