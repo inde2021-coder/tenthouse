@@ -1,6 +1,7 @@
 /** DEVELOPER NOTE (हिंदी): GitHub Actions OIDC claims allow-list tests; issuer/audience/repository/ref/workflow/event/expiry के positive और negative cases verify करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { isAllowedGitHubActionsClaims } from '../src/github-oidc.js';
 
 const now = 1_800_000_000;
@@ -36,4 +37,15 @@ test('rejects expired or malformed time claims', () => {
   assert.equal(isAllowedGitHubActionsClaims({ ...valid, exp: now }, now), false);
   assert.equal(isAllowedGitHubActionsClaims({ ...valid, exp: undefined }, now), false);
   assert.equal(isAllowedGitHubActionsClaims({ ...valid, nbf: 'not-a-time' }, now), false);
+});
+
+
+test('scheduled WhatsApp workflow fails visibly when payment reminders are skipped or pending', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/whatsapp-outbox.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /all\\(\\.paymentReminders\\.results\\[\\]\\?/);
+  assert.match(workflow, /\\$status != "retry-pending"/);
+  assert.match(workflow, /\\$status != "skipped"/);
+  assert.match(workflow, /\\$status != "error"/);
+  assert.match(workflow, /Payment reminder for booking/);
+  assert.match(workflow, /exit 1/);
 });
