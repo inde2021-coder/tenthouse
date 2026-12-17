@@ -1758,7 +1758,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <div id="returnBookingSummary" class="rk-return-booking-summary" style="display:none;margin:12px 0;padding:12px;border:1px solid #c4b5fd;border-radius:12px;background:linear-gradient(135deg,#f5f3ff,#fff)"></div>
                             <div id="returnManualCountingSection" style="display: none; background: #fff; padding: 12px; border-radius: 12px;">
                                 <h4 style="color:#1d4ed8;margin:8px 0">Dispatch / Return / Missing की एकीकृत सूची</h4>
-                                <div class="table-responsive"><table class="rk-return-compact-table"><thead><tr><th>सामान</th><th>Dispatch Qty</th><th>Return Qty</th><th>Missing Qty</th></tr></thead><tbody id="returnCombinedCountingTableBody"><tr><td colspan="4">बुकिंग लोड करें</td></tr></tbody></table></div>
+                                <div class="table-responsive"><table class="rk-return-compact-table"><thead><tr><th>सामान</th><th>Dispatch Qty</th><th>पहले वापस</th><th>अब वापस</th><th>बाकी वापसी</th></tr></thead><tbody id="returnCombinedCountingTableBody"><tr><td colspan="4">बुकिंग लोड करें</td></tr></tbody></table></div>
                                 <div class="rk-return-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button type="button" onclick="completeManualReturnProcess()" class="glass-btn-green"><i class="fa-solid fa-check-circle"></i> Return सेव करें</button><button type="button" onclick="printReturnSlip()" class="glass-btn-blue"><i class="fa-solid fa-print"></i> Return Slip प्रिंट</button></div>
                                 <hr style="margin:16px 0"><h4 style="color:#b91c1c;margin:8px 0">पहले मिसिंग दर्ज सामान अब वापस मिला</h4><p style="font-size:12px">यहाँ पहले मिसिंग दर्ज सामान की वापसी अलग से दर्ज करें। इससे मिसिंग मात्रा और स्टॉक अपडेट होंगे।</p><div class="table-responsive"><table><thead><tr><th>सामान</th><th>मिसिंग बाकी</th><th>अब वापस मिला</th><th>स्थिति</th><th>एक्शन</th></tr></thead><tbody id="missingRecoveryBody"><tr><td colspan="5">बुकिंग लोड करें</td></tr></tbody></table></div>
                             </div>
@@ -6433,13 +6433,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             activeReturnBookingId=b.id;
             activeReturnBookingSource=bookingSourceKey(b);
             if(sourceSelect)sourceSelect.value=activeReturnBookingSource;
-            const already=!!b.fullyReturnedAt;
+            const already=!!b.fullyReturnedAt||String(b.status||'').trim().toLowerCase()==='returned';
             const sentFor=(it,i)=>Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===i).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
             const renderRows=()=>b.items.map((it,i)=>{
                 const sent=sentFor(it,i),remaining=Math.max(0,sent-(Number(it.returnedQty)||0));
                 const vendor=it.source==='third-party'?'वेंडर: '+escapeHtml(it.partyName||'-'):'एडमिन स्टॉक';
-                return `<tr><td>${escapeHtml(it.name)}<small style="display:block">${vendor}</small></td><td>${sent}</td><td><input type="number" min="0" max="${remaining}" step="1" value="0" inputmode="numeric" aria-label="${escapeHtml(it.name)} वापस मिली मात्रा" data-return-index="${i}" class="return-qty-input" oninput="updateReturnMissingPreview(this,${i},${remaining})" ${already?'disabled':''}><select id="returnQuality_${i}" class="return-quality-input" style="display:none" ${already?'disabled':''}><option value="Good">अच्छी</option><option value="Damaged">क्षतिग्रस्त</option><option value="Needs Repair">मरम्मत योग्य</option></select></td><td><strong data-return-missing-index="${i}">${remaining}</strong></td></tr>`;
-            }).join('')||'<tr><td colspan="4">इस बुकिंग में Dispatch सामान नहीं मिला</td></tr>';
+                return `<tr><td>${escapeHtml(it.name)}<small style="display:block">${vendor}</small></td><td>${sent}</td><td><strong class="rk-return-already-qty">${Math.max(0,Number(it.returnedQty)||0)}</strong></td><td><input type="number" min="0" max="${remaining}" step="1" value="0" inputmode="numeric" aria-label="${escapeHtml(it.name)} अब वापस मिली मात्रा" data-return-index="${i}" class="return-qty-input" oninput="updateReturnMissingPreview(this,${i},${remaining})" ${already?'disabled':''}><select id="returnQuality_${i}" class="return-quality-input" style="display:none" ${already?'disabled':''}><option value="Good">अच्छी</option><option value="Damaged">क्षतिग्रस्त</option><option value="Needs Repair">मरम्मत योग्य</option></select></td><td><strong data-return-missing-index="${i}">${remaining}</strong></td></tr>`;
+            }).join('')||'<tr><td colspan="5">इस बुकिंग में Dispatch सामान नहीं मिला</td></tr>';
             document.getElementById('returnCombinedCountingTableBody').innerHTML=renderRows();
             section.style.display='block';
             const summary=document.getElementById('returnBookingSummary');
@@ -10492,6 +10492,17 @@ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell
  }
  html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown span,.rk-invoice-totals span){font-weight:700!important}
  html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown strong,.rk-invoice-totals strong){text-align:right!important}
+}
+
+/* Return re-search: show cumulative quantities already saved separately from this session's entry. */
+html body #adminPanel #returnManualCountingSection .rk-return-compact-table{width:100%;min-width:620px;table-layout:auto;border-collapse:collapse}
+html body #adminPanel #returnManualCountingSection .rk-return-compact-table th,
+html body #adminPanel #returnManualCountingSection .rk-return-compact-table td{padding:8px 7px;vertical-align:middle;white-space:normal;line-height:1.35}
+html body #adminPanel #returnManualCountingSection .rk-return-compact-table .rk-return-already-qty{display:inline-block;min-width:28px;text-align:center;color:#047857;font-weight:800}
+html body #adminPanel #returnManualCountingSection .rk-return-compact-table .return-qty-input{width:84px;max-width:100%;box-sizing:border-box}
+@media(max-width:600px){
+ html body #adminPanel #returnManualCountingSection .table-responsive{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ html body #adminPanel #returnManualCountingSection .rk-return-compact-table{min-width:580px}
 }
 </style>
 </body></html>
