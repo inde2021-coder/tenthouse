@@ -1,10 +1,10 @@
-/** DEVELOPER NOTE (हिंदी): Scheduled WhatsApp payment reminder windows.
- * Cron हर पाँच मिनट चलता है, इसलिए केवल तय business-date windows में stage लौटाएँ।
- * Outbox idempotency key duplicate संदेश रोकती है; यहाँ कोई customer balance अनुमानित न करें।
+/** DEVELOPER NOTE (हिंदी): Return date के बाद हर 30 दिन पर बकाया WhatsApp reminder.
+ * Cron हर पाँच मिनट चलता है; प्रत्येक 30-दिन की due-date पर अलग idempotency stage
+ * duplicate संदेश रोकती है। कार्यक्रम से पहले/वापसी के अगले दिन कोई reminder नहीं।
  */
 function parseIsoDay(value) {
   const text = String(value || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return null;
   const [year, month, day] = text.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
@@ -20,10 +20,10 @@ export function getWhatsAppPaymentReminderStage(booking, todayValue) {
   const status = String(booking.status || '').trim().toLowerCase();
   if (['pending approval', 'rejected', 'cancelled', 'canceled'].includes(status)) return null;
   const today = parseIsoDay(todayValue);
-  const eventDate = parseIsoDay(booking.date);
-  const returnDate = parseIsoDay(booking.returnDate || booking.date);
-  if (!today || !eventDate || !returnDate || returnDate < eventDate) return null;
-  if (dayDifference(eventDate, today) === 3) return 'before-event-3d';
-  if (dayDifference(today, returnDate) === 1) return 'after-return-1d';
-  return null;
+  // Reminders begin only after the recorded return date; do not fall back to event date.
+  const returnDate = parseIsoDay(booking.returnDate);
+  if (!today || !returnDate) return null;
+  const daysAfterReturn = dayDifference(today, returnDate);
+  if (daysAfterReturn < 30 || daysAfterReturn % 30 !== 0) return null;
+  return 'after-return-' + daysAfterReturn + 'd';
 }
