@@ -20,16 +20,16 @@ Use the same HTTPS callback path for each provider; the route selects the matchi
 
 - Razorpay: `https://tenthouse2026.vercel.app/api/payments/webhook/razorpay` — subscribe to `payment.captured` (and optionally `payment.failed`).
 - Cashfree: `https://tenthouse2026.vercel.app/api/payments/webhook/cashfree` — subscribe to `PAYMENT_SUCCESS_WEBHOOK`; other event types are acknowledged but do not settle the booking.
-- PhonePe Standard Checkout V2: `https://tenthouse2026.vercel.app/api/payments/webhook/phonepe` — configure SHA-256 authentication with the matching TEST/LIVE webhook username and password.
+- PhonePe Standard Checkout V2: `https://tenthouse2026.vercel.app/api/payments/webhook/phonepe` — configure SHA-256 authentication with the matching TEST/LIVE webhook username and password; subscribe to `checkout.order.completed`. The handler reads the event from `event` and the state from root-level `payload.state`.
 
-Do not point TEST merchant events at production credentials or mix TEST and LIVE secrets. The callback URL is public, but only signed/authenticated events are accepted. The handler uses raw request bytes for signature validation, stores a durable deduplication record, and confirms the final order state against the provider API before updating the ERP payment and booking records.
+Do not point TEST merchant events at production credentials or mix TEST and LIVE secrets. The callback URL is public, but only signed/authenticated events are accepted. The handler uses raw request bytes for signature validation, stores a durable deduplication record, permits safe retries for events still pending processing, and confirms the final order state against the provider API before updating the ERP payment and booking records.
 
 ## Current implementation boundary
 
 - Server-only order creation adapters are implemented for Razorpay Orders API, Cashfree PG Orders API and PhonePe Standard Checkout V2.
 - Signature helper functions are implemented for Razorpay checkout signatures, Cashfree webhook signatures and PhonePe SHA-authenticated webhooks.
 - Admin gateway status diagnostics report whether the selected mode has server credentials. They do not expose secret values.
-- Customer booking form can initiate the selected provider checkout for an advance. Server-side order persistence, provider status reconciliation, signed webhook endpoints, event deduplication and booking-ledger settlement are implemented on the feature branch. They still require full sandbox checkout tests and merchant callback configuration before live payments.
+- Customer booking form can initiate the selected provider checkout for an advance; the booking tracker also offers a server-validated payment action when a balance due is stored. Server-side order persistence, provider status reconciliation, signed webhook endpoints, retry-safe event deduplication and booking-ledger settlement are implemented on the feature branch. They still require full sandbox checkout tests and merchant callback configuration before live payments.
 - UPI/UTR remains a separate manual verification path. A redirect or UTR alone must never mark a payment as verified.
 
 ## Provider setup references
