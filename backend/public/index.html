@@ -1939,8 +1939,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                                 <button type="button" onclick="searchBillingCustomer()" class="glass-btn-blue">बिल देखें</button>
                             </div>
                         </div>
-                        <div id="billAdjustmentsPanel" class="glass-card-blue" style="display:none;margin-top:10px"><div class="form-grid bill-adjustment-grid"><div><label for="billDiscountInput">डिस्काउंट ₹</label><input id="billDiscountInput" type="number" min="0" step="0.01" placeholder="डिस्काउंट राशि"></div><div><label for="billOtherChargesInput">अन्य चार्ज ₹</label><input id="billOtherChargesInput" type="number" min="0" step="0.01" placeholder="अन्य चार्ज"></div><div class="bill-adjustment-action"><button type="button" class="glass-btn-blue" onclick="applyInvoiceAdjustments()">राशि अपडेट करें</button></div></div><small>डिस्काउंट और अन्य चार्ज बिल की कुल राशि में लागू होंगे। सेव करने से पहले राशि जाँचें।</small></div>
+
                         <div id="billingInvoicePreview" style="display:none;margin-top:15px;"></div>
+                        <div id="billAdjustmentsPanel" class="glass-card-blue" style="display:none;margin-top:10px"><div class="form-grid bill-adjustment-grid"><div><label for="billDiscountInput">डिस्काउंट ₹</label><input id="billDiscountInput" type="number" min="0" step="0.01" placeholder="डिस्काउंट राशि"></div><div><label for="billOtherChargesInput">अन्य चार्ज ₹</label><input id="billOtherChargesInput" type="number" min="0" step="0.01" placeholder="अन्य चार्ज"></div><div class="bill-adjustment-action"><button type="button" class="glass-btn-blue" onclick="applyInvoiceAdjustments()">राशि अपडेट करें</button></div></div><small>डिस्काउंट और अन्य चार्ज बिल की कुल राशि में लागू होंगे। सेव करने से पहले राशि जाँचें।</small></div>
                         <div id="billPaymentPanel" class="glass-card-blue" style="display:none;margin-top:14px"><h3>💳 पेमेंट एंट्री / Payment Entry</h3>
                         <div class="form-grid bill-payment-grid"><input id="paymentBookingSource" type="hidden" value=""><div><label>बुकिंग नंबर</label><input id="paymentBookingId" type="text" inputmode="numeric" placeholder="जैसे 1000" readonly></div><div><label>कुल बिल राशि ₹</label><input id="paymentTotalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto / total" readonly></div><div><label>पहले जमा / Total Paid Amount (₹)</label><input id="paymentAlreadyPaid" type="number" min="0" step="0.01" inputmode="decimal" readonly></div><div><label>इस बार Cash ₹</label><input id="paymentCashAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Cash राशि"></div><div><label>इस बार Online ₹</label><input id="paymentOnlineAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Online राशि"></div><div><label>UTR / Transaction ID</label><input id="paymentUtr" type="text" placeholder="Online भुगतान के बाद UTR"></div></div>
                         <p>टोटल पेड अमाउंट / Total Paid Amount: <b id="paymentPaidSummary">₹0.00</b> · बाकी / Due Amount: <b id="paymentDueSummary">₹0.00</b></p>
@@ -10411,6 +10412,49 @@ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-compact-tab
  #adminPanel #bill .bill-search-controls{grid-template-columns:minmax(0,1fr)}
  #adminPanel #bill .bill-search-controls input,
  #adminPanel #bill .bill-search-controls button{grid-column:auto}
+}
+
+/* Billing invoice table: stable column widths and safe wrapping on narrow phones. */
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice table{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:fixed!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice table:first-child td{width:50%!important;min-width:0!important;vertical-align:top!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table{font-size:clamp(9px,2.5vw,12px)!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th,
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td{padding:6px 4px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.35!important;vertical-align:middle!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(1),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(1){width:7%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(2),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(2){width:25%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(3),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(3),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(4),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(4){width:13%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(5),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(5){width:17%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th:nth-child(6),
+html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td:nth-child(6){width:25%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-print-customer-details,
+html body #adminPanel #bill #billingInvoicePreview .rk-print-customer-details>*{min-width:0!important;max-width:100%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-print-customer-details strong{display:block!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-qr-block{min-width:0!important;max-width:100%!important;flex-wrap:wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-qr-block>div{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-terms-cell,
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-amount-cell{box-sizing:border-box!important;min-width:0!important;overflow-wrap:anywhere!important;vertical-align:top!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-amount-cell{width:34%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-terms-cell{width:66%!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-breakdown p,
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-totals p,
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-totals h3{display:flex!important;justify-content:space-between!important;gap:6px!important;flex-wrap:wrap!important;min-width:0!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-breakdown span,
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-totals span{min-width:0!important;flex:1 1 55%!important;text-align:left!important}
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-breakdown strong,
+html body #adminPanel #bill #billingInvoicePreview .rk-invoice-totals strong{flex:0 1 auto!important;overflow-wrap:anywhere!important}
+@media(max-width:600px){
+ html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice{padding:8px!important}
+ html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table{font-size:9px!important}
+ html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th,
+ html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td{padding:5px 3px!important}
+ html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice table:first-child td{padding:6px!important}
 }
 </style>
 </body></html>
