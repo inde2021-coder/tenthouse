@@ -239,3 +239,14 @@ test('OTP expiry text and stored expiry use the same bounded TTL', () => {
   assert.match(server, /expires: Date\.now\(\) \+ otpTtlSeconds \* 1000/);
   assert.match(server, /यह \$\{otpTtlSeconds\} सेकंड में समाप्त होगा/);
 });
+
+test('customer booking idempotency claim completes only after optional advance-payment persistence', () => {
+  const routeStart = server.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd = server.indexOf("\n});", routeStart);
+  const route = server.slice(routeStart, routeEnd);
+  const paymentWrite = route.indexOf("await storeSet('erpData/payments/advance-'+id");
+  const completeClaim = route.indexOf("await completeCustomerBookingRequest(requestClaim)");
+  const paymentCatch = route.indexOf("catch(error){", paymentWrite);
+  assert.ok(paymentWrite >= 0 && paymentCatch > paymentWrite);
+  assert.ok(completeClaim > paymentCatch, 'the idempotency claim must remain releasable until payment write succeeds');
+});

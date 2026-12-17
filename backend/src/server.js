@@ -2085,9 +2085,6 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       return res.status(409).json({error:'बुकिंग ID दोबारा बन गई; कृपया फिर प्रयास करें。'});
     }
     bookingPersisted=true;
-    if(requestClaim){
-      await completeCustomerBookingRequest(requestClaim).catch(error=>console.error('Customer booking idempotency completion failed:',error.message));
-    }
     if(utrKey){
       try{await storeSet('erpData/payments/advance-'+id,{id:'advance-'+id,bookingId:String(id),amount:parsed.data.advanceAmount,utr:parsed.data.utrNumber.trim(),method:'upi',phone:parsed.data.mob,status:'pending-verification',createdAt:booking.createdAt});}
       catch(error){
@@ -2098,6 +2095,12 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         requestClaim=null;
         throw error;
       }
+    }
+    // Complete the request key only after the booking AND its optional advance
+    // payment record are durable. If payment persistence fails, the catch path
+    // can still release this pending claim so a safe retry is possible.
+    if(requestClaim){
+      await completeCustomerBookingRequest(requestClaim).catch(error=>console.error('Customer booking idempotency completion failed:',error.message));
     }
     // The booking is already durable at this point. Audit logging is secondary:
     // an audit write failure must never turn a successfully saved booking into an
