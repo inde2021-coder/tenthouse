@@ -7072,14 +7072,19 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
  'use strict';
  const $=id=>document.getElementById(id);
  function settings(){try{return JSON.parse(localStorage.getItem('softwareSettings')||'{}')}catch(_){return {}}}
- function saveAdvancedSettings(){
+ async function saveAdvancedSettings(){
    const s=settings();
    ['hostingUrlInput','backendApiUrlInput','otpChannelSetting'].forEach(id=>{const el=$(id);if(el)s[id==='hostingUrlInput'?'hostingUrl':id==='backendApiUrlInput'?'backendApiUrl':'otpChannel']=el.value});
    const req=$('requireItemSelectionSetting'),off=$('enableOfflineSetting');if(req)s.requireItemSelection=req.checked;if(off)s.enableOffline=off.checked;
-   try{localStorage.setItem('softwareSettings',JSON.stringify(s));if(typeof window.safeSetStorage==='function')window.safeSetStorage('softwareSettings',s);return true}catch(e){console.error(e);return false}
+   try{
+     if(typeof safeSetStorageBatchAndConfirmCloud!=='function')throw new Error('Firebase confirmed-save service उपलब्ध नहीं है।');
+     const saved=await safeSetStorageBatchAndConfirmCloud([['softwareSettings',s]]);
+     if(!saved)return false;
+     return true;
+   }catch(e){console.error(e);if(typeof showActionMessage==='function')showActionMessage('Advanced settings Firebase में सेव नहीं हुईं: '+(e.message||e),'error');return false}
  }
- window.generateHostingQr=function(){
-   saveAdvancedSettings();const url=($('hostingUrlInput')?.value||settings().hostingUrl||location.href).trim();
+ window.generateHostingQr=async function(){
+   if(!await saveAdvancedSettings())return;const url=($('hostingUrlInput')?.value||settings().hostingUrl||location.href).trim();
    if(!/^https?:\/\//i.test(url)){alert('कृपया https:// से शुरू होने वाला सही URL डालें।');return}
    if(!window.QRious||!$('hostingQrCanvas')){alert('QR लाइब्रेरी या QR Canvas उपलब्ध नहीं है। इंटरनेट कनेक्शन जाँचें।');return}
    new QRious({element:$('hostingQrCanvas'),value:url,size:260,level:'H'});
