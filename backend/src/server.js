@@ -19,7 +19,7 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, normalizeWhatsAppPhone, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
@@ -1218,7 +1218,10 @@ async function deliverWhatsAppOutboxItem(id) {
     return { sent:true, providerMessageId };
   } catch (error) {
     const attempts = Number(item.attempts || 0) + 1;
-    const terminal = attempts >= 7;
+    // Meta's 5258005 "API access blocked" is an account/app-level restriction.
+    // Repeating delivery attempts cannot fix it; dead-letter for Admin retry
+    // after the Meta account restriction has been resolved.
+    const terminal = isWhatsAppProviderAccessBlocked(error) || attempts >= 7;
     const delayMs = Math.min(6 * 60 * 60_000, 60_000 * (2 ** Math.min(attempts - 1, 8)));
     await storeSet(path, {
       ...item, status:terminal?'dead-letter':'retry', attempts,
