@@ -1744,7 +1744,7 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
   };
   try{
     const settings=await storeGet('tent_erp_data/settings')||{};
-    const wabaId=String(process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
+    const wabaId=String(settings.waBusinessAccountId||process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
     const version=process.env.WHATSAPP_API_VERSION||'v23.0';
     const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
     const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
@@ -1773,7 +1773,7 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     result.templates.otp={configured:!!otpName,name:otpName||null,language:String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),status:otpName?'approval-not-checked':'not-configured'};
     if(wabaId&&token){
       try{
-        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category&limit=100`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
+        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category,components&limit=100`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
         const data=await response.json().catch(()=>({}));
         if(response.ok&&Array.isArray(data.data)){
           const approved=data.data;
@@ -1782,8 +1782,9 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
             const match=approved.find(item=>String(item.name).toLowerCase()===String(template.name).toLowerCase()&&String(item.language)===String(template.language));
             template.status=match?.status||'not-found-or-language-mismatch';
             if(match)template.category=match.category||null;
+            template.components=Array.isArray(match.components)?match.components:[];
           }
-          result.templateCatalog={checked:true,count:approved.length,templates:approved.map(item=>({name:item.name,status:item.status,language:item.language,category:item.category}))};
+          result.templateCatalog={checked:true,count:approved.length,templates:approved.map(item=>({name:item.name,status:item.status,language:item.language,category:item.category,components:Array.isArray(item.components)?item.components:[]}))};
         }else result.templateCatalog={checked:true,ok:false,error:data.error?.message||'Meta template catalog lookup failed.',code:data.error?.code||null};
       }catch(error){result.templateCatalog={checked:true,ok:false,error:String(error.message||error).slice(0,300)};}
     }else result.templateCatalog={checked:false,reason:'Set WHATSAPP_BUSINESS_ACCOUNT_ID to verify Meta approval and language status.'};
