@@ -1324,7 +1324,14 @@ app.post('/api/otp/verify', otpVerifyLimiter, requireDurableStore, async (req, r
   const expectedDigest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   try {
     const result = await consumeOtpAttempt(path, expectedDigest);
-    if (result.status === 'verified') return res.json({ verified: true });
+    if (result.status === 'verified') {
+      const verificationToken=crypto.randomBytes(32).toString('base64url');
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const saved=await storeCreateIfAbsent(tokenPath,{phone,expires:Date.now()+10*60_000,used:false,createdAt:new Date().toISOString()});
+      if(!saved)return res.status(503).json({verified:false,error:'OTP सत्यापन टिकट सुरक्षित नहीं हो पाया। कृपया नया OTP लें।'});
+      return res.set('Cache-Control','no-store').json({verified:true,verificationToken,expiresIn:600});
+    }
     if (result.status === 'invalid') return res.status(400).json({ verified: false, error: 'OTP गलत है।' });
     if (result.status === 'conflict') return res.status(409).json({ verified: false, error: 'OTP सत्यापन में टकराव हुआ; कृपया पुनः प्रयास करें।' });
     return res.status(400).json({ verified: false, error: 'OTP समाप्त हो गया या उपलब्ध नहीं है।' });
@@ -1753,6 +1760,7 @@ function getReservedAdminStockByItem(bookings, date, returnDate) {
 
 const customerBookingSchema = z.object({
   requestId: z.string().uuid().optional(),
+  otpVerificationToken: z.string().max(256).optional().default(''),
   name: z.string().trim().min(2).max(120),
   mob: phoneSchema,
   address: z.string().trim().min(2).max(500),
@@ -1793,6 +1801,21 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       // as a compatibility fallback; new submissions use the O(1) indexed read.
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    }
+    const otpSettings=await storeGet('tent_erp_data/settings');
+    const otpChannel=String(otpSettings?.otpChannel||'off').toLowerCase();
+    if(otpChannel!=='off'){
+      if(otpChannel==='demo'&&isProd)return res.status(503).json({error:'Production में Demo OTP स्वीकार नहीं है। वास्तविक SMS या WhatsApp OTP सक्रिय करें।'});
+      const verificationToken=String(parsed.data.otpVerificationToken||'');
+      if(!verificationToken)return res.status(403).json({error:'बुकिंग से पहले मोबाइल OTP सत्यापन आवश्यक है।',code:'otp_verification_required'});
+      const hmacSecret=process.env.OTP_HMAC_SECRET||'';
+      if(hmacSecret.length<32||/replace_with|unsafe-dev/i.test(hmacSecret))return res.status(503).json({error:'OTP सुरक्षा secret सर्वर पर सही तरह configured नहीं है।'});
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const consumed=await storeTransitionRecord(tokenPath,
+        record=>record?.phone===parsed.data.mob&&!record.used&&Number(record.expires)>Date.now(),
+        record=>({...record,used:true,usedAt:new Date().toISOString()}));
+      if(!consumed)return res.status(403).json({error:'OTP सत्यापन समाप्त, उपयोग किया हुआ या इस मोबाइल नंबर से मेल नहीं खाता। दोबारा OTP verify करें।',code:'otp_verification_invalid'});
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
