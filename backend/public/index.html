@@ -2875,6 +2875,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     'Meta template catalog: '+(data.templateCatalog?.checked?(data.templateCatalog.ok===false?'Lookup failed':'Loaded'):'WABA ID not configured')
                 ];
                 Object.entries(data.templates||{}).forEach(([key,value])=>lines.push(key+': '+(value.name||'NOT CONFIGURED')+' | '+value.language+' | '+value.status));
+                if(Array.isArray(data.templateCatalog?.templates)){
+                    lines.push('--- Meta Template Catalog ---');
+                    data.templateCatalog.templates.forEach(item=>{
+                        const parts=(item.components||[]).map(component=>component.type+(component.format?':'+component.format:'')).join(', ');
+                        lines.push(item.name+' | '+item.status+' | '+item.language+' | '+parts);
+                    });
+                }
                 if(data.templateCatalog?.error)lines.push('Template catalog error: '+data.templateCatalog.error);
                 if(panel)panel.textContent=lines.join('\n');
                 if(status)status.textContent='Diagnostics जाँच पूरी हुई।';
