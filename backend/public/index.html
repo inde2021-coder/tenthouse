@@ -3523,8 +3523,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
             globalThis.__rkLastInventoryCloudConfirmed=false;
-            // Remove legacy duplicate snapshots before writing the next full bookings dataset.
-            compactPendingCloudQueue();
+            // Online-only policy: never begin a critical write unless Firebase is reachable and authenticated.
+            const browserOnline = typeof navigator !== 'undefined' && navigator.onLine;
+            const authenticated = !!(browserOnline && window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
+            if(!authenticated){showActionMessage('इंटरनेट या Firebase Admin कनेक्शन उपलब्ध नहीं है। कोई बदलाव सेव नहीं किया गया।','error');return false;}
             const options=arguments[1]||{};
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
@@ -3561,46 +3563,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 return false;
             }
 
-            // Settings and image edits are non-inventory operations: confirm the local write,
-            // persist the cloud batch, then sync in the background so the editor never waits on network latency.
-            if(entries.every(([key])=>key==='softwareSettings')){
-                const queuedBatchId=queuePendingCloudBatch(entries,expectedBaseline);
-                if(!queuedBatchId){
-                    for(const [key,previous] of snapshots){try{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}catch(error){console.error('Settings rollback failed:',key,error);}}
-                    updateRkSyncStatus();
-                    return false;
-                }
-                showActionMessage('सेटिंग और इमेज इस डिवाइस में तुरंत सुरक्षित हुईं; Firebase Sync बैकग्राउंड में जारी है।','warning');
-                // Fire-and-forget: the persisted atomic batch is retried automatically on failure.
-                flushPendingCloudSync();
-                return true;
-            }
-
-            // Offline/local-only sessions keep the complete batch locally and queue
-            // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
-            const browserOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
-            const authenticated = !!(browserOnline && typeof navigator !== 'undefined' &&
-                window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
-            if (!authenticated) {
-                if(!queuePendingCloudBatch(entries,expectedBaseline)){
-                    for(const [key,previous] of snapshots){
-                        try{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}catch(error){console.error('Offline batch rollback failed:',key,error);}
-                    }
-                    updateRkSyncStatus();
-                    return false;
-                }
-                showActionMessage(browserOnline
-                    ? 'पूरा बदलाव इस डिवाइस में सुरक्षित है; Admin Login के बाद यही Inventory batch एक साथ Firebase पर sync होगा।'
-                    : 'पूरा बदलाव ऑफलाइन सुरक्षित है; इंटरनेट आने पर पूरा Inventory batch एक साथ sync होगा।', 'warning');
-                return true;
-            }
 
             // Realtime Database update() commits every top-level dataset path in one
             // atomic multi-location write. Independent set() calls can partially
             // commit Booking, Admin Stock, Vendor Stock and Missing Items.
             const updates = {};
             const cloudValues = new Map();
-            let cloudBatchCommitted=false,queuedBatchId=null;
+            let cloudBatchCommitted=false;
             try {
                 for (const [key, value] of entries) {
                     const cloudKey = CLOUD_KEY_MAP[key];
@@ -3613,31 +3582,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 if (!dbRef) dbRef = firebase.database().ref('tent_erp_data');
 
-                // Persist the complete batch before any Firebase write so a failed
-                // transaction can be retried atomically without restoring stale data.
-                queuedBatchId=queuePendingCloudBatch(entries,expectedBaseline);
-                if(!queuedBatchId)throw new Error('Inventory batch could not be queued safely');
-
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline,options);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
                 cloudBatchCommitted=true;
                 globalThis.__rkLastInventoryCloudConfirmed=true;
 
-                const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
-                const confirmedBase=safeGetStorage('rkPendingCloudBase',{});
                 let localWasMerged=false;
                 for (const [cloudKey, value] of cloudValues) {
                     const committedValue=Object.prototype.hasOwnProperty.call(commitResult.values||{},cloudKey)?commitResult.values[cloudKey]:value;
                     localWasMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localWasMerged;
-                    if (Object.prototype.hasOwnProperty.call(confirmedQueue,cloudKey) &&
-                        (stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(value)||stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(committedValue))) {
-                        delete confirmedQueue[cloudKey];delete confirmedBase[cloudKey];
-                    }
                 }
-                localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(confirmedBase));
-                const remainingBatches=safeGetStorage('rkPendingCloudBatches',[]).filter(batch=>batch.id!==queuedBatchId);
-                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(remainingBatches));
                 if(localWasMerged)loadAllFirebaseData();
                 updateRkSyncStatus();
                 return true;
@@ -3648,16 +3602,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
                     return true;
                 }
-                // Keep the complete batch locally queued after a network or conflict
-                // failure. Never sync rollback snapshots that may be older than remote data.
-                if(queuedBatchId){
-                    console.warn('Inventory batch remains locally queued after cloud failure:',error);
-                    updateRkSyncStatus();
-                    showActionMessage('बदलाव इस डिवाइस में सुरक्षित हैं; Firebase Sync Pending है। इंटरनेट/सर्वर उपलब्ध होते ही पूरा batch एक साथ दोबारा भेजा जाएगा।','warning');
-                    scheduleRkPendingWorkRetry();
-                    return true;
-                }
-                // Queue validation failed before any cloud request; restore local values only.
+                // Online-only: a failed or unconfirmed Firebase write is not a successful save.
+                // Restore the pre-submit local snapshot; never enqueue it for later replay.
                 for (const [key, previous] of snapshots) {
                     try {
                         if (previous === null) localStorage.removeItem(key);
