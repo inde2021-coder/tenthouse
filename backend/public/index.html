@@ -3755,7 +3755,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // Compress hero photos before local/cloud persistence to avoid storage quota failures.
         function rkDefaultStampSvg(kind,dateText){
             const label=String(kind||'RECEIVED').toUpperCase().replace(/[^A-Z ]/g,'').slice(0,14);
-            const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><g fill="none" stroke="#1747b8" stroke-linecap="round"><rect x="7" y="7" width="306" height="206" rx="24" stroke-width="5"/><rect x="15" y="15" width="290" height="190" rx="19" stroke-width="1.8" stroke-dasharray="3 4"/><path d="M28 66H292M28 151H292" stroke-width="2"/></g><text x="160" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" letter-spacing="1" fill="#1747b8">RADHE KRISHN TENT HOUSE</text><text x="160" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(label.length>8?34:40)+'" font-weight="900" letter-spacing="2" fill="#1747b8">'+label+'</text><text x="35" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">DATE:</text><path d="M75 181H180" stroke="#1747b8" stroke-width="1.5"/><text x="195" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">SIGN:</text><path d="M235 181H286" stroke="#1747b8" stroke-width="1.5"/></svg>';
+            const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><g fill="none" stroke="#1747b8" stroke-linecap="round"><path d="M28 66H292M28 151H292" stroke-width="2"/></g><text x="160" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" letter-spacing="1" fill="#1747b8">RADHE KRISHN TENT HOUSE</text><text x="160" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(label.length>8?34:40)+'" font-weight="900" letter-spacing="2" fill="#1747b8">'+label+'</text><text x="35" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">DATE:</text><path d="M75 181H180" stroke="#1747b8" stroke-width="1.5"/><text x="195" y="178" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#1747b8">SIGN:</text><path d="M235 181H286" stroke="#1747b8" stroke-width="1.5"/></svg>';
             return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
         }
         function rkPrintStampHtml(settings,key,label,dateText){
@@ -10455,6 +10455,43 @@ html body #adminPanel #bill #billingInvoicePreview .rk-invoice-totals strong{fle
  html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table th,
  html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice .rk-invoice-compact-table td{padding:5px 3px!important}
  html body #adminPanel #bill #billingInvoicePreview .rk-rental-invoice table:first-child td{padding:6px!important}
+}
+
+/* Remove the enclosing stamp frame; keep only the stamp artwork and internal separators. */
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-print-stamp-wrap,
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-stamp-cell{
+ border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-print-stamp{
+ border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+}
+@media print{
+ html body.rk-print-isolated #printableSlipArea .rk-print-stamp-wrap,
+ html body.rk-print-isolated #printableSlipArea .rk-invoice-stamp-cell,
+ html body.rk-print-isolated #printableSlipArea .rk-print-stamp{
+  border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+ }
+}
+/* Keep invoice total labels intact on phone screens. */
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown p,.rk-invoice-totals p,.rk-invoice-totals h3){
+ grid-template-columns:minmax(0,1fr) auto!important;column-gap:5px!important;
+ overflow:visible!important;word-break:normal!important;overflow-wrap:normal!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown span,.rk-invoice-totals span){
+ display:block!important;min-width:0!important;white-space:normal!important;
+ word-break:keep-all!important;overflow-wrap:normal!important;line-height:1.4!important;
+}
+html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown strong,.rk-invoice-totals strong){
+ min-width:max-content!important;white-space:nowrap!important;word-break:normal!important;
+}
+@media(max-width:600px){
+ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell{width:38%!important;padding:5px!important}
+ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-terms-cell{width:62%!important;padding:5px!important}
+ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown p,.rk-invoice-totals p,.rk-invoice-totals h3){
+  grid-template-columns:minmax(0,1fr)!important;row-gap:1px!important;padding:5px 4px!important;font-size:9pt!important;
+ }
+ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown span,.rk-invoice-totals span){font-weight:700!important}
+ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-amount-cell :is(.rk-invoice-breakdown strong,.rk-invoice-totals strong){text-align:right!important}
 }
 </style>
 </body></html>
