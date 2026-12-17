@@ -1933,16 +1933,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     <!-- Billing -->
                     <div id="bill" class="page-section">
                         <div class="glass-card-blue">
-                            <div style="display: flex; gap: 8px;">
-                                <input type="text" id="billSearchInput" placeholder="बुकिंग ID / Booking No. / Mobile दर्ज करें...">
+                            <div class="bill-search-controls">
+                                <input type="text" id="billSearchInput" placeholder="बुकिंग ID / Booking No. / Mobile दर्ज करें..." autocomplete="off">
                                 <select id="billBookingSource" aria-label="Booking Source"><option value="">Auto Source</option><option value="admin">Admin</option><option value="customer-portal">Customer Portal</option><option value="whatsapp">WhatsApp</option></select>
-                                <button type="button" onclick="searchBillingCustomer()" class="glass-btn-blue" style="width: auto; padding: 10px 18px;">बिल देखें</button>
+                                <button type="button" onclick="searchBillingCustomer()" class="glass-btn-blue">बिल देखें</button>
                             </div>
                         </div>
-                        <div class="glass-card-blue" style="margin-top:10px"><div class="form-grid"><div><label for="billDiscountInput">डिस्काउंट ₹</label><input id="billDiscountInput" type="number" min="0" step="0.01" placeholder="डिस्काउंट राशि"></div><div><label for="billOtherChargesInput">अन्य चार्ज ₹</label><input id="billOtherChargesInput" type="number" min="0" step="0.01" placeholder="अन्य चार्ज"></div><div style="display:flex;align-items:flex-end"><button type="button" class="glass-btn-blue" onclick="applyInvoiceAdjustments()">राशि अपडेट करें</button></div></div><small>डिस्काउंट और अन्य चार्ज बिल की कुल राशि में लागू होंगे। सेव करने से पहले राशि जाँचें।</small></div>
-                        <div id="billingInvoicePreview" style="margin-top:15px;"></div>
-                        <div class="glass-card-blue" style="margin-top:14px"><h3>💳 पेमेंट एंट्री / Payment Entry</h3>
-                        <div class="form-grid"><input id="paymentBookingSource" type="hidden" value=""><div><label>बुकिंग नंबर</label><input id="paymentBookingId" type="text" inputmode="numeric" placeholder="जैसे 1000"></div><div><label>कुल बिल राशि ₹</label><input id="paymentTotalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto / total"></div><div><label>पहले जमा / Total Paid Amount (₹)</label><input id="paymentAlreadyPaid" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Cash ₹</label><input id="paymentCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>इस बार Online ₹</label><input id="paymentOnlineAmount" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label>UTR / Transaction ID</label><input id="paymentUtr" type="text" placeholder="Online भुगतान के बाद UTR"></div></div>
+                        <div id="billAdjustmentsPanel" class="glass-card-blue" style="display:none;margin-top:10px"><div class="form-grid bill-adjustment-grid"><div><label for="billDiscountInput">डिस्काउंट ₹</label><input id="billDiscountInput" type="number" min="0" step="0.01" placeholder="डिस्काउंट राशि"></div><div><label for="billOtherChargesInput">अन्य चार्ज ₹</label><input id="billOtherChargesInput" type="number" min="0" step="0.01" placeholder="अन्य चार्ज"></div><div class="bill-adjustment-action"><button type="button" class="glass-btn-blue" onclick="applyInvoiceAdjustments()">राशि अपडेट करें</button></div></div><small>डिस्काउंट और अन्य चार्ज बिल की कुल राशि में लागू होंगे। सेव करने से पहले राशि जाँचें।</small></div>
+                        <div id="billingInvoicePreview" style="display:none;margin-top:15px;"></div>
+                        <div id="billPaymentPanel" class="glass-card-blue" style="display:none;margin-top:14px"><h3>💳 पेमेंट एंट्री / Payment Entry</h3>
+                        <div class="form-grid bill-payment-grid"><input id="paymentBookingSource" type="hidden" value=""><div><label>बुकिंग नंबर</label><input id="paymentBookingId" type="text" inputmode="numeric" placeholder="जैसे 1000" readonly></div><div><label>कुल बिल राशि ₹</label><input id="paymentTotalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto / total" readonly></div><div><label>पहले जमा / Total Paid Amount (₹)</label><input id="paymentAlreadyPaid" type="number" min="0" step="0.01" inputmode="decimal" readonly></div><div><label>इस बार Cash ₹</label><input id="paymentCashAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Cash राशि"></div><div><label>इस बार Online ₹</label><input id="paymentOnlineAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Online राशि"></div><div><label>UTR / Transaction ID</label><input id="paymentUtr" type="text" placeholder="Online भुगतान के बाद UTR"></div></div>
                         <p>टोटल पेड अमाउंट / Total Paid Amount: <b id="paymentPaidSummary">₹0.00</b> · बाकी / Due Amount: <b id="paymentDueSummary">₹0.00</b></p>
                         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="glass-btn-blue" style="width:auto" onclick="generatePaymentQr()">Online QR बनाएं</button><button type="button" class="glass-btn-green" style="width:auto" onclick="savePaymentEntry()">पेमेंट सेव / UTR सबमिट</button></div>
                         <div id="paymentQrArea" style="display:none;background:white;color:#111;text-align:center;padding:12px;margin-top:12px;border-radius:12px"><canvas id="paymentQrCanvas"></canvas><p id="paymentQrCaption"></p><small>भुगतान ऐप में UPI भुगतान करें, फिर UTR भरकर सबमिट करें। QR स्कैन होना भुगतान की पुष्टि नहीं है।</small></div>
@@ -6098,10 +6098,14 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const selectedSource=document.getElementById('billBookingSource')?.value||'';
             const resolved=resolveBookingByQuery(q,selectedSource,true),b=resolved.booking;
             let preview = document.getElementById('billingInvoicePreview');
-            if(resolved.ambiguous){preview.textContent='एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।';return;}
+            const adjustmentsPanel=document.getElementById('billAdjustmentsPanel'),paymentPanel=document.getElementById('billPaymentPanel');
+            const setBillingResultVisible=(visible)=>{if(adjustmentsPanel)adjustmentsPanel.style.display=visible?'block':'none';if(paymentPanel)paymentPanel.style.display=visible?'block':'none';if(preview)preview.style.display=visible?'block':'none';};
+            setBillingResultVisible(false);
+            if(resolved.ambiguous){preview.style.display='block';preview.textContent='एक से अधिक बुकिंग मिली हैं। कृपया Booking Source चुनें।';return;}
             if(b){const sourceField=document.getElementById('paymentBookingSource');if(sourceField)sourceField.value=bookingSourceKey(b);}
             let settings = safeGetStorage('softwareSettings', {});
-            if(!b) { preview.innerHTML = "बिल के लिए केवल पूरी Return हुई बुकिंग उपलब्ध होगी। पहले Dispatch और Return पूरा करें।"; return; }
+            if(!b) { preview.style.display='block';preview.innerHTML = "बिल के लिए केवल पूरी Return हुई बुकिंग उपलब्ध होगी। पहले Dispatch और Return पूरा करें।"; return; }
+            setBillingResultVisible(true);
             const discountField=document.getElementById('billDiscountInput'), otherField=document.getElementById('billOtherChargesInput');
             if(discountField && document.activeElement!==discountField) discountField.value=Number(b.discountAmount)||0;
             if(otherField && document.activeElement!==otherField) otherField.value=Number(b.otherCharges)||0;
@@ -10372,5 +10376,41 @@ html body :is(#billingInvoicePreview,#printableSlipArea) .rk-invoice-compact-tab
  html body #printableSlipArea .rk-invoice-compact-table td{font-size:8pt!important;padding:4px!important}
 }
 
+
+/* Billing workflow: show invoice and related controls only after a valid booking search. */
+#adminPanel #bill .bill-search-controls{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,190px) auto;
+ gap:10px;align-items:center;
+}
+#adminPanel #bill .bill-search-controls input,
+#adminPanel #bill .bill-search-controls select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#adminPanel #bill .bill-search-controls button{width:auto;min-width:112px;white-space:nowrap;margin:0}
+#adminPanel #bill .bill-adjustment-grid,
+#adminPanel #bill .bill-payment-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end
+}
+#adminPanel #bill .bill-adjustment-grid>div,
+#adminPanel #bill .bill-payment-grid>div{min-width:0}
+#adminPanel #bill .bill-adjustment-grid input,
+#adminPanel #bill .bill-payment-grid input{width:100%;min-width:0;box-sizing:border-box}
+#adminPanel #bill .bill-adjustment-action{display:flex;align-items:flex-end}
+#adminPanel #bill .bill-adjustment-action button{width:100%;margin:0}
+#adminPanel #bill #billingInvoicePreview{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:760px){
+ #adminPanel #bill .bill-search-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #adminPanel #bill .bill-search-controls input{grid-column:1/-1}
+ #adminPanel #bill .bill-search-controls button{width:100%;min-width:0;grid-column:1/-1}
+ #adminPanel #bill .bill-adjustment-grid,
+ #adminPanel #bill .bill-payment-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #adminPanel #bill .bill-adjustment-action{grid-column:1/-1}
+ #adminPanel #bill .bill-adjustment-action button{width:100%}
+}
+@media(max-width:380px){
+ #adminPanel #bill .bill-adjustment-grid,
+ #adminPanel #bill .bill-payment-grid{grid-template-columns:minmax(0,1fr)}
+ #adminPanel #bill .bill-search-controls{grid-template-columns:minmax(0,1fr)}
+ #adminPanel #bill .bill-search-controls input,
+ #adminPanel #bill .bill-search-controls button{grid-column:auto}
+}
 </style>
 </body></html>
