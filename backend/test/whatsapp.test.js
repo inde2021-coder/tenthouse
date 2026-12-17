@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /** DEVELOPER NOTE (हिंदी): WhatsApp helper/parser tests; valid/invalid dates, conservative extraction, delivery statuses और provider error normalization cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
