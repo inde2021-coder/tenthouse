@@ -27,9 +27,9 @@ const text = value => String(value ?? '').trim();
 const lower = value => text(value).toLocaleLowerCase('en-IN');
 export function extractAgentSearchTerm(input) {
   return lower(input)
-    .replace(/\\b(booking|bookings|search|find|show|stock|item|items|please|the|for|customer|summary|status)\\b/gi, ' ')
+    .replace(/\b(booking|bookings|search|find|show|stock|item|items|please|the|for|customer|summary|status)\b/gi, ' ')
     .replace(/बुकिंग|खोजो|खोज|दिखाओ|स्टॉक|सामान|बर्तन|ग्राहक|की|का|के|में|कितना|कितनी/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
