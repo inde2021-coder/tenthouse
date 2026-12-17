@@ -28,6 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
+import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
@@ -596,6 +597,10 @@ const authAdmin = async (req, res, next) => {
     return res.status(status).json({ error: status === 401 ? 'Invalid or expired Admin session.' : 'Admin authentication failed.' });
   }
 };
+
+// Free Firebase-backed read-only workflow agents; all writes remain on audited ERP routes.
+registerAgentRoutes(app, { authAdmin, requireDurableStore, storeGet });
+
 // Test-only payment fixtures are never mounted in production.
 if (!isProd && process.env.TENTHOUSE_ENABLE_TEST_FIXTURES === '1') {
   app.post('/__test/seed-payment-booking', authAdmin, async (req,res) => {
