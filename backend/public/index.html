@@ -4450,7 +4450,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         setCustomerPanelView('home');
 
         async function startCustomerGatewayCheckout(api, booking, amount, mobile) {
-            const base=api.replace(/\\/+$/,'');
+            const base=api.replace(/\/+$/,'');
             const idempotencyKey=window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():('gw_'+Date.now()+'_'+Math.random().toString(36).slice(2,14));
             const response=await fetch(base+'/api/customer/payments/gateway/create-order',{
                 method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',
