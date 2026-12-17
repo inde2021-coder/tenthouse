@@ -4967,7 +4967,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
             if(api&&navigator.onLine){
               try{
-                const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:String(b.mob||'').startsWith('+')?String(b.mob):'+91'+String(b.mob||'').replace(/\D/g,''),message})});
+                const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:digits?('+'+digits):'',message})});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
                 showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
