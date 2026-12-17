@@ -126,3 +126,13 @@ export function buildWhatsAppProviderError(data, httpStatus) {
   if (detail.fbtrace_id) parts.push(`trace=${String(detail.fbtrace_id).slice(0,100)}`);
   return new Error(parts.join(' | ').slice(0,500));
 }
+
+
+/** Normalize an Indian mobile or international E.164-style WhatsApp recipient to digits. */
+export function normalizeWhatsAppPhone(value) {
+  let digits = String(value || '').split('').filter(char => char >= '0' && char <= '9').join('');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (digits.length === 10) digits = '91' + digits;
+  return digits.length >= 10 && digits.length <= 15 && digits[0] !== '0' ? digits : '';
+}

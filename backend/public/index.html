@@ -4917,6 +4917,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 ;
         }
 
+        function normalizeCustomerWhatsAppDigits(value){
+            let digits=String(value||'').split('').filter(char=>char>='0'&&char<='9').join('');
+            if(digits.startsWith('00'))digits=digits.slice(2);
+            if(digits.length===11&&digits.startsWith('0'))digits=digits.slice(1);
+            if(digits.length===10)digits='91'+digits;
+            return digits.length>=10&&digits.length<=15&&digits[0]!=='0'?digits:'';
+        }
         async function sendWhatsAppMessage(id, type, source) {
             const lockKey=String(id)+'|'+String(type||'general');
             globalThis.__rkWhatsAppSendLocks=globalThis.__rkWhatsAppSendLocks||new Set();
@@ -4946,7 +4953,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 else message+=` आपका Online भुगतान ₹${online.toFixed(2)} सत्यापित नहीं हुआ है। कृपया दुकान से संपर्क करें। नकद जमा ₹${cash.toFixed(2)}।`;
               }
             }
-            const digits=String(b.mob||'').replace(/\\D/g,'');
+            const digits=normalizeCustomerWhatsAppDigits(b.mob);
             if(['dispatch','bill','return'].includes(type)){
               if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
               const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
@@ -4960,7 +4967,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
             if(api&&navigator.onLine){
               try{
-                const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:String(b.mob||'').startsWith('+')?String(b.mob):'+91'+String(b.mob||'').replace(/\D/g,''),message})});
+                const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:digits?('+'+digits):'',message})});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
                 showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
