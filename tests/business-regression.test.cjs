@@ -61,19 +61,15 @@ test('Firebase settings sync strips admin tokens, API keys, and payment gateway 
   const result=vm.runInNewContext(code+';sanitizeCloudSettings({businessName:"RK Tent House",backendApiUrl:"https://api.example",aiAccessToken:"admin-secret",payGatewayKey:"gateway-secret",publicApiKey:"public-but-sensitive",termsConditions:"Terms",otpChannel:"off"})',context);
   assert.deepEqual({...result},{businessName:"RK Tent House",backendApiUrl:"https://api.example",termsConditions:"Terms",otpChannel:"off"});
 });
-test('Firebase sync, pending queue, and initial sync sanitize software settings', () => {
-  const sync=sourceBetween('function sanitizeCloudSettings(settings)', "        window.addEventListener('online'");
-  assert.match(sync,/sanitizeCloudValue\(cloudKey, value\)/);
-  assert.match(html,/sanitizeCloudValue\(cloudKey, JSON.parse\(raw\)\)/);
-  assert.match(sync,/stableCloudJson\(latest\[cloudKey\]\)===stableCloudJson\(value\)/);
-  assert.match(sync,/delete latest\[cloudKey\]/);
+test('Firebase sync sanitizes software settings without relying on offline queue replay', () => {
+  assert.match(html,/function sanitizeCloudSettings\(settings\)/);
+  assert.match(html,/sanitizeCloudValue\(cloudKey, JSON\.parse\(raw\)\)/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
   assert.match(html,/JSON\.stringify\(cloudSafeSettings\) !== JSON\.stringify\(cloudData\[cloudKey\]\)/);
   assert.match(html,/commitCloudSyncUpdates\(\{\[cloudKey\]:cloudSafeSettings\}\)/);
+  assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
 });
-
-
 test('Firebase dataset sync uses compare-and-swap against the last cloud baseline', () => {
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   assert.match(sync,/dbRef\.transaction\(current=>/);
@@ -93,46 +89,49 @@ test('Firebase writes to independent datasets run concurrently while same-datase
   assert.match(sync,/for\(const key of keys\)latestBaseline\[key\]=values\[key\]/);
 });
 
-test('queued offline changes are retried after every Firebase snapshot, not only initial login', () => {
+test('Firebase listener applies confirmed remote snapshots but never replays legacy pending writes', () => {
   const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {");
   const listenerEnd=html.indexOf("}, (error) => {",listenerStart);
   assert.ok(listenerStart>=0&&listenerEnd>listenerStart);
   const listener=html.slice(listenerStart,listenerEnd);
-  assert.match(listener,/if \(Object\.keys\(safeGetStorage\('rkPendingCloudSync',\{\}\)\)\.length\)\s*\{\s*await flushPendingCloudSync\(\);\s*\}/);
   assert.match(listener,/window\.__rkCloudInitialSnapshotReady = true;/);
-  assert.doesNotMatch(listener,/if \(!window\.__rkCloudInitialSnapshotReady\)\s*\{[^}]*await flushPendingCloudSync/s);
+  assert.doesNotMatch(listener,/flushPendingCloudSync\(\)/);
+  assert.match(html,/Legacy pending writes are not replayed automatically/);
 });
-
-test('offline pending sync and critical inventory batches refuse stale cloud overwrites', () => {
+test('critical inventory batches use Firebase compare-and-swap and reject unconfirmed writes', () => {
   const sync=sourceBetween('function stableCloudJson(value)', "        window.addEventListener('online'");
   const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.match(sync,/Pending sync stopped due to remote conflict/);
-  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
+  assert.match(sync,/dbRef\.transaction\(current=>/);
+  assert.match(sync,/reason:'remote-changed'/);
+  assert.match(batch,/commitCloudSyncUpdates\(updates,expectedBaseline,options\)/);
   assert.match(batch,/Firebase conflict/);
-  assert.doesNotMatch(batch,/await dbRef\.update\(updates\)/);
+  assert.match(batch,/Online-only: a failed or unconfirmed Firebase write is not a successful save/);
+  assert.doesNotMatch(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
 });
 test('Firebase value listener records server baseline before applying remote datasets', () => {
   assert.match(html,/const cloudBaseline=safeGetStorage\('rkCloudSyncBaseline',\{\}\)/);
   assert.match(html,/cloudBaseline\[cloudKey\]=Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)\?cloudData\[cloudKey\]:null/);
 });
 
-test('pending Firebase sync waits for the first cloud snapshot before flushing', () => {
+test('Firebase initial snapshot establishes baseline without replaying retained pending records', () => {
   const authStart=html.indexOf("firebase.auth().onAuthStateChanged(async (user) => {");
   const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {",authStart);
   const baselineSave=html.indexOf("localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));",listenerStart);
-  const firstFlush=html.indexOf("await flushPendingCloudSync();",baselineSave);
   assert.ok(authStart>=0&&listenerStart>authStart);
-  assert.ok(baselineSave>listenerStart&&firstFlush>baselineSave);
-  assert.doesNotMatch(html.slice(authStart,listenerStart),/flushPendingCloudSync\(\)/);
-  assert.match(html,/!Object\.prototype\.hasOwnProperty\.call\(cloudBaseline,cloudKey\) && !Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)/);
+  assert.ok(baselineSave>listenerStart);
+  assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
+  assert.match(html,/rkPendingCloudSync/);
+  assert.match(html,/Legacy pending writes are not replayed automatically/);
 });
-
-test('offline and local-only transactions enqueue every changed dataset for later Firebase sync', () => {
+test('offline and unauthenticated critical transactions are blocked before local mutation', () => {
   const transaction=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.ok(transaction.includes('queuePendingCloudBatch(entries,expectedBaseline)'));
-  assert.ok(transaction.includes('इंटरनेट आने पर पूरा Inventory batch एक साथ sync होगा।'));
+  assert.match(transaction,/const browserOnline = typeof navigator !== 'undefined' && navigator\.onLine/);
+  assert.match(transaction,/firebase\.auth\(\)\.currentUser/);
+  assert.match(transaction,/if\(!authenticated\)/);
+  assert.match(transaction,/कोई बदलाव सेव नहीं किया गया/);
+  assert.doesNotMatch(transaction,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.doesNotMatch(transaction,/Firebase Sync Pending/);
 });
-
 test('Firebase rules allow an authenticated admin to read only their own UID grant', () => {
   const rules = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'database.rules.json'), 'utf8')).rules;
   assert.equal(rules['.read'], false);
@@ -1129,8 +1128,9 @@ test('dispatch, return, and missing recovery require confirmed Firebase persiste
   assert.match(html, /const updates = \{\}/);
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline(?:,options)?\)/);
   assert.match(html, /await commitCloudSyncUpdates\(updates,expectedBaseline,options\)/);
-  assert.match(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
-  assert.match(html, /if\(queuedBatchId\)/);
+  assert.match(html, /if\(!authenticated\)/);
+  assert.match(html, /Online-only: a failed or unconfirmed Firebase write is not a successful save/);
+  assert.doesNotMatch(html, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
   assert.doesNotMatch(html, /syncToCloud\(key, oldValue\)/);
   assert.equal((html.match(/await persistInventoryBatch\(/g) || []).length, 6);
   assert.match(html, /await persistInventoryBatch\(\[\['softwareBookings',bookings\],\['realStockDatabase',stock\],\['thirdPartyDatabase',thirdParty\]\]\)/);
