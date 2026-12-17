@@ -133,3 +133,12 @@ test('confirmed Firebase batches re-render only the datasets they changed', () =
   assert.match(body, /Firebase में बदलाव की पुष्टि नहीं मिली/);
   assert.doesNotMatch(body, /Inventory batch सुरक्षित queue नहीं हो सका/);
 });
+
+test('WhatsApp PDF send readiness is independent from Firebase Storage archive readiness', () => {
+  assert.match(server, /configuredFirebaseStorageBucket = String\(process\.env\.FIREBASE_STORAGE_BUCKET \|\| ''\)/);
+  assert.match(server, /whatsappPhoneNumberId=String\(otpSettings\?\.waPhoneId\|\|process\.env\.WHATSAPP_PHONE_NUMBER_ID/);
+  assert.match(server, /whatsappDocumentReady: !!\(whatsappAccessTokenConfigured && whatsappPhoneNumberId && adminApp && adminDb\)/);
+  assert.match(server, /whatsappDocumentArchiveReady: whatsappDocumentArchiveConfigured/);
+  assert.match(server, /function firebaseStorageBucketName\(\)/);
+  assert.doesNotMatch(server, /FIREBASE_STORAGE_BUCKET \|\| 'rktentonline\.firebasestorage\.app'/);
+});
