@@ -2120,6 +2120,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         let adminSessionRestoreInProgress = false;
         let currentCalendarDate = new Date();
         let cloudListenerAttached = false;
+        let cloudChildRefs = new Map();
+        let cloudInitialLoadedKeys = new Set();
+        let cloudSnapshotProcessing = Promise.resolve();
         let applyingCloudSnapshot = false;
         const CLOUD_KEY_MAP = {
             softwareBookings: 'bookings',
@@ -2335,7 +2338,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const markerResult=await markerRef.transaction(current=>Number(current)>=1?undefined:1,undefined,false);
                 if(!markerResult.committed&&Number(markerResult.snapshot?.val())<1)return false;
                 localStorage.setItem('realStockDatabase',JSON.stringify(saved));
-                if(typeof window.loadAllFirebaseData==='function')window.loadAllFirebaseData();
                 showActionMessage('शुरुआती स्टॉक Firebase में सुरक्षित हो गया। मौजूदा मात्रा/रिकॉर्ड नहीं बदले गए।','success');
                 return true;
             }catch(error){
@@ -2403,6 +2405,119 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }
         }
 
+        function detachFirebaseDataListeners(){
+            for(const ref of cloudChildRefs.values()){
+                try{ref.off('value');}catch(error){console.warn('Firebase child listener cleanup failed:',error);}
+            }
+            cloudChildRefs.clear();
+            cloudInitialLoadedKeys.clear();
+            cloudSnapshotProcessing=Promise.resolve();
+            cloudListenerAttached=false;
+        }
+        async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot){
+            const cloudData=snapshot.exists()?{[changedCloudKey]:snapshot.val()}:{};
+            const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
+            const pendingCloudBase=safeGetStorage('rkPendingCloudBase',{});
+            const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
+            const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
+            const pendingConflicts=[];
+            applyingCloudSnapshot=true;
+            try{
+                const mappedLocalKey=localKey;
+                const cloudKey=changedCloudKey;
+                if(Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)){
+                    const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));
+                    if(!batchPendingKeys.has(cloudKey)){
+                        const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
+                        const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
+                            ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
+                        const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,pendingBaseline);
+                        if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
+                        else if(reconciliation==='merged'){pendingCloudBase[cloudKey]=remoteValue;cloudBaseline[cloudKey]=remoteValue;}
+                        else if(reconciliation==='already-committed'){delete pendingCloudBase[cloudKey];cloudBaseline[cloudKey]=remoteValue;}
+                        if(reconciliation==='merged'||reconciliation==='already-committed'){
+                            const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
+                            if(resolvedValue===null)localStorage.removeItem(mappedLocalKey);
+                            else if(mappedLocalKey==='softwareSettings'){
+                                const existingLocal=safeGetStorage('softwareSettings',{});
+                                const resolvedSettings={...sanitizeCloudSettings(resolvedValue)};
+                                for(const secretKey of Object.keys(existingLocal||{})){
+                                    if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
+                                }
+                                localStorage.setItem(mappedLocalKey,JSON.stringify(resolvedSettings));
+                            }else{
+                                const normalized=mappedLocalKey==='realStockDatabase'?normalizeStockRows(resolvedValue):normalizeCloudCollection(resolvedValue);
+                                const merged=mappedLocalKey==='softwareBookings'?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[])):normalized;
+                                if(merged.length||resolvedValue!==null)localStorage.setItem(mappedLocalKey,JSON.stringify(merged));
+                                else localStorage.removeItem(mappedLocalKey);
+                            }
+                        }
+                    }
+                }else{
+                    cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
+                    if(Object.prototype.hasOwnProperty.call(cloudData,cloudKey)&&cloudData[cloudKey]!==null){
+                        if(mappedLocalKey==='softwareSettings'){
+                            const existingLocal=safeGetStorage('softwareSettings',{});
+                            const cloudSafeSettings=sanitizeCloudSettings(cloudData[cloudKey]);
+                            const localSettings={...cloudSafeSettings};
+                            for(const secretKey of Object.keys(existingLocal||{})){
+                                if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))localSettings[secretKey]=existingLocal[secretKey];
+                            }
+                            localStorage.setItem(mappedLocalKey,JSON.stringify(localSettings));
+                            if(JSON.stringify(cloudSafeSettings)!==JSON.stringify(cloudData[cloudKey])){
+                                commitCloudSyncUpdates({[cloudKey]:cloudSafeSettings}).then(result=>{
+                                    if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
+                                }).catch(error=>console.warn('Firebase secret cleanup failed',error));
+                            }
+                        }else{
+                            const normalized=mappedLocalKey==='realStockDatabase'?normalizeStockRows(cloudData[cloudKey]):normalizeCloudCollection(cloudData[cloudKey]);
+                            const merged=mappedLocalKey==='softwareBookings'?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[])):normalized;
+                            localStorage.setItem(mappedLocalKey,JSON.stringify(merged));
+                        }
+                    }
+                }
+                for(const batch of pendingBatches){
+                    batch.baseline=batch.baseline&&typeof batch.baseline==='object'?batch.baseline:{};
+                    if(Object.prototype.hasOwnProperty.call(batch.updates||{},cloudKey)&&!Object.prototype.hasOwnProperty.call(batch.baseline,cloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,cloudKey))batch.baseline[cloudKey]=null;
+                }
+                localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
+                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingCloudBase));
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(pendingBatches));
+            }finally{applyingCloudSnapshot=false;}
+            if(Object.keys(pendingCloud).includes(changedCloudKey)&&!Object.prototype.hasOwnProperty.call(cloudBaseline,changedCloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,changedCloudKey))cloudBaseline[changedCloudKey]=null;
+            localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
+            if(pendingConflicts.length){
+                const conflictKey=pendingConflicts.sort().join(',');
+                if(window.__rkLastCloudConflictKeyList!==conflictKey){
+                    window.__rkLastCloudConflictKeyList=conflictKey;
+                    showActionMessage('Firebase में '+conflictKey+' पर दूसरे डिवाइस का नया बदलाव मिला। पुराना Pending डेटा सुरक्षित रखा है; इसे बिना मिलान के overwrite नहीं किया गया।','warning');
+                }
+            }else window.__rkLastCloudConflictKeyList='';
+            const missing={};
+            if(!Object.prototype.hasOwnProperty.call(cloudData,changedCloudKey)){
+                const raw=localStorage.getItem(mappedLocalKey);
+                if(raw!==null){try{missing[changedCloudKey]=sanitizeCloudValue(changedCloudKey,JSON.parse(raw));}catch(_){}}
+            }
+            if(Object.keys(missing).length){
+                try{
+                    const result=await commitCloudSyncUpdates(missing,cloudBaseline);
+                    if(!result.committed)showActionMessage('पहली बार Firebase sync में cloud data बदल चुका है; स्थानीय डेटा overwrite नहीं किया गया।','warning');
+                }catch(error){console.error('Firebase initial dataset sync failed',changedCloudKey,error);showActionMessage('Firebase '+changedCloudKey+' पहली बार सेव नहीं हुआ: '+(error.message||'permission denied'),'error');}
+            }
+            if(changedCloudKey==='stock')await seedRentalStockOnlyWhenCloudIsEmpty();
+            cloudInitialLoadedKeys.add(changedCloudKey);
+            if(!window.__rkCloudInitialSnapshotReady&&cloudInitialLoadedKeys.size>=Object.keys(CLOUD_KEY_MAP).length){
+                window.__rkCloudInitialSnapshotReady=true;
+                if(typeof window.loadAllFirebaseData==='function')window.loadAllFirebaseData();
+                if(!window.__rkCloudSyncReady){
+                    window.__rkCloudSyncReady=true;
+                    showActionMessage('Firebase क्लाउड डेटा लोड हो गया','success');
+                }
+            }else if(window.__rkCloudInitialSnapshotReady){
+                renderCloudDataset(mappedLocalKey);
+            }
+        }
+
         function initFirebaseConnection() {
             try {
                 if (!window.firebase || !firebase.database || !firebase.auth) throw new Error('Firebase SDK लोड नहीं हुआ');
@@ -2433,10 +2548,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 firebase.auth().onAuthStateChanged(async (user) => {
                     if (!user) {
                         // Firebase sign-out ends both Google and local-password Admin sessions.
-                        if (dbRef && cloudListenerAttached) {
-                            try { dbRef.off('value'); } catch (error) { console.warn('Admin data listener cleanup failed:', error); }
-                            cloudListenerAttached = false;
-                        }
+                        if (cloudListenerAttached) detachFirebaseDataListeners();
                         updateRkSyncStatus();
                         return;
                     }
@@ -2452,130 +2564,26 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
-                    dbRef.on('value', async (snapshot) => {
-                        const cloudData = snapshot.val() || {};
-                        const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
-                        const pendingCloudBase=safeGetStorage('rkPendingCloudBase',{});
-                        const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
-                        const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));
-                        const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
-                        const pendingConflicts=[];
-                        applyingCloudSnapshot = true;
-                        try {
-                            for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                                if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
-                                    if(batchPendingKeys.has(cloudKey))continue;
-                                    const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                    const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
-                                        ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
-                                    const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,pendingBaseline);
-                                    if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
-                                    else if(reconciliation==='merged'){pendingCloudBase[cloudKey]=remoteValue;cloudBaseline[cloudKey]=remoteValue;}
-                                    else if(reconciliation==='already-committed'){delete pendingCloudBase[cloudKey];cloudBaseline[cloudKey]=remoteValue;}
-                                    if(reconciliation==='merged'||reconciliation==='already-committed'){
-                                        const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
-                                        if(resolvedValue===null)localStorage.removeItem(localKey);
-                                        else if(localKey==='softwareSettings'){
-                                            const existingLocal=safeGetStorage('softwareSettings',{});
-                                            const resolvedSettings={...sanitizeCloudSettings(resolvedValue)};
-                                            for(const secretKey of Object.keys(existingLocal||{})){
-                                                if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
-                                            }
-                                            localStorage.setItem(localKey,JSON.stringify(resolvedSettings));
-                                        }else {
-                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(resolvedValue):normalizeCloudCollection(resolvedValue);
-                                        const merged=localKey==='softwareBookings'
-                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
-                                            :normalized;
-                                        if(merged.length||resolvedValue!==null)localStorage.setItem(localKey,JSON.stringify(merged));
-                                        else localStorage.removeItem(localKey);
-                                    }
-                                    }
-                                    continue;
-                                }
-                                cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                if (Object.prototype.hasOwnProperty.call(cloudData, cloudKey) && cloudData[cloudKey] !== null) {
-                                    if (localKey === 'softwareSettings') {
-                                        const existingLocal = safeGetStorage('softwareSettings', {});
-                                        const cloudSafeSettings = sanitizeCloudSettings(cloudData[cloudKey]);
-                                        const localSettings = { ...cloudSafeSettings };
-                                        for (const secretKey of Object.keys(existingLocal || {})) {
-                                            if (/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey)) localSettings[secretKey] = existingLocal[secretKey];
-                                        }
-                                        localStorage.setItem(localKey, JSON.stringify(localSettings));
-                                        if (JSON.stringify(cloudSafeSettings) !== JSON.stringify(cloudData[cloudKey])) {
-                                            commitCloudSyncUpdates({[cloudKey]:cloudSafeSettings}).then(result=>{
-                                                if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
-                                            }).catch(error=>console.warn('Firebase secret cleanup failed', error));
-                                        }
-                                    } else {
-                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(cloudData[cloudKey]):normalizeCloudCollection(cloudData[cloudKey]);
-                                        const merged=localKey==='softwareBookings'
-                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
-                                            :normalized;
-                                        localStorage.setItem(localKey, JSON.stringify(merged));
-                                    }
-                                }
-                            }
-                            for(const batch of pendingBatches){
-                                batch.baseline=batch.baseline&&typeof batch.baseline==='object'?batch.baseline:{};
-                                for(const cloudKey of Object.keys(batch.updates||{})){
-                                    if(!Object.prototype.hasOwnProperty.call(batch.baseline,cloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,cloudKey))batch.baseline[cloudKey]=null;
-                                }
-                            }
-                            localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
-                            localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingCloudBase));
-                            localStorage.setItem('rkPendingCloudBatches',JSON.stringify(pendingBatches));
-                        } finally { applyingCloudSnapshot = false; }
-                        for (const cloudKey of Object.keys(pendingCloud)) {
-                            // Null is safe only when Firebase has no dataset at all.
-                            if (!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey) && !Object.prototype.hasOwnProperty.call(cloudData,cloudKey)) cloudBaseline[cloudKey]=null;
-                        }
-                        localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
-                        if(pendingConflicts.length){
-                            const conflictKey=pendingConflicts.sort().join(',');
-                            if(window.__rkLastCloudConflictKeyList!==conflictKey){
-                                window.__rkLastCloudConflictKeyList=conflictKey;
-                                showActionMessage('Firebase में '+conflictKey+' पर दूसरे डिवाइस का नया बदलाव मिला। आपका Offline डेटा सुरक्षित रखा है; इसे बिना मिलान के overwrite नहीं किया गया।','warning');
-                            }
-                        }else window.__rkLastCloudConflictKeyList='';
-                        // First-time setup: upload local data only for cloud fields that do not exist yet.
-                        const missing = {};
-                        for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                            if (!Object.prototype.hasOwnProperty.call(cloudData, cloudKey)) {
-                                const raw = localStorage.getItem(localKey);
-                                if (raw !== null) { try { missing[cloudKey] = sanitizeCloudValue(cloudKey, JSON.parse(raw)); } catch (_) {} }
-                            }
-                        }
-                        if (Object.keys(missing).length) {
-                            try {
-                                const result=await commitCloudSyncUpdates(missing);
-                                if(!result.committed)showActionMessage('पहली बार sync में cloud data बदल चुका है; स्थानीय डेटा overwrite नहीं किया गया।','warning');
-                            } catch (e) { console.error('Firebase initial sync failed', e); showActionMessage('क्लाउड सिंक नहीं हुआ: Firebase Realtime Database Rules/permission जाँचें।','error'); }
-                        }
-                        await seedRentalStockOnlyWhenCloudIsEmpty();
-                        if (!window.__rkCloudInitialSnapshotReady) {
-                            window.__rkCloudInitialSnapshotReady = true;
-                        }
-                        // Retry queued offline changes after every server snapshot, not only
-                        // the first login snapshot. This lets a device recover automatically
-                        // when another device changes the same dataset while it was offline.
-                        if (Object.keys(safeGetStorage('rkPendingCloudSync',{})).length) {
-                            // Legacy pending writes are not replayed automatically.
-                        }
-                        if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
-                        if (!window.__rkCloudSyncReady) {
-                            window.__rkCloudSyncReady = true;
-                            showActionMessage('Firebase क्लाउड डेटा लोड हो गया','success');
-                        }
-                    }, (error) => {
-                        cloudListenerAttached = false;
-                        console.error('Firebase read failed:', error);
-                        recoverCloudDataThroughAdminApi(error).then(recovered => {
-                            if (!recovered) showActionMessage('क्लाउड डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
+                    cloudInitialLoadedKeys.clear();
+                    cloudSnapshotProcessing=Promise.resolve();
+                    for(const [localKey,cloudKey] of Object.entries(CLOUD_KEY_MAP)){
+                        const childRef=dbRef.child(cloudKey);
+                        cloudChildRefs.set(cloudKey,childRef);
+                        childRef.on('value',(snapshot)=>{
+                            cloudSnapshotProcessing=cloudSnapshotProcessing
+                                .then(()=>processFirebaseChildSnapshot(localKey,cloudKey,snapshot))
+                                .catch(error=>{
+                                    console.error('Firebase child snapshot processing failed:',cloudKey,error);
+                                    showActionMessage('Firebase '+cloudKey+' डेटा अपडेट नहीं हो सका: '+(error.message||'unknown error'),'error');
+                                });
+                        },(error)=>{
+                            detachFirebaseDataListeners();
+                            console.error('Firebase child read failed:',cloudKey,error);
+                            recoverCloudDataThroughAdminApi(error).then(recovered=>{
+                                if(!recovered)showActionMessage('Firebase '+cloudKey+' डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
+                            });
                         });
-                    });
-                });
+                    }                });
             } catch (e) {
                 console.error('Firebase initialization failed:', e);
                 showActionMessage('Firebase शुरू नहीं हुआ: '+e.message,'error');
@@ -3321,7 +3329,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:safeValue;
                 const localMerged=persistMergedCloudValue(cloudKey,safeValue,committedValue);
-                if(localMerged&&typeof loadAllFirebaseData==='function')loadAllFirebaseData();
+                if(localMerged)renderCloudDataset(key);
                 updateRkSyncStatus();
                 return true;
             }).catch(error=>{
