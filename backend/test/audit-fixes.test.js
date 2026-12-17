@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+const whatsapp = readFileSync(new URL('../src/whatsapp.js', import.meta.url), 'utf8');
 
 test('Admin Firebase reads subscribe per dataset instead of downloading the whole ERP root on every change', () => {
   assert.doesNotMatch(html, /dbRef\.on\('value'/);
@@ -101,7 +102,9 @@ test('Booking confirmation, Dispatch, Return and bill adjustment automatically s
 
 test('WhatsApp PDF supports approved DOCUMENT-header templates outside the customer-service text window', () => {
   assert.match(server, /async function sendWhatsAppTemplate\([\s\S]*documentHeader = null/);
-  assert.match(server, /type:'header',parameters:\[\{type:'document',document:\{id:String\(documentHeader\.mediaId\)/);
+  assert.match(server, /buildWhatsAppTemplateComponents\(parameters,documentHeader\)/);
+  assert.match(whatsapp, /type: 'header'/);
+  assert.match(whatsapp, /type: 'document'/);
   assert.match(server, /item\.document\?\.mediaId && item\.template\?\.documentHeader === true/);
   assert.match(server, /configuredDocumentTemplate\.documentHeader===true/);
   assert.match(server, /templateParams\.length!==definition\.parameterCount/);
