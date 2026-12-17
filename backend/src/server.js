@@ -1103,9 +1103,9 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
-async function uploadWhatsAppDocumentMedia(buffer, filename) {
+async function uploadWhatsAppDocumentMedia(buffer, filename, phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
   if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version=process.env.WHATSAPP_API_VERSION||'v23.0';
   const form=new FormData();
@@ -1120,9 +1120,9 @@ async function uploadWhatsAppDocumentMedia(buffer, filename) {
   if(!response.ok||!data.id)throw buildWhatsAppProviderError(data,response.status);
   return data.id;
 }
-async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
+async function sendWhatsAppDocument(to, mediaId, filename, caption='', phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
   if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version=process.env.WHATSAPP_API_VERSION||'v23.0';
   const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{
@@ -1134,9 +1134,9 @@ async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
   if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
-async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
+async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi', phoneIdOverride) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
@@ -1243,9 +1243,12 @@ async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, te
   if (!normalizedTo) throw new Error('WhatsApp ग्राहक का मोबाइल नंबर सही नहीं है।');
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
+  const waSettings = await storeGet('tent_erp_data/settings').catch(() => ({})) || {};
+  const phoneNumberId = String(waSettings.waPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   const record = {
     id, idempotencyKey: String(idempotencyKey), to: normalizedTo,
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null, document: document && typeof document === 'object' ? document : null,
+    phoneNumberId,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
   };
@@ -1272,12 +1275,12 @@ async function deliverWhatsAppOutboxItem(id) {
   if (!item || !claimed) return { skipped:true };
   try {
     const provider = item.document?.mediaId
-      ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body)
+      ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body, item.phoneNumberId)
       : item.template?.templateName
-        ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
+        ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId)
         : Array.isArray(item.buttons) && item.buttons.length
-        ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
-        : await sendWhatsAppText(item.to, item.body);
+        ? await sendWhatsAppButtons(item.to, item.body, item.buttons, item.phoneNumberId)
+        : await sendWhatsAppText(item.to, item.body, item.phoneNumberId);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
     await storeSet(path, { ...item, status:'sent', providerMessageId, lastProviderStatusKey:null, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
     if (providerMessageId) {
@@ -1317,7 +1320,7 @@ async function sendOtpProvider(phone, otp, channel, settings = {}) {
   if (channel === 'whatsapp') {
     const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
     if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
-    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'));
+    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),settings.waPhoneId);
   }
   if (provider === 'twilio') {
     const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
@@ -1747,7 +1750,8 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     const wabaId=String(settings.waBusinessAccountId||process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
     const version=process.env.WHATSAPP_API_VERSION||'v23.0';
     const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
-    const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    const phoneId=String(settings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    result.credentials.phoneNumberIdConfigured=!!phoneId;
     if(token&&phoneId){
       result.phoneNumber.checked=true;
       try{
@@ -2802,9 +2806,14 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     if(!adminApp)throw new Error('Firebase Admin is not configured.');
     const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
-    const idempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const idempotencyKey=legacyIdempotencyKey+':'+normalizedTo;
     const existingId=phoneKey(idempotencyKey);
-    const existing=await storeGet('erpData/whatsappOutbox/'+existingId);
+    let existing=await storeGet('erpData/whatsappOutbox/'+existingId);
+    if(!existing){
+      const legacyExisting=await storeGet('erpData/whatsappOutbox/'+phoneKey(legacyIdempotencyKey));
+      if(legacyExisting&&normalizeWhatsAppPhone(legacyExisting.to)===normalizedTo)existing=legacyExisting;
+    }
     if(existing){
       if(['sent','delivered','read'].includes(String(existing.status||''))){
         return res.json({ok:true,duplicate:true,sent:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,archiveSaved:existing.document?.archiveSaved===true});
@@ -2820,6 +2829,8 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       }
       return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
     }
+    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
+    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
@@ -2831,7 +2842,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       console.error('WhatsApp PDF Firebase Storage archive failed:',archiveError);
     }
     const filename=safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf';
-    const mediaId=await uploadWhatsAppDocumentMedia(buffer,filename);
+    const mediaId=await uploadWhatsAppDocumentMedia(buffer,filename,phoneNumberId);
     const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,null,{
       mediaId,filename,storagePath:archiveSaved?objectPath:null,archiveSaved,archiveError,documentType:parsed.data.documentType,sha256:digest
     });
