@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { getWhatsAppPaymentReminderStage, getWhatsAppPaymentReminderDelivery } from '../src/whatsapp-reminders.js';
 
 test('starts payment reminders exactly 30 days after the recorded return date', () => {
@@ -67,4 +68,11 @@ test('new reminder queue outcomes distinguish sent, skipped and retry-pending', 
   assert.deepEqual(getWhatsAppPaymentReminderDelivery({ sent: true }), { status: 'sent', sent: true, reason: null });
   assert.deepEqual(getWhatsAppPaymentReminderDelivery({ skipped: true, reason: 'template-not-configured' }), { status: 'skipped', sent: false, reason: 'template-not-configured' });
   assert.deepEqual(getWhatsAppPaymentReminderDelivery({ sent: false, error: 'Meta unavailable' }), { status: 'retry-pending', sent: false, reason: 'Meta unavailable' });
+});
+
+
+test('reminder sweep reads the existing outbox record before classifying a duplicate', () => {
+  const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.match(server, /queued\.duplicate === true[\s\S]{0,180}storeGet\('erpData\/whatsappOutbox\/' \+ queued\.id\)/);
+  assert.match(server, /getWhatsAppPaymentReminderDelivery\(queued, existingOutboxItem\)/);
 });
