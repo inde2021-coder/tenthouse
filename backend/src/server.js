@@ -1874,7 +1874,7 @@ app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async
     );
     if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
     const result=await deliverWhatsAppOutboxItem(req.params.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:result.sent?'sent':'retry'},note:'Admin manually retried WhatsApp outbox message'});
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:result.sent?'sent':result.terminal?'dead-letter':result.skipped?'skipped':'retry'},note:'Admin manually retried WhatsApp outbox message'});
     res.json({ok:true,result});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
