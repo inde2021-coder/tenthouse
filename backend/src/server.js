@@ -92,7 +92,7 @@ let adminAuth = null;
 let adminCredential = null;
 let firebaseDatabaseURL = '';
 const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
-const configuredFirebaseStorageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || 'rktentonline.firebasestorage.app').trim();
+const configuredFirebaseStorageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || '').trim();
 const isFirebaseDatabaseEmulator = process.env.NODE_ENV !== 'production' && Boolean(process.env.FIREBASE_DATABASE_EMULATOR_HOST) && configuredFirebaseProjectId.startsWith('demo-');
 try {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -112,7 +112,8 @@ try {
     throw new Error('Firebase service-account project_id does not match FIREBASE_PROJECT_ID.');
   }
   if (serviceAccount && databaseURL) {
-    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL, storageBucket: configuredFirebaseStorageBucket });
+    const storageBucket = configuredFirebaseStorageBucket || String(serviceAccount.storage_bucket || serviceAccount.storageBucket || '').trim();
+    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL, ...(storageBucket ? { storageBucket } : {}) });
     adminCredential = adminApp.options.credential;
     firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
     adminDb = getDatabase(adminApp);
@@ -126,6 +127,10 @@ try {
   }
 } catch (error) {
   console.error('Firebase Admin initialization failed:', error.message);
+}
+
+function firebaseStorageBucketName() {
+  return configuredFirebaseStorageBucket || String(adminApp?.options?.storageBucket || '').trim();
 }
 
 // Use the authenticated HTTPS REST endpoint for small serverless reads. The
@@ -1045,6 +1050,9 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
   const otpSettings=await storeGet('tent_erp_data/settings').catch(()=>null);
+  const whatsappPhoneNumberId=String(otpSettings?.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const whatsappAccessTokenConfigured=!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
+  const whatsappDocumentArchiveConfigured=!!(adminApp&&firebaseStorageBucketName());
   const provider = String(otpSettings?.smsGatewayProvider || process.env.OTP_PROVIDER || 'none').toLowerCase();
   const secretOk = (process.env.OTP_HMAC_SECRET || '').length >= 32 && !/replace_with|unsafe-dev/i.test(process.env.OTP_HMAC_SECRET || '');
   const templateId=String(otpSettings?.smsTemplateId || process.env.MSG91_TEMPLATE_ID || '').trim();
@@ -1059,9 +1067,10 @@ app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
     otpHmacSecret: secretOk,
     otpProvider: provider,
     smsOtpReady: otpReady,
-    whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
-    whatsappOtpReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
-    whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
+    whatsappSendReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId),
+    whatsappOtpReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
+    whatsappDocumentReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId && adminApp && adminDb),
+    whatsappDocumentArchiveReady: whatsappDocumentArchiveConfigured,
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
     persistentDatabaseReady: !!adminDb
@@ -1744,7 +1753,7 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     ok:true,
     credentials:{accessTokenConfigured:!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim(),phoneNumberIdConfigured:!!String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim(),appSecretConfigured:!!String(process.env.WHATSAPP_APP_SECRET||'').trim(),webhookVerifyTokenConfigured:!!String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||'').trim()},
     phoneNumber:{checked:false,ok:false},
-    storage:{bucket:configuredFirebaseStorageBucket,checked:false,exists:false},
+    storage:{bucket:firebaseStorageBucketName()||null,checked:false,exists:false},
     templates:{}
   };
   try{
@@ -1763,10 +1772,12 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
       }catch(error){result.phoneNumber={checked:true,ok:false,error:{message:String(error.message||error).slice(0,300)}};}
     }
     try{
-      const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+      const bucketName=firebaseStorageBucketName();
+      if(!bucketName)throw new Error('FIREBASE_STORAGE_BUCKET is not configured and the service account has no default storage_bucket.');
+      const bucket=getStorage(adminApp).bucket(bucketName);
       const [exists]=await bucket.exists();
-      result.storage={bucket:configuredFirebaseStorageBucket,checked:true,exists:exists===true,error:exists?null:'Configured Firebase Storage bucket does not exist or is not accessible.'};
-    }catch(error){result.storage={bucket:configuredFirebaseStorageBucket,checked:true,exists:false,error:String(error.message||error).slice(0,300)};}
+      result.storage={bucket:bucketName,checked:true,exists:exists===true,error:exists?null:'Configured Firebase Storage bucket does not exist or is not accessible.'};
+    }catch(error){result.storage={bucket:firebaseStorageBucketName()||null,checked:true,exists:false,error:String(error.message||error).slice(0,300)};}
     const templateKeys=Object.keys(CUSTOMER_WHATSAPP_TEMPLATES);
     for(const key of templateKeys){
       const definition=CUSTOMER_WHATSAPP_TEMPLATES[key];
@@ -2859,7 +2870,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
-      const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+      const bucket=getStorage(adminApp).bucket(firebaseStorageBucketName()||undefined);
       await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
       archiveSaved=true;
     }catch(storageError){
