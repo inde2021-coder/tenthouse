@@ -128,3 +128,14 @@ test('Meta WhatsApp provider error formatter has a useful fallback and caps outp
   const error = buildWhatsAppProviderError({ error: { message: 'x'.repeat(600) } }, 400);
   assert.equal(error.message.length, 500);
 });
+
+
+test('normalizes Indian WhatsApp numbers and rejects malformed recipients', async () => {
+  const { normalizeWhatsAppPhone } = await import('../src/whatsapp.js');
+  assert.equal(normalizeWhatsAppPhone('9876543210'), '919876543210');
+  assert.equal(normalizeWhatsAppPhone('+91 98765-43210'), '919876543210');
+  assert.equal(normalizeWhatsAppPhone('09876543210'), '919876543210');
+  assert.equal(normalizeWhatsAppPhone('00919876543210'), '919876543210');
+  assert.equal(normalizeWhatsAppPhone('12345'), '');
+  assert.equal(normalizeWhatsAppPhone(''), '');
+});
