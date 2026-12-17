@@ -172,6 +172,7 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
     clearTimeout(timeout);
   }
 }
+const normalizeOtpPhone = value => { const digits=String(value||'').replace(/\D/g,''); return digits.length===10?'+91'+digits:'+'+digits; };
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
@@ -1328,7 +1329,7 @@ app.post('/api/otp/verify', otpVerifyLimiter, requireDurableStore, async (req, r
       const verificationToken=crypto.randomBytes(32).toString('base64url');
       const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
       const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
-      const saved=await storeCreateIfAbsent(tokenPath,{phone,expires:Date.now()+10*60_000,used:false,createdAt:new Date().toISOString()});
+      const saved=await storeCreateIfAbsent(tokenPath,{phone:normalizeOtpPhone(phone),expires:Date.now()+10*60_000,used:false,createdAt:new Date().toISOString()});
       if(!saved)return res.status(503).json({verified:false,error:'OTP सत्यापन टिकट सुरक्षित नहीं हो पाया। कृपया नया OTP लें।'});
       return res.set('Cache-Control','no-store').json({verified:true,verificationToken,expiresIn:600});
     }
@@ -1813,7 +1814,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
       const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
       const consumed=await storeTransitionRecord(tokenPath,
-        record=>record?.phone===parsed.data.mob&&!record.used&&Number(record.expires)>Date.now(),
+        record=>record?.phone===normalizeOtpPhone(parsed.data.mob)&&!record.used&&Number(record.expires)>Date.now(),
         record=>({...record,used:true,usedAt:new Date().toISOString()}));
       if(!consumed)return res.status(403).json({error:'OTP सत्यापन समाप्त, उपयोग किया हुआ या इस मोबाइल नंबर से मेल नहीं खाता। दोबारा OTP verify करें।',code:'otp_verification_invalid'});
     }
