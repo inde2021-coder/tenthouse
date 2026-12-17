@@ -175,6 +175,35 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
 }
 const normalizeOtpPhone = value => { const digits=String(value||'').replace(/\D/g,''); return digits.length===10?'+91'+digits:'+'+digits; };
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
+async function firebaseRestWrite(path, value, { method = 'PUT', timeoutMs = 12000 } = {}) {
+  if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
+  const tokenResult = await adminCredential.getAccessToken();
+  const accessToken = tokenResult?.access_token;
+  if (!accessToken) throw new Error('Firebase service-account access token is unavailable.');
+  const safePath = String(path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const url = new URL(`${firebaseDatabaseURL}/${safePath}.json`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', ...(method === 'DELETE' ? {} : { 'Content-Type': 'application/json' }) },
+      ...(method === 'DELETE' ? {} : { body: JSON.stringify(value === undefined ? null : value) }),
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`Firebase database write failed (HTTP ${response.status})${detail ? ': ' + detail.slice(0, 240) : ''}`);
+    }
+    return method === 'DELETE' ? undefined : await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`Firebase database write timed out after ${timeoutMs}ms.`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
   // realtime .get() can leave a Vercel invocation pending until its 300s timeout.
@@ -183,12 +212,14 @@ async function storeGet(path) {
   return memoryStore.has(path) ? memoryStore.get(path) : null;
 }
 async function storeSet(path, value) {
-  if (adminDb) { await adminDb.ref(path).set(value); return value; }
+  if (adminDb && isFirebaseDatabaseEmulator) { await adminDb.ref(path).set(value); return value; }
+  if (adminDb) { await firebaseRestWrite(path, value, { method: 'PUT', timeoutMs: 12000 }); return value; }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
   memoryStore.set(path, value); return value;
 }
 async function storeDelete(path) {
-  if (adminDb) { await adminDb.ref(path).remove(); return; }
+  if (adminDb && isFirebaseDatabaseEmulator) { await adminDb.ref(path).remove(); return; }
+  if (adminDb) { await firebaseRestWrite(path, null, { method: 'DELETE', timeoutMs: 12000 }); return; }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
   memoryStore.delete(path);
 }
@@ -1126,26 +1157,39 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
 // Meta template names are configurable because each business account has its own
 // approved names. Defaults preserve the existing account configuration.
 const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
-  pending: { name:process.env.WHATSAPP_TEMPLATE_PENDING || 'booking_pending', language:'en' },
-  confirmation: { name:process.env.WHATSAPP_TEMPLATE_CONFIRMATION || 'booking_confirmation_', language:'en' },
-  due: { name:process.env.WHATSAPP_TEMPLATE_DUE || 'due_payment_reminder', language:'hi' },
-  rejected: { name:process.env.WHATSAPP_TEMPLATE_REJECTED || 'booking_reject_', language:'en' },
-  bill: { name:process.env.WHATSAPP_TEMPLATE_BILL || 'bill_inovice', language:'hi' },
-  returned: { name:process.env.WHATSAPP_TEMPLATE_RETURNED || 'item_return', language:'hi' },
-  dispatched: { name:process.env.WHATSAPP_TEMPLATE_DISPATCHED || 'item_dispached', language:'hi' }
+  pending: { envName:'WHATSAPP_TEMPLATE_PENDING', languageEnv:'WHATSAPP_TEMPLATE_PENDING_LANGUAGE', defaultLanguage:'en', parameterCount:3 },
+  confirmation: { envName:'WHATSAPP_TEMPLATE_CONFIRMATION', languageEnv:'WHATSAPP_TEMPLATE_CONFIRMATION_LANGUAGE', defaultLanguage:'en', parameterCount:2 },
+  due: { envName:'WHATSAPP_TEMPLATE_DUE', languageEnv:'WHATSAPP_TEMPLATE_DUE_LANGUAGE', defaultLanguage:'hi', parameterCount:3 },
+  rejected: { envName:'WHATSAPP_TEMPLATE_REJECTED', languageEnv:'WHATSAPP_TEMPLATE_REJECTED_LANGUAGE', defaultLanguage:'en', parameterCount:4 },
+  bill: { envName:'WHATSAPP_TEMPLATE_BILL', languageEnv:'WHATSAPP_TEMPLATE_BILL_LANGUAGE', defaultLanguage:'hi', parameterCount:5 },
+  returned: { envName:'WHATSAPP_TEMPLATE_RETURNED', languageEnv:'WHATSAPP_TEMPLATE_RETURNED_LANGUAGE', defaultLanguage:'hi', parameterCount:4 },
+  dispatched: { envName:'WHATSAPP_TEMPLATE_DISPATCHED', languageEnv:'WHATSAPP_TEMPLATE_DISPATCHED_LANGUAGE', defaultLanguage:'hi', parameterCount:3 }
 });
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
   const to=normalizeWhatsAppPhone(booking.mob || booking.whatsappFrom);
   if (!to) return { skipped:true, reason:'invalid-customer-mobile' };
-  const selected=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
-  if (!selected) return { skipped:true, reason:'unknown-template' };
+  const definition=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
+  if (!definition) return { skipped:true, reason:'unknown-template' };
+  let settings={};
+  try { settings=await storeGet('tent_erp_data/settings') || {}; }
+  catch (error) { console.error('WhatsApp template settings read failed:',error.message); return { skipped:true, reason:'template-settings-unavailable' }; }
+  const saved=settings.whatsappTemplates && typeof settings.whatsappTemplates==='object' ? settings.whatsappTemplates[templateKey] || {} : {};
+  const templateName=String(saved.name || process.env[definition.envName] || '').trim();
+  const language=String(saved.language || process.env[definition.languageEnv] || definition.defaultLanguage).trim();
+  if (!templateName) return { skipped:true, reason:'template-not-configured', templateKey, requiredParameters:definition.parameterCount };
+  if (!/^[a-z0-9_]{1,512}$/i.test(templateName) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(language)) {
+    return { skipped:true, reason:'invalid-template-configuration', templateKey };
+  }
+  if (!Array.isArray(parameters) || parameters.length !== definition.parameterCount) {
+    return { skipped:true, reason:'template-parameter-count-mismatch', templateKey, requiredParameters:definition.parameterCount };
+  }
   return queueWhatsAppMessage(
     'customer-template:'+String(booking.id)+':'+String(eventKey),
     to,
     'Tent House booking update',
     null,
-    { templateName:selected.name, templateParams:parameters.map(value=>String(value ?? '-')), language:selected.language }
+    { templateName, templateParams:parameters.map(value=>String(value ?? '-')), language }
   );
 }
 async function queueBookingWhatsAppAlert(booking, eventKey, message) {
@@ -1169,8 +1213,9 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  // Use the owner's approved English Meta template by default; allow a dedicated override.
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_PENDING || settings.whatsappTemplates?.pending?.name || '').trim();
+  if (!templateName) return { skipped:true, reason:'admin-alert-template-not-configured' };
+  const language = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_LANGUAGE || settings.whatsappTemplates?.pending?.language || process.env.WHATSAPP_TEMPLATE_PENDING_LANGUAGE || 'en').trim();
   const message = [
     'नई Tent House बुकिंग',
     'Booking: ' + String(booking.bookingNo || booking.id),
@@ -1184,7 +1229,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language:'en' }
+    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language }
   );
 }
 
