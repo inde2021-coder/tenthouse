@@ -4078,7 +4078,7 @@ test('customer booking tracker exposes a server-validated balance gateway action
   assert.match(backend, /dueAmount:Math\.max\(0,Number\(booking\.dueAmount\)\|\|0\)/);
   assert.match(backend, /amount>due\+0\.001/);
   assert.match(html, /window\.startCustomerBalanceGatewayPayment = async function\(\)/);
-  assert.match(html, /gatewayDue>0&&!\['Cancelled','Rejected'\]\.includes\(String\(b\.status\|\|'\)\)/);
+  assert.match(html, /gatewayDue>0&&!\['Cancelled','Rejected'\]\.includes\(String\(b\.status\|\|''\)\)/);
   assert.match(html, /startCustomerGatewayCheckout\(api,\{id:String\(tracked\.id\),bookingNo:tracked\.bookingNo\},Number\(tracked\.dueAmount\),String\(tracked\.mobile\)\)/);
 });
 
@@ -4090,8 +4090,8 @@ test('gateway advances cannot be manually marked paid by Admin', () => {
 });
 
 test('verified gateway installments count toward online payment ledger totals', () => {
-  assert.match(html, /method==='upi'\?'UPI किस्त':\(method==='razorpay'\|\|method==='cashfree'\|\|method==='phonepe'\?'Gateway किस्त/);
-  assert.match(html, /if\(isCash\)cashSum\+=amount;else onlineSum\+=amount/);
+  assert.match(html, /isGateway=\['razorpay','cashfree','phonepe'\]\.includes\(method\)/);
+  assert.match(html, /if\(isCash\)cashSum\+=amount;else if\(isUpi\|\|isGateway\)onlineSum\+=amount/);
 });
 
 test('customer payment defaults to Cash and reveals advance amount or QR only for the selected mode', () => {
