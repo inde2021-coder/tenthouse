@@ -28,7 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
-import { getGatewayCredentialStatus } from './payment-gateways.js';
+import { createProviderOrder, getGatewayCredentialStatus } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -2693,6 +2693,81 @@ app.get('/api/admin/payments/gateway-status', authAdmin, requireDurableStore, as
   } catch (error) {
     return res.status(503).json({ error:'Gateway configuration could not be checked.' });
   }
+});
+const gatewayOrderLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'बहुत अधिक payment प्रयास; कुछ देर बाद प्रयास करें।' } });
+app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  const parsed = z.object({
+    bookingId:z.string().trim().min(1).max(40),
+    mobile:z.string().trim().regex(/^\+?[1-9]\d{9,14}$/),
+    amount:z.number().finite().positive().max(10_000_000),
+    idempotencyKey:z.string().trim().regex(/^[A-Za-z0-9_-]{12,100}$/)
+  }).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Booking ID, registered mobile, payment amount and unique request key are required.'});
+  try {
+    const mobile=parsed.data.mobile.replace(/\D/g,'').slice(-10);
+    const collection=await storeGet('erpData/customerBookings');
+    const entries=Array.isArray(collection)?collection.map((row,index)=>[String(index),row]):Object.entries(collection||{});
+    const matches=entries.filter(([key,row])=>row&&String(row.id??key)===parsed.data.bookingId&&String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+    if(matches.length!==1)return res.status(matches.length?409:404).json({error:'Booking ID और registered mobile का मिलान नहीं हुआ।'});
+    const [bookingKey,booking]=matches[0];
+    const settings=await storeGet('tent_erp_data/settings')||{};
+    const provider=String(settings.paymentGatewayProvider||'none').toLowerCase();
+    const mode=String(settings.paymentGatewayMode||'test').toLowerCase();
+    if(settings.paymentGatewayEnabled!==true||!['razorpay','cashfree','phonepe'].includes(provider))
+      return res.status(409).json({error:'Online gateway अभी Admin Settings में enabled नहीं है।'});
+    const credentialStatus=getGatewayCredentialStatus(provider,mode);
+    if(!credentialStatus.configured)return res.status(503).json({error:'Selected gateway के server credentials इस mode में configure नहीं हैं।'});
+    const due=Math.max(0,Number(booking.dueAmount)||0);
+    const amount=Math.round(parsed.data.amount*100)/100;
+    if(!(due>0))return res.status(409).json({error:'इस booking में अभी payable due amount उपलब्ध नहीं है। Admin से bill/due update कराएँ।'});
+    if(amount>due+0.001)return res.status(400).json({error:'Payment amount booking के current due से अधिक नहीं हो सकता।',dueAmount:due});
+    if(['Rejected','Cancelled'].includes(String(booking.status||'')))return res.status(409).json({error:'Cancelled या rejected booking पर payment स्वीकार नहीं है।'});
+    const idemHash=phoneKey(parsed.data.idempotencyKey);
+    const idemPath='erpPrivate/paymentGatewayRequests/'+idemHash;
+    const prior=await storeGet(idemPath);
+    if(prior?.orderId){
+      const existing=await storeGet('erpData/paymentGatewayOrders/'+prior.orderId);
+      if(existing&&existing.bookingId===parsed.data.bookingId&&Number(existing.amount)===amount&&existing.provider===provider&&existing.status==='created')
+        return res.set('Cache-Control','no-store').json({ok:true,order:existing,checkout:existing.checkout,idempotent:true});
+      return res.status(409).json({error:'यह payment request key पहले उपयोग हो चुकी है। नई कोशिश के लिए नया request key बनाएँ।'});
+    }
+    const orderId='th_'+Date.now().toString(36)+'_'+crypto.randomBytes(8).toString('hex');
+    const origin=String(process.env.PUBLIC_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app').replace(/\/$/,'');
+    const providerOrder=await createProviderOrder({
+      provider,mode,amount:Math.round(amount*100),orderId,
+      customer:{id:parsed.data.bookingId,phone:mobile},origin
+    });
+    const record={
+      id:orderId,bookingId:parsed.data.bookingId,bookingKey,bookingSource:'customer-portal',
+      amount,currency:'INR',provider,mode,status:'created',
+      providerOrderId:providerOrder.providerOrderId,checkout:providerOrder.checkout,
+      customerMobileHash:phoneKey(mobile),idempotencyHash:idemHash,
+      createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+    };
+    const saved=await storeCreateIfAbsent('erpData/paymentGatewayOrders/'+orderId,record);
+    if(!saved)return res.status(409).json({error:'Payment order ID collision; कृपया पुनः प्रयास करें।'});
+    const claimed=await storeCreateIfAbsent(idemPath,{orderId,createdAt:record.createdAt});
+    if(!claimed){
+      await storeDelete('erpData/paymentGatewayOrders/'+orderId).catch(()=>{});
+      return res.status(409).json({error:'यह payment request पहले ही process हो रही है।'});
+    }
+    await appendAuditEvent({action:'gateway_payment_order_created',entityType:'payment_gateway_order',entityId:orderId,after:{provider,mode,amount,status:record.status},source:'customer-portal',note:'Provider order created; payment not yet verified'});
+    return res.status(201).set('Cache-Control','no-store').json({ok:true,order:{id:orderId,provider,mode,amount,currency:'INR',status:'created'},checkout:providerOrder.checkout});
+  } catch(error) {
+    console.error('Gateway order creation failed:',error.message);
+    return res.status(502).json({error:'Payment order create नहीं हो पाया। कुछ देर बाद पुनः प्रयास करें।'});
+  }
+});
+app.get('/api/customer/payments/gateway/:id', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  if(!/^th_[a-z0-9_]{10,60}$/i.test(req.params.id))return res.status(400).json({error:'Invalid payment order ID.'});
+  const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
+  if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'Registered mobile is required.'});
+  try {
+    const order=await storeGet('erpData/paymentGatewayOrders/'+req.params.id);
+    if(!order||order.bookingSource!=='customer-portal'||order.customerMobileHash!==phoneKey(mobile))
+      return res.status(404).json({error:'Payment order not found.'});
+    return res.set('Cache-Control','no-store').json({ok:true,order:{id:order.id,bookingId:order.bookingId,amount:order.amount,currency:order.currency,provider:order.provider,status:order.status,createdAt:order.createdAt,paidAt:order.paidAt||null}});
+  } catch(error){return res.status(503).json({error:'Payment status is temporarily unavailable.'});}
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
   const parsed = z.object({ bookingId:z.string().min(1).max(100), bookingSource:z.enum(['admin','customer-portal','whatsapp']).default('admin'), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
