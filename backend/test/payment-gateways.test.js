@@ -7,6 +7,9 @@ import {
   verifyRazorpayPaymentSignature,
   verifyCashfreeWebhookSignature,
   verifyPhonePeBasicWebhook,
+  verifyRazorpayWebhookSignature,
+  getGatewayWebhookSecret,
+  isCashfreeWebhookTimestampFresh,
   resetPhonePeTokenCacheForTests
 } from '../src/payment-gateways.js';
 
@@ -51,4 +54,28 @@ test('PhonePe SHA webhook auth verifies SHA256 username:password', () => {
 test('PhonePe token cache can be reset between isolated tests', () => {
   resetPhonePeTokenCacheForTests();
   assert.equal(true, true);
+});
+
+test('Razorpay webhook signature verifies exact raw bytes', () => {
+  const secret='razorpay-webhook-secret', rawBody=Buffer.from('{"event":"payment.captured"}');
+  const signature=crypto.createHmac('sha256',secret).update(rawBody).digest('hex');
+  assert.equal(verifyRazorpayWebhookSignature({rawBody,signature,secret}),true);
+  assert.equal(verifyRazorpayWebhookSignature({rawBody:Buffer.from('{}'),signature,secret}),false);
+  assert.equal(verifyRazorpayWebhookSignature({rawBody,signature:'',secret}),false);
+});
+
+test('Cashfree webhook replay timestamp helper rejects stale and malformed values', () => {
+  const now=1_765_000_000_000;
+  assert.equal(isCashfreeWebhookTimestampFresh(String(now),now),true);
+  assert.equal(isCashfreeWebhookTimestampFresh(String(now-6*60_000),now),false);
+  assert.equal(isCashfreeWebhookTimestampFresh('not-a-time',now),false);
+});
+
+test('Webhook secrets are selected by provider and environment mode', () => {
+  process.env.RAZORPAY_TEST_WEBHOOK_SECRET='test-hook';
+  process.env.RAZORPAY_LIVE_WEBHOOK_SECRET='live-hook';
+  assert.equal(getGatewayWebhookSecret('razorpay','test'),'test-hook');
+  assert.equal(getGatewayWebhookSecret('razorpay','live'),'live-hook');
+  delete process.env.RAZORPAY_TEST_WEBHOOK_SECRET;
+  delete process.env.RAZORPAY_LIVE_WEBHOOK_SECRET;
 });
