@@ -1551,6 +1551,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     <li class="menu-item" onclick="switchTab('master-ledger', this)"><i class="fa-solid fa-book"></i> मास्टर हिसाब-किताब</li>
                     <li class="menu-item" onclick="switchTab('customer-list', this)"><i class="fa-solid fa-users"></i> कस्टमर्स</li>
                     <li class="menu-item" onclick="switchTab('booking-list', this)"><i class="fa-solid fa-calendar-check"></i> बुकिंग्स</li>
+                    <li class="menu-item" onclick="rkOpenAdminBookingSearch(this)"><i class="fa-solid fa-magnifying-glass"></i> बुकिंग सर्च</li>
                     <li class="menu-item" onclick="switchTab('dispatch', this)"><i class="fa-solid fa-truck"></i> डिस्पैच</li>
                     <li class="menu-item" onclick="switchTab('return', this)"><i class="fa-solid fa-camera"></i> रिटर्न</li>
                     <li class="menu-item" onclick="switchTab('missing-item', this)"><i class="fa-solid fa-triangle-exclamation"></i> मिसिंग लिस्ट</li>
@@ -4248,6 +4249,22 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const item = Array.from(document.querySelectorAll('#adminPanel .menu-item'))
                 .find(node => node.getAttribute('onclick')?.includes(`'${tabId}'`) || node.getAttribute('onclick')?.includes(`"${tabId}"`));
             return switchTab(tabId, item || null);
+        }
+
+        // Dedicated Admin shortcut for finding customer bookings by ID, name,
+        // mobile number or date. It reuses the existing table filter and data.
+        function rkOpenAdminBookingSearch(element) {
+            const opened = switchTab('booking-list', element || null);
+            if (!opened) return false;
+            const focusSearch = () => {
+                const input = document.querySelector('#adminPanel #booking-list .table-search-input');
+                if (input) input.focus({ preventScroll: true });
+            };
+            focusSearch();
+            if (!document.querySelector('#adminPanel #booking-list .table-search-input')) {
+                setTimeout(focusSearch, 80);
+            }
+            return true;
         }
 
         function changeCalendarMonth(direction) {
