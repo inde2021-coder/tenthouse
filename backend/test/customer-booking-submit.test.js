@@ -13,7 +13,7 @@ function extractSubmitHandler() {
   return html.slice(start, end);
 }
 
-function createHarness(fetchImpl) {
+function createHarness(fetchImpl, options = {}) {
   const values = {
     portalCustName: 'Test Customer',
     portalCustMob: '9876543210',
@@ -41,8 +41,8 @@ function createHarness(fetchImpl) {
       removeItem(key) { storage.delete(key); }
     },
     customerCart: [{ name: 'Thali', qty: 10, source: 'admin' }],
-    safeGetStorage(key, fallback) { return key === 'softwareSettings' ? { otpChannel: 'off' } : savedBookings.length ? savedBookings : fallback; },
-    safeSetStorage(key, value) { if (key === 'softwareBookings') savedBookings = value; },
+    safeGetStorage(key, fallback) { return key === 'softwareSettings' ? (options.settings || { otpChannel: 'off' }) : savedBookings.length ? savedBookings : fallback; },
+    safeSetStorage(key, value) { if (key === 'softwareBookings') { if (options.failLocalBookingCache) return false; savedBookings = value; } return true; },
     getBackendApiUrl() { return 'https://tenthouse.test/'; },
     showActionMessage(message, type) { messages.push({ message, type }); },
     renderCustomerCart() {},
@@ -79,6 +79,23 @@ test('customer booking submit sends one validated JSON request and only clears t
   assert.equal(harness.savedBookings[0].id, '900001');
   assert.equal(harness.storage.has('rkPendingCustomerBookingRequest'), false);
   assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
+});
+
+test('customer booking still confirms server-saved booking when large stamp settings fill local cache', async () => {
+  const largeLegacyStamp = 'data:image/png;base64,' + 'A'.repeat(900000);
+  const harness = createHarness(async () => ({
+    ok: true, async json() { return { ok: true, booking: { id: '900099', bookingNo: 1099 } }; }
+  }), {
+    settings: { otpChannel: 'off', dispatchStamp: largeLegacyStamp, returnStamp: largeLegacyStamp },
+    failLocalBookingCache: true
+  });
+  await harness.sandbox.saveCustomerBooking({ preventDefault() {}, target: harness.form });
+  assert.equal(harness.resetCount, 1, 'server confirmation permits clearing the submitted form');
+  assert.equal(harness.sandbox.customerCart.length, 0);
+  assert.equal(harness.sandbox.__rkCustomerBookingInProgress, false);
+  assert.ok(harness.messages.some(entry => entry.type === 'warning' && /बुकिंग सर्वर पर सुरक्षित/.test(entry.message)));
+  assert.ok(harness.messages.some(entry => entry.type === 'alert' && /#1099/.test(entry.message)));
+  assert.ok(!harness.messages.some(entry => entry.type === 'error' && /बुकिंग सर्वर पर नहीं पहुँची/.test(entry.message)));
 });
 
 test('customer booking submit preserves form and cart when the API rejects the request', async () => {

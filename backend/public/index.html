@@ -3774,11 +3774,49 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         }
 
         // Compress and save multiple Hero photos sequentially to keep storage usage controlled.
+        async function rkCompressStampImageSource(source) {
+            if (typeof source !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/i.test(source)) {
+                throw new Error('स्टैम्प इमेज का फॉर्मेट सही नहीं है। PNG, JPG या WEBP चुनें।');
+            }
+            const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onerror = () => reject(new Error('स्टैम्प इमेज खुल नहीं सकी।'));
+                image.onload = () => resolve(image);
+                image.src = source;
+            });
+            const originalWidth = img.naturalWidth || img.width;
+            const originalHeight = img.naturalHeight || img.height;
+            if (!originalWidth || !originalHeight) throw new Error('स्टैम्प इमेज का आकार पढ़ा नहीं जा सका।');
+            // Keep transparency, shrink dimensions and encode WebP instead of storing huge uncompressed PNG data URLs.
+            for (const maxSide of [700, 600, 500, 420]) {
+                const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(originalWidth * scale));
+                canvas.height = Math.max(1, Math.round(originalHeight * scale));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('Canvas उपलब्ध नहीं है; स्टैम्प सेव नहीं हुई।');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                for (const quality of [0.82, 0.72, 0.62, 0.52]) {
+                    let dataUrl = canvas.toDataURL('image/webp', quality);
+                    if (!/^data:image\/webp;base64,/i.test(dataUrl)) dataUrl = canvas.toDataURL('image/png');
+                    if (dataUrl.length <= 380000) return dataUrl;
+                }
+            }
+            throw new Error('स्टैम्प इमेज 380 KB से छोटी नहीं हो सकी। कृपया छोटी या कम रिज़ॉल्यूशन वाली इमेज चुनें।');
+        }
+
         async function handleImageUpload(event, fieldName) {
             const input = event && event.target;
             const files = input && input.files ? Array.from(input.files) : [];
             if (!files.length) return;
             const isHero = fieldName === 'customerHeroImage';
+            const stampKeys = ['dispatchStamp', 'returnStamp', 'paidStamp'];
+            if (!isHero && !stampKeys.includes(fieldName)) {
+                showActionMessage('यह इमेज फ़ील्ड मान्य नहीं है।', 'error');
+                if (input) input.value = '';
+                return;
+            }
             if (isHero && files.length > 6) {
                 showActionMessage('एक बार में अधिकतम 6 Hero फोटो चुनें।', 'error');
                 if (input) input.value = '';
@@ -3789,6 +3827,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if (input) input.value = '';
                 return;
             }
+            const readFile = file => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('इमेज पढ़ी नहीं जा सकी।'));
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.readAsDataURL(file);
+            });
             const readAndCompress = file => new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onerror = () => reject(new Error('इमेज पढ़ी नहीं जा सकी।'));
@@ -3797,7 +3841,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     img.onerror = () => reject(new Error('इमेज खुल नहीं सकी।'));
                     img.onload = () => {
                         try {
-                            const maxSide = isHero ? 1280 : 900;
+                            const maxSide = 1280;
                             const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
                             const canvas = document.createElement('canvas');
                             canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
@@ -3805,16 +3849,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             const ctx = canvas.getContext('2d');
                             if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
                             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                            let dataUrl;
-                            if (isHero) {
-                                let quality = 0.68;
+                            let quality = 0.68;
+                            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            while (dataUrl.length > 450000 && quality > 0.42) {
+                                quality = Math.max(0.42, quality - 0.07);
                                 dataUrl = canvas.toDataURL('image/jpeg', quality);
-                                while (dataUrl.length > 450000 && quality > 0.42) {
-                                    quality = Math.max(0.42, quality - 0.07);
-                                    dataUrl = canvas.toDataURL('image/jpeg', quality);
-                                }
-                                if (dataUrl.length > 450000) throw new Error('फोटो बहुत बड़ी है; छोटी फोटो चुनें।');
-                            } else dataUrl = canvas.toDataURL('image/png');
+                            }
+                            if (dataUrl.length > 450000) throw new Error('फोटो बहुत बड़ी है; छोटी फोटो चुनें।');
                             resolve(dataUrl);
                         } catch (error) { reject(error); }
                     };
@@ -3840,11 +3881,24 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
                     showActionMessage(cloudPending ? 'Hero फोटो इस डिवाइस में सेव हुईं; Firebase sync बाकी है।' : 'सभी Hero फोटो सेव और sync हो गईं।', cloudPending ? 'warning' : 'success');
                 } else {
-                    const dataUrl = await readAndCompress(files[0]);
-                    const settings = safeGetStorage('softwareSettings', {});
+                    // Recompress every previously saved stamp as well, so adding the second/third image
+                    // also repairs oversized legacy PNGs that would otherwise overflow local/cloud storage.
+                    const settings = JSON.parse(JSON.stringify(safeGetStorage('softwareSettings', {})));
+                    const source = await readFile(files[0]);
+                    for (const key of stampKeys) {
+                        if (key === fieldName || !settings[key]) continue;
+                        settings[key] = await rkCompressStampImageSource(settings[key]);
+                    }
+                    const dataUrl = await rkCompressStampImageSource(source);
                     settings[fieldName] = dataUrl;
-                    if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('इमेज सेव नहीं हुई।');
-                    else showActionMessage('स्टाम्प इमेज सेव हो गई। प्रिंट से पहले Preview जाँचें।', 'success');
+                    if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('स्टैम्प सेव नहीं हुई। पुरानी सभी स्टैम्प इमेज सुरक्षित रखी गई हैं।');
+                    const savedSettings = safeGetStorage('softwareSettings', {});
+                    if (savedSettings[fieldName] !== settings[fieldName]) throw new Error('सेव की पुष्टि नहीं हुई; दोबारा प्रयास करें।');
+                    const cloudPending = Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync', {}), 'settings');
+                    showActionMessage(cloudPending ? 'स्टैम्प इस डिवाइस में सेव हुई; Firebase sync बाकी है।' : 'स्टैम्प इमेज सेव और sync हो गई।', cloudPending ? 'warning' : 'success');
+                    const previewIds = {dispatchStamp:'rkDispatchStampPreview',returnStamp:'rkReturnStampPreview',paidStamp:'rkPaidStampPreview'};
+                    const preview = document.getElementById(previewIds[fieldName]);
+                    if (preview) preview.src = settings[fieldName];
                 }
             } catch (err) {
                 console.error('Image upload failed:', fieldName, err);
@@ -4598,9 +4652,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 const bookings=safeGetStorage('softwareBookings',[]);
                 if(!bookings.some(x=>String(x.id)===String(booking.id)))bookings.push(booking);
-                safeSetStorage('softwareBookings',bookings);
+                const localBookingSaved=safeSetStorage('softwareBookings',bookings);
                 customerCart=[];renderCustomerCart();window.customerOtpVerificationToken=null;window.customerOtpVerifiedPhone=null;window.customerOtpLocalCode=null;event.target.reset();
                 try{localStorage.removeItem(requestKey);}catch(_){} window.__rkPendingCustomerBookingRequest=null;
+                if(!localBookingSaved)showActionMessage('बुकिंग सर्वर पर सुरक्षित हो गई है। इस फोन में स्थानीय सूची अपडेट नहीं हो सकी; Admin/Booking Search में बुकिंग उपलब्ध रहेगी।','warning');
                 alert(`बुकिंग सफलतापूर्वक Admin Approval के लिए भेजी गई! Booking No.: #${booking.bookingNo||booking.id}`);
                 // The customer portal is already updated locally; defer admin-wide data loading until Admin opens the panel.
             }catch(error){showActionMessage('बुकिंग सर्वर पर नहीं पहुँची: '+error.message,'error');}
