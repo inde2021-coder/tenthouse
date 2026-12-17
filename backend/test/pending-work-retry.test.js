@@ -19,7 +19,7 @@ test('cloud and customer workflow queues prevent overlapping flush operations', 
 });
 
 test('failed cloud writes and queued customer workflows schedule another attempt', () => {
-  assert.match(html, /Pending काम अपने-आप दोबारा भेजा जाएगा।'\);scheduleRkPendingWorkRetry\(\);return false/);
+  assert.match(html, /Pending काम अपने-आप दोबारा भेजा जाएगा।','warning'\);scheduleRkPendingWorkRetry\(\);return false/);
   assert.match(html, /if\(!remove\)scheduleRkPendingWorkRetry\(\)/);
   assert.match(html, /if\(Object\.keys\(safeGetStorage\('rkPendingCustomerWorkflowSync',\{\}\)\)\.length\)scheduleRkPendingWorkRetry\(\)/);
 });
