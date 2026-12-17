@@ -24,6 +24,7 @@ import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
+import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { getBusinessDate } from './business-date.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
@@ -1535,15 +1536,57 @@ async function verifyGitHubActionsOidcToken(token) {
     return false;
   }
 }
+async function runWhatsAppPaymentReminderSweep() {
+  const today = getBusinessDate();
+  const [customerBookings, adminBookings] = await Promise.all([
+    listCustomerBookingRecords(),
+    storeList('tent_erp_data/bookings')
+  ]);
+  const bookings = [...customerBookings, ...adminBookings];
+  const results = [];
+  for (const booking of bookings) {
+    if (!booking || booking.id == null) continue;
+    const stage = getWhatsAppPaymentReminderStage(booking, today);
+    if (!stage) continue;
+    const { due } = getBookingNotificationBillAmounts(booking);
+    if (!(due > 0.009)) continue;
+    const recipient = normalizeWhatsAppPhone(booking.whatsappFrom || booking.mob);
+    if (!recipient) continue;
+    const bookingLabel = String(booking.bookingNo || booking.id);
+    const dueText = due.toFixed(2);
+    const eventKey = 'automatic-payment-reminder-' + stage;
+    try {
+      const queued = await queueCustomerWhatsAppTemplate(
+        { ...booking, mob: recipient },
+        eventKey,
+        'due',
+        [booking.name || 'Customer', bookingLabel, dueText]
+      );
+      results.push({
+        bookingId: String(booking.id), stage,
+        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : 'queued',
+        reason: queued.reason || null
+      });
+    } catch (error) {
+      results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
+    }
+  }
+  return results;
+}
+
 async function runWhatsAppOutboxSweep(res) {
   try {
+    const reminders = await runWhatsAppPaymentReminderSweep();
     const due = (await storeList('erpData/whatsappOutbox'))
       .filter(item => ['queued','retry'].includes(item?.status) || (item?.status === 'processing' && Number(item.leaseUntil || 0) <= Date.now()))
       .filter(item => !item.nextAttemptAt || Date.parse(item.nextAttemptAt) <= Date.now())
       .slice(0, 50);
     const results = [];
     for (const item of due) results.push({ id:item.id, ...(await deliverWhatsAppOutboxItem(item.id)) });
-    res.set('Cache-Control','no-store').json({ ok:true, processed:results.length, results });
+    res.set('Cache-Control','no-store').json({
+      ok:true, processed:results.length, results,
+      paymentReminders:{ considered:reminders.length, results:reminders }
+    });
   } catch (error) { res.status(503).json({ error:error.message }); }
 }
 app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
