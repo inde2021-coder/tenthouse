@@ -3558,7 +3558,9 @@ test('payment gateway settings explain merchant onboarding and keep secrets out 
   assert.match(settings, /24×7 Advance Payment Verification Setup/);
   assert.match(settings, /razorpay\.com/);
   assert.match(settings, /cashfree\.com/);
-  assert.match(settings, /Pending Verification/);
+  assert.match(settings, /Gateway Connection जाँचें/);
+  assert.match(settings, /refreshPaymentGatewayStatus\(\)/);
+  assert.match(settings, /PhonePe Payment Gateway/);
   assert.match(settings, /केवल UTR डालने से भुगतान/);
   assert.match(settings, /Webhook signature/);
   assert.match(settings, /Secret Key, Secret Token और Webhook Secret यहाँ न डालें/);
@@ -4074,11 +4076,35 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
   assert.match(style, /container-type:inline-size!important/);
 });
 
+test('customer booking tracker exposes a server-validated balance gateway action', () => {
+  assert.match(backend, /dueAmount:Math\.max\(0,Number\(booking\.dueAmount\)\|\|0\)/);
+  assert.match(backend, /amount>due\+0\.001/);
+  assert.match(html, /window\.startCustomerBalanceGatewayPayment = async function\(\)/);
+  assert.match(html, /gatewayDue>0&&!\['Cancelled','Rejected'\]\.includes\(String\(b\.status\|\|''\)\)/);
+  assert.match(html, /startCustomerGatewayCheckout\(api,\{id:String\(tracked\.id\),bookingNo:tracked\.bookingNo\},Number\(tracked\.dueAmount\),String\(tracked\.mobile\)\)/);
+});
+
+test('gateway advances cannot be manually marked paid by Admin', () => {
+  assert.match(backend, /payMode==='Gateway'\?'pending-gateway-verification'/);
+  assert.match(backend, /current\.payMode\|\|''\)\.toLowerCase\(\)==='gateway'&&current\.advancePaymentVerified!==true/);
+  assert.match(backend, /gatewayManaged\)return res\.status\(409\)/);
+  assert.match(html, /!advanceVerified&&!gatewayManaged&&\['customer-portal','whatsapp'\]/);
+});
+
+test('verified gateway installments count toward online payment ledger totals', () => {
+  assert.match(html, /isGateway=\['razorpay','cashfree','phonepe'\]\.includes\(method\)/);
+  assert.match(html, /if\(isCash\)cashSum\+=amount;else if\(isUpi\|\|isGateway\)onlineSum\+=amount/);
+});
+
 test('customer payment defaults to Cash and reveals advance amount or QR only for the selected mode', () => {
   const portal=sourceBetween('<!-- Customer Portal -->', '<!-- Admin Panel -->');
   const updater=sourceBetween('function updateDynamicPaymentQR()', 'function togglePaymentFields()');
   const toggler=sourceBetween('function togglePaymentFields()', 'function normalizeDispatchBookingLookup');
-  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><option value="Advance">एडवांस पेमेंट \(नकद\)<\/option><\/select>/);
+  assert.match(portal, /<select id="portalPayMode" onchange="togglePaymentFields\(\)"><option value="Cash"[^>]*>नकद \(Cash\)<\/option><option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option><option value="Advance">एडवांस पेमेंट \(नकद\)<\/option><option value="Gateway">ऑनलाइन Gateway \(Razorpay \/ Cashfree \/ PhonePe\)<\/option><\/select>/);
+  assert.match(portal, /id="gatewayPaymentInfo" hidden/);
+  const bookingSubmit=sourceBetween('async function saveCustomerBooking(event)', 'function parseBulkBookingRows');
+  assert.match(bookingSubmit, /selectedPayMode==='Gateway'\?\'Gateway\'/);
+  assert.match(bookingSubmit, /await startCustomerGatewayCheckout\(api,booking,advance,phoneForOtp\)/);
   assert.match(portal, /id="onlinePaymentSection" hidden aria-hidden="true"/);
   assert.match(updater, /onlineSelected=document\.getElementById\('portalPayMode'\)\?\.value==='UPI'/);
   assert.match(updater, /section\.hidden=!onlineSelected/);

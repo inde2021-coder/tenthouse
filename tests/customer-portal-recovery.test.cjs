@@ -250,8 +250,8 @@ test('Customer advance amount stays hidden for Cash and opens only for UPI or Ca
   assert.match(html, /<option value="UPI">ऑनलाइन \(UPI\/QR\)<\/option>/);
   assert.match(html, /<option value="Advance">एडवांस पेमेंट \(नकद\)<\/option>/);
   assert.match(html, /id="portalAdvanceAmountField" hidden style="display:none"/);
-  assert.match(html, /const amountSelected=mode==='UPI'\|\|mode==='Advance'/);
+  assert.match(html, /const amountSelected=mode==='UPI'\|\|mode==='Advance'\|\|mode==='Gateway'/);
   assert.match(html, /const onlineSelected=mode==='UPI'/);
-  assert.match(html, /selectedPayMode==='Advance'\?'Cash':selectedPayMode/,
+  assert.match(html, /selectedPayMode==='Advance'\?'Cash':\(selectedPayMode==='Gateway'\?'Gateway':selectedPayMode\)/,
     'Cash Advance must be saved using the existing Cash payment mode');
 });

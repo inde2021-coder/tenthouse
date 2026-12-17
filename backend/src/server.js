@@ -28,6 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
+import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -172,6 +173,7 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
     clearTimeout(timeout);
   }
 }
+const normalizeOtpPhone = value => { const digits=String(value||'').replace(/\D/g,''); return digits.length===10?'+91'+digits:'+'+digits; };
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
@@ -262,6 +264,26 @@ async function acquireOtpSendLock(phone) {
   return async () => {
     if (memoryStore.get(path)?.owner === owner) memoryStore.delete(path);
   };
+}
+async function claimOtpSendWindow(phone) {
+  const path='erpPrivate/otpSendLimits/'+phoneKey(phone),now=Date.now();
+  const next=current=>{
+    const start=Number(current?.windowStartedAt)||now;
+    const sends=Number(current?.sends)||0;
+    if(Number(current?.nextAllowedAt)>now)return {allowed:false,reason:'cooldown'};
+    if(now-start>=15*60_000)return {allowed:true,record:{windowStartedAt:now,sends:1,nextAllowedAt:now+30_000}};
+    if(sends>=5)return {allowed:false,reason:'limit'};
+    return {allowed:true,record:{windowStartedAt:start,sends:sends+1,nextAllowedAt:now+30_000}};
+  };
+  if(adminDb){
+    let decision={allowed:false,reason:'conflict'};
+    const result=await adminDb.ref(path).transaction(current=>{decision=next(current);return decision.allowed?decision.record:undefined;});
+    return result.committed?{allowed:true}:{allowed:false,reason:decision.reason};
+  }
+  if(isProd)throw new Error('Persistent Firebase database is not configured.');
+  const decision=next(memoryStore.get(path));
+  if(decision.allowed)memoryStore.set(path,decision.record);
+  return {allowed:decision.allowed,reason:decision.reason};
 }
 async function consumeOtpAttempt(path, expectedDigest) {
   const now = Date.now();
@@ -990,20 +1012,24 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
 });
 
 // Reports presence/configuration only; never returns secret values.
-app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
-  const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
+app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
+  const otpSettings=await storeGet('tent_erp_data/settings').catch(()=>null);
+  const provider = String(otpSettings?.smsGatewayProvider || process.env.OTP_PROVIDER || 'none').toLowerCase();
   const secretOk = (process.env.OTP_HMAC_SECRET || '').length >= 32 && !/replace_with|unsafe-dev/i.test(process.env.OTP_HMAC_SECRET || '');
+  const templateId=String(otpSettings?.smsTemplateId || process.env.MSG91_TEMPLATE_ID || '').trim();
+  const smsEnabled=otpSettings?.smsGatewayEnabled===true;
   const otpReady = provider === 'twilio'
-    ? !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
+    ? !!(smsEnabled && process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
     : provider === 'msg91'
-      ? !!(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID && secretOk)
+      ? !!(smsEnabled && process.env.MSG91_AUTH_KEY && templateId && secretOk)
       : provider === 'demo' ? !isProd : false;
-  res.json({ ok: true, environment: deploymentEnvironment, checks: {
+  res.json({ ok: true, environment: deploymentEnvironment, otp: { channel:String(otpSettings?.otpChannel||'off'), smsProvider:provider, smsEnabled, verificationTokenRequired:String(otpSettings?.otpChannel||'off')!=='off' }, checks: {
     firebaseAdminAuthReady: !!(adminAuth && adminDb),
     otpHmacSecret: secretOk,
     otpProvider: provider,
     smsOtpReady: otpReady,
     whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappOtpReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
     whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
@@ -1236,8 +1262,13 @@ async function deliverWhatsAppOutboxItem(id) {
 async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
-  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${process.env.OTP_TTL_SECONDS || 300} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
-  if (channel === 'whatsapp') return sendWhatsAppText(phone, msg, settings.waPhoneId);
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${otpTtlSeconds} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
+  if (channel === 'whatsapp') {
+    const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
+    if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
+    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'));
+  }
   if (provider === 'twilio') {
     const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
     if (!sid || !token || !from) throw new Error('Twilio SMS credentials are not configured.');
@@ -1282,11 +1313,14 @@ app.post('/api/otp/send', otpLimiter, requireDurableStore, async (req, res) => {
   if (hmacSecret.length < 32 || /replace_with|unsafe-dev/i.test(hmacSecret)) return res.status(503).json({ error: 'OTP_HMAC_SECRET सेट नहीं है या बहुत कमजोर है; कम-से-कम 32 अक्षरों का अलग secret सेट करें।' });
   const digest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   const otpPath = 'erpPrivate/otp/' + phoneKey(phone);
-  const otpRecord = { digest, expires: Date.now() + Number(process.env.OTP_TTL_SECONDS || 300) * 1000, tries: 0 };
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const otpRecord = { digest, expires: Date.now() + otpTtlSeconds * 1000, tries: 0 };
   let releaseSendLock = null;
   try {
     releaseSendLock = await acquireOtpSendLock(phone);
     if (!releaseSendLock) return res.status(409).json({ error: 'इस मोबाइल नंबर पर OTP भेजने का अनुरोध पहले से चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।' });
+    const sendWindow=await claimOtpSendWindow(phone);
+    if(!sendWindow.allowed){res.set('Retry-After',sendWindow.reason==='cooldown'?'30':'900');return res.status(429).json({error:sendWindow.reason==='cooldown'?'OTP दोबारा भेजने से पहले 30 सेकंड प्रतीक्षा करें।':'इस मोबाइल नंबर पर 15 मिनट में अधिकतम 5 OTP अनुरोध की सीमा पूरी हुई।'});}
     // Persist the verifier BEFORE sending so a delivered OTP can never arrive
     // before its matching digest is available for verification.
     await storeSet(otpPath, otpRecord);
@@ -1324,7 +1358,14 @@ app.post('/api/otp/verify', otpVerifyLimiter, requireDurableStore, async (req, r
   const expectedDigest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   try {
     const result = await consumeOtpAttempt(path, expectedDigest);
-    if (result.status === 'verified') return res.json({ verified: true });
+    if (result.status === 'verified') {
+      const verificationToken=crypto.randomBytes(32).toString('base64url');
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const saved=await storeCreateIfAbsent(tokenPath,{phone:normalizeOtpPhone(phone),expires:Date.now()+10*60_000,used:false,createdAt:new Date().toISOString()});
+      if(!saved)return res.status(503).json({verified:false,error:'OTP सत्यापन टिकट सुरक्षित नहीं हो पाया। कृपया नया OTP लें।'});
+      return res.set('Cache-Control','no-store').json({verified:true,verificationToken,expiresIn:600});
+    }
     if (result.status === 'invalid') return res.status(400).json({ verified: false, error: 'OTP गलत है।' });
     if (result.status === 'conflict') return res.status(409).json({ verified: false, error: 'OTP सत्यापन में टकराव हुआ; कृपया पुनः प्रयास करें।' });
     return res.status(400).json({ verified: false, error: 'OTP समाप्त हो गया या उपलब्ध नहीं है।' });
@@ -1753,6 +1794,7 @@ function getReservedAdminStockByItem(bookings, date, returnDate) {
 
 const customerBookingSchema = z.object({
   requestId: z.string().uuid().optional(),
+  otpVerificationToken: z.string().max(256).optional().default(''),
   name: z.string().trim().min(2).max(120),
   mob: phoneSchema,
   address: z.string().trim().min(2).max(500),
@@ -1793,6 +1835,21 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       // as a compatibility fallback; new submissions use the O(1) indexed read.
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    }
+    const otpSettings=await storeGet('tent_erp_data/settings');
+    const otpChannel=String(otpSettings?.otpChannel||'off').toLowerCase();
+    if(otpChannel!=='off'){
+      if(otpChannel==='demo'&&isProd)return res.status(503).json({error:'Production में Demo OTP स्वीकार नहीं है। वास्तविक SMS या WhatsApp OTP सक्रिय करें।'});
+      const verificationToken=String(parsed.data.otpVerificationToken||'');
+      if(!verificationToken)return res.status(403).json({error:'बुकिंग से पहले मोबाइल OTP सत्यापन आवश्यक है।',code:'otp_verification_required'});
+      const hmacSecret=process.env.OTP_HMAC_SECRET||'';
+      if(hmacSecret.length<32||/replace_with|unsafe-dev/i.test(hmacSecret))return res.status(503).json({error:'OTP सुरक्षा secret सर्वर पर सही तरह configured नहीं है।'});
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const consumed=await storeTransitionRecord(tokenPath,
+        record=>record?.phone===normalizeOtpPhone(parsed.data.mob)&&!record.used&&Number(record.expires)>Date.now(),
+        record=>({...record,used:true,usedAt:new Date().toISOString()}));
+      if(!consumed)return res.status(403).json({error:'OTP सत्यापन समाप्त, उपयोग किया हुआ या इस मोबाइल नंबर से मेल नहीं खाता। दोबारा OTP verify करें।',code:'otp_verification_invalid'});
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
@@ -1842,8 +1899,9 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         return res.status(409).json({error:'यह बुकिंग पहले से सुरक्षित की जा रही है। कृपया कुछ सेकंड बाद स्थिति जाँचें।',code:'booking_request_in_progress'});
       }
     }
-    const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
-      advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
+    const {otpVerificationToken:_otpVerificationToken,...bookingInput}=parsed.data;
+    const booking={id,bookingNo,...bookingInput,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
+      advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':(parsed.data.payMode==='Gateway'?'pending-gateway-verification':'pending-admin-confirmation')):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
         if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
@@ -2135,13 +2193,14 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
     const desiredStatus=parsed.data.verified?'verified':'rejected';
-    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,finalStatus=null,idempotent=false;
+    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,gatewayManaged=false,finalStatus=null,idempotent=false;
     let booking=await storeTransitionRecord(path,
       current=>{
-        notFound=false;noAdvance=false;sourceMismatch=false;finalStatus=null;
+        notFound=false;noAdvance=false;sourceMismatch=false;gatewayManaged=false;finalStatus=null;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
+        if(String(current.payMode||'').toLowerCase()==='gateway'&&current.advancePaymentVerified!==true){gatewayManaged=true;return false;}
         const currentStatus=String(current.advancePaymentStatus||'').toLowerCase();
         if(currentStatus===desiredStatus){finalStatus=currentStatus;return false;}
         if(['verified','rejected'].includes(currentStatus)||(current.advancePaymentVerified===true&&desiredStatus==='rejected')){
@@ -2156,6 +2215,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
+      if(gatewayManaged)return res.status(409).json({error:'यह advance Gateway से verify होगा। Manual verification disabled है।'});
       if(finalStatus===desiredStatus){
         booking=await storeGet(path);
         if(!booking)return res.status(404).json({error:'Customer booking not found.'});
@@ -2506,7 +2566,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
       returnEntryCount:Array.isArray(booking.returnEntries)?booking.returnEntries.length:0,
       actualReturnDate:booking.actualReturnDate||null,fullyReturnedAt:booking.fullyReturnedAt||null,
       lastDispatchDate:booking.lastDispatchDate||null,lastReturnDate:booking.lastReturnDate||null,
-      advanceAmount:Math.max(0,Number(booking.advanceAmount)||0),
+      advanceAmount:Math.max(0,Number(booking.advanceAmount)||0),dueAmount:Math.max(0,Number(booking.dueAmount)||0),
       advancePaymentStatus:booking.advancePaymentStatus||'not-applicable',advancePaymentVerified:booking.advancePaymentVerified===true,
       payMode:booking.payMode||'',partPayments:safePayments,updatedAt:booking.updatedAt||booking.createdAt
     };
@@ -2671,6 +2731,246 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
     const events = (await storeList('erpData/auditLogs')).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, limit);
     res.set('Cache-Control', 'no-store').json({ events });
   } catch (error) { res.status(503).json({ error: error.message }); }
+});
+app.get('/api/admin/payments/gateway-status', authAdmin, requireDurableStore, async (_req,res) => {
+  try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    const provider = String(settings.paymentGatewayProvider || 'none').toLowerCase();
+    const mode = String(settings.paymentGatewayMode || 'test').toLowerCase();
+    const enabled = settings.paymentGatewayEnabled === true;
+    const credentials = getGatewayCredentialStatus(provider, mode);
+    const webhookCredentials = getGatewayWebhookCredentialStatus(provider, mode);
+    const supported = ['razorpay','cashfree','phonepe'].includes(provider);
+    return res.set('Cache-Control','no-store').json({
+      ok:true, provider, mode, enabled,
+      ready: enabled && supported && credentials.configured && webhookCredentials.configured,
+      serverCredentialsConfigured: credentials.configured,
+      webhookCredentialsConfigured: webhookCredentials.configured,
+      publicKeyConfigured: !!(settings.payGatewayKey || credentials.publicKey),
+      message: !enabled ? 'Payment gateway is disabled in Admin Settings.'
+        : !supported ? 'Select Razorpay, Cashfree or PhonePe in Admin Settings.'
+        : !credentials.configured ? 'Selected gateway server credentials are missing for this mode.'
+        : !webhookCredentials.configured ? 'Selected gateway webhook credentials are missing for this mode.'
+        : 'API and webhook credentials are present. Complete provider sandbox checkout before enabling live payments.'
+    });
+  } catch (error) {
+    return res.status(503).json({ error:'Gateway configuration could not be checked.' });
+  }
+});
+async function reconcileGatewayOrder(orderPath, order) {
+  const result=await fetchProviderOrderStatus({provider:order.provider,mode:order.mode,orderId:order.id,providerOrderId:order.providerOrderId});
+  if(!result.paid)return {verified:false,status:result.status||'pending'};
+  if(result.currency!=='INR'||Number(result.amount)!==Math.round(Number(order.amount)*100))
+    throw new Error('Provider payment amount/currency does not match this booking order.');
+  const paymentId='gateway-'+order.id, paymentPath='erpData/payments/'+paymentId;
+  const payment={
+    id:paymentId,bookingId:String(order.bookingId),bookingSource:'customer-portal',
+    amount:Number(order.amount),method:String(result.method||order.provider),status:'verified',
+    provider:order.provider,providerOrderId:order.providerOrderId,
+    providerPaymentId:String(result.transactionId||'').slice(0,120),
+    verifiedAt:new Date().toISOString(),createdAt:order.createdAt
+  };
+  const existingPayment=await storeGet(paymentPath);
+  if(existingPayment&&(existingPayment.status!=='verified'||Number(existingPayment.amount)!==payment.amount||String(existingPayment.providerPaymentId)!==payment.providerPaymentId))
+    throw new Error('A conflicting payment ledger entry already exists for this order.');
+  if(!existingPayment)await storeCreateIfAbsent(paymentPath,payment);
+  const bookingPath='erpData/customerBookings/'+String(order.bookingKey);
+  const bookingBefore=await storeGet(bookingPath);
+  if(!bookingBefore||String(bookingBefore.id??order.bookingKey)!==String(order.bookingId))
+    throw new Error('The booking linked to this payment order could not be confirmed.');
+  const updatedBooking=await storeTransitionRecord(
+    bookingPath,
+    current=>current&&String(current.id??order.bookingKey)===String(order.bookingId)&&!(Array.isArray(current.gatewayPaymentIds)&&current.gatewayPaymentIds.includes(paymentId)),
+    current=>{
+      const now=new Date().toISOString();
+      if(order.paymentKind==='advance'){
+        if(current.advancePaymentVerified===true||Number(current.advanceAmount)+0.001<Number(order.amount))return current;
+        return {...current,advancePaymentVerified:true,advancePaymentStatus:'verified',
+          gatewayPaymentIds:[...(Array.isArray(current.gatewayPaymentIds)?current.gatewayPaymentIds:[]),paymentId],updatedAt:now};
+      }
+      const due=Math.max(0,Number(current.dueAmount)||0);
+      if(due+0.001<Number(order.amount))return current;
+      const paid=Math.max(0,Number(current.totalPaid??current.paidAmt)||0)+Number(order.amount);
+      return {...current,totalPaid:Math.round(paid*100)/100,paidAmt:Math.round(paid*100)/100,
+        dueAmount:Math.max(0,Math.round((due-Number(order.amount))*100)/100),
+        partPayments:[...(Array.isArray(current.partPayments)?current.partPayments:[]),{amount:Number(order.amount),date:now,method:payment.method,source:'gateway',paymentId,transactionId:payment.providerPaymentId}],
+        gatewayPaymentIds:[...(Array.isArray(current.gatewayPaymentIds)?current.gatewayPaymentIds:[]),paymentId],updatedAt:now};
+    }
+  );
+  const bookingAfter=updatedBooking||await storeGet(bookingPath);
+  if(!bookingAfter||!Array.isArray(bookingAfter.gatewayPaymentIds)||!bookingAfter.gatewayPaymentIds.includes(paymentId))
+    throw new Error('Payment verified by provider but booking ledger update needs retry.');
+  await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,status:'paid',providerPaymentId:payment.providerPaymentId,paidAt:payment.verifiedAt,updatedAt:payment.verifiedAt}));
+  await appendAuditEvent({action:'gateway_payment_verified',entityType:'payment',entityId:paymentId,before:{status:'created',amount:payment.amount},after:{status:'verified',amount:payment.amount,provider:order.provider},source:'payment-provider',note:'Provider API confirmed captured/successful payment; booking due updated'});
+  return {verified:true,status:'paid',amount:payment.amount,paymentKind:order.paymentKind,dueAmount:Number(bookingAfter.dueAmount)||0,advancePaymentVerified:bookingAfter.advancePaymentVerified===true};
+}
+const gatewayOrderLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'बहुत अधिक payment प्रयास; कुछ देर बाद प्रयास करें।' } });
+app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  const parsed = z.object({
+    bookingId:z.string().trim().min(1).max(40),
+    mobile:z.string().trim().regex(/^\+?[1-9]\d{9,14}$/),
+    amount:z.number().finite().positive().max(10_000_000),
+    idempotencyKey:z.string().trim().regex(/^[A-Za-z0-9_-]{12,100}$/)
+  }).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Booking ID, registered mobile, payment amount and unique request key are required.'});
+  let claimedIdemPath=null;
+  try {
+    const mobile=parsed.data.mobile.replace(/\D/g,'').slice(-10);
+    const collection=await storeGet('erpData/customerBookings');
+    const entries=Array.isArray(collection)?collection.map((row,index)=>[String(index),row]):Object.entries(collection||{});
+    const matches=entries.filter(([key,row])=>row&&String(row.id??key)===parsed.data.bookingId&&String(row.mob||'').replace(/\D/g,'').slice(-10)===mobile);
+    if(matches.length!==1)return res.status(matches.length?409:404).json({error:'Booking ID और registered mobile का मिलान नहीं हुआ।'});
+    const [bookingKey,booking]=matches[0];
+    const settings=await storeGet('tent_erp_data/settings')||{};
+    const provider=String(settings.paymentGatewayProvider||'none').toLowerCase();
+    const mode=String(settings.paymentGatewayMode||'test').toLowerCase();
+    if(settings.paymentGatewayEnabled!==true||!['razorpay','cashfree','phonepe'].includes(provider))
+      return res.status(409).json({error:'Online gateway अभी Admin Settings में enabled नहीं है।'});
+    const credentialStatus=getGatewayCredentialStatus(provider,mode);
+    if(!credentialStatus.configured)return res.status(503).json({error:'Selected gateway के server credentials इस mode में configure नहीं हैं।'});
+    const balanceDue=Math.max(0,Number(booking.dueAmount)||0);
+    const advanceDue=booking.advancePaymentVerified===true?0:Math.max(0,Number(booking.advanceAmount)||0);
+    const paymentKind=balanceDue>0?'balance':'advance';
+    const due=balanceDue>0?balanceDue:advanceDue;
+    const amount=Math.round(parsed.data.amount*100)/100;
+    if(!(due>0))return res.status(409).json({error:'इस booking में अभी payable advance या due amount उपलब्ध नहीं है। Admin से bill/due update कराएँ।'});
+    if(amount>due+0.001||(paymentKind==='advance'&&Math.abs(amount-due)>0.001))return res.status(400).json({error:paymentKind==='advance'?'Advance gateway payment पूरी advance राशि का होना चाहिए।':'Payment amount booking के payable amount से अधिक नहीं हो सकता।',dueAmount:due});
+    if(['Rejected','Cancelled'].includes(String(booking.status||'')))return res.status(409).json({error:'Cancelled या rejected booking पर payment स्वीकार नहीं है।'});
+    const idemHash=phoneKey(parsed.data.idempotencyKey);
+    const idemPath='erpPrivate/paymentGatewayRequests/'+idemHash;
+    const prior=await storeGet(idemPath);
+    if(prior?.orderId){
+      const existing=await storeGet('erpData/paymentGatewayOrders/'+prior.orderId);
+      if(existing&&existing.bookingId===parsed.data.bookingId&&Number(existing.amount)===amount&&existing.provider===provider&&existing.status==='created')
+        return res.set('Cache-Control','no-store').json({ok:true,order:{id:existing.id,provider,mode,amount,currency:'INR',status:'created'},checkout:existing.checkout,idempotent:true});
+      return res.status(409).json({error:'यह payment request key पहले उपयोग हो चुकी है या process हो रही है। नई कोशिश के लिए नया request key बनाएँ।'});
+    }
+    const orderId='th_'+Date.now().toString(36)+'_'+crypto.randomBytes(8).toString('hex');
+    const claimed=await storeCreateIfAbsent(idemPath,{orderId,status:'creating',bookingId:parsed.data.bookingId,amount,provider,createdAt:new Date().toISOString()});
+    if(!claimed)return res.status(409).json({error:'यह payment request पहले ही process हो रही है।'});
+    claimedIdemPath=idemPath;
+    const vercelHost=String(process.env.VERCEL_URL||'').replace(/^https?:\/\//i,'').split('/')[0];
+    const deploymentOrigin=vercelHost?'https://'+vercelHost:'';
+    const origin=String(deploymentEnvironment==='production'
+      ? (process.env.PUBLIC_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app')
+      : (deploymentOrigin||process.env.PREVIEW_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app')).replace(/\/$/,'');
+    const providerOrder=await createProviderOrder({
+      provider,mode,amount:Math.round(amount*100),orderId,
+      customer:{id:parsed.data.bookingId,phone:mobile},origin
+    });
+    const record={
+      id:orderId,bookingId:parsed.data.bookingId,bookingKey,bookingSource:'customer-portal',
+      amount,currency:'INR',provider,mode,paymentKind,status:'created',
+      providerOrderId:providerOrder.providerOrderId,checkout:providerOrder.checkout,
+      customerMobileHash:phoneKey(mobile),idempotencyHash:idemHash,
+      createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+    };
+    const saved=await storeCreateIfAbsent('erpData/paymentGatewayOrders/'+orderId,record);
+    if(!saved)return res.status(409).json({error:'Payment order ID collision; कृपया पुनः प्रयास करें।'});
+    await storeSet(idemPath,{orderId,status:'created',bookingId:parsed.data.bookingId,amount,provider,createdAt:record.createdAt});
+    claimedIdemPath=null;
+    await appendAuditEvent({action:'gateway_payment_order_created',entityType:'payment_gateway_order',entityId:orderId,after:{provider,mode,amount,status:record.status},source:'customer-portal',note:'Provider order created; payment not yet verified'});
+    return res.status(201).set('Cache-Control','no-store').json({ok:true,order:{id:orderId,provider,mode,amount,currency:'INR',status:'created'},checkout:providerOrder.checkout});
+  } catch(error) {
+    if(claimedIdemPath)await storeDelete(claimedIdemPath).catch(()=>{});
+    console.error('Gateway order creation failed:',error.message);
+    return res.status(502).json({error:'Payment order create नहीं हो पाया। कुछ देर बाद पुनः प्रयास करें।'});
+  }
+});
+app.get('/api/customer/payments/gateway/:id', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  if(!/^th_[a-z0-9_]{10,60}$/i.test(req.params.id))return res.status(400).json({error:'Invalid payment order ID.'});
+  const mobile=String(req.query.mobile||'').replace(/\D/g,'').slice(-10);
+  if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'Registered mobile is required.'});
+  try {
+    const order=await storeGet('erpData/paymentGatewayOrders/'+req.params.id);
+    if(!order||order.bookingSource!=='customer-portal'||order.customerMobileHash!==phoneKey(mobile))
+      return res.status(404).json({error:'Payment order not found.'});
+    return res.set('Cache-Control','no-store').json({ok:true,order:{id:order.id,bookingId:order.bookingId,amount:order.amount,currency:order.currency,provider:order.provider,status:order.status,createdAt:order.createdAt,paidAt:order.paidAt||null}});
+  } catch(error){return res.status(503).json({error:'Payment status is temporarily unavailable.'});}
+});
+app.post('/api/customer/payments/gateway/:id/verify-status', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  const mobile=String(req.body?.mobile||'').replace(/\D/g,'').slice(-10);
+  if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'Registered mobile is required.'});
+  if(!/^th_[a-z0-9_]{10,60}$/i.test(req.params.id))return res.status(400).json({error:'Invalid payment order ID.'});
+  try {
+    const orderPath='erpData/paymentGatewayOrders/'+req.params.id;
+    const order=await storeGet(orderPath);
+    if(!order||order.bookingSource!=='customer-portal'||order.customerMobileHash!==phoneKey(mobile))
+      return res.status(404).json({error:'Payment order not found.'});
+    if(order.status==='paid')return res.set('Cache-Control','no-store').json({ok:true,status:'paid',idempotent:true});
+    if(order.status!=='created')return res.status(409).json({error:'Payment order is not in a verifiable state.',status:order.status});
+    const result=await reconcileGatewayOrder(orderPath,order);
+    return res.set('Cache-Control','no-store').json({ok:true,...result});
+  } catch(error) {
+    console.error('Gateway payment verification failed:',error.message);
+    return res.status(503).json({error:'Payment status verify नहीं हो पाया। भुगतान दोबारा न करें; कुछ देर बाद status फिर जाँचें।'});
+  }
+});
+const paymentWebhookLimiter = rateLimit({windowMs:15*60_000,limit:60,standardHeaders:'draft-7',legacyHeaders:false});
+app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurableStore, async (req,res) => {
+  const provider=String(req.params.provider||'').toLowerCase();
+  if(!['razorpay','cashfree','phonepe'].includes(provider))return res.status(404).json({error:'Unsupported payment provider.'});
+  try {
+    const rawBody=req.rawBody;
+    if(!rawBody||!Buffer.isBuffer(rawBody))return res.status(400).json({error:'Raw webhook body is unavailable.'});
+    const body=JSON.parse(rawBody.toString('utf8'));
+    let merchantOrderId='', providerOrderId='';
+    if(provider==='razorpay'){
+      const payment=body?.payload?.payment?.entity||{};
+      if(!['payment.captured','order.paid'].includes(String(body.event||'')))return res.status(200).json({ok:true,ignored:true});
+      providerOrderId=String(payment.order_id||body?.payload?.order?.entity?.id||'');
+    }else if(provider==='cashfree'){
+      const data=body?.data||{};
+      if(String(body.type||'')!=='PAYMENT_SUCCESS_WEBHOOK')return res.status(200).json({ok:true,ignored:true});
+      merchantOrderId=String(data.order?.order_id||data.payment?.order_id||'');
+    }else{
+      const data=body?.payload||body?.data||{};
+      merchantOrderId=String(data.orderId||data.merchantOrderId||data.merchant_order_id||body.merchantOrderId||'');
+      if(String(body.event||'')!=='checkout.order.completed'||String(data.state||'').toUpperCase()!=='COMPLETED')return res.status(200).json({ok:true,ignored:true});
+    }
+    let order=null;
+    if(merchantOrderId)order=await storeGet('erpData/paymentGatewayOrders/'+merchantOrderId);
+    if(!order&&providerOrderId){
+      const all=await storeList('erpData/paymentGatewayOrders');
+      order=all.find(item=>item&&item.provider===provider&&item.providerOrderId===providerOrderId)||null;
+    }
+    if(!order||order.provider!==provider||order.status==='paid')return res.status(200).json({ok:true,ignored:true});
+    const secret=getGatewayWebhookSecret(provider,order.mode);
+    let valid=false;
+    if(provider==='razorpay')valid=verifyRazorpayWebhookSignature({rawBody,signature:req.get('x-razorpay-signature'),secret});
+    if(provider==='cashfree'){
+      const timestamp=req.get('x-webhook-timestamp');
+      valid=verifyCashfreeWebhookSignature({rawBody,signature:req.get('x-webhook-signature'),timestamp,secret});
+    }
+    if(provider==='phonepe'){
+      const prefix=order.mode==='live'?'PHONEPE_LIVE_':'PHONEPE_TEST_';
+      const username=String(process.env[prefix+'WEBHOOK_USERNAME']||'');
+      const password=String(process.env[prefix+'WEBHOOK_PASSWORD']||'');
+      valid=verifyPhonePeBasicWebhook({authorization:req.get('authorization'),username,password});
+    }
+    if(!valid)return res.status(401).json({error:'Invalid payment webhook signature/authentication.'});
+    const eventId=String(req.get('x-razorpay-event-id')||req.get('x-idempotency-key')||body.eventId||body.event_id||crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0,180);
+    const eventKey=phoneKey(provider+':'+eventId);
+    const eventPath='erpPrivate/paymentWebhookEvents/'+eventKey;
+    const eventRecord={provider,eventId,orderId:order.id,eventType:String(body.event||body.type||'payment.update').slice(0,100),
+      receivedAt:new Date().toISOString(),payloadHash:crypto.createHash('sha256').update(rawBody).digest('hex'),status:'pending'};
+    const accepted=await storeCreateIfAbsent(eventPath,eventRecord);
+    if(!accepted){
+      const previous=await storeGet(eventPath);
+      if(previous?.status==='processed')return res.status(200).json({ok:true,duplicate:true});
+      if(previous?.orderId!==order.id||previous?.payloadHash!==eventRecord.payloadHash)return res.status(409).json({error:'Webhook event identifier conflicts with an existing event.'});
+    }
+    const orderPath='erpData/paymentGatewayOrders/'+order.id;
+    await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,webhookReceivedAt:new Date().toISOString(),webhookEventId:eventId,updatedAt:new Date().toISOString()}));
+    const refreshed=await storeGet(orderPath);
+    const result=await reconcileGatewayOrder(orderPath,refreshed||order);
+    if(!result.verified)return res.status(500).json({error:'Provider has not confirmed the payment yet; webhook retry is required.',status:result.status});
+    await storeSet(eventPath,{...eventRecord,status:'processed',processedAt:new Date().toISOString(),resultStatus:result.status});
+    return res.status(200).json({ok:true,...result});
+  }catch(error){
+    console.error('Payment webhook processing failed:',provider,error.message);
+    return res.status(500).json({error:'Payment webhook processing failed; provider may retry.'});
+  }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
   const parsed = z.object({ bookingId:z.string().min(1).max(100), bookingSource:z.enum(['admin','customer-portal','whatsapp']).default('admin'), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);

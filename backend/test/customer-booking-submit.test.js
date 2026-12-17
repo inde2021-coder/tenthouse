@@ -157,3 +157,68 @@ test('all inline UI event handlers resolve to a declared or explicitly exposed f
   assert.deepEqual([...calls].filter(name => !declared.has(name) && !exposed.has(name) && !builtins.has(name)), []);
   assert.ok(attributes.length >= 100, 'audit should cover the full inline event-handler surface');
 });
+
+
+test('customer booking includes the one-time server-issued OTP verification token', async () => {
+  let request;
+  const harness = createHarness(async (_url, options) => {
+    request = options;
+    return { ok: true, async json() { return { ok: true, booking: { id: '900002', bookingNo: 1001 } }; } };
+  });
+  harness.sandbox.window.customerOtpVerificationToken = 'server-issued-one-time-token';
+  await harness.sandbox.saveCustomerBooking({ preventDefault() {}, target: harness.form });
+  assert.equal(JSON.parse(request.body).otpVerificationToken, 'server-issued-one-time-token');
+});
+
+test('backend requires a phone-bound, unexpired, single-use OTP token when customer OTP is enabled', () => {
+  const routeStart = server.indexOf("app.post('/api/customer/bookings'");
+  const routeEnd = server.indexOf("app.patch('/api/customer/bookings/", routeStart);
+  const route = server.slice(routeStart, routeEnd);
+  assert.match(route, /otpChannel!=='off'/);
+  assert.match(route, /otp_verification_required/);
+  assert.match(route, /otp_verification_invalid/);
+  assert.match(route, /normalizeOtpPhone\(parsed\.data\.mob\)/);
+  assert.match(route, /!record\.used&&Number\(record\.expires\)>Date\.now\(\)/);
+  assert.match(route, /record=>\(\{\.\.\.record,used:true,usedAt:/);
+});
+
+test('OTP verification returns a short-lived token and booking records never persist it', () => {
+  const verifyStart = server.indexOf("app.post('/api/otp/verify'");
+  const verifyEnd = server.indexOf("// Meta WhatsApp Cloud API webhook", verifyStart);
+  const verifyRoute = server.slice(verifyStart, verifyEnd);
+  assert.match(verifyRoute, /randomBytes\(32\)\.toString\('base64url'\)/);
+  assert.match(verifyRoute, /otpVerifiedTokens/);
+  assert.match(verifyRoute, /verificationToken,expiresIn:600/);
+  assert.match(server, /const \{otpVerificationToken:_otpVerificationToken,\.\.\.bookingInput\}=parsed\.data/);
+});
+
+test('OTP resend and phone edits invalidate browser-held verification tokens', () => {
+  assert.match(html, /window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;const mob=/);
+  assert.match(html, /window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;const st=/);
+  assert.match(html, /window\.customerOtpVerificationToken=String\(d\.verificationToken\|\|'\'\)/);
+});
+
+test('OTP sending has per-phone cooldown and rolling attempt limits in addition to IP rate limiting', () => {
+  assert.match(server, /async function claimOtpSendWindow\(phone\)/);
+  assert.match(server, /15\*60_000/);
+  assert.match(server, /sends>=5/);
+  assert.match(server, /nextAllowedAt:now\+30_000/);
+});
+
+
+test('WhatsApp OTP uses a configured approved Meta template rather than a free-form message', () => {
+  const senderStart = server.indexOf('async function sendOtpProvider(');
+  const senderEnd = server.indexOf("app.post('/api/otp/send'", senderStart);
+  const sender = server.slice(senderStart, senderEnd);
+  assert.match(sender, /WHATSAPP_OTP_TEMPLATE_NAME/);
+  assert.match(sender, /sendWhatsAppTemplate\(phone,templateName,\[otp\]/);
+  assert.doesNotMatch(sender, /sendWhatsAppText\(phone,msg/);
+  assert.match(html, /id="settingWaOtpTemplate"/);
+  assert.match(html, /settingWaOtpTemplate:'waOtpTemplate'/);
+});
+
+test('OTP expiry text and stored expiry use the same bounded TTL', () => {
+  assert.match(server, /const otpTtlSeconds=Math\.min\(600,Math\.max\(60,Number\(process\.env\.OTP_TTL_SECONDS\)\|\|300\)\)/);
+  assert.match(server, /expires: Date\.now\(\) \+ otpTtlSeconds \* 1000/);
+  assert.match(server, /यह \$\{otpTtlSeconds\} सेकंड में समाप्त होगा/);
+});
