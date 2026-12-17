@@ -4074,6 +4074,14 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
   assert.match(style, /container-type:inline-size!important/);
 });
 
+test('customer booking tracker exposes a server-validated balance gateway action', () => {
+  assert.match(backend, /dueAmount:Math\.max\(0,Number\(booking\.dueAmount\)\|\|0\)/);
+  assert.match(backend, /amount>due\+0\.001/);
+  assert.match(html, /window\.startCustomerBalanceGatewayPayment = async function\(\)/);
+  assert.match(html, /gatewayDue>0&&!\['Cancelled','Rejected'\]\.includes\(String\(b\.status\|\|'\)\)/);
+  assert.match(html, /startCustomerGatewayCheckout\(api,\{id:String\(tracked\.id\),bookingNo:tracked\.bookingNo\},Number\(tracked\.dueAmount\),String\(tracked\.mobile\)\)/);
+});
+
 test('gateway advances cannot be manually marked paid by Admin', () => {
   assert.match(backend, /payMode==='Gateway'\?'pending-gateway-verification'/);
   assert.match(backend, /current\.payMode\|\|''\)\.toLowerCase\(\)==='gateway'&&current\.advancePaymentVerified!==true/);
