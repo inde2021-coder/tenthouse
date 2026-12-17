@@ -48,3 +48,16 @@ test('advanced settings and hosting QR wait for Firebase-confirmed settings pers
   assert.doesNotMatch(body, /localStorage\.setItem\('softwareSettings'/);
   assert.match(html, /window\.generateHostingQr=async function\(\)\{\s*if\(!await saveAdvancedSettings\(\)\)return/);
 });
+
+test('generic cache mirroring never creates new offline queue entries', () => {
+  const start = html.indexOf('function syncToCloud(key, value)');
+  const end = html.indexOf("window.addEventListener('online', updateRkSyncStatus)", start);
+  assert.ok(start >= 0 && end > start);
+  const body = html.slice(start, end);
+  assert.match(body, /if \(!firebaseConfig\.databaseURL \|\| !navigator\.onLine/);
+  assert.match(body, /नया डेटा Offline Queue में नहीं डाला गया/);
+  assert.doesNotMatch(body, /localStorage\.setItem\('rkPendingCloudSync'/);
+  assert.doesNotMatch(body, /localStorage\.setItem\('rkPendingCloudBase'/);
+  assert.doesNotMatch(html, /function compactPendingCloudQueue\(/);
+  assert.doesNotMatch(html, /function queuePendingCloudBatch\(/);
+});
