@@ -26,6 +26,7 @@ import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stock
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
+import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
@@ -1070,7 +1071,7 @@ async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
   const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{
     method:'POST',signal:AbortSignal.timeout(20000),
     headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-    body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:String(to).replace(/\\D/g,''),type:'document',document:{id:mediaId,filename:String(filename).slice(0,120),...(caption?{caption:String(caption).slice(0,1024)}:{})}})
+    body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:String(to).replace(/\D/g,''),type:'document',document:{id:mediaId,filename:String(filename).slice(0,120),...(caption?{caption:String(caption).slice(0,1024)}:{})}})
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
@@ -2619,12 +2620,11 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
   try{
     const normalizedTo=normalizeWhatsAppPhone(parsed.data.to);
     if(!normalizedTo)return res.status(400).json({error:'Valid WhatsApp mobile number is required.'});
-    const base64=parsed.data.pdfBase64.replace(/^data:application\\/pdf;base64,/i,'');
+    const base64=parsed.data.pdfBase64.replace(/^data:application\/pdf;base64,/i,'');
     if(!/^[A-Za-z0-9+/]*={0,2}$/.test(base64)||base64.length%4!==0)return res.status(400).json({error:'PDF data is not valid base64.'});
-    buffer=Buffer.from(base64,'base64');
-    if(buffer.length<100||buffer.length>10*1024*1024||buffer.subarray(0,5).toString('ascii')!=='%PDF-')return res.status(400).json({error:'PDF must be a valid file up to 10 MB.'});
+    buffer=decodeWhatsAppPdfBase64(base64);
     if(!adminApp)throw new Error('Firebase Admin is not configured.');
-    const safeFilename=parsed.data.filename.replace(/[^\\p{L}\\p{N}._-]+/gu,'_').slice(0,100);
+    const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
     const idempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
     const existingId=phoneKey(idempotencyKey);
