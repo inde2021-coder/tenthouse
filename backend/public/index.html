@@ -4407,12 +4407,15 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const b=data.booking,items=Array.isArray(b.items)?b.items:[];
                 const itemRows=items.length?items.map(item=>'<li><span>'+escapeHtml(item.name||'सामान')+'</span><b>× '+(Math.max(0,Number(item.qty)||0))+'</b></li>').join(''):'<li>सामान की जानकारी उपलब्ध नहीं है</li>';
                 const payments=Array.isArray(b.partPayments)?b.partPayments.reduce((sum,p)=>sum+Math.max(0,Number(p.amount)||0),0):0;
-                const advance=Number(b.advanceAmount)||0;
+                const advance=Number(b.advanceAmount)||0,gatewayDue=Math.max(0,Number(b.dueAmount)||0);
+                window.__rkTrackedGatewayPayment={id:String(b.id),bookingNo:b.bookingNo||b.id,dueAmount:gatewayDue,mobile};
+
                 const advanceLabel=advance<=0?'एडवांस नहीं दिया':(b.advancePaymentVerified===true?'एडवांस सत्यापित':(b.advancePaymentStatus==='pending'?'एडवांस सत्यापन बाकी':'एडवांस स्थिति: '+String(b.advancePaymentStatus||'अज्ञात')));
                 const statusLabels={Pending:'अनुमोदन बाकी','Pending Approval':'अनुमोदन बाकी',Confirmed:'बुकिंग कन्फर्म',Rejected:'बुकिंग अस्वीकृत',Cancelled:'बुकिंग रद्द',Dispatched:'सामान डिस्पैच', 'Partially Returned':'आंशिक सामान वापस',Returned:'बुकिंग पूरी',Completed:'बुकिंग पूरी'};
                 result.innerHTML='<div class="rk-tracker-summary"><div><small>बुकिंग नंबर</small><strong>#'+escapeHtml(b.bookingNo||b.id)+'</strong></div><span class="rk-tracker-status">'+escapeHtml(statusLabels[b.status]||b.status||'स्थिति उपलब्ध नहीं')+'</span></div>'+
                   '<div class="rk-tracker-meta"><span>डिस्पैच: '+escapeHtml(b.date||'-')+'</span><span>वापसी: '+escapeHtml(b.returnDate||'-')+'</span><span>डिस्पैच एंट्री: '+(Array.isArray(b.dispatchEntries)?b.dispatchEntries.length:(Number(b.dispatchEntryCount)||0))+'</span><span>रिटर्न एंट्री: '+(Array.isArray(b.returnEntries)?b.returnEntries.length:(Number(b.returnEntryCount)||0))+'</span></div>'+
-                  '<ul class="rk-tracker-items">'+itemRows+'</ul><div class="rk-tracker-payment"><span>'+escapeHtml(advanceLabel)+' · ₹'+advance.toFixed(2)+'</span><span>अतिरिक्त जमा: ₹'+payments.toFixed(2)+'</span></div>';
+                  '<ul class="rk-tracker-items">'+itemRows+'</ul><div class="rk-tracker-payment"><span>'+escapeHtml(advanceLabel)+' · ₹'+advance.toFixed(2)+'</span><span>अतिरिक्त जमा: ₹'+payments.toFixed(2)+'</span></div>'+
+                  (gatewayDue>0&&!['Cancelled','Rejected'].includes(String(b.status||''))?'<button type="button" class="rk-tracker-submit" style="margin-top:12px;width:100%" onclick="window.startCustomerBalanceGatewayPayment()">Gateway से बाकी भुगतान करें · ₹'+gatewayDue.toFixed(2)+'</button>':'');
             }catch(error){result.textContent=error.message||'बुकिंग की जानकारी प्राप्त नहीं हो सकी।';}
         }
         window.lookupCustomerBookingStatus = lookupCustomerBookingStatus;
