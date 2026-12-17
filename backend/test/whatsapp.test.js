@@ -139,3 +139,13 @@ test('normalizes Indian WhatsApp numbers and rejects malformed recipients', asyn
   assert.equal(normalizeWhatsAppPhone('12345'), '');
   assert.equal(normalizeWhatsAppPhone(''), '');
 });
+
+test('automatic WhatsApp payment reminders run only in the two intended date windows', async () => {
+  const { getWhatsAppPaymentReminderStage } = await import('../src/whatsapp-reminders.js');
+  const booking = { status:'Confirmed', date:'2026-12-20', returnDate:'2026-12-21' };
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-17'), 'before-event-3d');
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-22'), 'after-return-1d');
+  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-18'), null);
+  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, status:'Pending Approval' }, '2026-12-17'), null);
+  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, returnDate:'2026-02-30' }, '2026-02-27'), null);
+});
