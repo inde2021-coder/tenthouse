@@ -2549,6 +2549,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     if (!user) {
                         // Firebase sign-out ends both Google and local-password Admin sessions.
                         if (cloudListenerAttached) detachFirebaseDataListeners();
+                        window.__rkCloudInitialSnapshotReady=false;
+                        window.__rkCloudSyncReady=false;
                         updateRkSyncStatus();
                         return;
                     }
