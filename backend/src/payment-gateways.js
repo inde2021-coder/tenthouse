@@ -139,6 +139,18 @@ export async function fetchProviderOrderStatus({ provider, mode = 'test', orderI
   throw new Error('Unsupported payment gateway provider.');
 }
 
+export function getGatewayWebhookCredentialStatus(provider, mode = 'test') {
+  const suffix = mode === 'live' ? 'LIVE' : 'TEST';
+  const read = name => clean(process.env[name]);
+  if (provider === 'phonepe') {
+    const username = read(`PHONEPE_${suffix}_WEBHOOK_USERNAME`) || read('PHONEPE_WEBHOOK_USERNAME');
+    const password = read(`PHONEPE_${suffix}_WEBHOOK_PASSWORD`) || read('PHONEPE_WEBHOOK_PASSWORD');
+    return { configured: !!(username && password) };
+  }
+  const secret = getGatewayWebhookSecret(provider, mode);
+  return { configured: !!secret };
+}
+
 export function getGatewayWebhookSecret(provider, mode = 'test') {
   const get = envFor(String(provider).toUpperCase(), mode);
   return get('WEBHOOK_SECRET');
