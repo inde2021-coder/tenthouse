@@ -28,7 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
-import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookSecret, isCashfreeWebhookTimestampFresh, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
+import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, isCashfreeWebhookTimestampFresh, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -2680,15 +2680,19 @@ app.get('/api/admin/payments/gateway-status', authAdmin, requireDurableStore, as
     const mode = String(settings.paymentGatewayMode || 'test').toLowerCase();
     const enabled = settings.paymentGatewayEnabled === true;
     const credentials = getGatewayCredentialStatus(provider, mode);
+    const webhookCredentials = getGatewayWebhookCredentialStatus(provider, mode);
+    const supported = ['razorpay','cashfree','phonepe'].includes(provider);
     return res.set('Cache-Control','no-store').json({
       ok:true, provider, mode, enabled,
-      ready: enabled && ['razorpay','cashfree','phonepe'].includes(provider) && credentials.configured,
+      ready: enabled && supported && credentials.configured && webhookCredentials.configured,
       serverCredentialsConfigured: credentials.configured,
+      webhookCredentialsConfigured: webhookCredentials.configured,
       publicKeyConfigured: !!(settings.payGatewayKey || credentials.publicKey),
       message: !enabled ? 'Payment gateway is disabled in Admin Settings.'
-        : !['razorpay','cashfree','phonepe'].includes(provider) ? 'Select Razorpay, Cashfree or PhonePe in Admin Settings.'
+        : !supported ? 'Select Razorpay, Cashfree or PhonePe in Admin Settings.'
         : !credentials.configured ? 'Selected gateway server credentials are missing for this mode.'
-        : 'Server credentials are present. Complete sandbox checkout and webhook verification before enabling live payments.'
+        : !webhookCredentials.configured ? 'Selected gateway webhook credentials are missing for this mode.'
+        : 'API and webhook credentials are present. Complete provider sandbox checkout before enabling live payments.'
     });
   } catch (error) {
     return res.status(503).json({ error:'Gateway configuration could not be checked.' });
