@@ -2,7 +2,7 @@
 export const MAX_WHATSAPP_PDF_BYTES = 10 * 1024 * 1024;
 
 export function decodeWhatsAppPdfBase64(value) {
-  const encoded=String(value||'').replace(/^data:application\\/pdf;base64,/i,'');
+  const encoded=String(value||'').replace(/^data:application\/pdf;base64,/i,'');
   if(!encoded || encoded.length%4!==0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) {
     throw new Error('PDF data is not valid base64.');
   }
@@ -14,6 +14,6 @@ export function decodeWhatsAppPdfBase64(value) {
 }
 
 export function safeWhatsAppPdfFilename(value) {
-  const name=String(value||'document').normalize('NFKC').replace(/[^\\p{L}\\p{N}._-]+/gu,'_').replace(/^\.+/,'').slice(0,100) || 'document';
+  const name=String(value||'document').normalize('NFKC').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,100) || 'document';
   return name.toLowerCase().endsWith('.pdf') ? name : name+'.pdf';
 }
