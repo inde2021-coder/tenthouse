@@ -112,4 +112,7 @@ test('WhatsApp PDF supports approved DOCUMENT-header templates outside the custo
   assert.match(html, /settingWaTemplateBillDocumentHeader/);
   assert.match(html, /settingWaTemplateDispatchedDocumentHeader/);
   assert.match(html, /settingWaTemplateReturnedDocumentHeader/);
+  assert.match(html, /documentHeader:documentHeader\?\.checked===true/);
+  assert.match(html, /documentHeader\.checked=config\.documentHeader===true/);
+  assert.match(server, /documentHeaderReady=template\.documentHeaderConfigured===true&&template\.supportsDocumentHeader===true/);
 });
