@@ -2248,7 +2248,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 });
                 const result=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(result.error||'WhatsApp पर PDF नहीं भेजा जा सका।');
-                showActionMessage(result.duplicate?'यह PDF पहले ही भेजी जा चुकी है।':'PDF WhatsApp Outbox में भेज दी गई। Status Outbox में देखें।','success');
+                if(result.sent===true){
+                    if(result.archiveSaved===true)showActionMessage(result.duplicate?'यह PDF पहले भेजी जा चुकी है।':'PDF WhatsApp पर भेजी गई और Firebase Storage में सुरक्षित हुई।','success');
+                    else showActionMessage('PDF WhatsApp पर भेजी गई, लेकिन Firebase Storage archive नहीं हुई: '+(result.archiveError||'Storage bucket की जाँच करें।'),'warning');
+                }else{
+                    showActionMessage('PDF अभी WhatsApp पर नहीं पहुँची। Outbox स्थिति: '+String(result.status||'pending')+'. '+String(result.error||'Retry होने की प्रतीक्षा है।'),'error');
+                }
                 if(typeof loadWhatsAppOutbox==='function')loadWhatsAppOutbox();
                 return result;
             }catch(error){
@@ -5031,7 +5036,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:digits?('+'+digits):'',message})});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
-                showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
+                if(data.sent===true)showActionMessage('WhatsApp संदेश Meta API ने स्वीकार किया। Delivery status Outbox में देखें।','success');
+                else showActionMessage('WhatsApp संदेश अभी नहीं भेजा गया। Outbox स्थिति: '+String(data.status||'pending')+'. '+String(data.error||'Retry की प्रतीक्षा है।'),'error');
+                return;
               }catch(error){showActionMessage('WhatsApp API विफल: '+error.message,'error');return;}
             }
             const fallbackDigits=String(b.mob||'').replace(/\D/g,'');
