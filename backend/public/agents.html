@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b50">
+<title>Agent Control Center | राधे कृष्ण टेंट हाउस</title>
+<style>
+:root{color-scheme:light;--navy:#102b50;--blue:#1d4ed8;--ink:#172033;--muted:#64748b;--line:#dbe4ef;--bg:#f3f6fb;--green:#087443}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
+header{background:linear-gradient(120deg,#102b50,#1e4e85);color:#fff;padding:18px max(16px,calc((100vw - 1080px)/2))}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#dbeafe;font-size:13px}
+a.back{color:#fff;text-decoration:none;border:1px solid #ffffff70;border-radius:10px;padding:8px 12px;font-weight:700}
+main{max-width:1080px;margin:20px auto;padding:0 14px 40px}
+.notice{padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;color:#1e3a8a;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 12px #102b500b}
+.card h2{font-size:16px;margin:0 0 7px}.card p{margin:0;color:var(--muted);font-size:13px}
+.pill{display:inline-block;margin-top:10px;padding:3px 9px;border-radius:99px;background:#eaf2ff;color:#1d4ed8;font-size:11px;font-weight:800}
+.panel{margin-top:16px}.panel h2{font-size:18px;margin:0 0 10px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}.controls input{flex:1 1 240px;min-width:0;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+button{border:0;border-radius:10px;padding:11px 16px;background:var(--blue);color:#fff;font:700 14px system-ui;cursor:pointer}
+button.secondary{background:#e2e8f0;color:#1e293b}button:disabled{opacity:.55;cursor:wait}
+#status{color:var(--muted);font-size:13px;margin:10px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px;min-height:70px;font:13px/1.55 ui-monospace,monospace}
+.hidden{display:none!important}.warn{color:#9a3412}.success{color:var(--green)}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
+@media(max-width:520px){h1{font-size:19px}.card{padding:13px}main{margin-top:12px}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+</head>
+<body>
+<header><div class="top"><div><h1>राधे कृष्ण टेंट हाउस · Agent Control Center</h1><p>Firebase Realtime Database से सुरक्षित, केवल पढ़ने वाले सहायक</p></div><a class="back" href="./index.html">← Admin Panel</a></div></header>
+<main>
+<div class="notice"><strong>सुरक्षा:</strong> ये agents केवल जानकारी पढ़ते और सारांश दिखाते हैं। Booking approve/reject, stock बदलना, payment approve करना या WhatsApp भेजना इनके अधिकार में नहीं है। Booking confirmation के लिए Admin की स्पष्ट अनुमति जरूरी है।</div>
+<section class="grid" id="agentCards">
+<article class="card"><h2>Booking Agent</h2><p>बुकिंग खोज और बुकिंग स्थिति का सारांश।</p><span class="pill">READ ONLY</span></article>
+<article class="card"><h2>Stock Agent</h2><p>सामान, कुल मात्रा और उपलब्ध स्टॉक की खोज।</p><span class="pill">READ ONLY</span></article>
+<article class="card"><h2>Billing Agent</h2><p>बकाया भुगतान और कुल बाकी राशि का सारांश।</p><span class="pill">READ ONLY</span></article>
+<article class="card"><h2>WhatsApp Agent</h2><p>WhatsApp outbox queue की स्थिति और counts।</p><span class="pill">READ ONLY</span></article>
+<article class="card"><h2>Admin Audit Agent</h2><p>व्यवसाय का सामान्य डेटा सारांश।</p><span class="pill">READ ONLY</span></article>
+</section>
+<section class="card panel">
+<h2>Agent से जानकारी पूछें</h2>
+<div class="controls"><input id="query" maxlength="240" placeholder="उदाहरण: आज की बुकिंग, स्टॉक में प्लेट, कुल बकाया, WhatsApp queue"><button id="run" type="button">चलाएँ</button><button id="summary" type="button" class="secondary">Business Summary</button></div>
+<div id="status" role="status" aria-live="polite">Admin session सत्यापित किया जा रहा है…</div>
+<pre id="result" aria-live="polite">परिणाम यहाँ दिखाई देगा।</pre>
+</section>
+<footer>Firebase-backed · Admin authenticated · Read-only workflow agents</footer>
+</main>
+<script>
+(function(){
+'use strict';
+const config={apiKey:"AIzaSyDBIhoTbqTSlOFdmjjOHk3AVyChjTmALR8",authDomain:"rktentonline.firebaseapp.com",databaseURL:"https://rktentonline-default-rtdb.firebaseio.com",projectId:"rktentonline",storageBucket:"rktentonline.firebasestorage.app",messagingSenderId:"757846487046",appId:"1:757846487046:web:1207debaa6b947523ad387"};
+const $=id=>document.getElementById(id),api=window.location.origin;
+let token=null,ready=false;
+function say(message,kind){$('status').textContent=message;$('status').className=kind||''}
+async function authorizedFetch(path,options={}){
+ if(!token)throw new Error('Admin session उपलब्ध नहीं है।');
+ const response=await fetch(api+path,{...options,headers:{Accept:'application/json',...(options.headers||{}),Authorization:'Bearer '+token},cache:'no-store',credentials:'same-origin'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+ return data;
+}
+async function run(action){
+ if(!ready)return;
+ const query=action==='business-summary'?'':$('query').value.trim();
+ if(action!=='business-summary'&&!query){say('पहले खोजने के लिए सवाल या नाम लिखें।','warn');return}
+ $('run').disabled=true;$('summary').disabled=true;say('Firebase से सुरक्षित रूप से डेटा पढ़ा जा रहा है…');
+ try{const data=await authorizedFetch('/api/agents/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action?{action}:{query})});$('result').textContent=JSON.stringify(data.result,null,2);say('जानकारी सफलतापूर्वक प्राप्त हुई। · Run ID: '+data.runId,'success')}
+ catch(error){say(error.message||'Agent request विफल हुआ।','warn');$('result').textContent='कोई डेटा प्रदर्शित नहीं हुआ।'}
+ finally{$('run').disabled=false;$('summary').disabled=false}
+}
+$('run').addEventListener('click',()=>run(''));
+$('summary').addEventListener('click',()=>run('business-summary'));
+$('query').addEventListener('keydown',event=>{if(event.key==='Enter')run('')});
+async function init(){
+ if(!window.firebase){say('Firebase SDK लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचें।','warn');return}
+ try{if(!firebase.apps.length)firebase.initializeApp(config);firebase.auth().onAuthStateChanged(async user=>{
+  if(!user){ready=false;say('Admin login नहीं मिला। पहले Admin Panel में login करें।','warn');return}
+  try{token=await user.getIdToken(true);await authorizedFetch('/api/admin/session');const status=await authorizedFetch('/api/agents/status');ready=true;
+   const agents=Array.isArray(status.agents)?status.agents:[];
+   say('Admin session verified · '+agents.length+' agents उपलब्ध · Firebase Realtime Database','success');
+  }catch(error){ready=false;token=null;say(error.message||'Admin अनुमति सत्यापित नहीं हुई।','warn')}
+ })}
+ catch(error){say(error.message||'Firebase initialization विफल।','warn')}
+}
+init();
+})();
+</script>
+</body></html>
