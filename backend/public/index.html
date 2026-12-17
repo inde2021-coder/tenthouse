@@ -3419,7 +3419,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             },delay);
         }
 
-        async function flushPendingCloudSyncOnce() {
+        async function flushPendingCloudSync(){
+            if(rkPendingCloudFlushInFlight)return false;
+            rkPendingCloudFlushInFlight=true;
+            try{
             if(!firebaseConfig.databaseURL||!navigator.onLine||!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){updateRkSyncStatus();return false;}
             if(!dbRef)dbRef=firebase.database().ref('tent_erp_data');
             const batches=safeGetStorage('rkPendingCloudBatches',[]);
@@ -3476,12 +3479,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }catch(e){console.warn('Pending sync remains queued',cloudKey,e);updateRkSyncStatus();return false;}
             }
             updateRkSyncStatus();return true;
-        }
-        async function flushPendingCloudSync(){
-            if(rkPendingCloudFlushInFlight)return false;
-            rkPendingCloudFlushInFlight=true;
-            try{return await flushPendingCloudSyncOnce();}
-            finally{
+        
+            }finally{
                 rkPendingCloudFlushInFlight=false;
                 if(Object.keys(safeGetStorage('rkPendingCloudSync',{})).length||safeGetStorage('rkPendingCloudBatches',[]).length)scheduleRkPendingWorkRetry();
             }
