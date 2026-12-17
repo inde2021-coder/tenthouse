@@ -2037,10 +2037,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         </div><div class="rk-settings-note"><i class="fa-solid fa-lock"></i><span>Secret Key, Secret Token और Webhook Secret यहाँ न डालें। इन्हें Vercel Environment Variables में रखें। यह पैनल provider की पसंद सेव करता है; gateway तभी चलेगा जब backend integration और server credentials configure हों।</span></div>
                         <div class="rk-settings-note" style="display:block;margin-top:12px;padding:14px;border:1px solid rgba(59,130,246,.28);border-radius:14px;background:rgba(37,99,235,.08)">
                           <div style="display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:8px"><i class="fa-solid fa-shield-halved"></i> 24×7 Advance Payment Verification Setup</div>
-                          <p style="margin:0 0 10px;line-height:1.6">अभी Merchant Account / API कनेक्शन सेट नहीं है। Account बनने और backend webhook integration टेस्ट होने तक भुगतान <strong>Pending Verification</strong> रहेगा। केवल UTR डालने से भुगतान Verified नहीं होगा।</p>
+                          <p style="margin:0 0 10px;line-height:1.6">यहाँ एक समय में Razorpay, Cashfree या PhonePe चुनें। TEST/LIVE API और Webhook credentials Vercel Environment Variables में होने चाहिए। Payment तभी Verified होगा जब backend provider से वास्तविक सफल transaction की पुष्टि करेगा। केवल UTR डालने से भुगतान Verified नहीं होगा।</p>
+                          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 10px"><button type="button" class="action-btn" onclick="refreshPaymentGatewayStatus()">Gateway Connection जाँचें</button><small id="paymentGatewayStatusText" role="status" aria-live="polite">कनेक्शन स्थिति जाँचने के लिए बटन दबाएँ।</small></div>
                           <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px">
                             <a href="https://razorpay.com/" target="_blank" rel="noopener noreferrer" class="action-btn" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Razorpay Merchant Account</a>
                             <a href="https://www.cashfree.com/" target="_blank" rel="noopener noreferrer" class="action-btn" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Cashfree Merchant Account</a>
+                            <a href="https://www.phonepe.com/business-solutions/payment-gateway/" target="_blank" rel="noopener noreferrer" class="action-btn" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> PhonePe Payment Gateway</a>
                           </div>
                           <ol style="margin:0 0 0 20px;line-height:1.7">
                             <li>Merchant Account बनाकर KYC और UPI QR सुविधा चालू कराएँ।</li>
@@ -2660,6 +2662,30 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         async function firebaseAdminHeaders(extra={}){
             return {...extra,Authorization:'Bearer '+await getFirebaseAdminIdToken()};
         }
+        async function refreshPaymentGatewayStatus(){
+            const status=document.getElementById('paymentGatewayStatusText');
+            if(status)status.textContent='Gateway API और Webhook credentials जाँचे जा रहे हैं…';
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL सेट नहीं है।');
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/admin/payments/gateway-status',{
+                    headers:await firebaseAdminHeaders({Accept:'application/json'}),cache:'no-store'
+                });
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok||data.ok!==true)throw new Error(data.error||'Gateway status नहीं मिल पाया।');
+                if(status){
+                    status.textContent=data.ready
+                        ? String(data.provider).toUpperCase()+' '+String(data.mode).toUpperCase()+' API + Webhook credentials उपलब्ध हैं। अब TEST checkout करें।'
+                        : String(data.message||'Gateway अभी तैयार नहीं है।');
+                    status.style.color=data.ready?'#86efac':'#fbbf24';
+                }
+                return data;
+            }catch(error){
+                if(status){status.textContent=error.message||'Gateway status जाँच विफल।';status.style.color='#fca5a5';}
+                throw error;
+            }
+        }
+        window.refreshPaymentGatewayStatus=refreshPaymentGatewayStatus;
         async function syncCustomerBookingsFromBackend(options={}){
             if(window.__rkCustomerBookingSyncInFlight)return {ok:false,skipped:true};
             window.__rkCustomerBookingSyncInFlight=true;
