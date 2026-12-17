@@ -3478,12 +3478,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     const committedValue=Object.prototype.hasOwnProperty.call(commitResult.values||{},cloudKey)?commitResult.values[cloudKey]:value;
                     localWasMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localWasMerged;
                 }
-                if(localWasMerged)loadAllFirebaseData();
+                if(localWasMerged)entries.forEach(([key])=>renderCloudDataset(key));
                 updateRkSyncStatus();
                 return true;
             } catch (error) {
                 if(cloudBatchCommitted){
-                    console.error('Firebase inventory batch committed; local queue cleanup will retry:',error);
+                    console.error('Firebase inventory batch committed; local baseline cleanup will retry:',error);
                     updateRkSyncStatus();
                     showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
                     return true;
@@ -3499,7 +3499,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     }
                 }
                 updateRkSyncStatus();
-                showActionMessage('Inventory batch सुरक्षित queue नहीं हो सका; पुराना स्थानीय डेटा रखा गया है।','error');
+                showActionMessage('Firebase में बदलाव की पुष्टि नहीं मिली; पुराना स्थानीय डेटा सुरक्षित रखा गया है।','error');
                 return false;
             }
         }
