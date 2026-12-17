@@ -1865,7 +1865,8 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         return res.status(409).json({error:'यह बुकिंग पहले से सुरक्षित की जा रही है। कृपया कुछ सेकंड बाद स्थिति जाँचें।',code:'booking_request_in_progress'});
       }
     }
-    const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
+    const {otpVerificationToken:_otpVerificationToken,...bookingInput}=parsed.data;
+    const booking={id,bookingNo,...bookingInput,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
       advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
         if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
