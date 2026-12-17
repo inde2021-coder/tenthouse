@@ -42,10 +42,10 @@ test('rejects expired or malformed time claims', () => {
 
 test('scheduled WhatsApp workflow fails visibly when payment reminders are skipped or pending', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/whatsapp-outbox.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /all\\(\\.paymentReminders\\.results\\[\\]\\?/);
-  assert.match(workflow, /\\$status != "retry-pending"/);
-  assert.match(workflow, /\\$status != "skipped"/);
-  assert.match(workflow, /\\$status != "error"/);
+  assert.ok(workflow.includes('all(.paymentReminders.results[]?;'));
+  assert.ok(workflow.includes('$status != "retry-pending"'));
+  assert.ok(workflow.includes('$status != "skipped"'));
+  assert.ok(workflow.includes('$status != "error"'));
   assert.match(workflow, /Payment reminder for booking/);
   assert.match(workflow, /exit 1/);
 });
