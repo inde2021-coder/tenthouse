@@ -86,3 +86,15 @@ test('Admin-configured WhatsApp Phone Number ID is used by OTP, PDF upload, and 
   assert.match(server, /uploadWhatsAppDocumentMedia\(buffer,filename,phoneNumberId\)/);
   assert.match(server, /settings\.waPhoneId\|\|process\.env\.WHATSAPP_PHONE_NUMBER_ID/);
 });
+
+test('Booking confirmation, Dispatch, Return and bill adjustment automatically send their PDF documents', () => {
+  const approve = html.slice(html.indexOf('async function approveBooking('), html.indexOf('async function rejectBooking('));
+  const dispatch = html.slice(html.indexOf('async function completeDispatch('), html.indexOf('// Apply Hindi stock labels'));
+  const invoice = html.slice(html.indexOf('async function applyInvoiceAdjustments('), html.indexOf('// Bill adjustment fields'));
+  const returned = html.slice(html.indexOf('async function completeManualReturnProcess('), html.indexOf('let currentDocumentItems'));
+  assert.match(approve, /await sendSelectedBookingSlipPdf\(\)/);
+  assert.match(dispatch, /await sendWhatsAppPdfDocument\('dispatch-slip'/);
+  assert.match(invoice, /await sendCurrentInvoiceWhatsAppPdf\(\)/);
+  assert.match(returned, /await sendWhatsAppPdfDocument\('return-slip'/);
+  assert.match(returned, /printReturnSlip\(\)/);
+});
