@@ -4075,7 +4075,7 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
 });
 
 test('verified gateway installments count toward online payment ledger totals', () => {
-  assert.match(html, /method==='upi'\?'UPI किस्त':\(\['razorpay','cashfree','phonepe'\]\.includes\(method\)\?'Gateway किस्त/);
+  assert.match(html, /method==='upi'\?'UPI किस्त':\(method==='razorpay'\|\|method==='cashfree'\|\|method==='phonepe'\?'Gateway किस्त/);
   assert.match(html, /if\(isCash\)cashSum\+=amount;else onlineSum\+=amount/);
 });
 
