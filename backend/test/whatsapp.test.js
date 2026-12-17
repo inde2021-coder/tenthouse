@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 /** DEVELOPER NOTE (हिंदी): WhatsApp helper/parser tests; valid/invalid dates, conservative extraction, delivery statuses और provider error normalization cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents, getWhatsAppManualRetryAuditStatus } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -177,11 +176,10 @@ test('builds body-only template payload when no document header is requested', (
 });
 
 
-test('manual outbox retry audit records terminal provider blocks as dead-letter, not retry', () => {
-  const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
-  const routeStart = server.indexOf("app.post('/api/whatsapp/outbox/:id/retry'");
-  const routeEnd = server.indexOf("app.get('/api/whatsapp/inbox'", routeStart);
-  assert.ok(routeStart >= 0 && routeEnd > routeStart);
-  const route = server.slice(routeStart, routeEnd);
-  assert.match(route, /after:\{status:result\.sent\?'sent':result\.terminal\?'dead-letter':result\.skipped\?'skipped':'retry'\}/);
+test('manual outbox retry audit maps every delivery outcome to its durable status', () => {
+  assert.equal(getWhatsAppManualRetryAuditStatus({ sent: true }), 'sent');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ terminal: true }), 'dead-letter');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ skipped: true }), 'skipped');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ sent: false, terminal: false, skipped: false }), 'retry');
+  assert.equal(getWhatsAppManualRetryAuditStatus({}), 'retry');
 });
