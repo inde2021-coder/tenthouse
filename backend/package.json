@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "check": "node --check src/server.js && node --check src/whatsapp.js && node --check src/booking-billing.js && node --check src/whatsapp-documents.js",
+    "check": "node --check src/server.js && node --check src/whatsapp.js && node --check src/payment-gateways.js && node --check src/booking-billing.js && node --check src/whatsapp-documents.js",
     "test": "node --test"
   },
   "dependencies": {
