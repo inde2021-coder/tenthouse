@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getWhatsAppPaymentReminderStage } from '../src/whatsapp-reminders.js';
+import { getWhatsAppPaymentReminderStage, getWhatsAppPaymentReminderDelivery } from '../src/whatsapp-reminders.js';
 
 test('starts payment reminders exactly 30 days after the recorded return date', () => {
   const booking = { id: 'b-1', status: 'confirmed', date: '2026-01-01', returnDate: '2026-01-01' };
@@ -36,4 +36,35 @@ test('rejects malformed dates and missing booking data', () => {
   assert.equal(getWhatsAppPaymentReminderStage({}, '2026-01-31'), null);
   assert.equal(getWhatsAppPaymentReminderStage({ id: 'b-6', returnDate: '01-01-2026' }, '2026-01-31'), null);
   assert.equal(getWhatsAppPaymentReminderStage({ id: 'b-7', returnDate: '2026-01-01' }, '31-01-2026'), null);
+});
+
+
+test('duplicate reminder idempotency reports the actual existing outbox state', () => {
+  assert.deepEqual(
+    getWhatsAppPaymentReminderDelivery({ duplicate: true, id: 'outbox-1' }, { status: 'sent' }),
+    { status: 'already-sent', sent: true, reason: null }
+  );
+  assert.deepEqual(
+    getWhatsAppPaymentReminderDelivery({ duplicate: true, id: 'outbox-2' }, { status: 'dead-letter', lastError: 'API access blocked' }),
+    { status: 'dead-letter', sent: false, reason: 'API access blocked' }
+  );
+  assert.deepEqual(
+    getWhatsAppPaymentReminderDelivery({ duplicate: true, id: 'outbox-3' }, { status: 'retry', lastError: 'temporary failure' }),
+    { status: 'retry-pending', sent: false, reason: 'temporary failure' }
+  );
+  assert.deepEqual(
+    getWhatsAppPaymentReminderDelivery({ duplicate: true, id: 'outbox-4' }, { status: 'processing' }),
+    { status: 'already-queued', sent: false, reason: null }
+  );
+});
+
+test('duplicate reminder with a missing or unknown outbox record is not reported as successful', () => {
+  assert.equal(getWhatsAppPaymentReminderDelivery({ duplicate: true, id: 'missing' }).status, 'error');
+  assert.equal(getWhatsAppPaymentReminderDelivery({ duplicate: true }, { status: 'unknown' }).status, 'error');
+});
+
+test('new reminder queue outcomes distinguish sent, skipped and retry-pending', () => {
+  assert.deepEqual(getWhatsAppPaymentReminderDelivery({ sent: true }), { status: 'sent', sent: true, reason: null });
+  assert.deepEqual(getWhatsAppPaymentReminderDelivery({ skipped: true, reason: 'template-not-configured' }), { status: 'skipped', sent: false, reason: 'template-not-configured' });
+  assert.deepEqual(getWhatsAppPaymentReminderDelivery({ sent: false, error: 'Meta unavailable' }), { status: 'retry-pending', sent: false, reason: 'Meta unavailable' });
 });
