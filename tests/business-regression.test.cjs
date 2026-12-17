@@ -1591,12 +1591,12 @@ test('backend rejects dispatch and return workflow quantities that cannot reconc
   assert.match(context.result.returnCannotUseFutureDispatch,/उस तारीख तक Dispatch हुई मात्रा/);
 });
 
-test('customer workflow failures are queued and retried after reconnect or admin login', () => {
-  assert.ok(html.includes('function savePendingCustomerWorkflow(booking,remove=false)'));
-  assert.ok(html.includes("localStorage.setItem('rkPendingCustomerWorkflowSync',JSON.stringify(queue))"));
-  assert.ok(html.includes('async function flushPendingCustomerWorkflowSync()'));
-  assert.ok(html.includes("window.addEventListener('online', () => { flushPendingCloudSync(); flushPendingCustomerWorkflowSync(); })"));
-  assert.ok(html.includes('await flushPendingCustomerWorkflowSync();'), 'pending customer workflow sync must run after Admin login');
+test('customer workflow failures are not queued or replayed; dispatch, return and recovery await backend confirmation', () => {
+  assert.ok(html.includes('async function syncCustomerBookingWorkflow(booking,queueOnFailure=true)'));
+  assert.ok(!html.includes('function savePendingCustomerWorkflow(booking,remove=false)'));
+  assert.ok(!html.includes('async function flushPendingCustomerWorkflowSync()'));
+  assert.ok(!html.includes("window.addEventListener('online', () => { flushPendingCloudSync(); flushPendingCustomerWorkflowSync(); })"));
+  assert.ok(!html.includes('await flushPendingCustomerWorkflowSync();'));
   assert.ok(html.includes('const bookingSync=await syncCustomerBookingsFromBackend();'), 'customer booking sync result must be checked after Admin login');
   const dispatch=sourceBetween('async function completeDispatch(id)','function printDispatchSlip(id)');
   const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
