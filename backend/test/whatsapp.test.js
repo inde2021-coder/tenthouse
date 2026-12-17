@@ -1,7 +1,7 @@
 /** DEVELOPER NOTE (हिंदी): WhatsApp helper/parser tests; valid/invalid dates, conservative extraction, delivery statuses और provider error normalization cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -159,4 +159,18 @@ test('Meta API access blocked subcode is classified as permanent until Admin ret
   assert.equal(isWhatsAppProviderAccessBlocked(new Error('API access blocked. | code=200 | subcode=5258005 | type=OAuthException')), true);
   assert.equal(isWhatsAppProviderAccessBlocked(new Error('Permission denied | code=200 | subcode=10')), false);
   assert.equal(isWhatsAppProviderAccessBlocked(new Error('Temporary service unavailable')), false);
+});
+
+test('builds exact Meta DOCUMENT-header template payload and body parameters', () => {
+  assert.deepEqual(buildWhatsAppTemplateComponents(['Booking 21','2026-12-17'], {mediaId:'MEDIA-123',filename:'invoice.pdf'}), [
+    {type:'header',parameters:[{type:'document',document:{id:'MEDIA-123',filename:'invoice.pdf'}}]},
+    {type:'body',parameters:[{type:'text',text:'Booking 21'},{type:'text',text:'2026-12-17'}]}
+  ]);
+});
+
+test('builds body-only template payload when no document header is requested', () => {
+  assert.deepEqual(buildWhatsAppTemplateComponents(['Ramesh']), [
+    {type:'body',parameters:[{type:'text',text:'Ramesh'}]}
+  ]);
+  assert.deepEqual(buildWhatsAppTemplateComponents([], null), []);
 });
