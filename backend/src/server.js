@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, normalizeWhatsAppPhone, extractBearerToken } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
@@ -25,6 +26,7 @@ import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stock
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
+import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
@@ -75,7 +77,7 @@ const configuredOrigins = (process.env.PUBLIC_ORIGIN || '').split(',').map(s => 
 // Firebase ID-token requests still require the server-verified admin UID grant.
 const allowedOrigins = new Set([...configuredOrigins, 'https://appassets.androidplatform.net']);
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.has(origin)) return cb(null, true); return cb(null, false); }, methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allowedHeaders: ['Content-Type','Authorization'] }));
-app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
+app.use(express.json({ limit: '4.3mb', verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 const configuredApiLimit = Number.parseInt(process.env.API_RATE_LIMIT_MAX || '60', 10);
 const apiRateLimitMax = Number.isSafeInteger(configuredApiLimit) && configuredApiLimit > 0 ? configuredApiLimit : 60;
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: apiRateLimitMax, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -89,6 +91,7 @@ let adminAuth = null;
 let adminCredential = null;
 let firebaseDatabaseURL = '';
 const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
+const configuredFirebaseStorageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || 'rktentonline.firebasestorage.app').trim();
 const isFirebaseDatabaseEmulator = process.env.NODE_ENV !== 'production' && Boolean(process.env.FIREBASE_DATABASE_EMULATOR_HOST) && configuredFirebaseProjectId.startsWith('demo-');
 try {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -108,7 +111,7 @@ try {
     throw new Error('Firebase service-account project_id does not match FIREBASE_PROJECT_ID.');
   }
   if (serviceAccount && databaseURL) {
-    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL });
+    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL, storageBucket: configuredFirebaseStorageBucket });
     adminCredential = adminApp.options.credential;
     firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
     adminDb = getDatabase(adminApp);
@@ -1001,6 +1004,7 @@ app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
     otpProvider: provider,
     smsOtpReady: otpReady,
     whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
     persistentDatabaseReady: !!adminDb
@@ -1040,6 +1044,37 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
+  return data;
+}
+async function uploadWhatsAppDocumentMedia(buffer, filename) {
+  const token=process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
+  const version=process.env.WHATSAPP_API_VERSION||'v23.0';
+  const form=new FormData();
+  form.set('messaging_product','whatsapp');
+  form.set('type','application/pdf');
+  form.set('file',new Blob([buffer],{type:'application/pdf'}),filename);
+  const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/media`,{
+    method:'POST',signal:AbortSignal.timeout(45000),
+    headers:{Authorization:`Bearer ${token}`},body:form
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.id)throw buildWhatsAppProviderError(data,response.status);
+  return data.id;
+}
+async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
+  const token=process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
+  const version=process.env.WHATSAPP_API_VERSION||'v23.0';
+  const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{
+    method:'POST',signal:AbortSignal.timeout(20000),
+    headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+    body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:String(to).replace(/\D/g,''),type:'document',document:{id:mediaId,filename:String(filename).slice(0,120),...(caption?{caption:String(caption).slice(0,1024)}:{})}})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
 async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
@@ -1127,14 +1162,14 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   );
 }
 
-async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, template = null) {
+async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, template = null, document = null) {
   const normalizedTo = normalizeWhatsAppPhone(to);
   if (!normalizedTo) throw new Error('WhatsApp ग्राहक का मोबाइल नंबर सही नहीं है।');
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
   const record = {
     id, idempotencyKey: String(idempotencyKey), to: normalizedTo,
-    body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null,
+    body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null, document: document && typeof document === 'object' ? document : null,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
   };
@@ -1160,9 +1195,11 @@ async function deliverWhatsAppOutboxItem(id) {
   );
   if (!item || !claimed) return { skipped:true };
   try {
-    const provider = item.template?.templateName
-      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
-      : Array.isArray(item.buttons) && item.buttons.length
+    const provider = item.document?.mediaId
+      ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body)
+      : item.template?.templateName
+        ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
+        : Array.isArray(item.buttons) && item.buttons.length
         ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
         : await sendWhatsAppText(item.to, item.body);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
@@ -2567,6 +2604,49 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
     }
     res.json({ok:true,booking,...(auditWarning?{auditWarning:true}:{})});
   }catch(error){res.status(503).json({error:error.message});}
+});
+
+app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurableStore, async (req,res) => {
+  const parsed=z.object({
+    to:phoneSchema,
+    bookingId:z.string().trim().min(1).max(100),
+    documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
+    filename:z.string().trim().min(1).max(120),
+    pdfBase64:z.string().min(100).max(4_300_000),
+    caption:z.string().trim().max(1024).optional()
+  }).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
+  let buffer;
+  try{
+    const normalizedTo=normalizeWhatsAppPhone(parsed.data.to);
+    if(!normalizedTo)return res.status(400).json({error:'Valid WhatsApp mobile number is required.'});
+    const base64=parsed.data.pdfBase64.replace(/^data:application\/pdf;base64,/i,'');
+    if(!/^[A-Za-z0-9+/]*={0,2}$/.test(base64)||base64.length%4!==0)return res.status(400).json({error:'PDF data is not valid base64.'});
+    buffer=decodeWhatsAppPdfBase64(base64);
+    if(!adminApp)throw new Error('Firebase Admin is not configured.');
+    const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
+    const digest=crypto.createHash('sha256').update(buffer).digest('hex');
+    const idempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const existingId=phoneKey(idempotencyKey);
+    const existing=await storeGet('erpData/whatsappOutbox/'+existingId);
+    if(existing){
+      return res.json({ok:true,duplicate:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null});
+    }
+    const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+    const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
+    await bucket.file(objectPath).save(buffer,{ resumable:false, metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
+    const mediaId=await uploadWhatsAppDocumentMedia(buffer,safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf');
+    const filename=safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf';
+    const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,null,{
+      mediaId,filename,storagePath:objectPath,documentType:parsed.data.documentType,sha256:digest
+    });
+    const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued'},note:'PDF stored in private Firebase Storage and sent through WhatsApp document message'});
+    res.json({ok:true,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,storagePath:objectPath});
+  }catch(error){
+    console.error('WhatsApp PDF document send failed:',error.message);
+    res.status(502).json({error:error.message||'PDF WhatsApp delivery failed.'});
+  }
 });
 
 app.post('/api/whatsapp/send', whatsappSendLimiter, authAdmin, requireDurableStore, async (req,res) => {

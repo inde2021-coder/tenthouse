@@ -75,6 +75,7 @@ button:disabled { cursor:not-allowed!important; opacity:.55!important; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
@@ -1680,6 +1681,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <button type="button" id="rkBookingReject" class="action-btn danger-action" onclick="runSelectedBookingAction('reject')" disabled>रिजेक्ट</button>
                             <button type="button" id="rkBookingEdit" class="glass-btn-blue" onclick="runSelectedBookingAction('edit')" disabled>अपडेट</button>
                             <button type="button" id="rkBookingCancel" class="action-btn danger-action" onclick="runSelectedBookingAction('cancel')" disabled>रद्द करें</button>
+                            <button type="button" id="rkBookingSendSlip" class="glass-btn-whatsapp" onclick="sendSelectedBookingSlipPdf()" disabled>Booking Slip WhatsApp PDF</button>
                             <button type="button" id="rkBookingVerifyUtr" class="glass-btn-green" onclick="runSelectedBookingAction('verify-utr')" hidden disabled>UTR सत्यापित</button>
                             <button type="button" id="rkBookingRejectUtr" class="action-btn danger-action" onclick="runSelectedBookingAction('reject-utr')" hidden disabled>UTR अस्वीकार</button>
                         </div>
@@ -2191,6 +2193,77 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(toggle&&(toggle===event.target||toggle.contains(event.target)))return;
             closeAppMenu();
         });
+        async function sendWhatsAppPdfDocument(documentType, bookingId, mobile, trigger){
+            const lockKey=String(bookingId)+'|'+String(documentType);
+            globalThis.__rkWhatsAppPdfLocks=globalThis.__rkWhatsAppPdfLocks||new Set();
+            if(globalThis.__rkWhatsAppPdfLocks.has(lockKey)){showActionMessage('यह PDF पहले से भेजी जा रही है।','warning');return;}
+            globalThis.__rkWhatsAppPdfLocks.add(lockKey);
+            let staging=null;
+            try{
+                if(!window.html2pdf)throw new Error('PDF generator लोड नहीं हुआ। पेज Refresh करके पुनः प्रयास करें।');
+                const digits=normalizeCustomerWhatsAppDigits(mobile);
+                if(!digits)throw new Error('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।');
+                const booking=safeGetStorage('softwareBookings',[]).find(row=>
+                    (String(row.id)===String(bookingId)||String(row.bookingNo||'')===String(bookingId))&&normalizeCustomerWhatsAppDigits(row.mob)===digits
+                );
+                if(!booking)throw new Error('Booking रिकॉर्ड नहीं मिला।');
+                const source=trigger?.closest('.rk-slip,.rk-rental-invoice,.rk-print-document')||
+                    document.querySelector('#printableSlipArea .rk-print-document')||
+                    document.querySelector('#billingInvoicePreview .rk-print-document');
+                if(!source)throw new Error('PDF Preview उपलब्ध नहीं है। पहले दस्तावेज़ Preview खोलें।');
+                staging=source.cloneNode(true);
+                staging.querySelectorAll('.no-print,[data-no-print],button,.rk-print-format-picker').forEach(node=>node.remove());
+                staging.querySelectorAll('[onmouseover],[onmouseenter],[onmouseleave]').forEach(node=>{
+                    node.removeAttribute('onmouseover');node.removeAttribute('onmouseenter');node.removeAttribute('onmouseleave');
+                });
+                staging.style.cssText='display:block;position:fixed;left:-12000px;top:0;width:780px;max-width:780px;padding:18px;background:#fff;color:#111;box-sizing:border-box;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif;box-shadow:none;filter:none;transform:none;';
+                staging.querySelectorAll('*').forEach(node=>{node.style.boxShadow='none';node.style.filter='none';node.style.transform='none';});
+                document.body.appendChild(staging);
+                await Promise.all(Array.from(staging.querySelectorAll('img')).map(img=>{
+                    if(img.complete)return Promise.resolve();
+                    return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,5000);});
+                }));
+                const filename='RK-'+documentType+'-'+String(booking.bookingNo||booking.id)+'.pdf';
+                const dataUri=await window.html2pdf().set({
+                    margin:[7,7,7,7],filename,
+                    image:{type:'jpeg',quality:0.88},
+                    html2canvas:{scale:1.35,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:820},
+                    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+                }).from(staging).outputPdf('datauristring');
+                const pdfBase64=String(dataUri).split(',').pop();
+                const settings=safeGetStorage('softwareSettings',{});
+                const api=getBackendApiUrl(settings);
+                if(!api)throw new Error('Backend API URL सेट नहीं है।');
+                const response=await fetch(api+'/api/whatsapp/document',{
+                    method:'POST',
+                    headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),
+                    body:JSON.stringify({
+                        to:digits,bookingId:String(booking.id),documentType,
+                        filename,pdfBase64,
+                        caption:'राधे कृष्ण टेंट हाउस — '+({invoice:'आपका Invoice','dispatch-slip':'आपकी Dispatch Slip',return:'आपकी Return Slip','booking-slip':'आपकी Booking Slip'}[documentType]||'आपका दस्तावेज़')
+                    })
+                });
+                const result=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(result.error||'WhatsApp पर PDF नहीं भेजा जा सका।');
+                showActionMessage(result.duplicate?'यह PDF पहले ही भेजी जा चुकी है।':'PDF WhatsApp Outbox में भेज दी गई। Status Outbox में देखें।','success');
+                if(typeof loadWhatsAppOutbox==='function')loadWhatsAppOutbox();
+                return result;
+            }catch(error){
+                showActionMessage('PDF WhatsApp विफल: '+String(error.message||error),'error');
+                return null;
+            }finally{
+                staging?.remove();
+                globalThis.__rkWhatsAppPdfLocks.delete(lockKey);
+            }
+        }
+        async function sendCurrentInvoiceWhatsAppPdf(){
+            const query=(document.getElementById('billSearchInput')?.value||'').trim();
+            const source=document.getElementById('billBookingSource')?.value||'';
+            const resolved=resolveBookingByQuery(query,source,true);
+            if(!resolved?.booking){showActionMessage('Invoice की Booking पहले खोजें।','error');return;}
+            return sendWhatsAppPdfDocument('invoice',resolved.booking.id,resolved.booking.mob,null);
+        }
+
         function printInvoice(){
             const source=document.getElementById('billingInvoicePreview');
             const area=document.getElementById('printableSlipArea');
@@ -2199,6 +2272,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const invoiceClone=source.cloneNode(true); invoiceClone.removeAttribute('id'); invoiceClone.classList.add('rk-print-document'); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
+            const invoiceSend=document.createElement('div');invoiceSend.className='no-print';invoiceSend.style.cssText='display:flex;justify-content:center;margin:12px 0';invoiceSend.innerHTML='<button type="button" class="glass-btn-whatsapp" onclick="sendCurrentInvoiceWhatsAppPdf()">WhatsApp पर Invoice PDF भेजें</button>';area.appendChild(invoiceSend);
             const printQr=area.querySelector("#rkInvoicePreviewQr");
             if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
             printWithStampImages();
@@ -4478,6 +4552,33 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }catch(error){status.textContent=error.message;status.style.color='red';showActionMessage(error.message,'error');}
         }
 
+        async function sendSelectedBookingSlipPdf(){
+            const id=String(window.rkSelectedBookingActionId||'');
+            const booking=safeGetStorage('softwareBookings',[]).find(row=>String(row.id)===id);
+            if(!booking){showActionMessage('पहले Booking Table में बुकिंग चुनें।','warning');return;}
+            if(!normalizeCustomerWhatsAppDigits(booking.mob)){showActionMessage('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है।','error');return;}
+            const settings=safeGetStorage('softwareSettings',{});
+            const area=document.getElementById('printableSlipArea');
+            if(!area){showActionMessage('PDF Preview क्षेत्र उपलब्ध नहीं है।','error');return;}
+            area.dataset.printRestore='document';area.style.display='block';
+            const items=(Array.isArray(booking.items)?booking.items:[]).map((item,index)=>
+                '<tr><td>'+(index+1)+'</td><td>'+escapeHtml(getStockHindiName(item)||item.name||'सामान')+'</td><td>'+Math.max(0,Number(item.qty)||0)+'</td></tr>'
+            ).join('');
+            area.innerHTML='<article class="rk-slip rk-print-document" style="background:#fff;color:#111;padding:18px;font-family:Arial,sans-serif">'+
+                '<h2 style="text-align:center">'+escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')+'</h2>'+
+                '<p style="text-align:center">बुकिंग पर्ची / BOOKING SLIP</p>'+
+                '<table style="width:100%;border-collapse:collapse" border="1"><tbody>'+
+                '<tr><td>Booking No.</td><td>#'+escapeHtml(getBookingDisplayNumber(booking))+'</td><td>स्थिति</td><td>'+escapeHtml(booking.status||'Pending')+'</td></tr>'+
+                '<tr><td>ग्राहक</td><td>'+escapeHtml(booking.name||'-')+'</td><td>मोबाइल</td><td>'+escapeHtml(booking.mob||'-')+'</td></tr>'+
+                '<tr><td>पता</td><td colspan="3">'+escapeHtml(booking.address||'-')+'</td></tr>'+
+                '<tr><td>कार्यक्रम</td><td>'+escapeHtml(booking.eventType||'-')+'</td><td>कार्यक्रम तारीख</td><td>'+escapeHtml(booking.date||'-')+'</td></tr>'+
+                '<tr><td>वापसी तारीख</td><td colspan="3">'+escapeHtml(booking.returnDate||'-')+'</td></tr>'+
+                '</tbody></table><h3>बुक किया गया सामान</h3>'+
+                '<table style="width:100%;border-collapse:collapse" border="1"><thead><tr><th>क्रम</th><th>सामान</th><th>मात्रा</th></tr></thead><tbody>'+items+'</tbody></table>'+
+                '<p style="margin-top:18px">राधे कृष्ण टेंट हाउस · '+escapeHtml(settings.contactNo||'')+'</p></article>';
+            await sendWhatsAppPdfDocument('booking-slip',booking.id,booking.mob,null);
+        }
+
         function selectBookingActionRow(row){
             const tbody=document.getElementById('bookingTableBody');
             const id=String(row?.dataset?.bookingId||'');
@@ -4492,7 +4593,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const title=document.getElementById('bookingActionTitle');
             if(title)title.textContent='चुनी हुई Booking #'+getBookingDisplayNumber(booking)+' के Actions';
             const finalDecision=['Confirmed','Rejected'].includes(String(booking.status||''));
-            ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel'].forEach(buttonId=>{
+            ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingSendSlip'].forEach(buttonId=>{
                 const button=document.getElementById(buttonId);if(button)button.disabled=false;
             });
             const confirmButton=document.getElementById('rkBookingConfirm');
@@ -4543,7 +4644,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 window.rkSelectedBookingActionId='';
                 const title=document.getElementById('bookingActionTitle');
                 if(title)title.textContent='पहले टेबल में Booking चुनें';
-                ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingVerifyUtr','rkBookingRejectUtr'].forEach(buttonId=>{
+                ['rkBookingConfirm','rkBookingReject','rkBookingEdit','rkBookingCancel','rkBookingSendSlip','rkBookingVerifyUtr','rkBookingRejectUtr'].forEach(buttonId=>{
                     const button=document.getElementById(buttonId);if(button){button.disabled=true;button.hidden=buttonId==='rkBookingVerifyUtr'||buttonId==='rkBookingRejectUtr';}
                 });
             }
@@ -4912,7 +5013,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 <table style="width:100%;border-collapse:collapse" border="1"><thead><tr style="background:#d9f5f5"><th>SN</th><th>Dispatch Date</th><th>सामान का नाम</th><th>Stock Source</th><th>Dispatch Quantity</th></tr></thead><tbody>${rows.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(e.date)}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.source)}</td><td>${e.qty}</td></tr>`).join('')}</tbody></table>
                 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>प्राप्तकर्ता हस्ताक्षर</b><br><br>___________________</div><div class="rk-slip-stamp-cell" style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'dispatchStamp','DISPATCH',new Date().toLocaleDateString('en-GB'))}<b>अधिकृत हस्ताक्षर</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
                 ${settings.termsConditions?`<section style="margin-top:14px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
-                <div class="no-print" style="margin-top:20px;text-align:center"><button type="button" onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button type="button" onclick="closePrintableSlipPreview()" class="action-btn">बंद करें</button></div>
+                <div class="no-print" style="margin-top:20px;text-align:center"><button type="button" onclick="printWithStampImages()" class="glass-btn-green">प्रिंट करें</button><button type="button" onclick="sendWhatsAppPdfDocument('dispatch-slip',this.dataset.bookingId,this.dataset.mobile,this)" data-booking-id="${escapeHtml(b.id)}" data-mobile="${escapeHtml(b.mob)}" class="glass-btn-whatsapp">WhatsApp PDF भेजें</button><button type="button" onclick="closePrintableSlipPreview()" class="action-btn">बंद करें</button></div>
               </div>`;
 ;
         }
@@ -4954,7 +5055,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               }
             }
             const digits=normalizeCustomerWhatsAppDigits(b.mob);
-            if(['dispatch','bill','return'].includes(type)){
+            if(['dispatch-slip','bill','return'].includes(type)){
               if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
               const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
               const waWindow=window.open(waUrl,'_blank');
@@ -6252,6 +6353,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
               <div class="no-print" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px;text-align:center">
                 <button type="button" onclick="printWithStampImages()" class="glass-btn-green"><i class="fa-solid fa-print"></i> प्रिंट करें</button>
+                <button type="button" onclick="sendWhatsAppPdfDocument('return-slip',this.dataset.bookingId,this.dataset.mobile,this)" data-booking-id="${escapeHtml(b.id)}" data-mobile="${escapeHtml(b.mob)}" class="glass-btn-whatsapp">WhatsApp PDF भेजें</button>
                 <button type="button" onclick="closePrintableSlipPreview()" class="action-btn" style="justify-content:center"><i class="fa-solid fa-xmark"></i> बंद करें</button>
               </div>
             </div>`;
