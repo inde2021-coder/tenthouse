@@ -4495,6 +4495,19 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             throw new Error('Unsupported payment gateway.');
         }
 
+        window.startCustomerBalanceGatewayPayment = async function() {
+            const tracked=window.__rkTrackedGatewayPayment;
+            if(!tracked||!(Number(tracked.dueAmount)>0)){showActionMessage('इस बुकिंग की बाकी राशि उपलब्ध नहीं है। पहले Booking Status Refresh करें।','warning');return;}
+            if(window.__rkBalanceGatewayInProgress)return;
+            window.__rkBalanceGatewayInProgress=true;
+            try{
+                const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
+                if(!api)throw new Error('Payment Backend URL उपलब्ध नहीं है।');
+                await startCustomerGatewayCheckout(api,{id:String(tracked.id),bookingNo:tracked.bookingNo},Number(tracked.dueAmount),String(tracked.mobile));
+            }catch(error){showActionMessage('बाकी भुगतान शुरू नहीं हुआ: '+error.message,'error');}
+            finally{window.__rkBalanceGatewayInProgress=false;}
+        };
+
         async function saveCustomerBooking(event) {
             event.preventDefault();
             const dispatchDate=document.getElementById('portalEventDate')?.value||'';
