@@ -2896,7 +2896,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     'Storage error: '+(data.storage?.error||'None'),
                     'Meta template catalog: '+(data.templateCatalog?.checked?(data.templateCatalog.ok===false?'Lookup failed':'Loaded'):'WABA ID not configured')
                 ];
-                Object.entries(data.templates||{}).forEach(([key,value])=>lines.push(key+': '+(value.name||'NOT CONFIGURED')+' | '+value.language+' | '+value.status));
+                Object.entries(data.templates||{}).forEach(([key,value])=>lines.push(key+': '+(value.name||'NOT CONFIGURED')+' | '+value.language+' | '+value.status+(value.documentHeaderConfigured?' | PDF Header: '+(value.supportsDocumentHeader?'SUPPORTED':'TEMPLATE HEADER MISMATCH'):'')));
                 if(Array.isArray(data.templateCatalog?.templates)){
                     lines.push('--- Meta Template Catalog ---');
                     data.templateCatalog.templates.forEach(item=>{
