@@ -37,7 +37,7 @@ export function detectAgentIntent(input) {
   const q = lower(input);
   if (!q) return { agent: 'admin', action: 'business-summary' };
   if (/whatsapp|वाट्स?ऐप|मैसेज|message|outbox|संदेश/.test(q)) return { agent: 'whatsapp', action: 'whatsapp-queue-summary' };
-  if (/stock|स्टॉक|सामान|बर्तन|inventory|इन्वेंटरी/.test(q)) return { agent: 'stock', action: /कितना|कुल|summary|स्थिति|सारांश/.test(q) || !extractAgentSearchTerm(q) ? 'stock-summary' : 'stock-search' };
+  if (/stock|स्टॉक|सामान|बर्तन|inventory|इन्वेंटरी/.test(q)) return { agent: 'stock', action: /कितना|कितने|कुल|summary|स्थिति|सारांश/.test(q) || !extractAgentSearchTerm(q) ? 'stock-summary' : 'stock-search' };
   if (/due|बाकी|बकाया|पेमेंट|payment|बिल|billing|रकम/.test(q)) return { agent: 'billing', action: 'due-summary' };
   if (/booking|बुकिंग|ग्राहक|कस्टमर|बुकिंग नंबर/.test(q)) return { agent: 'booking', action: /कितनी|कुल|summary|सारांश/.test(q) || !extractAgentSearchTerm(q) ? 'booking-summary' : 'booking-search' };
   return { agent: 'admin', action: 'business-summary' };
