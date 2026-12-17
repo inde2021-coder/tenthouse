@@ -41,3 +41,12 @@ test('one failing customer workflow does not block later queued bookings', () =>
   assert.match(body, /if\(!synced\)continue/);
   assert.doesNotMatch(body, /if\(!synced\)break/);
 });
+
+test('settings and image edits queue cloud sync but return after the local save', () => {
+  const start = html.indexOf('async function safeSetStorageBatchAndConfirmCloud(entries)');
+  const end = html.indexOf('// Best-effort multi-key persistence', start);
+  const body = html.slice(start, end);
+  assert.match(body, /if\(entries\.every\(\(\[key\]\)=>key==='softwareSettings'\)\)/);
+  assert.match(body, /queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.match(body, /flushPendingCloudSync\(\);\s*return true/);
+});
