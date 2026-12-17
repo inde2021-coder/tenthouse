@@ -1691,8 +1691,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppInbox()">Inbox Refresh</button>
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppOutbox()">Outbox Status</button>
+                                <button type="button" class="glass-btn-blue" onclick="loadWhatsAppDiagnostics()">Provider / Template Check</button>
                                 <span id="rkWhatsAppAdminStatus" role="status" style="font-size:12px;align-self:center"></span>
                             </div>
+                            <pre id="rkWhatsAppDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:10px;border-radius:8px;background:#f8fafc;color:#172033;max-height:260px;overflow:auto">WhatsApp और Firebase Storage की जाँच के लिए Provider / Template Check दबाएँ।</pre>
                             <div class="table-responsive">
                                 <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th><th>Admin Reply</th></tr></thead>
                                 <tbody id="rkWhatsAppInboxBody"><tr><td colspan="6">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
@@ -2057,8 +2059,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                           <div><label for="settingSmsProvider">SMS Provider</label><select id="settingSmsProvider"><option value="none">अभी नहीं</option><option value="msg91">MSG91</option><option value="twilio">Twilio</option></select></div>
                           <div><label for="otpChannelSetting">Customer OTP Channel</label><select id="otpChannelSetting"><option value="off">OTP बंद</option><option value="sms">SMS Gateway</option><option value="whatsapp">WhatsApp OTP</option><option value="both">SMS + WhatsApp</option><option value="demo">Demo (केवल testing)</option></select></div>
                           <div><label for="settingSmsSenderId">Sender ID</label><input type="text" id="settingSmsSenderId" placeholder="उदाहरण: RKTENT"></div><div><label for="settingSmsTemplateId">DLT / Template ID</label><input type="text" id="settingSmsTemplateId" placeholder="SMS Template ID"></div>
-                          <div><label for="settingSmsRoute">SMS Route (यदि लागू हो)</label><select id="settingSmsRoute"><option value="transactional">Transactional</option><option value="otp">OTP</option><option value="promotional">Promotional</option></select></div><div><label for="settingWaPhoneId">WhatsApp Phone Number ID (वैकल्पिक)</label><input type="text" id="settingWaPhoneId" placeholder="Meta Phone Number ID"></div><div><label for="settingWaOtpTemplate">WhatsApp OTP Template Name</label><input type="text" id="settingWaOtpTemplate" placeholder="Meta approved OTP template name"></div>
-                        </div><div class="rk-settings-note"><i class="fa-solid fa-shield-halved"></i><span>SMS API Key, Auth Token और WhatsApp Token ब्राउज़र में सेव नहीं होते। इन्हें Vercel Environment Variables में रखें। SMS के लिए DLT-approved template और WhatsApp OTP के लिए Meta-approved template name जरूरी है।</span></div></section>
+                          <div><label for="settingSmsRoute">SMS Route (यदि लागू हो)</label><select id="settingSmsRoute"><option value="transactional">Transactional</option><option value="otp">OTP</option><option value="promotional">Promotional</option></select></div><div><label for="settingWaPhoneId">WhatsApp Phone Number ID (वैकल्पिक)</label><input type="text" id="settingWaPhoneId" placeholder="Meta Phone Number ID"></div><div><label for="settingWaBusinessAccountId">WhatsApp Business Account ID (WABA ID)</label><input type="text" id="settingWaBusinessAccountId" placeholder="Meta WhatsApp Business Account ID"></div><div><label for="settingWaOtpTemplate">WhatsApp OTP Template Name</label><input type="text" id="settingWaOtpTemplate" placeholder="Meta approved OTP template name"></div><div><label for="settingWaOtpTemplateLanguage">OTP Template Language</label><input type="text" id="settingWaOtpTemplateLanguage" value="hi" placeholder="hi / en_US"></div>
+                          <div class="rk-settings-subtitle" style="grid-column:1/-1;font-weight:700;margin-top:12px">Meta Approved Customer Notification Templates</div>
+                          <div><label for="settingWaTemplatePending">Booking Pending Template</label><input type="text" id="settingWaTemplatePending" placeholder="Meta template name"></div><div><label for="settingWaTemplatePendingLanguage">Pending Language</label><input type="text" id="settingWaTemplatePendingLanguage" value="en" placeholder="en / hi"></div>
+                          <div><label for="settingWaTemplateConfirmation">Booking Confirmed Template</label><input type="text" id="settingWaTemplateConfirmation" placeholder="Meta template name"></div><div><label for="settingWaTemplateConfirmationLanguage">Confirmation Language</label><input type="text" id="settingWaTemplateConfirmationLanguage" value="en" placeholder="en / hi"></div><div style="grid-column:1/-1"><label><input type="checkbox" id="settingWaTemplateConfirmationDocumentHeader"> Booking Slip PDF: यह Approved Template DOCUMENT Header के साथ है</label></div>
+                          <div><label for="settingWaTemplateRejected">Booking Rejected Template</label><input type="text" id="settingWaTemplateRejected" placeholder="Meta template name"></div><div><label for="settingWaTemplateRejectedLanguage">Rejected Language</label><input type="text" id="settingWaTemplateRejectedLanguage" value="en" placeholder="en / hi"></div>
+                          <div><label for="settingWaTemplateDue">Payment Due Template</label><input type="text" id="settingWaTemplateDue" placeholder="Meta template name"></div><div><label for="settingWaTemplateDueLanguage">Due Language</label><input type="text" id="settingWaTemplateDueLanguage" value="hi" placeholder="hi / en"></div>
+                          <div><label for="settingWaTemplateBill">Bill / Invoice Template</label><input type="text" id="settingWaTemplateBill" placeholder="Meta template name"></div><div><label for="settingWaTemplateBillLanguage">Bill Language</label><input type="text" id="settingWaTemplateBillLanguage" value="hi" placeholder="hi / en"></div><div style="grid-column:1/-1"><label><input type="checkbox" id="settingWaTemplateBillDocumentHeader"> Invoice PDF: यह Approved Template DOCUMENT Header के साथ है</label></div>
+                          <div><label for="settingWaTemplateDispatched">Dispatch Template</label><input type="text" id="settingWaTemplateDispatched" placeholder="Meta template name"></div><div><label for="settingWaTemplateDispatchedLanguage">Dispatch Language</label><input type="text" id="settingWaTemplateDispatchedLanguage" value="hi" placeholder="hi / en"></div><div style="grid-column:1/-1"><label><input type="checkbox" id="settingWaTemplateDispatchedDocumentHeader"> Dispatch Slip PDF: यह Approved Template DOCUMENT Header के साथ है</label></div>
+                          <div><label for="settingWaTemplateReturned">Return Template</label><input type="text" id="settingWaTemplateReturned" placeholder="Meta template name"></div><div><label for="settingWaTemplateReturnedLanguage">Return Language</label><input type="text" id="settingWaTemplateReturnedLanguage" value="hi" placeholder="hi / en"></div><div style="grid-column:1/-1"><label><input type="checkbox" id="settingWaTemplateReturnedDocumentHeader"> Return Slip PDF: यह Approved Template DOCUMENT Header के साथ है</label></div>
+                        </div><div class="rk-settings-note"><i class="fa-solid fa-shield-halved"></i><span>WhatsApp Access Token और App Secret केवल Vercel Environment Variables में रखें। हर संदेश के लिए Meta में Approved Template और सही भाषा कोड आवश्यक है। Template के Body variables की संख्या/क्रम इस प्रकार रखें: Pending 3, Confirmed 2, Rejected 4, Due 3, Invoice 5, Dispatch 3, Return 4। 24 घंटे की WhatsApp chat window के बाहर PDF भेजने के लिए संबंधित Approved Template में HEADER format DOCUMENT होना चाहिए और ऊपर उसका DOCUMENT Header checkbox चुनें। Diagnostics में PDF Header SUPPORTED दिखना चाहिए। WhatsApp_otp अभी Meta से Approved न हो तो OTP नहीं भेजा जा सकेगा।</span></div></section>
                         <details class="settings-section"><summary><i class="fa-solid fa-palette"></i> ऐप की दृश्य थीम</summary><div class="settings-section-body"><div class="rk-design-options" role="group" aria-label="दृश्य थीम" aria-describedby="rkDesignStatus">
                           <button type="button" class="rk-design-choice" data-rk-theme="ref1" aria-pressed="false" onclick="applyRkDesign('ref1')"><span class="rk-design-swatch royal"></span>Reference 1 · Gold / QR</button>
                           <button type="button" class="rk-design-choice" data-rk-theme="ref2" aria-pressed="false" onclick="applyRkDesign('ref2')"><span class="rk-design-swatch ocean"></span>Reference 2 · Blue / 3-Column</button>
@@ -2110,6 +2120,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         let adminSessionRestoreInProgress = false;
         let currentCalendarDate = new Date();
         let cloudListenerAttached = false;
+        let cloudChildRefs = new Map();
+        let cloudInitialLoadedKeys = new Set();
+        let cloudSnapshotProcessing = Promise.resolve();
         let applyingCloudSnapshot = false;
         const CLOUD_KEY_MAP = {
             softwareBookings: 'bookings',
@@ -2196,6 +2209,28 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(toggle&&(toggle===event.target||toggle.contains(event.target)))return;
             closeAppMenu();
         });
+        function getWhatsAppPdfTemplateParams(documentType,booking){
+            const label=String(booking?.bookingNo||booking?.id||'-');
+            const name=String(booking?.name||'Customer');
+            if(documentType==='booking-slip')return [label,String(booking?.date||'-')];
+            if(documentType==='invoice'){
+                const total=calculateBookingTotalRent(booking),paid=getBookingPaidAmount(booking);
+                return [name,label,total.toFixed(2),paid.toFixed(2),Math.max(0,total-paid).toFixed(2)];
+            }
+            if(documentType==='dispatch-slip'){
+                const rows=(Array.isArray(booking?.dispatchEntries)?booking.dispatchEntries:[]).map(entry=>{
+                    const item=booking?.items?.[Number(entry.itemIndex)];
+                    return String(entry.itemName||item?.name||'सामान')+' × '+Math.max(0,Number(entry.qty)||0);
+                });
+                return [name,label,rows.join(', ')||'Dispatch विवरण'];
+            }
+            if(documentType==='return-slip'){
+                const returned=(Array.isArray(booking?.items)?booking.items:[]).filter(item=>Number(item.returnedQty)>0).map(item=>String(item.name||'सामान')+' × '+Math.max(0,Number(item.returnedQty)||0)).join(', ')||'वापसी विवरण';
+                const missing=(Array.isArray(booking?.items)?booking.items:[]).filter(item=>Number(item.missingQty)>0).map(item=>String(item.name||'सामान')+' × '+Math.max(0,Number(item.missingQty)||0)).join(', ')||'कोई नहीं';
+                return [name,label,returned,missing];
+            }
+            return [];
+        }
         async function sendWhatsAppPdfDocument(documentType, bookingId, mobile, trigger){
             const lockKey=String(bookingId)+'|'+String(documentType);
             globalThis.__rkWhatsAppPdfLocks=globalThis.__rkWhatsAppPdfLocks||new Set();
@@ -2242,13 +2277,18 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),
                     body:JSON.stringify({
                         to:digits,bookingId:String(booking.id),documentType,
-                        filename,pdfBase64,
+                        filename,pdfBase64,templateParams:getWhatsAppPdfTemplateParams(documentType,booking),
                         caption:'राधे कृष्ण टेंट हाउस — '+({invoice:'आपका Invoice','dispatch-slip':'आपकी Dispatch Slip',return:'आपकी Return Slip','booking-slip':'आपकी Booking Slip'}[documentType]||'आपका दस्तावेज़')
                     })
                 });
                 const result=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(result.error||'WhatsApp पर PDF नहीं भेजा जा सका।');
-                showActionMessage(result.duplicate?'यह PDF पहले ही भेजी जा चुकी है।':'PDF WhatsApp Outbox में भेज दी गई। Status Outbox में देखें।','success');
+                if(result.sent===true){
+                    if(result.archiveSaved===true)showActionMessage(result.duplicate?'यह PDF पहले भेजी जा चुकी है।':'PDF WhatsApp पर भेजी गई और Firebase Storage में सुरक्षित हुई।','success');
+                    else showActionMessage('PDF WhatsApp पर भेजी गई, लेकिन Firebase Storage archive नहीं हुई: '+(result.archiveError||'Storage bucket की जाँच करें।'),'warning');
+                }else{
+                    showActionMessage('PDF अभी WhatsApp पर नहीं पहुँची। Outbox स्थिति: '+String(result.status||'pending')+'. '+String(result.error||'Retry होने की प्रतीक्षा है।'),'error');
+                }
                 if(typeof loadWhatsAppOutbox==='function')loadWhatsAppOutbox();
                 return result;
             }catch(error){
@@ -2320,7 +2360,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const markerResult=await markerRef.transaction(current=>Number(current)>=1?undefined:1,undefined,false);
                 if(!markerResult.committed&&Number(markerResult.snapshot?.val())<1)return false;
                 localStorage.setItem('realStockDatabase',JSON.stringify(saved));
-                if(typeof window.loadAllFirebaseData==='function')window.loadAllFirebaseData();
                 showActionMessage('शुरुआती स्टॉक Firebase में सुरक्षित हो गया। मौजूदा मात्रा/रिकॉर्ड नहीं बदले गए।','success');
                 return true;
             }catch(error){
@@ -2388,6 +2427,120 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }
         }
 
+        function detachFirebaseDataListeners(){
+            for(const ref of cloudChildRefs.values()){
+                try{ref.off('value');}catch(error){console.warn('Firebase child listener cleanup failed:',error);}
+            }
+            cloudChildRefs.clear();
+            cloudInitialLoadedKeys.clear();
+            cloudSnapshotProcessing=Promise.resolve();
+            cloudListenerAttached=false;
+        }
+        // Legacy pending writes are not replayed automatically; each live child snapshot is reconciled against its own baseline.
+        async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot){
+            const cloudData=snapshot.exists()?{[changedCloudKey]:snapshot.val()}:{};
+            const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
+            const pendingCloudBase=safeGetStorage('rkPendingCloudBase',{});
+            const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
+            const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
+            const pendingConflicts=[];
+            applyingCloudSnapshot=true;
+            try{
+                const mappedLocalKey=localKey;
+                const cloudKey=changedCloudKey;
+                if(Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)){
+                    const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));
+                    if(!batchPendingKeys.has(cloudKey)){
+                        const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
+                        const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
+                            ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
+                        const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,pendingBaseline);
+                        if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
+                        else if(reconciliation==='merged'){pendingCloudBase[cloudKey]=remoteValue;cloudBaseline[cloudKey]=remoteValue;}
+                        else if(reconciliation==='already-committed'){delete pendingCloudBase[cloudKey];cloudBaseline[cloudKey]=remoteValue;}
+                        if(reconciliation==='merged'||reconciliation==='already-committed'){
+                            const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
+                            if(resolvedValue===null)localStorage.removeItem(mappedLocalKey);
+                            else if(mappedLocalKey==='softwareSettings'){
+                                const existingLocal=safeGetStorage('softwareSettings',{});
+                                const resolvedSettings={...sanitizeCloudSettings(resolvedValue)};
+                                for(const secretKey of Object.keys(existingLocal||{})){
+                                    if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
+                                }
+                                localStorage.setItem(mappedLocalKey,JSON.stringify(resolvedSettings));
+                            }else{
+                                const normalized=mappedLocalKey==='realStockDatabase'?normalizeStockRows(resolvedValue):normalizeCloudCollection(resolvedValue);
+                                const merged=mappedLocalKey==='softwareBookings'?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[])):normalized;
+                                if(merged.length||resolvedValue!==null)localStorage.setItem(mappedLocalKey,JSON.stringify(merged));
+                                else localStorage.removeItem(mappedLocalKey);
+                            }
+                        }
+                    }
+                }else{
+                    cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
+                    if(Object.prototype.hasOwnProperty.call(cloudData,cloudKey)&&cloudData[cloudKey]!==null){
+                        if(mappedLocalKey==='softwareSettings'){
+                            const existingLocal=safeGetStorage('softwareSettings',{});
+                            const cloudSafeSettings=sanitizeCloudSettings(cloudData[cloudKey]);
+                            const localSettings={...cloudSafeSettings};
+                            for(const secretKey of Object.keys(existingLocal||{})){
+                                if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))localSettings[secretKey]=existingLocal[secretKey];
+                            }
+                            localStorage.setItem(mappedLocalKey,JSON.stringify(localSettings));
+                            if(JSON.stringify(cloudSafeSettings)!==JSON.stringify(cloudData[cloudKey])){
+                                commitCloudSyncUpdates({[cloudKey]:cloudSafeSettings}).then(result=>{
+                                    if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
+                                }).catch(error=>console.warn('Firebase secret cleanup failed',error));
+                            }
+                        }else{
+                            const normalized=mappedLocalKey==='realStockDatabase'?normalizeStockRows(cloudData[cloudKey]):normalizeCloudCollection(cloudData[cloudKey]);
+                            const merged=mappedLocalKey==='softwareBookings'?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[])):normalized;
+                            localStorage.setItem(mappedLocalKey,JSON.stringify(merged));
+                        }
+                    }
+                }
+                for(const batch of pendingBatches){
+                    batch.baseline=batch.baseline&&typeof batch.baseline==='object'?batch.baseline:{};
+                    if(Object.prototype.hasOwnProperty.call(batch.updates||{},cloudKey)&&!Object.prototype.hasOwnProperty.call(batch.baseline,cloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,cloudKey))batch.baseline[cloudKey]=null;
+                }
+                localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
+                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingCloudBase));
+                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(pendingBatches));
+            }finally{applyingCloudSnapshot=false;}
+            if(Object.keys(pendingCloud).includes(changedCloudKey)&&!Object.prototype.hasOwnProperty.call(cloudBaseline,changedCloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,changedCloudKey))cloudBaseline[changedCloudKey]=null;
+            localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
+            if(pendingConflicts.length){
+                const conflictKey=pendingConflicts.sort().join(',');
+                if(window.__rkLastCloudConflictKeyList!==conflictKey){
+                    window.__rkLastCloudConflictKeyList=conflictKey;
+                    showActionMessage('Firebase में '+conflictKey+' पर दूसरे डिवाइस का नया बदलाव मिला। पुराना Pending डेटा सुरक्षित रखा है; इसे बिना मिलान के overwrite नहीं किया गया।','warning');
+                }
+            }else window.__rkLastCloudConflictKeyList='';
+            const missing={};
+            if(!Object.prototype.hasOwnProperty.call(cloudData,changedCloudKey)){
+                const raw=localStorage.getItem(mappedLocalKey);
+                if(raw!==null){try{missing[changedCloudKey]=sanitizeCloudValue(changedCloudKey,JSON.parse(raw));}catch(_){}}
+            }
+            if(Object.keys(missing).length){
+                try{
+                    const result=await commitCloudSyncUpdates(missing,cloudBaseline);
+                    if(!result.committed)showActionMessage('पहली बार Firebase sync में cloud data बदल चुका है; स्थानीय डेटा overwrite नहीं किया गया।','warning');
+                }catch(error){console.error('Firebase initial dataset sync failed',changedCloudKey,error);showActionMessage('Firebase '+changedCloudKey+' पहली बार सेव नहीं हुआ: '+(error.message||'permission denied'),'error');}
+            }
+            if(changedCloudKey==='stock')await seedRentalStockOnlyWhenCloudIsEmpty();
+            cloudInitialLoadedKeys.add(changedCloudKey);
+            if(!window.__rkCloudInitialSnapshotReady&&cloudInitialLoadedKeys.size>=Object.keys(CLOUD_KEY_MAP).length){
+                window.__rkCloudInitialSnapshotReady=true;
+                if(typeof window.loadAllFirebaseData==='function')window.loadAllFirebaseData();
+                if(!window.__rkCloudSyncReady){
+                    window.__rkCloudSyncReady=true;
+                    showActionMessage('Firebase क्लाउड डेटा लोड हो गया','success');
+                }
+            }else if(window.__rkCloudInitialSnapshotReady){
+                renderCloudDataset(mappedLocalKey);
+            }
+        }
+
         function initFirebaseConnection() {
             try {
                 if (!window.firebase || !firebase.database || !firebase.auth) throw new Error('Firebase SDK लोड नहीं हुआ');
@@ -2418,10 +2571,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 firebase.auth().onAuthStateChanged(async (user) => {
                     if (!user) {
                         // Firebase sign-out ends both Google and local-password Admin sessions.
-                        if (dbRef && cloudListenerAttached) {
-                            try { dbRef.off('value'); } catch (error) { console.warn('Admin data listener cleanup failed:', error); }
-                            cloudListenerAttached = false;
-                        }
+                        if (cloudListenerAttached) detachFirebaseDataListeners();
+                        window.__rkCloudInitialSnapshotReady=false;
+                        window.__rkCloudSyncReady=false;
                         updateRkSyncStatus();
                         return;
                     }
@@ -2437,129 +2589,26 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     updateRkSyncStatus();
                     if (!dbRef || cloudListenerAttached) return;
                     cloudListenerAttached = true;
-                    dbRef.on('value', async (snapshot) => {
-                        const cloudData = snapshot.val() || {};
-                        const pendingCloud=safeGetStorage('rkPendingCloudSync',{});
-                        const pendingCloudBase=safeGetStorage('rkPendingCloudBase',{});
-                        const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
-                        const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));
-                        const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
-                        const pendingConflicts=[];
-                        applyingCloudSnapshot = true;
-                        try {
-                            for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                                if (Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)) {
-                                    if(batchPendingKeys.has(cloudKey))continue;
-                                    const remoteValue=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                    const pendingBaseline=Object.prototype.hasOwnProperty.call(pendingCloudBase,cloudKey)
-                                        ?{...cloudBaseline,[cloudKey]:pendingCloudBase[cloudKey]}:cloudBaseline;
-                                    const reconciliation=reconcilePendingCloudSnapshot(cloudKey,remoteValue,pendingCloud,pendingBaseline);
-                                    if(reconciliation==='conflict'||reconciliation==='baseline-missing')pendingConflicts.push(cloudKey);
-                                    else if(reconciliation==='merged'){pendingCloudBase[cloudKey]=remoteValue;cloudBaseline[cloudKey]=remoteValue;}
-                                    else if(reconciliation==='already-committed'){delete pendingCloudBase[cloudKey];cloudBaseline[cloudKey]=remoteValue;}
-                                    if(reconciliation==='merged'||reconciliation==='already-committed'){
-                                        const resolvedValue=reconciliation==='merged'?pendingCloud[cloudKey]:remoteValue;
-                                        if(resolvedValue===null)localStorage.removeItem(localKey);
-                                        else if(localKey==='softwareSettings'){
-                                            const existingLocal=safeGetStorage('softwareSettings',{});
-                                            const resolvedSettings={...sanitizeCloudSettings(resolvedValue)};
-                                            for(const secretKey of Object.keys(existingLocal||{})){
-                                                if(/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey))resolvedSettings[secretKey]=existingLocal[secretKey];
-                                            }
-                                            localStorage.setItem(localKey,JSON.stringify(resolvedSettings));
-                                        }else {
-                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(resolvedValue):normalizeCloudCollection(resolvedValue);
-                                        const merged=localKey==='softwareBookings'
-                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
-                                            :normalized;
-                                        if(merged.length||resolvedValue!==null)localStorage.setItem(localKey,JSON.stringify(merged));
-                                        else localStorage.removeItem(localKey);
-                                    }
-                                    }
-                                    continue;
-                                }
-                                cloudBaseline[cloudKey]=Object.prototype.hasOwnProperty.call(cloudData,cloudKey)?cloudData[cloudKey]:null;
-                                if (Object.prototype.hasOwnProperty.call(cloudData, cloudKey) && cloudData[cloudKey] !== null) {
-                                    if (localKey === 'softwareSettings') {
-                                        const existingLocal = safeGetStorage('softwareSettings', {});
-                                        const cloudSafeSettings = sanitizeCloudSettings(cloudData[cloudKey]);
-                                        const localSettings = { ...cloudSafeSettings };
-                                        for (const secretKey of Object.keys(existingLocal || {})) {
-                                            if (/(token|secret|password|private.?key|api.?key|gateway.?key|access.?key)/i.test(secretKey)) localSettings[secretKey] = existingLocal[secretKey];
-                                        }
-                                        localStorage.setItem(localKey, JSON.stringify(localSettings));
-                                        if (JSON.stringify(cloudSafeSettings) !== JSON.stringify(cloudData[cloudKey])) {
-                                            commitCloudSyncUpdates({[cloudKey]:cloudSafeSettings}).then(result=>{
-                                                if(!result.committed)showActionMessage('Settings में cloud conflict है; पुरानी settings overwrite नहीं की गईं।','warning');
-                                            }).catch(error=>console.warn('Firebase secret cleanup failed', error));
-                                        }
-                                    } else {
-                                        const normalized=localKey==='realStockDatabase'?normalizeStockRows(cloudData[cloudKey]):normalizeCloudCollection(cloudData[cloudKey]);
-                                        const merged=localKey==='softwareBookings'
-                                            ?mergeCustomerPortalBookings(normalized,safeGetStorage('softwareBookings',[]))
-                                            :normalized;
-                                        localStorage.setItem(localKey, JSON.stringify(merged));
-                                    }
-                                }
-                            }
-                            for(const batch of pendingBatches){
-                                batch.baseline=batch.baseline&&typeof batch.baseline==='object'?batch.baseline:{};
-                                for(const cloudKey of Object.keys(batch.updates||{})){
-                                    if(!Object.prototype.hasOwnProperty.call(batch.baseline,cloudKey)&&!Object.prototype.hasOwnProperty.call(cloudData,cloudKey))batch.baseline[cloudKey]=null;
-                                }
-                            }
-                            localStorage.setItem('rkPendingCloudSync',JSON.stringify(pendingCloud));
-                            localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingCloudBase));
-                            localStorage.setItem('rkPendingCloudBatches',JSON.stringify(pendingBatches));
-                        } finally { applyingCloudSnapshot = false; }
-                        for (const cloudKey of Object.keys(pendingCloud)) {
-                            // Null is safe only when Firebase has no dataset at all.
-                            if (!Object.prototype.hasOwnProperty.call(cloudBaseline,cloudKey) && !Object.prototype.hasOwnProperty.call(cloudData,cloudKey)) cloudBaseline[cloudKey]=null;
-                        }
-                        localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));
-                        if(pendingConflicts.length){
-                            const conflictKey=pendingConflicts.sort().join(',');
-                            if(window.__rkLastCloudConflictKeyList!==conflictKey){
-                                window.__rkLastCloudConflictKeyList=conflictKey;
-                                showActionMessage('Firebase में '+conflictKey+' पर दूसरे डिवाइस का नया बदलाव मिला। आपका Offline डेटा सुरक्षित रखा है; इसे बिना मिलान के overwrite नहीं किया गया।','warning');
-                            }
-                        }else window.__rkLastCloudConflictKeyList='';
-                        // First-time setup: upload local data only for cloud fields that do not exist yet.
-                        const missing = {};
-                        for (const [localKey, cloudKey] of Object.entries(CLOUD_KEY_MAP)) {
-                            if (!Object.prototype.hasOwnProperty.call(cloudData, cloudKey)) {
-                                const raw = localStorage.getItem(localKey);
-                                if (raw !== null) { try { missing[cloudKey] = sanitizeCloudValue(cloudKey, JSON.parse(raw)); } catch (_) {} }
-                            }
-                        }
-                        if (Object.keys(missing).length) {
-                            try {
-                                const result=await commitCloudSyncUpdates(missing);
-                                if(!result.committed)showActionMessage('पहली बार sync में cloud data बदल चुका है; स्थानीय डेटा overwrite नहीं किया गया।','warning');
-                            } catch (e) { console.error('Firebase initial sync failed', e); showActionMessage('क्लाउड सिंक नहीं हुआ: Firebase Realtime Database Rules/permission जाँचें।','error'); }
-                        }
-                        await seedRentalStockOnlyWhenCloudIsEmpty();
-                        if (!window.__rkCloudInitialSnapshotReady) {
-                            window.__rkCloudInitialSnapshotReady = true;
-                        }
-                        // Retry queued offline changes after every server snapshot, not only
-                        // the first login snapshot. This lets a device recover automatically
-                        // when another device changes the same dataset while it was offline.
-                        if (Object.keys(safeGetStorage('rkPendingCloudSync',{})).length) {
-                            // Legacy pending writes are not replayed automatically.
-                        }
-                        if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
-                        if (!window.__rkCloudSyncReady) {
-                            window.__rkCloudSyncReady = true;
-                            showActionMessage('Firebase क्लाउड डेटा लोड हो गया','success');
-                        }
-                    }, (error) => {
-                        cloudListenerAttached = false;
-                        console.error('Firebase read failed:', error);
-                        recoverCloudDataThroughAdminApi(error).then(recovered => {
-                            if (!recovered) showActionMessage('क्लाउड डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
+                    cloudInitialLoadedKeys.clear();
+                    cloudSnapshotProcessing=Promise.resolve();
+                    for(const [localKey,cloudKey] of Object.entries(CLOUD_KEY_MAP)){
+                        const childRef=dbRef.child(cloudKey);
+                        cloudChildRefs.set(cloudKey,childRef);
+                        childRef.on('value',(snapshot)=>{
+                            cloudSnapshotProcessing=cloudSnapshotProcessing
+                                .then(()=>processFirebaseChildSnapshot(localKey,cloudKey,snapshot))
+                                .catch(error=>{
+                                    console.error('Firebase child snapshot processing failed:',cloudKey,error);
+                                    showActionMessage('Firebase '+cloudKey+' डेटा अपडेट नहीं हो सका: '+(error.message||'unknown error'),'error');
+                                });
+                        },(error)=>{
+                            detachFirebaseDataListeners();
+                            console.error('Firebase child read failed:',cloudKey,error);
+                            recoverCloudDataThroughAdminApi(error).then(recovered=>{
+                                if(!recovered)showActionMessage('Firebase '+cloudKey+' डेटा पढ़ने में विफल: '+(error.message||error.code||'permission denied')+'। Admin API fallback भी असफल रहा; डेटा सुरक्षित है।','error');
+                            });
                         });
-                    });
+                    }
                 });
             } catch (e) {
                 console.error('Firebase initialization failed:', e);
@@ -2621,8 +2670,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         }
         function loadSettingsToUI() {
             const s=safeGetStorage('softwareSettings',{});
-            const fields={settingBusinessName:'businessName',settingBusinessAddress:'businessAddress',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingWaOtpTemplate:'waOtpTemplate',settingTermsConditions:'termsConditions'};
+            const fields={settingBusinessName:'businessName',settingBusinessAddress:'businessAddress',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingWaBusinessAccountId:'waBusinessAccountId',settingWaOtpTemplate:'waOtpTemplate',settingWaOtpTemplateLanguage:'waOtpTemplateLanguage',settingTermsConditions:'termsConditions'};
             Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=s[key]==null?'':String(s[key]);});
+            const waTemplateKeys=['pending','confirmation','rejected','due','bill','dispatched','returned'];
+            waTemplateKeys.forEach(key=>{const config=s.whatsappTemplates?.[key]||{};const suffix=key.charAt(0).toUpperCase()+key.slice(1),name=document.getElementById('settingWaTemplate'+suffix),language=document.getElementById('settingWaTemplate'+suffix+'Language'),documentHeader=document.getElementById('settingWaTemplate'+suffix+'DocumentHeader');if(name)name.value=String(config.name||'');if(language&&config.language)language.value=String(config.language);if(documentHeader)documentHeader.checked=config.documentHeader===true;});
             const alertNumber=document.getElementById('bookingWhatsAppAlertNumber');if(alertNumber)alertNumber.value=String(s.bookingWhatsAppAlertNumber||'');
             const alertEnabled=document.getElementById('bookingWhatsAppAlertEnabled');if(alertEnabled)alertEnabled.checked=s.bookingWhatsAppAlertEnabled===true;
             const extra={otpChannelSetting:s.otpChannel||'off'};
@@ -2641,8 +2692,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         async function saveSettings(event) {
             if(event){event.preventDefault();event.stopPropagation();}
             const s=safeGetStorage('softwareSettings',{});
-            const fields={settingBusinessName:'businessName',settingBusinessAddress:'businessAddress',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingWaOtpTemplate:'waOtpTemplate',settingTermsConditions:'termsConditions',otpChannelSetting:'otpChannel'};
+            const fields={settingBusinessName:'businessName',settingBusinessAddress:'businessAddress',settingContactNo:'contactNo',settingUpiId:'upiId',settingPayGatewayKey:'payGatewayKey',settingPayGatewayProvider:'paymentGatewayProvider',settingPayGatewayMode:'paymentGatewayMode',settingSmsProvider:'smsGatewayProvider',settingSmsSenderId:'smsSenderId',settingSmsTemplateId:'smsTemplateId',settingSmsRoute:'smsRoute',settingWaPhoneId:'waPhoneId',settingWaBusinessAccountId:'waBusinessAccountId',settingWaOtpTemplate:'waOtpTemplate',settingWaOtpTemplateLanguage:'waOtpTemplateLanguage',settingTermsConditions:'termsConditions',otpChannelSetting:'otpChannel'};
             for(const [id,key] of Object.entries(fields)){const el=document.getElementById(id);if(el)s[key]=String(el.value||'').trim();}
+            s.whatsappTemplates=s.whatsappTemplates&&typeof s.whatsappTemplates==='object'?s.whatsappTemplates:{};
+            ['pending','confirmation','rejected','due','bill','dispatched','returned'].forEach(key=>{const suffix=key.charAt(0).toUpperCase()+key.slice(1),name=document.getElementById('settingWaTemplate'+suffix),language=document.getElementById('settingWaTemplate'+suffix+'Language'),documentHeader=document.getElementById('settingWaTemplate'+suffix+'DocumentHeader');s.whatsappTemplates[key]={name:String(name?.value||'').trim(),language:String(language?.value||'').trim()||({pending:'en',confirmation:'en',rejected:'en',due:'hi',bill:'hi',dispatched:'hi',returned:'hi'}[key]),documentHeader:documentHeader?.checked===true};});
             const alertNumber=document.getElementById('bookingWhatsAppAlertNumber');if(alertNumber){const raw=String(alertNumber.value||'').trim();const digits=raw.replace(/\D/g,'');if(raw&&(!/^\+?[0-9\s()-]+$/.test(raw)||digits.length<10||digits.length>15)){showActionMessage('Admin WhatsApp नंबर देश कोड सहित सही दर्ज करें।','error');alertNumber.focus();return false;}s.bookingWhatsAppAlertNumber=raw?('+'+digits):'';}
             const alertEnabled=document.getElementById('bookingWhatsAppAlertEnabled');if(alertEnabled)s.bookingWhatsAppAlertEnabled=alertEnabled.checked;
             const payment=document.getElementById('paymentGatewayEnabledSetting');if(payment)s.paymentGatewayEnabled=payment.checked;
@@ -2822,6 +2875,44 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }).join(''):'<tr><td colspan="6">Outbox खाली है।</td></tr>';
                 if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
             }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="6">'+escapeHtml(error.message)+'</td></tr>';}
+        }
+        async function loadWhatsAppDiagnostics(){
+            const status=document.getElementById('rkWhatsAppAdminStatus'),panel=document.getElementById('rkWhatsAppDiagnostics');
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                if(status)status.textContent='Meta, Templates और Firebase Storage जाँचे जा रहे हैं…';
+                const response=await fetch(api+'/api/admin/whatsapp/diagnostics',{headers:await firebaseAdminHeaders(),cache:'no-store'});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'WhatsApp diagnostics उपलब्ध नहीं हैं।');
+                const lines=[
+                    'WhatsApp API: '+(data.whatsappReady?'READY':'NOT READY'),
+                    'Phone Number: '+(data.phoneNumber?.ok?'Connected':'Failed / Not checked'),
+                    'Phone: '+(data.phoneNumber?.displayPhoneNumber||'Not verified'),
+                    'Meta error: '+(data.phoneNumber?.error?.message||'None'),
+                    'PDF sending: '+(data.pdfSendReady?'READY':'NOT READY'),
+                    'Firebase Storage archive: '+(data.pdfArchiveReady?'READY':'BUCKET MISSING / ACCESS DENIED'),
+                    'Storage bucket: '+(data.storage?.bucket||'-'),
+                    'Storage error: '+(data.storage?.error||'None'),
+                    'Meta template catalog: '+(data.templateCatalog?.checked?(data.templateCatalog.ok===false?'Lookup failed':'Loaded'):'WABA ID not configured')
+                ];
+                Object.entries(data.templates||{}).forEach(([key,value])=>lines.push(key+': '+(value.name||'NOT CONFIGURED')+' | '+value.language+' | '+value.status+' | Body Params: '+String(value.actualBodyParameters??'?')+'/'+String(value.requiredBodyParameters??'?')+' '+(value.parameterCountMatches?'OK':'MISMATCH')+(value.documentHeaderConfigured?' | PDF Header: '+(value.supportsDocumentHeader?'SUPPORTED':'TEMPLATE HEADER MISMATCH'):'')));
+                if(Array.isArray(data.templateCatalog?.templates)){
+                    lines.push('--- Meta Template Catalog ---');
+                    data.templateCatalog.templates.forEach(item=>{
+                        const parts=(item.components||[]).map(component=>component.type+(component.format?':'+component.format:'')).join(', ');
+                        lines.push(item.name+' | '+item.status+' | '+item.language+' | '+parts);
+                    });
+                }
+                if(data.templateCatalog?.error)lines.push('Template catalog error: '+data.templateCatalog.error);
+                if(panel)panel.textContent=lines.join('\n');
+                if(status)status.textContent='Diagnostics जाँच पूरी हुई।';
+                return data;
+            }catch(error){
+                if(status)status.textContent=error.message;
+                if(panel)panel.textContent='Diagnostics failed: '+error.message;
+                return null;
+            }
         }
         async function retryWhatsAppOutbox(id){
             if(!confirm('इस WhatsApp message को दोबारा भेजने का प्रयास करें?'))return;
@@ -3271,7 +3362,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:safeValue;
                 const localMerged=persistMergedCloudValue(cloudKey,safeValue,committedValue);
-                if(localMerged&&typeof loadAllFirebaseData==='function')loadAllFirebaseData();
+                if(localMerged)renderCloudDataset(key);
                 updateRkSyncStatus();
                 return true;
             }).catch(error=>{
@@ -3387,12 +3478,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     const committedValue=Object.prototype.hasOwnProperty.call(commitResult.values||{},cloudKey)?commitResult.values[cloudKey]:value;
                     localWasMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localWasMerged;
                 }
-                if(localWasMerged)loadAllFirebaseData();
+                if(localWasMerged)entries.forEach(([key])=>renderCloudDataset(key));
                 updateRkSyncStatus();
                 return true;
             } catch (error) {
                 if(cloudBatchCommitted){
-                    console.error('Firebase inventory batch committed; local queue cleanup will retry:',error);
+                    console.error('Firebase inventory batch committed; local baseline cleanup will retry:',error);
                     updateRkSyncStatus();
                     showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
                     return true;
@@ -3408,7 +3499,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     }
                 }
                 updateRkSyncStatus();
-                showActionMessage('Inventory batch सुरक्षित queue नहीं हो सका; पुराना स्थानीय डेटा रखा गया है।','error');
+                showActionMessage('Firebase में बदलाव की पुष्टि नहीं मिली; पुराना स्थानीय डेटा सुरक्षित रखा गया है।','error');
                 return false;
             }
         }
@@ -4136,6 +4227,43 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             return Math.max(0,Math.round((rentalTotal+other+missingCharge-discount)*100)/100);
         }
 
+        const RK_CLOUD_DATASET_RENDERERS = {
+            softwareBookings:['loadBookingsListTable','loadCustomerList','loadDispatchTable','loadInstallmentsTable','loadPaymentLedgerTable','loadMasterLedgerData','loadCalendarGrid','renderStockShortages','renderDocumentRecentList'],
+            realStockDatabase:['loadStockDropdowns','loadRealStockList','loadDispatchTable','renderStockShortages'],
+            thirdPartyDatabase:['loadStockDropdowns','loadThirdPartyLedger','renderStockShortages'],
+            thirdPartyPayments:['loadThirdPartyLedger','loadMasterLedgerData'],
+            purchaseDatabase:['loadPurchaseTable','loadMasterLedgerData'],
+            incomeExpenseDatabase:['loadIncomeExpenseTable','loadMasterLedgerData'],
+            softwareSettings:['loadSettingsToUI','renderBusinessCard'],
+            missingItemsDatabase:['renderMissingItems','renderStockShortages','loadMasterLedgerData'],
+            quotationDatabase:['renderDocumentRecentList'],
+            taxInvoiceDatabase:['renderDocumentRecentList'],
+            rkPaymentLedger:['loadPaymentLedgerTable','loadMasterLedgerData']
+        };
+        let rkCloudRenderFrame=0;
+        const rkPendingCloudRenderKeys=new Set();
+        function renderCloudDataset(localKey){
+            if(!RK_CLOUD_DATASET_RENDERERS[localKey])return;
+            rkPendingCloudRenderKeys.add(localKey);
+            if(rkCloudRenderFrame)return;
+            const render=()=>{
+                rkCloudRenderFrame=0;
+                const functions=new Set();
+                for(const key of rkPendingCloudRenderKeys){
+                    for(const name of RK_CLOUD_DATASET_RENDERERS[key]||[])functions.add(name);
+                }
+                rkPendingCloudRenderKeys.clear();
+                for(const name of functions){
+                    const fn=window[name];
+                    if(typeof fn==='function'){
+                        try{fn();}catch(error){console.error('Firebase partial render failed:',name,error);}
+                    }
+                }
+            };
+            if(typeof window.requestAnimationFrame==='function')rkCloudRenderFrame=window.requestAnimationFrame(render)||-1;
+            else rkCloudRenderFrame=window.setTimeout(render,16);
+        }
+
         // Coalesce bursts of Firebase/local updates into one Admin DOM refresh per frame.
         // This avoids rendering every table repeatedly when one business action updates several datasets.
         let rkAdminDataRenderFrame = 0;
@@ -4647,6 +4775,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }else if(!await updateRemoteAdminBookingStatus(bookingId,'Confirmed'))return;
             b.status='Confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();b.updatedAt=new Date().toISOString();
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings]]))return;loadAllFirebaseData();showActionMessage('बुकिंग Firebase में कन्फर्म हुई; अब Dispatch में उपलब्ध है','success');
+            if(b.mob&&typeof sendSelectedBookingSlipPdf==='function'){
+                window.rkSelectedBookingActionId=bookingId;
+                void sendSelectedBookingSlipPdf().then(()=>closePrintableSlipPreview()).catch(error=>{closePrintableSlipPreview();console.error('Automatic Booking Slip PDF failed:',error);});
+            }
             }finally{decisionLocks.delete(decisionKey);}
         }
         async function rejectBooking(id){
@@ -4912,6 +5044,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Backend Sync विफल हुआ और Firebase rollback की पुष्टि नहीं मिली। Sync Status जाँचें; दोबारा Dispatch न करें।','error');return;}loadAllFirebaseData();return;}
             }
             loadAllFirebaseData();showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?'Dispatch Firebase में सेव हुआ; बुकिंग Return पूरा होने तक सूची में रहेगी':'Dispatch इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');
+            if(b.mob&&typeof printDispatchSlip==='function'&&typeof sendWhatsAppPdfDocument==='function'){
+                printDispatchSlip(id,source);
+                if(document.querySelector('#printableSlipArea .rk-dispatch-slip'))void sendWhatsAppPdfDocument('dispatch-slip',b.id,b.mob,null).finally(()=>closePrintableSlipPreview());
+            }
             if(b.mob&&typeof sendWhatsAppMessage==='function')sendWhatsAppMessage(id,'dispatch');
 
             } finally { globalThis.__rkDispatchInProgress=false; }
@@ -5031,7 +5167,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const response=await fetch(api+'/api/whatsapp/send',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:digits?('+'+digits):'',message})});
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'WhatsApp संदेश नहीं भेजा जा सका');
-                showActionMessage('WhatsApp संदेश API को भेज दिया गया','success');return;
+                if(data.sent===true)showActionMessage('WhatsApp संदेश Meta API ने स्वीकार किया। Delivery status Outbox में देखें।','success');
+                else showActionMessage('WhatsApp संदेश अभी नहीं भेजा गया। Outbox स्थिति: '+String(data.status||'pending')+'. '+String(data.error||'Retry की प्रतीक्षा है।'),'error');
+                return;
               }catch(error){showActionMessage('WhatsApp API विफल: '+error.message,'error');return;}
             }
             const fallbackDigits=String(b.mob||'').replace(/\D/g,'');
@@ -6171,7 +6309,11 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             b.discountAmount=discount;b.otherCharges=other;
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings',bookings.map(x=>String(x.id)===String(b.id)&&bookingSourceKey(x)===bookingSourceKey(b)?b:x)]])){showActionMessage('बिल बदलाव सेव नहीं हुआ; Firebase पुष्टि नहीं मिली। पुरानी बुकिंग राशि सुरक्षित रखी गई।','error');return;}
             if(['customer-portal','whatsapp'].includes(bookingSourceKey(b))){const remoteSaved=await syncCustomerBookingWorkflow(b,true);if(!remoteSaved){showActionMessage('बिल बदलाव लोकल सेव है; Customer Portal अपडेट सिंक कतार में रखा गया है।','error');return;}}
-            searchBillingCustomer();if(!quiet)showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
+            searchBillingCustomer();
+            if(!quiet){
+                showActionMessage('डिस्काउंट/अन्य चार्ज बिल में लागू हुए','success');
+                if(b.mob&&typeof sendCurrentInvoiceWhatsAppPdf==='function')void sendCurrentInvoiceWhatsAppPdf();
+            }
         }
         // Bill adjustment fields recalculate only after the admin presses राशि अपडेट करें; avoid Firebase writes on every keystroke.
         function calculateBookingBaseRent(b){
@@ -6674,6 +6816,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if(['customer-portal','whatsapp'].includes(String(b.source||'').trim().toLowerCase())){
               const remoteSaved=await syncCustomerBookingWorkflow(b,false);
               if(!remoteSaved){const rollbackSaved=await persistInventoryBatch([['softwareBookings',previousState.bookings],['realStockDatabase',previousState.adminStock],['thirdPartyDatabase',previousState.vendorStock],['missingItemsDatabase',previousState.missing]]);if(!rollbackSaved){showActionMessage('Customer/WhatsApp Return Backend Sync विफल हुआ और Inventory rollback सेव नहीं हुआ। Sync Status जाँचें; दोबारा Return दर्ज न करें।','error');return;}loadAllFirebaseData();return;}
+            }
+            if(b.mob&&typeof printReturnSlip==='function'&&typeof sendWhatsAppPdfDocument==='function'){
+                printReturnSlip();
+                if(document.querySelector('#printableSlipArea .rk-return-slip'))void sendWhatsAppPdfDocument('return-slip',b.id,b.mob,null).finally(()=>closePrintableSlipPreview());
             }
             activeReturnBookingId=null;activeReturnBookingSource='admin';document.getElementById('returnManualCountingSection').style.display='none';const returnSummary=document.getElementById('returnBookingSummary');if(returnSummary){returnSummary.style.display='none';returnSummary.innerHTML='';}loadAllFirebaseData();renderMissingItems();
             showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?(fullyReturned?'Return पूरा हुआ; Missing सामान का शुल्क Stock Entry की दर से स्वतः Booking Total और बिल में शामिल होगा':'Partial Return सेव हुआ; बाकी सामान अभी Missing नहीं माना गया, बाद में Return करें'):'Return इस डिवाइस में सुरक्षित है, लेकिन Firebase Sync Pending है। Sync Status हरा होने तक इसे Cloud पर सेव न मानें।','warning');

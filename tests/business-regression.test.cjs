@@ -63,10 +63,10 @@ test('Firebase settings sync strips admin tokens, API keys, and payment gateway 
 });
 test('Firebase sync sanitizes software settings without relying on offline queue replay', () => {
   assert.match(html,/function sanitizeCloudSettings\(settings\)/);
-  assert.match(html,/sanitizeCloudValue\(cloudKey, JSON\.parse\(raw\)\)/);
+  assert.match(html,/sanitizeCloudValue\(changedCloudKey,JSON\.parse\(raw\)\)/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
-  assert.match(html,/JSON\.stringify\(cloudSafeSettings\) !== JSON\.stringify\(cloudData\[cloudKey\]\)/);
+  assert.match(html,/JSON\.stringify\(cloudSafeSettings\)\s*!==\s*JSON\.stringify\(cloudData\[cloudKey\]\)/);
   assert.match(html,/commitCloudSyncUpdates\(\{\[cloudKey\]:cloudSafeSettings\}\)/);
   assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
 });
@@ -89,12 +89,14 @@ test('Firebase writes to independent datasets run concurrently while same-datase
   assert.match(sync,/for\(const key of keys\)latestBaseline\[key\]=values\[key\]/);
 });
 
-test('Firebase listener applies confirmed remote snapshots but never replays legacy pending writes', () => {
-  const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {");
-  const listenerEnd=html.indexOf("}, (error) => {",listenerStart);
+test('Firebase child listeners apply confirmed remote snapshots per dataset without replaying legacy pending writes', () => {
+  const listenerStart=html.indexOf('const childRef=dbRef.child(cloudKey)');
+  const listenerEnd=html.indexOf('function renderFixedHostingQr',listenerStart);
   assert.ok(listenerStart>=0&&listenerEnd>listenerStart);
   const listener=html.slice(listenerStart,listenerEnd);
-  assert.match(listener,/window\.__rkCloudInitialSnapshotReady = true;/);
+  assert.match(listener,/childRef\.on\('value'/);
+  assert.match(listener,/processFirebaseChildSnapshot\(localKey,cloudKey,snapshot\)/);
+  assert.match(html,/cloudInitialLoadedKeys\.clear\(\)/);
   assert.doesNotMatch(listener,/flushPendingCloudSync\(\)/);
   assert.match(html,/Legacy pending writes are not replayed automatically/);
 });
@@ -113,12 +115,14 @@ test('Firebase value listener records server baseline before applying remote dat
   assert.match(html,/cloudBaseline\[cloudKey\]=Object\.prototype\.hasOwnProperty\.call\(cloudData,cloudKey\)\?cloudData\[cloudKey\]:null/);
 });
 
-test('Firebase initial snapshot establishes baseline without replaying retained pending records', () => {
+test('Firebase child snapshots establish per-dataset baselines before rendering all Admin modules', () => {
   const authStart=html.indexOf("firebase.auth().onAuthStateChanged(async (user) => {");
-  const listenerStart=html.indexOf("dbRef.on('value', async (snapshot) => {",authStart);
-  const baselineSave=html.indexOf("localStorage.setItem('rkCloudSyncBaseline',JSON.stringify(cloudBaseline));",listenerStart);
+  const listenerStart=html.indexOf('const childRef=dbRef.child(cloudKey)',authStart);
+  const processor=sourceBetween('async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot)', 'function initFirebaseConnection()');
   assert.ok(authStart>=0&&listenerStart>authStart);
-  assert.ok(baselineSave>listenerStart);
+  assert.match(processor,/localStorage\.setItem\('rkCloudSyncBaseline',JSON\.stringify\(cloudBaseline\)\)/);
+  assert.match(processor,/cloudInitialLoadedKeys\.add\(changedCloudKey\)/);
+  assert.match(processor,/window\.__rkCloudInitialSnapshotReady=true/);
   assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
   assert.match(html,/rkPendingCloudSync/);
   assert.match(html,/Legacy pending writes are not replayed automatically/);
@@ -3660,7 +3664,7 @@ test('GitHub Actions WhatsApp outbox endpoint strips the Bearer scheme before JW
   const legacyRoute = backend.slice(legacyStart, legacyEnd);
   assert.match(legacyRoute, /extractBearerToken\(req\.header\('authorization'\)\)/,
     'the legacy CRON_SECRET endpoint must use the same Bearer parser');
-  assert.match(backend, /extractBearerToken } from '\.\/whatsapp\.js'/,
+  assert.match(backend, /extractBearerToken[^']*from '\.\/whatsapp\.js'/,
     'the shared parser must accept only a Bearer scheme and whitespace separator');
 });
 
@@ -3791,7 +3795,7 @@ test('admin booking refresh preserves customer portal bookings and keeps source-
   assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Admin Customer'));
   assert.ok(merged.some(row=>row.id==='1001'&&row.name==='Portal Customer'&&row.source==='customer-portal'));
   assert.ok(merged.some(row=>row.id==='1002'&&row.source==='whatsapp'));
-  const refresh=html.slice(html.indexOf("dbRef.on('value'"),html.indexOf("function renderFixedHostingQr"));
+  const refresh=sourceBetween('async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot)', 'function initFirebaseConnection()');
   assert.match(refresh,/mergeCustomerPortalBookings\(normalized,safeGetStorage\('softwareBookings',\[\]\)\)/);
   assert.match(html,/mergeCustomerPortalBookings\(normalizedValue,safeGetStorage\('softwareBookings',\[\]\)\)/);
   assert.match(html,/const bookingKey=item=>\(\['customer-portal','whatsapp'\]/);

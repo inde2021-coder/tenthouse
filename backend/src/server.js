@@ -19,7 +19,7 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
@@ -93,7 +93,7 @@ let adminAuth = null;
 let adminCredential = null;
 let firebaseDatabaseURL = '';
 const configuredFirebaseProjectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
-const configuredFirebaseStorageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || 'rktentonline.firebasestorage.app').trim();
+const configuredFirebaseStorageBucket = String(process.env.FIREBASE_STORAGE_BUCKET || '').trim();
 const isFirebaseDatabaseEmulator = process.env.NODE_ENV !== 'production' && Boolean(process.env.FIREBASE_DATABASE_EMULATOR_HOST) && configuredFirebaseProjectId.startsWith('demo-');
 try {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -113,7 +113,8 @@ try {
     throw new Error('Firebase service-account project_id does not match FIREBASE_PROJECT_ID.');
   }
   if (serviceAccount && databaseURL) {
-    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL, storageBucket: configuredFirebaseStorageBucket });
+    const storageBucket = configuredFirebaseStorageBucket || String(serviceAccount.storage_bucket || serviceAccount.storageBucket || '').trim();
+    adminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), databaseURL, ...(storageBucket ? { storageBucket } : {}) });
     adminCredential = adminApp.options.credential;
     firebaseDatabaseURL = databaseURL.replace(/\/+$/, '');
     adminDb = getDatabase(adminApp);
@@ -127,6 +128,10 @@ try {
   }
 } catch (error) {
   console.error('Firebase Admin initialization failed:', error.message);
+}
+
+function firebaseStorageBucketName() {
+  return configuredFirebaseStorageBucket || String(adminApp?.options?.storageBucket || '').trim();
 }
 
 // Use the authenticated HTTPS REST endpoint for small serverless reads. The
@@ -176,6 +181,35 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
 }
 const normalizeOtpPhone = value => { const digits=String(value||'').replace(/\D/g,''); return digits.length===10?'+91'+digits:'+'+digits; };
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
+async function firebaseRestWrite(path, value, { method = 'PUT', timeoutMs = 12000 } = {}) {
+  if (!adminCredential || !firebaseDatabaseURL) throw new Error('Firebase database is not configured.');
+  const tokenResult = await adminCredential.getAccessToken();
+  const accessToken = tokenResult?.access_token;
+  if (!accessToken) throw new Error('Firebase service-account access token is unavailable.');
+  const safePath = String(path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const url = new URL(`${firebaseDatabaseURL}/${safePath}.json`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', ...(method === 'DELETE' ? {} : { 'Content-Type': 'application/json' }) },
+      ...(method === 'DELETE' ? {} : { body: JSON.stringify(value === undefined ? null : value) }),
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`Firebase database write failed (HTTP ${response.status})${detail ? ': ' + detail.slice(0, 240) : ''}`);
+    }
+    return method === 'DELETE' ? undefined : await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`Firebase database write timed out after ${timeoutMs}ms.`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
   // realtime .get() can leave a Vercel invocation pending until its 300s timeout.
@@ -184,12 +218,14 @@ async function storeGet(path) {
   return memoryStore.has(path) ? memoryStore.get(path) : null;
 }
 async function storeSet(path, value) {
-  if (adminDb) { await adminDb.ref(path).set(value); return value; }
+  if (adminDb && isFirebaseDatabaseEmulator) { await adminDb.ref(path).set(value); return value; }
+  if (adminDb) { await firebaseRestWrite(path, value, { method: 'PUT', timeoutMs: 12000 }); return value; }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
   memoryStore.set(path, value); return value;
 }
 async function storeDelete(path) {
-  if (adminDb) { await adminDb.ref(path).remove(); return; }
+  if (adminDb && isFirebaseDatabaseEmulator) { await adminDb.ref(path).remove(); return; }
+  if (adminDb) { await firebaseRestWrite(path, null, { method: 'DELETE', timeoutMs: 12000 }); return; }
   if (isProd) throw new Error('Persistent Firebase database is not configured.');
   memoryStore.delete(path);
 }
@@ -1019,6 +1055,9 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
 // Reports presence/configuration only; never returns secret values.
 app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
   const otpSettings=await storeGet('tent_erp_data/settings').catch(()=>null);
+  const whatsappPhoneNumberId=String(otpSettings?.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const whatsappAccessTokenConfigured=!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
+  const whatsappDocumentArchiveConfigured=!!(adminApp&&firebaseStorageBucketName());
   const provider = String(otpSettings?.smsGatewayProvider || process.env.OTP_PROVIDER || 'none').toLowerCase();
   const secretOk = (process.env.OTP_HMAC_SECRET || '').length >= 32 && !/replace_with|unsafe-dev/i.test(process.env.OTP_HMAC_SECRET || '');
   const templateId=String(otpSettings?.smsTemplateId || process.env.MSG91_TEMPLATE_ID || '').trim();
@@ -1033,9 +1072,10 @@ app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
     otpHmacSecret: secretOk,
     otpProvider: provider,
     smsOtpReady: otpReady,
-    whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
-    whatsappOtpReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
-    whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
+    whatsappSendReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId),
+    whatsappOtpReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
+    whatsappDocumentReady: !!(whatsappAccessTokenConfigured && whatsappPhoneNumberId && adminApp && adminDb),
+    whatsappDocumentArchiveReady: whatsappDocumentArchiveConfigured,
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
     persistentDatabaseReady: !!adminDb
@@ -1077,9 +1117,9 @@ async function sendWhatsAppText(to, body, phoneIdOverride) {
   if (!response.ok) throw buildWhatsAppProviderError(data, response.status);
   return data;
 }
-async function uploadWhatsAppDocumentMedia(buffer, filename) {
+async function uploadWhatsAppDocumentMedia(buffer, filename, phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
   if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version=process.env.WHATSAPP_API_VERSION||'v23.0';
   const form=new FormData();
@@ -1094,9 +1134,9 @@ async function uploadWhatsAppDocumentMedia(buffer, filename) {
   if(!response.ok||!data.id)throw buildWhatsAppProviderError(data,response.status);
   return data.id;
 }
-async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
+async function sendWhatsAppDocument(to, mediaId, filename, caption='', phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId=String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+  const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
   if(!token||!phoneId)throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version=process.env.WHATSAPP_API_VERSION||'v23.0';
   const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{
@@ -1108,9 +1148,9 @@ async function sendWhatsAppDocument(to, mediaId, filename, caption='') {
   if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
-async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi') {
+async function sendWhatsAppTemplate(to, templateName, parameters = [], language = 'hi', phoneIdOverride, documentHeader = null) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const phoneId = String(phoneIdOverride || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (!token || !phoneId) throw new Error('WhatsApp Cloud API credentials are not configured on the server.');
   const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
@@ -1120,7 +1160,7 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
       messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\D/g,''),
       type:'template', template:{
         name:templateName, language:{code:language},
-        ...(parameters.length?{components:[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]}:{})
+        ...((documentHeader?.mediaId||parameters.length)?{components:buildWhatsAppTemplateComponents(parameters,documentHeader)}:{})
       }
     })
   });
@@ -1131,26 +1171,44 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
 // Meta template names are configurable because each business account has its own
 // approved names. Defaults preserve the existing account configuration.
 const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
-  pending: { name:process.env.WHATSAPP_TEMPLATE_PENDING || 'booking_pending', language:'en' },
-  confirmation: { name:process.env.WHATSAPP_TEMPLATE_CONFIRMATION || 'booking_confirmation_', language:'en' },
-  due: { name:process.env.WHATSAPP_TEMPLATE_DUE || 'due_payment_reminder', language:'hi' },
-  rejected: { name:process.env.WHATSAPP_TEMPLATE_REJECTED || 'booking_reject_', language:'en' },
-  bill: { name:process.env.WHATSAPP_TEMPLATE_BILL || 'bill_inovice', language:'hi' },
-  returned: { name:process.env.WHATSAPP_TEMPLATE_RETURNED || 'item_return', language:'hi' },
-  dispatched: { name:process.env.WHATSAPP_TEMPLATE_DISPATCHED || 'item_dispached', language:'hi' }
+  pending: { envName:'WHATSAPP_TEMPLATE_PENDING', languageEnv:'WHATSAPP_TEMPLATE_PENDING_LANGUAGE', defaultLanguage:'en', parameterCount:3 },
+  confirmation: { envName:'WHATSAPP_TEMPLATE_CONFIRMATION', languageEnv:'WHATSAPP_TEMPLATE_CONFIRMATION_LANGUAGE', defaultLanguage:'en', parameterCount:2 },
+  due: { envName:'WHATSAPP_TEMPLATE_DUE', languageEnv:'WHATSAPP_TEMPLATE_DUE_LANGUAGE', defaultLanguage:'hi', parameterCount:3 },
+  rejected: { envName:'WHATSAPP_TEMPLATE_REJECTED', languageEnv:'WHATSAPP_TEMPLATE_REJECTED_LANGUAGE', defaultLanguage:'en', parameterCount:4 },
+  bill: { envName:'WHATSAPP_TEMPLATE_BILL', languageEnv:'WHATSAPP_TEMPLATE_BILL_LANGUAGE', defaultLanguage:'hi', parameterCount:5 },
+  returned: { envName:'WHATSAPP_TEMPLATE_RETURNED', languageEnv:'WHATSAPP_TEMPLATE_RETURNED_LANGUAGE', defaultLanguage:'hi', parameterCount:4 },
+  dispatched: { envName:'WHATSAPP_TEMPLATE_DISPATCHED', languageEnv:'WHATSAPP_TEMPLATE_DISPATCHED_LANGUAGE', defaultLanguage:'hi', parameterCount:3 }
 });
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
   const to=normalizeWhatsAppPhone(booking.mob || booking.whatsappFrom);
   if (!to) return { skipped:true, reason:'invalid-customer-mobile' };
-  const selected=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
-  if (!selected) return { skipped:true, reason:'unknown-template' };
+  const definition=CUSTOMER_WHATSAPP_TEMPLATES[templateKey];
+  if (!definition) return { skipped:true, reason:'unknown-template' };
+  let settings={};
+  try { settings=await storeGet('tent_erp_data/settings') || {}; }
+  catch (error) { console.error('WhatsApp template settings read failed:',error.message); return { skipped:true, reason:'template-settings-unavailable' }; }
+  const saved=settings.whatsappTemplates && typeof settings.whatsappTemplates==='object' ? settings.whatsappTemplates[templateKey] || {} : {};
+  const templateName=String(saved.name || process.env[definition.envName] || '').trim();
+  const language=String(saved.language || process.env[definition.languageEnv] || definition.defaultLanguage).trim();
+  if (!templateName) {
+    console.warn('WhatsApp customer template skipped: no approved template configured for',templateKey);
+    return { skipped:true, reason:'template-not-configured', templateKey, requiredParameters:definition.parameterCount };
+  }
+  if (!/^[a-z0-9_]{1,512}$/i.test(templateName) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(language)) {
+    console.warn('WhatsApp customer template skipped: invalid template name/language for',templateKey);
+    return { skipped:true, reason:'invalid-template-configuration', templateKey };
+  }
+  if (!Array.isArray(parameters) || parameters.length !== definition.parameterCount) {
+    console.warn('WhatsApp customer template skipped: body parameter count mismatch for',templateKey);
+    return { skipped:true, reason:'template-parameter-count-mismatch', templateKey, requiredParameters:definition.parameterCount };
+  }
   return queueWhatsAppMessage(
     'customer-template:'+String(booking.id)+':'+String(eventKey),
     to,
     'Tent House booking update',
     null,
-    { templateName:selected.name, templateParams:parameters.map(value=>String(value ?? '-')), language:selected.language }
+    { templateName, templateParams:parameters.map(value=>String(value ?? '-')), language }
   );
 }
 async function queueBookingWhatsAppAlert(booking, eventKey, message) {
@@ -1174,8 +1232,9 @@ async function queueAdminBookingWhatsAppAlert(booking) {
   if (!settings || settings.bookingWhatsAppAlertEnabled !== true) return { skipped:true, reason:'disabled' };
   const to = normalizeWhatsAppPhone(settings.bookingWhatsAppAlertNumber);
   if (!to) return { skipped:true, reason:'invalid-admin-number' };
-  // Use the owner's approved English Meta template by default; allow a dedicated override.
-  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_BOOKING_TEMPLATE_NAME || 'booking_pending').trim();
+  const templateName = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_NAME || process.env.WHATSAPP_TEMPLATE_PENDING || settings.whatsappTemplates?.pending?.name || '').trim();
+  if (!templateName) return { skipped:true, reason:'admin-alert-template-not-configured' };
+  const language = String(process.env.WHATSAPP_ADMIN_ALERT_TEMPLATE_LANGUAGE || settings.whatsappTemplates?.pending?.language || process.env.WHATSAPP_TEMPLATE_PENDING_LANGUAGE || 'en').trim();
   const message = [
     'नई Tent House बुकिंग',
     'Booking: ' + String(booking.bookingNo || booking.id),
@@ -1189,7 +1248,7 @@ async function queueAdminBookingWhatsAppAlert(booking) {
     to,
     message,
     null,
-    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language:'en' }
+    { templateName, templateParams:[String(booking.name || 'Customer'), String(booking.bookingNo || booking.id), String(booking.date || '-')], language }
   );
 }
 
@@ -1198,9 +1257,12 @@ async function queueWhatsAppMessage(idempotencyKey, to, body, buttons = null, te
   if (!normalizedTo) throw new Error('WhatsApp ग्राहक का मोबाइल नंबर सही नहीं है।');
   const id = phoneKey(String(idempotencyKey));
   const path = 'erpData/whatsappOutbox/' + id;
+  const waSettings = await storeGet('tent_erp_data/settings').catch(() => ({})) || {};
+  const phoneNumberId = String(waSettings.waPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   const record = {
     id, idempotencyKey: String(idempotencyKey), to: normalizedTo,
     body: String(body || '').slice(0, 4000), buttons: Array.isArray(buttons) ? buttons.slice(0,3) : null, template: template && typeof template === 'object' ? template : null, document: document && typeof document === 'object' ? document : null,
+    phoneNumberId,
     status: 'queued', attempts: 0, nextAttemptAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
   };
@@ -1226,13 +1288,15 @@ async function deliverWhatsAppOutboxItem(id) {
   );
   if (!item || !claimed) return { skipped:true };
   try {
-    const provider = item.document?.mediaId
-      ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body)
-      : item.template?.templateName
-        ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi')
-        : Array.isArray(item.buttons) && item.buttons.length
-        ? await sendWhatsAppButtons(item.to, item.body, item.buttons)
-        : await sendWhatsAppText(item.to, item.body);
+    const provider = item.document?.mediaId && item.template?.documentHeader === true
+      ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId, {mediaId:item.document.mediaId,filename:item.document.filename || 'document.pdf'})
+      : item.document?.mediaId
+        ? await sendWhatsAppDocument(item.to, item.document.mediaId, item.document.filename || 'document.pdf', item.body, item.phoneNumberId)
+        : item.template?.templateName
+          ? await sendWhatsAppTemplate(item.to, item.template.templateName, item.template.templateParams || [], item.template.language || process.env.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE || 'hi', item.phoneNumberId)
+          : Array.isArray(item.buttons) && item.buttons.length
+        ? await sendWhatsAppButtons(item.to, item.body, item.buttons, item.phoneNumberId)
+        : await sendWhatsAppText(item.to, item.body, item.phoneNumberId);
     const providerMessageId = provider?.messages?.[0]?.id || provider?.message_id || provider?.id || null;
     await storeSet(path, { ...item, status:'sent', providerMessageId, lastProviderStatusKey:null, sentAt:new Date().toISOString(), updatedAt:new Date().toISOString(), leaseUntil:null });
     if (providerMessageId) {
@@ -1272,7 +1336,7 @@ async function sendOtpProvider(phone, otp, channel, settings = {}) {
   if (channel === 'whatsapp') {
     const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
     if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
-    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'));
+    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),settings.waPhoneId);
   }
   if (provider === 'twilio') {
     const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
@@ -1650,8 +1714,9 @@ async function runWhatsAppPaymentReminderSweep() {
       );
       results.push({
         bookingId: String(booking.id), stage,
-        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : 'queued',
-        reason: queued.reason || null
+        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : queued.sent===true ? 'sent' : 'retry-pending',
+        sent:queued.sent===true,
+        reason: queued.reason || queued.error || null
       });
     } catch (error) {
       results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
@@ -1686,6 +1751,80 @@ app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (
   const token = extractBearerToken(req.header('authorization'));
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
   await runWhatsAppOutboxSweep(res);
+});
+
+app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async (_req,res) => {
+  const result={
+    ok:true,
+    credentials:{accessTokenConfigured:!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim(),phoneNumberIdConfigured:!!String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim(),appSecretConfigured:!!String(process.env.WHATSAPP_APP_SECRET||'').trim(),webhookVerifyTokenConfigured:!!String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||'').trim()},
+    phoneNumber:{checked:false,ok:false},
+    storage:{bucket:firebaseStorageBucketName()||null,checked:false,exists:false},
+    templates:{}
+  };
+  try{
+    const settings=await storeGet('tent_erp_data/settings')||{};
+    const wabaId=String(settings.waBusinessAccountId||process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
+    const version=process.env.WHATSAPP_API_VERSION||'v23.0';
+    const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
+    const phoneId=String(settings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    result.credentials.phoneNumberIdConfigured=!!phoneId;
+    if(token&&phoneId){
+      result.phoneNumber.checked=true;
+      try{
+        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(phoneId)}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(12000)});
+        const data=await response.json().catch(()=>({}));
+        result.phoneNumber={checked:true,ok:response.ok,id:data.id||null,displayPhoneNumber:data.display_phone_number||null,verifiedName:data.verified_name||null,qualityRating:data.quality_rating||null,codeVerificationStatus:data.code_verification_status||null,error:response.ok?null:{message:data.error?.message||'Meta phone-number lookup failed.',code:data.error?.code||null,errorSubcode:data.error?.error_subcode||null}};
+      }catch(error){result.phoneNumber={checked:true,ok:false,error:{message:String(error.message||error).slice(0,300)}};}
+    }
+    try{
+      const bucketName=firebaseStorageBucketName();
+      if(!bucketName)throw new Error('FIREBASE_STORAGE_BUCKET is not configured and the service account has no default storage_bucket.');
+      const bucket=getStorage(adminApp).bucket(bucketName);
+      const [exists]=await bucket.exists();
+      result.storage={bucket:bucketName,checked:true,exists:exists===true,error:exists?null:'Configured Firebase Storage bucket does not exist or is not accessible.'};
+    }catch(error){result.storage={bucket:firebaseStorageBucketName()||null,checked:true,exists:false,error:String(error.message||error).slice(0,300)};}
+    const templateKeys=Object.keys(CUSTOMER_WHATSAPP_TEMPLATES);
+    for(const key of templateKeys){
+      const definition=CUSTOMER_WHATSAPP_TEMPLATES[key];
+      const saved=settings.whatsappTemplates?.[key]||{};
+      const name=String(saved.name||process.env[definition.envName]||'').trim();
+      const language=String(saved.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
+      result.templates[key]={configured:!!name,name:name||null,language,requiredBodyParameters:definition.parameterCount,actualBodyParameters:null,parameterCountMatches:false,documentHeaderConfigured:saved.documentHeader===true,supportsDocumentHeader:false,status:name?'approval-not-checked':'not-configured'};
+    }
+    const otpName=String(settings.waOtpTemplate||process.env.WHATSAPP_OTP_TEMPLATE_NAME||'').trim();
+    result.templates.otp={configured:!!otpName,name:otpName||null,language:String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),requiredBodyParameters:1,actualBodyParameters:null,parameterCountMatches:false,status:otpName?'approval-not-checked':'not-configured'};
+    if(wabaId&&token){
+      try{
+        const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category,components&limit=100`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
+        const data=await response.json().catch(()=>({}));
+        if(response.ok&&Array.isArray(data.data)){
+          const approved=data.data;
+          for(const template of Object.values(result.templates)){
+            if(!template.name)continue;
+            const match=approved.find(item=>String(item.name).toLowerCase()===String(template.name).toLowerCase()&&String(item.language)===String(template.language));
+            template.status=match?.status||'not-found-or-language-mismatch';
+            if(match)template.category=match.category||null;
+            template.components=Array.isArray(match.components)?match.components:[];
+            const body=template.components.find(component=>String(component.type||'').toUpperCase()==='BODY');
+            const bodyText=String(body?.text||'');
+            const bodyParameterIndexes=[...bodyText.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map(match=>Number(match[1]));
+            const uniqueBodyParameterIndexes=[...new Set(bodyParameterIndexes)].sort((a,b)=>a-b);
+            template.actualBodyParameters=uniqueBodyParameterIndexes.length;
+            template.parameterCountMatches=template.actualBodyParameters===template.requiredBodyParameters&&uniqueBodyParameterIndexes.every((value,index)=>value===index+1);
+            const header=template.components.find(component=>String(component.type||'').toUpperCase()==='HEADER');
+            template.supportsDocumentHeader=String(header?.format||'').toUpperCase()==='DOCUMENT';
+            template.documentHeaderReady=template.documentHeaderConfigured===true&&template.supportsDocumentHeader===true;
+          }
+          result.templateCatalog={checked:true,count:approved.length,templates:approved.map(item=>({name:item.name,status:item.status,language:item.language,category:item.category,components:Array.isArray(item.components)?item.components:[]}))};
+        }else result.templateCatalog={checked:true,ok:false,error:data.error?.message||'Meta template catalog lookup failed.',code:data.error?.code||null};
+      }catch(error){result.templateCatalog={checked:true,ok:false,error:String(error.message||error).slice(0,300)};}
+    }else result.templateCatalog={checked:false,reason:'Set WHATSAPP_BUSINESS_ACCOUNT_ID to verify Meta approval and language status.'};
+    result.whatsappReady=result.credentials.accessTokenConfigured&&result.credentials.phoneNumberIdConfigured&&result.phoneNumber.ok===true;
+    result.pdfSendReady=result.whatsappReady;
+    result.pdfArchiveReady=result.storage.exists===true;
+    result.templateReady=Object.fromEntries(Object.entries(result.templates).map(([key,value])=>[key,value.configured&&value.status==='APPROVED'&&value.parameterCountMatches===true&&(!value.documentHeaderConfigured||value.supportsDocumentHeader===true)]));
+    res.set('Cache-Control','no-store').json(result);
+  }catch(error){res.status(503).json({ok:false,error:'WhatsApp diagnostics could not be completed.',detail:String(error.message||error).slice(0,300)});}
 });
 
 app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res) => {
@@ -2681,7 +2820,8 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
     filename:z.string().trim().min(1).max(120),
     pdfBase64:z.string().min(100).max(4_300_000),
-    caption:z.string().trim().max(1024).optional()
+    caption:z.string().trim().max(1024).optional(),
+    templateParams:z.array(z.string().max(500)).max(10).optional()
   }).safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
   let buffer;
@@ -2692,25 +2832,65 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     if(!/^[A-Za-z0-9+/]*={0,2}$/.test(base64)||base64.length%4!==0)return res.status(400).json({error:'PDF data is not valid base64.'});
     buffer=decodeWhatsAppPdfBase64(base64);
     if(!adminApp)throw new Error('Firebase Admin is not configured.');
+    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
+    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
+    const documentTemplateKey=({ 'booking-slip':'confirmation', invoice:'bill', 'dispatch-slip':'dispatched', 'return-slip':'returned' })[parsed.data.documentType];
+    const configuredDocumentTemplate=waSettings.whatsappTemplates?.[documentTemplateKey]||{};
+    let documentTemplate=null;
+    if(configuredDocumentTemplate.documentHeader===true){
+      const definition=CUSTOMER_WHATSAPP_TEMPLATES[documentTemplateKey];
+      const templateName=String(configuredDocumentTemplate.name||process.env[definition.envName]||'').trim();
+      const language=String(configuredDocumentTemplate.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
+      const templateParams=Array.isArray(parsed.data.templateParams)?parsed.data.templateParams:[];
+      if(!templateName)throw new Error('इस PDF के लिए Approved Document Header Template सेट नहीं है।');
+      if(templateParams.length!==definition.parameterCount)throw new Error('Document Template में '+definition.parameterCount+' Body Parameters आवश्यक हैं।');
+      documentTemplate={templateName,templateParams,language,documentHeader:true};
+    }
     const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
-    const idempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
-    const existingId=phoneKey(idempotencyKey);
-    const existing=await storeGet('erpData/whatsappOutbox/'+existingId);
-    if(existing){
-      return res.json({ok:true,duplicate:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null});
+    const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const idempotencyKey=legacyIdempotencyKey+':'+normalizedTo;
+    let existingId=phoneKey(idempotencyKey);
+    let existing=await storeGet('erpData/whatsappOutbox/'+existingId);
+    if(!existing){
+      const legacyId=phoneKey(legacyIdempotencyKey);
+      const legacyExisting=await storeGet('erpData/whatsappOutbox/'+legacyId);
+      if(legacyExisting&&normalizeWhatsAppPhone(legacyExisting.to)===normalizedTo){existing=legacyExisting;existingId=legacyId;}
     }
-    const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+    if(existing){
+      if(['sent','delivered','read'].includes(String(existing.status||''))){
+        return res.json({ok:true,duplicate:true,sent:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,archiveSaved:existing.document?.archiveSaved===true});
+      }
+      if(existing.document?.mediaId && ['queued','retry'].includes(String(existing.status||''))){
+        await storeTransitionRecord('erpData/whatsappOutbox/'+existingId,
+          current=>!!current && ['queued','retry'].includes(String(current.status||'')),
+          current=>({...current,...(documentTemplate?{template:documentTemplate}:{}),phoneNumberId:phoneNumberId||current.phoneNumberId,nextAttemptAt:new Date().toISOString(),updatedAt:new Date().toISOString()})
+        );
+        const retried=await deliverWhatsAppOutboxItem(existingId);
+        const latest=await storeGet('erpData/whatsappOutbox/'+existingId);
+        return res.status(retried.sent?200:202).json({ok:true,duplicate:true,sent:retried.sent===true,outboxId:existingId,status:latest?.status||existing.status,providerMessageId:latest?.providerMessageId||null,error:retried.error||latest?.lastError||null,archiveSaved:latest?.document?.archiveSaved===true,archiveError:latest?.document?.archiveError||null});
+      }
+      return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
+    }
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
-    await bucket.file(objectPath).save(buffer,{ resumable:false, metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
-    const mediaId=await uploadWhatsAppDocumentMedia(buffer,safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf');
+    let archiveSaved=false,archiveError=null;
+    try{
+      const bucket=getStorage(adminApp).bucket(firebaseStorageBucketName()||undefined);
+      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
+      archiveSaved=true;
+    }catch(storageError){
+      archiveError=String(storageError?.message||storageError).slice(0,300);
+      console.error('WhatsApp PDF Firebase Storage archive failed:',archiveError);
+    }
     const filename=safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf';
-    const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,null,{
-      mediaId,filename,storagePath:objectPath,documentType:parsed.data.documentType,sha256:digest
+    const mediaId=await uploadWhatsAppDocumentMedia(buffer,filename,phoneNumberId);
+    const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,documentTemplate,{
+      mediaId,filename,storagePath:archiveSaved?objectPath:null,archiveSaved,archiveError,documentType:parsed.data.documentType,sha256:digest
     });
     const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued'},note:'PDF stored in private Firebase Storage and sent through WhatsApp document message'});
-    res.json({ok:true,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,storagePath:objectPath});
+    const sent=queued.sent===true;
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
+    res.status(sent?200:202).json({ok:true,sent,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,error:queued.error||item?.lastError||null,archiveSaved,archiveError,storagePath:archiveSaved?objectPath:null});
   }catch(error){
     console.error('WhatsApp PDF document send failed:',error.message);
     res.status(502).json({error:error.message||'PDF WhatsApp delivery failed.'});
@@ -2725,8 +2905,8 @@ app.post('/api/whatsapp/send', whatsappSendLimiter, authAdmin, requireDurableSto
     if (!to) return res.status(400).json({ error: 'Valid WhatsApp mobile number is required.' });
     const queued = await queueWhatsAppMessage('admin-send:' + crypto.randomUUID(), to, parsed.data.message);
     const item = await storeGet('erpData/whatsappOutbox/' + queued.id);
-    await appendAuditEvent({ actor:req.actor,action:'whatsapp_message_queued',entityType:'whatsapp_message',entityId:queued.id,before:null,after:{status:item?.status||'queued',providerMessageId:item?.providerMessageId||null},note:'Admin outbound WhatsApp message queued with durable retry and delivery tracking' });
-    res.json({ ok:true, outboxId:queued.id, status:item?.status||'queued', providerMessageId:item?.providerMessageId||null, delivery:queued.sent===true?'provider-accepted':item?.status||'queued' });
+    await appendAuditEvent({ actor:req.actor,action:'whatsapp_message_queued',entityType:'whatsapp_message',entityId:queued.id,before:null,after:{status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,sent:queued.sent===true},note:'Admin outbound WhatsApp message queued with durable retry and delivery tracking' });
+    res.status(queued.sent===true?200:202).json({ ok:true, sent:queued.sent===true, outboxId:queued.id, status:item?.status||'queued', providerMessageId:item?.providerMessageId||null, error:queued.error||item?.lastError||null });
   } catch(e) { res.status(502).json({ error:e.message }); }
 });
 
