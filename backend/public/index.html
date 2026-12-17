@@ -6463,7 +6463,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;min-height:120px"><div><b>ग्राहक हस्ताक्षर</b><br><br>___________________</div><div class="rk-slip-stamp-cell" style="text-align:center;min-width:170px">${rkPrintStampHtml(settings,'returnStamp','RECEIVED',returnPrintDate)}<b>वापसी प्राप्तकर्ता</b></div><div><b>स्टोर इंचार्ज</b><br><br>___________________</div></div>
               ${settings.termsConditions?`<section style="margin-top:12px;border-top:1px solid #aaa;padding-top:8px"><b>नियम व शर्तें</b><p style="white-space:pre-wrap">${escapeHtml(settings.termsConditions)}</p></section>`:''}
               <div class="no-print" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px;text-align:center">
-                <button type="button" onclick="printWithStampImages()" class="glass-btn-green"><i class="fa-solid fa-print"></i> प्रिंट करें</button>
+                <button type="button" onclick="printWithStampImages('a4')" class="glass-btn-green"><i class="fa-solid fa-print"></i> प्रिंट करें</button>
                 <button type="button" onclick="sendWhatsAppPdfDocument('return-slip',this.dataset.bookingId,this.dataset.mobile,this)" data-booking-id="${escapeHtml(b.id)}" data-mobile="${escapeHtml(b.mob)}" class="glass-btn-whatsapp">WhatsApp PDF भेजें</button>
                 <button type="button" onclick="closePrintableSlipPreview()" class="action-btn" style="justify-content:center"><i class="fa-solid fa-xmark"></i> बंद करें</button>
               </div>
@@ -10800,4 +10800,40 @@ html body #printableSlipArea :is(.rk-return-slip,.rk-dispatch-slip) .rk-print-st
  #printableSlipArea :is(.rk-return-slip,.rk-dispatch-slip)>table:nth-of-type(3) tr{page-break-inside:avoid!important}
 }
 </style>
+<style id="rk-return-slip-print-layout-final-2026-12-17">
+/* Regression-checked: scoped styles do not alter other document types. */
+/* Return Slip only: readable preview and a single clean A4 landscape print. */
+#printableSlipArea .rk-return-slip{box-sizing:border-box!important;width:100%!important;max-width:1120px!important;min-width:0!important;margin:0 auto!important;padding:18px!important;background:#fff!important;color:#111!important;font-family:"Noto Sans Devanagari",Mangal,Arial,sans-serif!important;font-size:13px!important;line-height:1.5!important;letter-spacing:normal!important;word-break:normal!important;overflow-wrap:break-word!important}
+#printableSlipArea .rk-return-slip *{box-sizing:border-box!important;letter-spacing:normal!important;text-shadow:none!important;word-break:normal!important;overflow-wrap:break-word!important;transform:none!important}
+#printableSlipArea .rk-return-slip h2{font-size:18px!important;line-height:1.35!important;margin:3px 0 7px!important}
+#printableSlipArea .rk-return-slip p{margin:5px 0!important;line-height:1.45!important}
+#printableSlipArea .rk-return-slip>table{width:100%!important;max-width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:fixed!important}
+#printableSlipArea .rk-return-slip>table:first-child td{width:50%!important;padding:9px!important;vertical-align:top!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(2) td{padding:8px!important;vertical-align:middle!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(3){font-size:12px!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(3) th,#printableSlipArea .rk-return-slip>table:nth-of-type(3) td{padding:8px 6px!important;line-height:1.45!important;vertical-align:middle!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(3) th:nth-child(1),#printableSlipArea .rk-return-slip>table:nth-of-type(3) td:nth-child(1){width:7%!important;text-align:center!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(3) th:nth-child(2),#printableSlipArea .rk-return-slip>table:nth-of-type(3) td:nth-child(2){width:37%!important}
+#printableSlipArea .rk-return-slip>table:nth-of-type(3) th:nth-child(n+3),#printableSlipArea .rk-return-slip>table:nth-of-type(3) td:nth-child(n+3){width:18.66%!important;text-align:center!important}
+#printableSlipArea .rk-return-slip .rk-print-customer-details{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
+#printableSlipArea .rk-return-slip .rk-print-customer-details>div{display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;gap:7px!important;min-width:0!important;padding:2px 0!important;line-height:1.4!important}
+#printableSlipArea .rk-return-slip .rk-print-customer-details strong{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#printableSlipArea .rk-return-slip .rk-print-stamp-wrap{margin:0 auto!important}
+@media(max-width:700px){#printableSlipArea .rk-return-slip{padding:10px!important;font-size:11px!important}#printableSlipArea .rk-return-slip h2{font-size:15px!important}#printableSlipArea .rk-return-slip>table:first-child td{padding:6px!important}#printableSlipArea .rk-return-slip>table:nth-of-type(3){font-size:10px!important}#printableSlipArea .rk-return-slip>table:nth-of-type(3) th,#printableSlipArea .rk-return-slip>table:nth-of-type(3) td{padding:6px 4px!important}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ html body.rk-print-isolated>#printableSlipArea{position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;font-size:10pt!important;line-height:1.42!important;overflow:visible!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip *{color:#111!important;-webkit-text-fill-color:#111!important;background-color:transparent!important;text-shadow:none!important;box-shadow:none!important;filter:none!important;transform:none!important;animation:none!important;transition:none!important;letter-spacing:normal!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;break-inside:auto!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:first-child td{width:50%!important;padding:6px!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(3){font-size:9pt!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(3) th,html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(3) td{padding:6px 5px!important;font-size:9pt!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip td:before,html body.rk-print-isolated>#printableSlipArea .rk-return-slip td:after{content:none!important;display:none!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip .no-print,html body.rk-print-isolated>#printableSlipArea .rk-return-slip button{display:none!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip tr{break-inside:avoid!important;page-break-inside:avoid!important}
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip [style*="min-height:120px"]{min-height:90px!important;margin-top:14px!important}
+}
+</style>
+
 </body></html>
