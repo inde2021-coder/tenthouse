@@ -174,3 +174,13 @@ test('builds body-only template payload when no document header is requested', (
   ]);
   assert.deepEqual(buildWhatsAppTemplateComponents([], null), []);
 });
+
+
+test('manual outbox retry audit records terminal provider blocks as dead-letter, not retry', () => {
+  const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  const routeStart = server.indexOf("app.post('/api/whatsapp/outbox/:id/retry'");
+  const routeEnd = server.indexOf("app.get('/api/whatsapp/inbox'", routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  const route = server.slice(routeStart, routeEnd);
+  assert.match(route, /after:\{status:result\.sent\?'sent':result\.terminal\?'dead-letter':result\.skipped\?'skipped':'retry'\}/);
+});
