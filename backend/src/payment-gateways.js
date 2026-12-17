@@ -104,6 +104,41 @@ export async function createProviderOrder({ provider, mode = 'test', amount, ord
   throw new Error('Unsupported payment gateway provider.');
 }
 
+export async function fetchProviderOrderStatus({ provider, mode = 'test', orderId, providerOrderId }) {
+  if (provider === 'razorpay') {
+    const get = envFor('RAZORPAY', mode), keyId = get('KEY_ID'), secret = get('KEY_SECRET');
+    if (!keyId || !secret) throw new Error('Razorpay credentials are not configured.');
+    const data = await jsonRequest(`https://api.razorpay.com/v1/orders/${encodeURIComponent(providerOrderId)}/payments`, {
+      headers: { Authorization: 'Basic ' + Buffer.from(keyId + ':' + secret).toString('base64') }
+    });
+    const payments = Array.isArray(data.items) ? data.items : [];
+    const captured = payments.find(item => item.status === 'captured' && item.captured === true);
+    return captured ? { paid:true, transactionId:captured.id, amount:Number(captured.amount), currency:captured.currency, method:captured.method||'razorpay', status:captured.status } : { paid:false, status:payments.some(item=>item.status==='authorized')?'authorized':'pending' };
+  }
+  if (provider === 'cashfree') {
+    const get = envFor('CASHFREE', mode), appId = get('APP_ID'), secret = get('SECRET_KEY');
+    if (!appId || !secret) throw new Error('Cashfree credentials are not configured.');
+    const base = mode === 'live' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
+    const payments = await jsonRequest(`${base}/orders/${encodeURIComponent(orderId)}/payments`, {
+      headers: { 'x-client-id':appId, 'x-client-secret':secret, 'x-api-version':'2025-01-01', Accept:'application/json' }
+    });
+    const rows = Array.isArray(payments) ? payments : [];
+    const paid = rows.find(item => item.payment_status === 'SUCCESS');
+    return paid ? { paid:true, transactionId:String(paid.cf_payment_id), amount:Math.round(Number(paid.payment_amount)*100), currency:paid.payment_currency||'INR', method:paid.payment_group||'cashfree', status:paid.payment_status } : { paid:false, status:rows.some(item=>item.payment_status==='PENDING')?'pending':'failed-or-pending' };
+  }
+  if (provider === 'phonepe') {
+    const token = await getPhonePeAccessToken(mode);
+    const base = mode === 'live' ? 'https://api.phonepe.com/apis/pg' : 'https://api-preprod.phonepe.com/apis/pg-sandbox';
+    const data = await jsonRequest(`${base}/checkout/v2/order/${encodeURIComponent(orderId)}/status?details=true`, {
+      headers: { Authorization:'O-Bearer '+token, Accept:'application/json' }
+    });
+    const paid = data.state === 'COMPLETED';
+    const transaction = Array.isArray(data.paymentDetails) ? data.paymentDetails.find(item=>item.state==='COMPLETED') : null;
+    return paid ? { paid:true, transactionId:String(transaction?.transactionId||data.orderId||orderId), amount:Number(data.amount), currency:'INR', method:'phonepe', status:data.state } : { paid:false, status:data.state||'PENDING' };
+  }
+  throw new Error('Unsupported payment gateway provider.');
+}
+
 export function verifyRazorpayPaymentSignature({ orderId, paymentId, signature, secret }) {
   if (!orderId || !paymentId || !signature || !secret) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
