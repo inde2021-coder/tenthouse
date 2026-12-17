@@ -3562,6 +3562,21 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 return false;
             }
 
+            // Settings and image edits are non-inventory operations: confirm the local write,
+            // persist the cloud batch, then sync in the background so the editor never waits on network latency.
+            if(entries.every(([key])=>key==='softwareSettings')){
+                const queuedBatchId=queuePendingCloudBatch(entries,expectedBaseline);
+                if(!queuedBatchId){
+                    for(const [key,previous] of snapshots){try{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}catch(error){console.error('Settings rollback failed:',key,error);}}
+                    updateRkSyncStatus();
+                    return false;
+                }
+                showActionMessage('सेटिंग और इमेज इस डिवाइस में तुरंत सुरक्षित हुईं; Firebase Sync बैकग्राउंड में जारी है।','warning');
+                // Fire-and-forget: the persisted atomic batch is retried automatically on failure.
+                flushPendingCloudSync();
+                return true;
+            }
+
             // Offline/local-only sessions keep the complete batch locally and queue
             // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
             const browserOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
