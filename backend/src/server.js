@@ -31,6 +31,7 @@ import { getBusinessDate } from './business-date.js';
 import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
+import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1863,21 +1864,13 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
     res.set('Cache-Control','no-store').json({messages});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
-app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^[a-f0-9]{64}$/i.test(req.params.id))return res.status(400).json({error:'Invalid WhatsApp outbox ID.'});
-  try {
-    const path='erpData/whatsappOutbox/'+req.params.id;
-    const previous=await storeGet(path);
-    const item=await storeTransitionRecord(path,
-      current=>!!current && ['dead-letter','retry','failed'].includes(String(current.status||'')),
-      current=>({...current,status:'retry',attempts:0,nextAttemptAt:new Date().toISOString(),lastError:'',updatedAt:new Date().toISOString()})
-    );
-    if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
-    const result=await deliverWhatsAppOutboxItem(req.params.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:getWhatsAppManualRetryAuditStatus(result)},note:'Admin manually retried WhatsApp outbox message'});
-    res.json({ok:true,result});
-  } catch(error) { res.status(503).json({error:error.message}); }
-});
+app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, createWhatsAppOutboxManualRetryHandler({
+  storeGet,
+  storeTransitionRecord,
+  deliverWhatsAppOutboxItem,
+  appendAuditEvent,
+  getWhatsAppManualRetryAuditStatus
+}));
 
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
