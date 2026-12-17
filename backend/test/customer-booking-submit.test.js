@@ -204,3 +204,21 @@ test('OTP sending has per-phone cooldown and rolling attempt limits in addition 
   assert.match(server, /sends>=5/);
   assert.match(server, /nextAllowedAt:now\+30_000/);
 });
+
+
+test('WhatsApp OTP uses a configured approved Meta template rather than a free-form message', () => {
+  const senderStart = server.indexOf('async function sendOtpProvider(');
+  const senderEnd = server.indexOf("app.post('/api/otp/send'", senderStart);
+  const sender = server.slice(senderStart, senderEnd);
+  assert.match(sender, /WHATSAPP_OTP_TEMPLATE_NAME/);
+  assert.match(sender, /sendWhatsAppTemplate\(phone,templateName,\[otp\]/);
+  assert.doesNotMatch(sender, /sendWhatsAppText\(phone,msg/);
+  assert.match(html, /id="settingWaOtpTemplate"/);
+  assert.match(html, /settingWaOtpTemplate:'waOtpTemplate'/);
+});
+
+test('OTP expiry text and stored expiry use the same bounded TTL', () => {
+  assert.match(server, /const otpTtlSeconds=Math\.min\(600,Math\.max\(60,Number\(process\.env\.OTP_TTL_SECONDS\)\|\|300\)\)/);
+  assert.match(server, /expires: Date\.now\(\) \+ otpTtlSeconds \* 1000/);
+  assert.match(server, /यह \$\{otpTtlSeconds\} सेकंड में समाप्त होगा/);
+});
