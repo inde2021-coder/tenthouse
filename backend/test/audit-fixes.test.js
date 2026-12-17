@@ -68,3 +68,21 @@ test('Admin diagnostics report Meta template approval and Storage readiness with
   assert.match(html, /settingWaBusinessAccountId/);
   assert.doesNotMatch(route, /accessToken:\s*token/);
 });
+
+test('WhatsApp PDF idempotency is scoped to recipient and preserves legacy same-recipient retries', () => {
+  const start = server.indexOf("app.post('/api/whatsapp/document'");
+  const end = server.indexOf("app.post('/api/whatsapp/send'", start);
+  const route = server.slice(start, end);
+  assert.match(route, /legacyIdempotencyKey\+': '\+normalizedTo/);
+  assert.match(route, /normalizeWhatsAppPhone\(legacyExisting\.to\)===normalizedTo/);
+  assert.match(route, /existingId=legacyId/);
+});
+
+test('Admin-configured WhatsApp Phone Number ID is used by OTP, PDF upload, and queued delivery', () => {
+  assert.match(server, /settings\.waPhoneId\);/);
+  assert.match(server, /waSettings\.waPhoneId \|\| process\.env\.WHATSAPP_PHONE_NUMBER_ID/);
+  assert.match(server, /sendWhatsAppDocument\(item\.to, item\.document\.mediaId, item\.document\.filename \|\| 'document\.pdf', item\.body, item\.phoneNumberId\)/);
+  assert.match(server, /sendWhatsAppTemplate\(item\.to, item\.template\.templateName, item\.template\.templateParams \|\| \[\], item\.template\.language \|\| process\.env\.WHATSAPP_BOOKING_TEMPLATE_LANGUAGE \|\| 'hi', item\.phoneNumberId\)/);
+  assert.match(server, /uploadWhatsAppDocumentMedia\(buffer,filename,phoneNumberId\)/);
+  assert.match(server, /settings\.waPhoneId\|\|process\.env\.WHATSAPP_PHONE_NUMBER_ID/);
+});
