@@ -2717,10 +2717,13 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
       return res.status(409).json({error:'Online gateway अभी Admin Settings में enabled नहीं है।'});
     const credentialStatus=getGatewayCredentialStatus(provider,mode);
     if(!credentialStatus.configured)return res.status(503).json({error:'Selected gateway के server credentials इस mode में configure नहीं हैं।'});
-    const due=Math.max(0,Number(booking.dueAmount)||0);
+    const balanceDue=Math.max(0,Number(booking.dueAmount)||0);
+    const advanceDue=booking.advancePaymentVerified===true?0:Math.max(0,Number(booking.advanceAmount)||0);
+    const paymentKind=balanceDue>0?'balance':'advance';
+    const due=balanceDue>0?balanceDue:advanceDue;
     const amount=Math.round(parsed.data.amount*100)/100;
-    if(!(due>0))return res.status(409).json({error:'इस booking में अभी payable due amount उपलब्ध नहीं है। Admin से bill/due update कराएँ।'});
-    if(amount>due+0.001)return res.status(400).json({error:'Payment amount booking के current due से अधिक नहीं हो सकता।',dueAmount:due});
+    if(!(due>0))return res.status(409).json({error:'इस booking में अभी payable advance या due amount उपलब्ध नहीं है। Admin से bill/due update कराएँ।'});
+    if(amount>due+0.001)return res.status(400).json({error:'Payment amount booking के payable amount से अधिक नहीं हो सकता।',dueAmount:due});
     if(['Rejected','Cancelled'].includes(String(booking.status||'')))return res.status(409).json({error:'Cancelled या rejected booking पर payment स्वीकार नहीं है।'});
     const idemHash=phoneKey(parsed.data.idempotencyKey);
     const idemPath='erpPrivate/paymentGatewayRequests/'+idemHash;
@@ -2739,7 +2742,7 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     });
     const record={
       id:orderId,bookingId:parsed.data.bookingId,bookingKey,bookingSource:'customer-portal',
-      amount,currency:'INR',provider,mode,status:'created',
+      amount,currency:'INR',provider,mode,paymentKind,status:'created',
       providerOrderId:providerOrder.providerOrderId,checkout:providerOrder.checkout,
       customerMobileHash:phoneKey(mobile),idempotencyHash:idemHash,
       createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
@@ -2805,10 +2808,15 @@ app.post('/api/customer/payments/gateway/:id/verify-status', gatewayOrderLimiter
       bookingPath,
       current=>current&&String(current.id??order.bookingKey)===String(order.bookingId)&&!(Array.isArray(current.gatewayPaymentIds)&&current.gatewayPaymentIds.includes(paymentId)),
       current=>{
+        const now=new Date().toISOString();
+        if(order.paymentKind==='advance'){
+          if(current.advancePaymentVerified===true||Number(current.advanceAmount)+0.001<Number(order.amount))return current;
+          return {...current,advancePaymentVerified:true,advancePaymentStatus:'verified',
+            gatewayPaymentIds:[...(Array.isArray(current.gatewayPaymentIds)?current.gatewayPaymentIds:[]),paymentId],updatedAt:now};
+        }
         const due=Math.max(0,Number(current.dueAmount)||0);
         if(due+0.001<Number(order.amount))return current;
         const paid=Math.max(0,Number(current.totalPaid??current.paidAmt)||0)+Number(order.amount);
-        const now=new Date().toISOString();
         return {
           ...current,totalPaid:Math.round(paid*100)/100,paidAmt:Math.round(paid*100)/100,
           dueAmount:Math.max(0,Math.round((due-Number(order.amount))*100)/100),
@@ -2823,7 +2831,7 @@ app.post('/api/customer/payments/gateway/:id/verify-status', gatewayOrderLimiter
       return res.status(503).json({error:'Payment verified by provider but booking ledger update needs retry. Do not pay again; retry status verification.'});
     await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,status:'paid',providerPaymentId:payment.providerPaymentId,paidAt:payment.verifiedAt,updatedAt:payment.verifiedAt}));
     await appendAuditEvent({action:'gateway_payment_verified',entityType:'payment',entityId:paymentId,before:{status:'created',amount:payment.amount},after:{status:'verified',amount:payment.amount,provider:order.provider},source:'payment-provider',note:'Provider API confirmed captured/successful payment; booking due updated'});
-    return res.set('Cache-Control','no-store').json({ok:true,status:'paid',verified:true,amount:payment.amount,dueAmount:Number(bookingAfter.dueAmount)||0});
+    return res.set('Cache-Control','no-store').json({ok:true,status:'paid',verified:true,amount:payment.amount,paymentKind:order.paymentKind,dueAmount:Number(bookingAfter.dueAmount)||0,advancePaymentVerified:bookingAfter.advancePaymentVerified===true});
   } catch(error) {
     console.error('Gateway payment verification failed:',error.message);
     return res.status(503).json({error:'Payment status verify नहीं हो पाया। भुगतान दोबारा न करें; कुछ देर बाद status फिर जाँचें।'});
