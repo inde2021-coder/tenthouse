@@ -2207,7 +2207,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     (String(row.id)===String(bookingId)||String(row.bookingNo||'')===String(bookingId))&&normalizeCustomerWhatsAppDigits(row.mob)===digits
                 );
                 if(!booking)throw new Error('Booking रिकॉर्ड नहीं मिला।');
-                const source=trigger?.closest('.rk-slip,.rk-rental-invoice,.rk-print-document')||
+                const source=trigger?.closest('.rk-slip,.rk-rental-invoice,.rk-print-document,#billingInvoicePreview')||
                     document.querySelector('#printableSlipArea .rk-print-document')||
                     document.querySelector('#billingInvoicePreview .rk-print-document');
                 if(!source)throw new Error('PDF Preview उपलब्ध नहीं है। पहले दस्तावेज़ Preview खोलें।');
@@ -2256,12 +2256,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 globalThis.__rkWhatsAppPdfLocks.delete(lockKey);
             }
         }
-        async function sendCurrentInvoiceWhatsAppPdf(){
+        async function sendCurrentInvoiceWhatsAppPdf(trigger){
             const query=(document.getElementById('billSearchInput')?.value||'').trim();
             const source=document.getElementById('billBookingSource')?.value||'';
             const resolved=resolveBookingByQuery(query,source,true);
             if(!resolved?.booking){showActionMessage('Invoice की Booking पहले खोजें।','error');return;}
-            return sendWhatsAppPdfDocument('invoice',resolved.booking.id,resolved.booking.mob,null);
+            return sendWhatsAppPdfDocument('invoice',resolved.booking.id,resolved.booking.mob,trigger||null);
         }
 
         function printInvoice(){
@@ -2272,7 +2272,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const invoiceClone=source.cloneNode(true); invoiceClone.removeAttribute('id'); invoiceClone.classList.add('rk-print-document'); invoiceClone.querySelectorAll('.no-print,[data-no-print]').forEach(node=>node.remove()); area.replaceChildren(invoiceClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             const billSettings=safeGetStorage('softwareSettings',{});
-            const invoiceSend=document.createElement('div');invoiceSend.className='no-print';invoiceSend.style.cssText='display:flex;justify-content:center;margin:12px 0';invoiceSend.innerHTML='<button type="button" class="glass-btn-whatsapp" onclick="sendCurrentInvoiceWhatsAppPdf()">WhatsApp पर Invoice PDF भेजें</button>';area.appendChild(invoiceSend);
+            let invoiceSend=source.querySelector('#rkInvoiceWhatsAppSend');
+            if(!invoiceSend){invoiceSend=document.createElement('button');invoiceSend.type='button';invoiceSend.id='rkInvoiceWhatsAppSend';invoiceSend.className='no-print glass-btn-whatsapp';invoiceSend.style.cssText='display:block;margin:12px auto';invoiceSend.textContent='WhatsApp पर Invoice PDF भेजें';invoiceSend.onclick=function(){sendCurrentInvoiceWhatsAppPdf(this);};source.appendChild(invoiceSend);}
             const printQr=area.querySelector("#rkInvoicePreviewQr");
             if(printQr&&window.QRious){try{const dueText=area.querySelector(".rk-invoice-amount-cell h3:last-of-type")?.textContent||"";const dueAmount=Number(dueText.replace(/[^0-9.]/g,""))||0;new QRious({element:printQr,value:"upi://pay?pa="+encodeURIComponent(String(billSettings.upiId||"").trim())+"&pn="+encodeURIComponent(billSettings.businessName||"Tent House")+(dueAmount>0?"&am="+dueAmount.toFixed(2):"")+"&cu=INR",size:76,level:"H"});}catch(e){console.warn("Invoice print QR render failed",e);}}
             printWithStampImages();
