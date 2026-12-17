@@ -2738,19 +2738,40 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     const existingId=phoneKey(idempotencyKey);
     const existing=await storeGet('erpData/whatsappOutbox/'+existingId);
     if(existing){
-      return res.json({ok:true,duplicate:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null});
+      if(['sent','delivered','read'].includes(String(existing.status||''))){
+        return res.json({ok:true,duplicate:true,sent:true,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,archiveSaved:existing.document?.archiveSaved===true});
+      }
+      if(existing.document?.mediaId && ['queued','retry'].includes(String(existing.status||''))){
+        await storeTransitionRecord('erpData/whatsappOutbox/'+existingId,
+          current=>!!current && ['queued','retry'].includes(String(current.status||'')),
+          current=>({...current,nextAttemptAt:new Date().toISOString(),updatedAt:new Date().toISOString()})
+        );
+        const retried=await deliverWhatsAppOutboxItem(existingId);
+        const latest=await storeGet('erpData/whatsappOutbox/'+existingId);
+        return res.status(retried.sent?200:202).json({ok:true,duplicate:true,sent:retried.sent===true,outboxId:existingId,status:latest?.status||existing.status,providerMessageId:latest?.providerMessageId||null,error:retried.error||latest?.lastError||null,archiveSaved:latest?.document?.archiveSaved===true,archiveError:latest?.document?.archiveError||null});
+      }
+      return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
     }
-    const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+    const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
-    await bucket.file(objectPath).save(buffer,{ resumable:false, metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
-    const mediaId=await uploadWhatsAppDocumentMedia(buffer,safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf');
+    let archiveSaved=false,archiveError=null;
+    try{
+      const bucket=getStorage(adminApp).bucket(configuredFirebaseStorageBucket);
+      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
+      archiveSaved=true;
+    }catch(storageError){
+      archiveError=String(storageError?.message||storageError).slice(0,300);
+      console.error('WhatsApp PDF Firebase Storage archive failed:',archiveError);
+    }
     const filename=safeFilename.endsWith('.pdf')?safeFilename:safeFilename+'.pdf';
+    const mediaId=await uploadWhatsAppDocumentMedia(buffer,filename);
     const queued=await queueWhatsAppMessage(idempotencyKey,normalizedTo,parsed.data.caption||'',null,null,{
-      mediaId,filename,storagePath:objectPath,documentType:parsed.data.documentType,sha256:digest
+      mediaId,filename,storagePath:archiveSaved?objectPath:null,archiveSaved,archiveError,documentType:parsed.data.documentType,sha256:digest
     });
     const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued'},note:'PDF stored in private Firebase Storage and sent through WhatsApp document message'});
-    res.json({ok:true,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,storagePath:objectPath});
+    const sent=queued.sent===true;
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
+    res.status(sent?200:202).json({ok:true,sent,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,error:queued.error||item?.lastError||null,archiveSaved,archiveError,storagePath:archiveSaved?objectPath:null});
   }catch(error){
     console.error('WhatsApp PDF document send failed:',error.message);
     res.status(502).json({error:error.message||'PDF WhatsApp delivery failed.'});
@@ -2765,8 +2786,8 @@ app.post('/api/whatsapp/send', whatsappSendLimiter, authAdmin, requireDurableSto
     if (!to) return res.status(400).json({ error: 'Valid WhatsApp mobile number is required.' });
     const queued = await queueWhatsAppMessage('admin-send:' + crypto.randomUUID(), to, parsed.data.message);
     const item = await storeGet('erpData/whatsappOutbox/' + queued.id);
-    await appendAuditEvent({ actor:req.actor,action:'whatsapp_message_queued',entityType:'whatsapp_message',entityId:queued.id,before:null,after:{status:item?.status||'queued',providerMessageId:item?.providerMessageId||null},note:'Admin outbound WhatsApp message queued with durable retry and delivery tracking' });
-    res.json({ ok:true, outboxId:queued.id, status:item?.status||'queued', providerMessageId:item?.providerMessageId||null, delivery:queued.sent===true?'provider-accepted':item?.status||'queued' });
+    await appendAuditEvent({ actor:req.actor,action:'whatsapp_message_queued',entityType:'whatsapp_message',entityId:queued.id,before:null,after:{status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,sent:queued.sent===true},note:'Admin outbound WhatsApp message queued with durable retry and delivery tracking' });
+    res.status(queued.sent===true?200:202).json({ ok:true, sent:queued.sent===true, outboxId:queued.id, status:item?.status||'queued', providerMessageId:item?.providerMessageId||null, error:queued.error||item?.lastError||null });
   } catch(e) { res.status(502).json({ error:e.message }); }
 });
 
