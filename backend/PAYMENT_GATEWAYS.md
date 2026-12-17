@@ -4,7 +4,7 @@ The Admin Settings page remains the selector for one active provider at a time. 
 
 ## Server environment variables
 
-Create separate TEST and LIVE variables in Vercel. Set them for the intended deployment environments.
+Create separate TEST and LIVE variables in Vercel. Set TEST variables on Preview/Development and LIVE variables on Production. The checkout return URL follows the current Preview deployment host for Preview builds and the production domain for Production builds.
 
 | Provider | Test variables | Live variables |
 |---|---|---|
@@ -16,11 +16,11 @@ Only the explicitly selected mode's variables are accepted. Un-suffixed fallback
 
 ## Webhook URLs to register in each merchant dashboard
 
-Use the same HTTPS callback path for each provider; the route selects the matching provider and validates the signature using that order's TEST/LIVE environment credentials.
+Use HTTPS callback URLs matching the Vercel deployment that created the order. Production orders use the production URL below. For sandbox orders, register the current Preview deployment URL (or a stable Preview alias) with the TEST webhook credentials; do not send TEST events to a production deployment that lacks the TEST secrets.
 
-- Razorpay: `https://tenthouse2026.vercel.app/api/payments/webhook/razorpay` — subscribe to `payment.captured` (and optionally `payment.failed`).
-- Cashfree: `https://tenthouse2026.vercel.app/api/payments/webhook/cashfree` — subscribe to `PAYMENT_SUCCESS_WEBHOOK`; other event types are acknowledged but do not settle the booking.
-- PhonePe Standard Checkout V2: `https://tenthouse2026.vercel.app/api/payments/webhook/phonepe` — configure SHA-256 authentication with the matching TEST/LIVE webhook username and password; subscribe to `checkout.order.completed`. The handler reads the event from `event` and the state from root-level `payload.state`.
+- Razorpay: Production `https://tenthouse2026.vercel.app/api/payments/webhook/razorpay`; Preview `https://<current-preview-host>/api/payments/webhook/razorpay` — subscribe to `payment.captured`.
+- Cashfree: Production `https://tenthouse2026.vercel.app/api/payments/webhook/cashfree`; Preview `https://<current-preview-host>/api/payments/webhook/cashfree` — order creation sends the matching deployment URL as `notify_url`; subscribe to `PAYMENT_SUCCESS_WEBHOOK`.
+- PhonePe Standard Checkout V2: Production `https://tenthouse2026.vercel.app/api/payments/webhook/phonepe`; Preview `https://<current-preview-host>/api/payments/webhook/phonepe` — configure SHA-256 authentication with the matching TEST/LIVE webhook username and password; subscribe to `checkout.order.completed`. The handler reads the event from `event` and the state from root-level `payload.state`.
 
 Do not point TEST merchant events at production credentials or mix TEST and LIVE secrets. The callback URL is public, but only signed/authenticated events are accepted. The handler uses raw request bytes for signature validation, stores a durable deduplication record, permits safe retries for events still pending processing, and confirms the final order state against the provider API before updating the ERP payment and booking records.
 
