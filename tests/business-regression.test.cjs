@@ -66,7 +66,7 @@ test('Firebase sync sanitizes software settings without relying on offline queue
   assert.match(html,/sanitizeCloudValue\(changedCloudKey,JSON\.parse\(raw\)\)/);
   assert.match(html,/Firebase secret cleanup failed/);
   assert.match(html,/existingLocal\[secretKey\]/);
-  assert.match(html,/JSON\\.stringify\\(cloudSafeSettings\\)\\s*!==\\s*JSON\\.stringify\\(cloudData\\[cloudKey\\]\\)/);
+  assert.match(html,/JSON\.stringify\(cloudSafeSettings\)\s*!==\s*JSON\.stringify\(cloudData\[cloudKey\]\)/);
   assert.match(html,/commitCloudSyncUpdates\(\{\[cloudKey\]:cloudSafeSettings\}\)/);
   assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
 });
