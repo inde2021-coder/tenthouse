@@ -162,13 +162,6 @@ export function verifyRazorpayWebhookSignature({ rawBody, signature, secret }) {
   return safeEqual(expected, signature);
 }
 
-export function isCashfreeWebhookTimestampFresh(timestamp, now = Date.now(), toleranceMs = 5 * 60_000) {
-  const numeric = Number(timestamp);
-  if (!Number.isFinite(numeric) || numeric <= 0) return false;
-  const milliseconds = numeric < 1e12 ? numeric * 1000 : numeric;
-  return Math.abs(now - milliseconds) <= toleranceMs;
-}
-
 export function verifyRazorpayPaymentSignature({ orderId, paymentId, signature, secret }) {
   if (!orderId || !paymentId || !signature || !secret) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
