@@ -25,6 +25,13 @@ const asRows = value => {
 const amount = value => Math.max(0, Number(value) || 0);
 const text = value => String(value ?? '').trim();
 const lower = value => text(value).toLocaleLowerCase('en-IN');
+export function extractAgentSearchTerm(input) {
+  return lower(input)
+    .replace(/\\b(booking|bookings|search|find|show|stock|item|items|please|the|for|customer|summary|status)\\b/gi, ' ')
+    .replace(/बुकिंग|खोजो|खोज|दिखाओ|स्टॉक|सामान|बर्तन|ग्राहक|की|का|के|में|कितना|कितनी/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
 
 export function detectAgentIntent(input) {
   const q = lower(input);
@@ -57,7 +64,7 @@ export function runAgentAction({ action, query = '', data = {} }) {
   const stock = asRows(data.stock);
   const bookings = [...asRows(data.bookings), ...asRows(data.customerBookings)];
   const outbox = asRows(data.whatsappOutbox);
-  const q = lower(query);
+  const q = extractAgentSearchTerm(query);
 
   switch (action) {
     case 'business-summary': {
