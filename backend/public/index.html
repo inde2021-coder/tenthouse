@@ -4564,7 +4564,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const items=(Array.isArray(booking.items)?booking.items:[]).map((item,index)=>
                 '<tr><td>'+(index+1)+'</td><td>'+escapeHtml(getStockHindiName(item)||item.name||'सामान')+'</td><td>'+Math.max(0,Number(item.qty)||0)+'</td></tr>'
             ).join('');
-            area.innerHTML='<article class="rk-slip rk-print-document" style="background:#fff;color:#111;padding:18px;font-family:Arial,\\'Noto Sans Devanagari\\',sans-serif">'+
+            area.innerHTML='<article class="rk-slip rk-print-document" style="background:#fff;color:#111;padding:18px;font-family:Arial,sans-serif">'+
                 '<h2 style="text-align:center">'+escapeHtml(settings.businessName||'राधे कृष्ण टेंट हाउस')+'</h2>'+
                 '<p style="text-align:center">बुकिंग पर्ची / BOOKING SLIP</p>'+
                 '<table style="width:100%;border-collapse:collapse" border="1"><tbody>'+
