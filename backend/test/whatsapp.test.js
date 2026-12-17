@@ -1,7 +1,7 @@
 /** DEVELOPER NOTE (हिंदी): WhatsApp helper/parser tests; valid/invalid dates, conservative extraction, delivery statuses और provider error normalization cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked } from '../src/whatsapp.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -152,4 +152,11 @@ test('automatic WhatsApp payment reminders repeat every 30 days after return onl
   assert.equal(getWhatsAppPaymentReminderStage({ ...booking, status:'Pending Approval' }, '2027-01-20'), null);
   assert.equal(getWhatsAppPaymentReminderStage({ ...booking, returnDate:'2026-02-30' }, '2027-01-20'), null);
   assert.equal(getWhatsAppPaymentReminderStage({ status:'Confirmed', date:'2026-12-20' }, '2027-01-20'), null);
+});
+
+
+test('Meta API access blocked subcode is classified as permanent until Admin retry', () => {
+  assert.equal(isWhatsAppProviderAccessBlocked(new Error('API access blocked. | code=200 | subcode=5258005 | type=OAuthException')), true);
+  assert.equal(isWhatsAppProviderAccessBlocked(new Error('Permission denied | code=200 | subcode=10')), false);
+  assert.equal(isWhatsAppProviderAccessBlocked(new Error('Temporary service unavailable')), false);
 });
