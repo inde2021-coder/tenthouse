@@ -2675,7 +2675,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if(!response.ok||data.ok!==true)throw new Error(data.error||'Gateway status नहीं मिल पाया।');
                 if(status){
                     status.textContent=data.ready
-                        ? String(data.provider).toUpperCase()+' '+String(data.mode).toUpperCase()+' API + Webhook credentials उपलब्ध हैं। अब TEST checkout करें।'
+                        ? String(data.provider).toUpperCase()+' '+String(data.mode).toUpperCase()+' API + Webhook credentials उपलब्ध हैं। Live payment से पहले TEST checkout और webhook जाँच पूरी करें।'
                         : String(data.message||'Gateway अभी तैयार नहीं है।');
                     status.style.color=data.ready?'#86efac':'#fbbf24';
                 }
