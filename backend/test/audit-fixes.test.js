@@ -92,9 +92,9 @@ test('Booking confirmation, Dispatch, Return and bill adjustment automatically s
   const dispatch = html.slice(html.indexOf('async function completeDispatch('), html.indexOf('// Apply Hindi stock labels'));
   const invoice = html.slice(html.indexOf('async function applyInvoiceAdjustments('), html.indexOf('// Bill adjustment fields'));
   const returned = html.slice(html.indexOf('async function completeManualReturnProcess('), html.indexOf('let currentDocumentItems'));
-  assert.match(approve, /await sendSelectedBookingSlipPdf\(\)/);
-  assert.match(dispatch, /await sendWhatsAppPdfDocument\('dispatch-slip'/);
-  assert.match(invoice, /await sendCurrentInvoiceWhatsAppPdf\(\)/);
-  assert.match(returned, /await sendWhatsAppPdfDocument\('return-slip'/);
+  assert.match(approve, /void sendSelectedBookingSlipPdf\\(\\)/);
+  assert.match(dispatch, /void sendWhatsAppPdfDocument\\('dispatch-slip'/);
+  assert.match(invoice, /void sendCurrentInvoiceWhatsAppPdf\\(\\)/);
+  assert.match(returned, /void sendWhatsAppPdfDocument\\('return-slip'/);
   assert.match(returned, /printReturnSlip\(\)/);
 });
