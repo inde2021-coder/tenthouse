@@ -73,7 +73,7 @@ test('WhatsApp PDF idempotency is scoped to recipient and preserves legacy same-
   const start = server.indexOf("app.post('/api/whatsapp/document'");
   const end = server.indexOf("app.post('/api/whatsapp/send'", start);
   const route = server.slice(start, end);
-  assert.match(route, /legacyIdempotencyKey\+': '\+normalizedTo/);
+  assert.match(route, /legacyIdempotencyKey\\+': '\\+normalizedTo/);
   assert.match(route, /normalizeWhatsAppPhone\(legacyExisting\.to\)===normalizedTo/);
   assert.match(route, /existingId=legacyId/);
 });
