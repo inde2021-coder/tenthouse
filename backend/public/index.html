@@ -2913,7 +2913,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             for(const booking of Object.values(queue||{})){
                 if(!booking)continue;
                 const synced=await syncCustomerBookingWorkflow(booking,true);
-                if(!synced)break;
+                // One malformed/temporarily failing booking must not block other queued bookings.
+                if(!synced)continue;
             }
         }
 
