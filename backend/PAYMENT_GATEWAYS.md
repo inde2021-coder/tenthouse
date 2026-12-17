@@ -14,12 +14,22 @@ Create separate TEST and LIVE variables in Vercel. Set them for the intended dep
 
 The adapter also accepts legacy un-suffixed server variables (for example `RAZORPAY_KEY_ID`) as a fallback. Prefer mode-specific variables so test credentials can never be confused with live credentials.
 
+## Webhook URLs to register in each merchant dashboard
+
+Use the same HTTPS callback path for each provider; the route selects the matching provider and validates the signature using that order's TEST/LIVE environment credentials.
+
+- Razorpay: `https://tenthouse2026.vercel.app/api/payments/webhook/razorpay` — subscribe to `payment.captured` (and optionally `payment.failed`).
+- Cashfree: `https://tenthouse2026.vercel.app/api/payments/webhook/cashfree` — subscribe to `PAYMENT_SUCCESS_WEBHOOK`; other event types are acknowledged but do not settle the booking.
+- PhonePe Standard Checkout V2: `https://tenthouse2026.vercel.app/api/payments/webhook/phonepe` — configure SHA-256 authentication with the matching TEST/LIVE webhook username and password.
+
+Do not point TEST merchant events at production credentials or mix TEST and LIVE secrets. The callback URL is public, but only signed/authenticated events are accepted. The handler uses raw request bytes for signature validation, stores a durable deduplication record, and confirms the final order state against the provider API before updating the ERP payment and booking records.
+
 ## Current implementation boundary
 
 - Server-only order creation adapters are implemented for Razorpay Orders API, Cashfree PG Orders API and PhonePe Standard Checkout V2.
 - Signature helper functions are implemented for Razorpay checkout signatures, Cashfree webhook signatures and PhonePe SHA-authenticated webhooks.
 - Admin gateway status diagnostics report whether the selected mode has server credentials. They do not expose secret values.
-- Customer checkout UI, durable gateway-order persistence, provider webhook endpoints, payment-status reconciliation and automatic booking-ledger settlement are not yet complete. Do not enable a provider for real customer payments until those stages and sandbox tests are finished.
+- Customer booking form can initiate the selected provider checkout for an advance. Server-side order persistence, provider status reconciliation, signed webhook endpoints, event deduplication and booking-ledger settlement are implemented on the feature branch. They still require full sandbox checkout tests and merchant callback configuration before live payments.
 - UPI/UTR remains a separate manual verification path. A redirect or UTR alone must never mark a payment as verified.
 
 ## Provider setup references
