@@ -28,7 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
-import { createProviderOrder, getGatewayCredentialStatus } from './payment-gateways.js';
+import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -2768,6 +2768,66 @@ app.get('/api/customer/payments/gateway/:id', gatewayOrderLimiter, requireDurabl
       return res.status(404).json({error:'Payment order not found.'});
     return res.set('Cache-Control','no-store').json({ok:true,order:{id:order.id,bookingId:order.bookingId,amount:order.amount,currency:order.currency,provider:order.provider,status:order.status,createdAt:order.createdAt,paidAt:order.paidAt||null}});
   } catch(error){return res.status(503).json({error:'Payment status is temporarily unavailable.'});}
+});
+app.post('/api/customer/payments/gateway/:id/verify-status', gatewayOrderLimiter, requireDurableStore, async (req,res) => {
+  const mobile=String(req.body?.mobile||'').replace(/\D/g,'').slice(-10);
+  if(!/^\d{10}$/.test(mobile))return res.status(400).json({error:'Registered mobile is required.'});
+  if(!/^th_[a-z0-9_]{10,60}$/i.test(req.params.id))return res.status(400).json({error:'Invalid payment order ID.'});
+  try {
+    const orderPath='erpData/paymentGatewayOrders/'+req.params.id;
+    const order=await storeGet(orderPath);
+    if(!order||order.bookingSource!=='customer-portal'||order.customerMobileHash!==phoneKey(mobile))
+      return res.status(404).json({error:'Payment order not found.'});
+    if(order.status==='paid')return res.set('Cache-Control','no-store').json({ok:true,status:'paid',idempotent:true});
+    if(order.status!=='created')return res.status(409).json({error:'Payment order is not in a verifiable state.',status:order.status});
+    const result=await fetchProviderOrderStatus({provider:order.provider,mode:order.mode,orderId:order.id,providerOrderId:order.providerOrderId});
+    if(!result.paid)return res.set('Cache-Control','no-store').json({ok:true,status:result.status||'pending',verified:false});
+    if(result.currency!=='INR'||Number(result.amount)!==Math.round(Number(order.amount)*100))
+      return res.status(409).json({error:'Provider payment amount/currency does not match this booking order.'});
+    const paymentId='gateway-'+order.id;
+    const paymentPath='erpData/payments/'+paymentId;
+    const payment={
+      id:paymentId,bookingId:String(order.bookingId),bookingSource:'customer-portal',
+      amount:Number(order.amount),method:String(result.method||order.provider),status:'verified',
+      provider:order.provider,providerOrderId:order.providerOrderId,
+      providerPaymentId:String(result.transactionId||'').slice(0,120),
+      verifiedAt:new Date().toISOString(),createdAt:order.createdAt
+    };
+    const existingPayment=await storeGet(paymentPath);
+    if(existingPayment&&(existingPayment.status!=='verified'||Number(existingPayment.amount)!==payment.amount||String(existingPayment.providerPaymentId)!==payment.providerPaymentId))
+      return res.status(409).json({error:'A conflicting payment ledger entry already exists for this order.'});
+    if(!existingPayment)await storeCreateIfAbsent(paymentPath,payment);
+    const bookingPath='erpData/customerBookings/'+String(order.bookingKey);
+    const bookingBefore=await storeGet(bookingPath);
+    if(!bookingBefore||String(bookingBefore.id??order.bookingKey)!==String(order.bookingId))
+      return res.status(409).json({error:'The booking linked to this payment order could not be confirmed.'});
+    const updatedBooking=await storeTransitionRecord(
+      bookingPath,
+      current=>current&&String(current.id??order.bookingKey)===String(order.bookingId)&&!(Array.isArray(current.gatewayPaymentIds)&&current.gatewayPaymentIds.includes(paymentId)),
+      current=>{
+        const due=Math.max(0,Number(current.dueAmount)||0);
+        if(due+0.001<Number(order.amount))return current;
+        const paid=Math.max(0,Number(current.totalPaid??current.paidAmt)||0)+Number(order.amount);
+        const now=new Date().toISOString();
+        return {
+          ...current,totalPaid:Math.round(paid*100)/100,paidAmt:Math.round(paid*100)/100,
+          dueAmount:Math.max(0,Math.round((due-Number(order.amount))*100)/100),
+          partPayments:[...(Array.isArray(current.partPayments)?current.partPayments:[]),{amount:Number(order.amount),date:now,method:payment.method,source:'gateway',paymentId,transactionId:payment.providerPaymentId}],
+          gatewayPaymentIds:[...(Array.isArray(current.gatewayPaymentIds)?current.gatewayPaymentIds:[]),paymentId],
+          updatedAt:now
+        };
+      }
+    );
+    const bookingAfter=updatedBooking||await storeGet(bookingPath);
+    if(!bookingAfter||!Array.isArray(bookingAfter.gatewayPaymentIds)||!bookingAfter.gatewayPaymentIds.includes(paymentId))
+      return res.status(503).json({error:'Payment verified by provider but booking ledger update needs retry. Do not pay again; retry status verification.'});
+    await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,status:'paid',providerPaymentId:payment.providerPaymentId,paidAt:payment.verifiedAt,updatedAt:payment.verifiedAt}));
+    await appendAuditEvent({action:'gateway_payment_verified',entityType:'payment',entityId:paymentId,before:{status:'created',amount:payment.amount},after:{status:'verified',amount:payment.amount,provider:order.provider},source:'payment-provider',note:'Provider API confirmed captured/successful payment; booking due updated'});
+    return res.set('Cache-Control','no-store').json({ok:true,status:'paid',verified:true,amount:payment.amount,dueAmount:Number(bookingAfter.dueAmount)||0});
+  } catch(error) {
+    console.error('Gateway payment verification failed:',error.message);
+    return res.status(503).json({error:'Payment status verify नहीं हो पाया। भुगतान दोबारा न करें; कुछ देर बाद status फिर जाँचें।'});
+  }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
   const parsed = z.object({ bookingId:z.string().min(1).max(100), bookingSource:z.enum(['admin','customer-portal','whatsapp']).default('admin'), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
