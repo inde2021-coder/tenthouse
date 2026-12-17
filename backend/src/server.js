@@ -2808,11 +2808,12 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
     const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
     const idempotencyKey=legacyIdempotencyKey+':'+normalizedTo;
-    const existingId=phoneKey(idempotencyKey);
+    let existingId=phoneKey(idempotencyKey);
     let existing=await storeGet('erpData/whatsappOutbox/'+existingId);
     if(!existing){
-      const legacyExisting=await storeGet('erpData/whatsappOutbox/'+phoneKey(legacyIdempotencyKey));
-      if(legacyExisting&&normalizeWhatsAppPhone(legacyExisting.to)===normalizedTo)existing=legacyExisting;
+      const legacyId=phoneKey(legacyIdempotencyKey);
+      const legacyExisting=await storeGet('erpData/whatsappOutbox/'+legacyId);
+      if(legacyExisting&&normalizeWhatsAppPhone(legacyExisting.to)===normalizedTo){existing=legacyExisting;existingId=legacyId;}
     }
     if(existing){
       if(['sent','delivered','read'].includes(String(existing.status||''))){
