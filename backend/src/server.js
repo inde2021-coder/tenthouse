@@ -1791,8 +1791,10 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
             template.components=Array.isArray(match.components)?match.components:[];
             const body=template.components.find(component=>String(component.type||'').toUpperCase()==='BODY');
             const bodyText=String(body?.text||'');
-            template.actualBodyParameters=(bodyText.match(/\{\{\s*\d+\s*\}\}/g)||[]).length;
-            template.parameterCountMatches=template.actualBodyParameters===template.requiredBodyParameters;
+            const bodyParameterIndexes=[...bodyText.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map(match=>Number(match[1]));
+            const uniqueBodyParameterIndexes=[...new Set(bodyParameterIndexes)].sort((a,b)=>a-b);
+            template.actualBodyParameters=uniqueBodyParameterIndexes.length;
+            template.parameterCountMatches=template.actualBodyParameters===template.requiredBodyParameters&&uniqueBodyParameterIndexes.every((value,index)=>value===index+1);
             const header=template.components.find(component=>String(component.type||'').toUpperCase()==='HEADER');
             template.supportsDocumentHeader=String(header?.format||'').toUpperCase()==='DOCUMENT';
             template.documentHeaderReady=template.documentHeaderConfigured===true&&template.supportsDocumentHeader===true;
