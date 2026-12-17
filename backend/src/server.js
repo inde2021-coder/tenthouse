@@ -25,7 +25,7 @@ import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
-import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
+import { getWhatsAppPaymentReminderStage, getWhatsAppPaymentReminderDelivery } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
 import { registerAgentRoutes } from './agent-workflows.js';
@@ -1733,11 +1733,15 @@ async function runWhatsAppPaymentReminderSweep() {
         'due',
         [booking.name || 'Customer', bookingLabel, dueText]
       );
+      const existingOutboxItem = queued.duplicate === true
+        ? await storeGet('erpData/whatsappOutbox/' + queued.id)
+        : null;
+      const delivery = getWhatsAppPaymentReminderDelivery(queued, existingOutboxItem);
       results.push({
         bookingId: String(booking.id), stage,
-        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : queued.sent===true ? 'sent' : 'retry-pending',
-        sent:queued.sent===true,
-        reason: queued.reason || queued.error || null
+        status: delivery.status,
+        sent: delivery.sent,
+        reason: delivery.reason || null
       });
     } catch (error) {
       results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
