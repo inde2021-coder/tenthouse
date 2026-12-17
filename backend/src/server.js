@@ -19,7 +19,7 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
@@ -1146,10 +1146,7 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
       messaging_product:'whatsapp', recipient_type:'individual', to:String(to).replace(/\D/g,''),
       type:'template', template:{
         name:templateName, language:{code:language},
-        ...((documentHeader?.mediaId||parameters.length)?{components:[
-          ...(documentHeader?.mediaId?[{type:'header',parameters:[{type:'document',document:{id:String(documentHeader.mediaId),filename:String(documentHeader.filename||'document.pdf').slice(0,120)}}]}]:[]),
-          ...(parameters.length?[{type:'body',parameters:parameters.map(value=>({type:'text',text:String(value).slice(0,500)}))}]:[])
-        ]}:{})
+        ...((documentHeader?.mediaId||parameters.length)?{components:buildWhatsAppTemplateComponents(parameters,documentHeader)}:{})
       }
     })
   });
