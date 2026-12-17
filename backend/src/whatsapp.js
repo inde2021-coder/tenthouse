@@ -128,6 +128,12 @@ export function buildWhatsAppProviderError(data, httpStatus) {
 }
 
 
+/** Detect Meta's account/app-level API block; retrying cannot restore revoked access. */
+export function isWhatsAppProviderAccessBlocked(error) {
+  const message = String(error?.message || error || '');
+  return /API access blocked\./i.test(message) || /subcode\s*=\s*5258005\b/i.test(message);
+}
+
 /** Normalize an Indian mobile or international E.164-style WhatsApp recipient to digits. */
 export function normalizeWhatsAppPhone(value) {
   let digits = String(value || '').split('').filter(char => char >= '0' && char <= '9').join('');
