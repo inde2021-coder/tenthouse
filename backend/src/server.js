@@ -2815,8 +2815,6 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     if(!adminApp)throw new Error('Firebase Admin is not configured.');
     const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
     const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
-    const waSettings=await storeGet('tent_erp_data/settings').catch(()=>({}))||{};
-    const phoneNumberId=String(waSettings.waPhoneId||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
     const documentTemplateKey=({ 'booking-slip':'confirmation', invoice:'bill', 'dispatch-slip':'dispatched', 'return-slip':'returned' })[parsed.data.documentType];
     const configuredDocumentTemplate=waSettings.whatsappTemplates?.[documentTemplateKey]||{};
     let documentTemplate=null;
