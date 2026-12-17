@@ -2792,7 +2792,11 @@ app.post('/api/customer/payments/gateway/create-order', gatewayOrderLimiter, req
     const claimed=await storeCreateIfAbsent(idemPath,{orderId,status:'creating',bookingId:parsed.data.bookingId,amount,provider,createdAt:new Date().toISOString()});
     if(!claimed)return res.status(409).json({error:'यह payment request पहले ही process हो रही है।'});
     claimedIdemPath=idemPath;
-    const origin=String(process.env.PUBLIC_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app').replace(/\/$/,'');
+    const vercelHost=String(process.env.VERCEL_URL||'').replace(/^https?:\/\//i,'').split('/')[0];
+    const deploymentOrigin=vercelHost?'https://'+vercelHost:'';
+    const origin=String(deploymentEnvironment==='production'
+      ? (process.env.PUBLIC_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app')
+      : (deploymentOrigin||process.env.PREVIEW_APP_URL||process.env.APP_BASE_URL||'https://tenthouse2026.vercel.app')).replace(/\/$/,'');
     const providerOrder=await createProviderOrder({
       provider,mode,amount:Math.round(amount*100),orderId,
       customer:{id:parsed.data.bookingId,phone:mobile},origin
