@@ -4333,30 +4333,40 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             return Math.max(0,Math.round((rentalTotal+other+missingCharge-discount)*100)/100);
         }
 
+        // Coalesce bursts of Firebase/local updates into one Admin DOM refresh per frame.
+        // This avoids rendering every table repeatedly when one business action updates several datasets.
+        let rkAdminDataRenderFrame = 0;
         function loadAllFirebaseData() {
-            loadStockDropdowns();
-            loadBookingsListTable();
-            loadCustomerList();
-            loadDispatchTable();
-            loadRealStockList();
-            loadPurchaseTable();
-            loadIncomeExpenseTable();
-            loadThirdPartyLedger();
-            renderStockShortages();
-            loadInstallmentsTable();
-            loadPaymentLedgerTable();
-            loadMasterLedgerData();
-            loadCalendarGrid();
-            loadSettingsToUI();
-            renderMissingItems();
-            renderStockShortages();
-            renderBusinessCard();
-            renderDocumentRecentList();
-            // Table search is initialized by the later addTableSearch() script.
-            // Do not call the removed installStickyTableSearch() function here; it aborts page initialization.
-
-            let today = new Date().toLocaleDateString('en-CA');
-            if(document.getElementById('purDate')) document.getElementById('purDate').value = today;
+            if (rkAdminDataRenderFrame) return;
+            const render = () => {
+                rkAdminDataRenderFrame = 0;
+                loadStockDropdowns();
+                loadBookingsListTable();
+                loadCustomerList();
+                loadDispatchTable();
+                loadRealStockList();
+                loadPurchaseTable();
+                loadIncomeExpenseTable();
+                loadThirdPartyLedger();
+                loadInstallmentsTable();
+                loadPaymentLedgerTable();
+                loadMasterLedgerData();
+                loadCalendarGrid();
+                loadSettingsToUI();
+                renderMissingItems();
+                renderStockShortages();
+                renderBusinessCard();
+                renderDocumentRecentList();
+                // Table search is initialized by the later addTableSearch() script.
+                // Do not call the removed installStickyTableSearch() function here; it aborts page initialization.
+                let today = new Date().toLocaleDateString('en-CA');
+                if(document.getElementById('purDate')) document.getElementById('purDate').value = today;
+            };
+            if (typeof window.requestAnimationFrame === 'function') {
+                rkAdminDataRenderFrame = window.requestAnimationFrame(render) || -1;
+            } else {
+                rkAdminDataRenderFrame = window.setTimeout(render, 16);
+            }
         }
 
 
