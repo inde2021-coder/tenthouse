@@ -38,3 +38,13 @@ test('legacy pending data is not silently replayed on reconnect or tab visibilit
   assert.doesNotMatch(html, /window\.addEventListener\('online',\s*\(\)\s*=>\s*\{\s*flushPendingCloudSync\(\)/);
   assert.doesNotMatch(html, /visibilitychange',[^\n]*flushPendingCloudSync/);
 });
+
+test('advanced settings and hosting QR wait for Firebase-confirmed settings persistence', () => {
+  const start = html.indexOf('async function saveAdvancedSettings()');
+  const end = html.indexOf('window.generateHostingQr=', start);
+  assert.ok(start >= 0 && end > start);
+  const body = html.slice(start, end);
+  assert.match(body, /await safeSetStorageBatchAndConfirmCloud\(\[\['softwareSettings',s\]\]\)/);
+  assert.doesNotMatch(body, /localStorage\.setItem\('softwareSettings'/);
+  assert.match(html, /window\.generateHostingQr=async function\(\)\{\s*if\(!await saveAdvancedSettings\(\)\)return/);
+});
