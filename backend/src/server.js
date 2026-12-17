@@ -2509,7 +2509,7 @@ app.get('/api/customer/bookings/:id/status', customerLookupLimiter, requireDurab
       returnEntryCount:Array.isArray(booking.returnEntries)?booking.returnEntries.length:0,
       actualReturnDate:booking.actualReturnDate||null,fullyReturnedAt:booking.fullyReturnedAt||null,
       lastDispatchDate:booking.lastDispatchDate||null,lastReturnDate:booking.lastReturnDate||null,
-      advanceAmount:Math.max(0,Number(booking.advanceAmount)||0),
+      advanceAmount:Math.max(0,Number(booking.advanceAmount)||0),dueAmount:Math.max(0,Number(booking.dueAmount)||0),
       advancePaymentStatus:booking.advancePaymentStatus||'not-applicable',advancePaymentVerified:booking.advancePaymentVerified===true,
       payMode:booking.payMode||'',partPayments:safePayments,updatedAt:booking.updatedAt||booking.createdAt
     };
