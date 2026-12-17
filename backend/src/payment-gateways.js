@@ -21,7 +21,7 @@ const jsonRequest = async (url, options = {}) => {
 };
 const envFor = (provider, mode) => {
   const suffix = mode === 'live' ? 'LIVE' : 'TEST';
-  const get = key => clean(process.env[`${provider}_${suffix}_${key}`] || process.env[`${provider}_${key}`]);
+  const get = key => clean(process.env[`${provider}_${suffix}_${key}`]);
   return get;
 };
 
@@ -143,8 +143,8 @@ export function getGatewayWebhookCredentialStatus(provider, mode = 'test') {
   const suffix = mode === 'live' ? 'LIVE' : 'TEST';
   const read = name => clean(process.env[name]);
   if (provider === 'phonepe') {
-    const username = read(`PHONEPE_${suffix}_WEBHOOK_USERNAME`) || read('PHONEPE_WEBHOOK_USERNAME');
-    const password = read(`PHONEPE_${suffix}_WEBHOOK_PASSWORD`) || read('PHONEPE_WEBHOOK_PASSWORD');
+    const username = read(`PHONEPE_${suffix}_WEBHOOK_USERNAME`);
+    const password = read(`PHONEPE_${suffix}_WEBHOOK_PASSWORD`);
     return { configured: !!(username && password) };
   }
   const secret = getGatewayWebhookSecret(provider, mode);
