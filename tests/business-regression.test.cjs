@@ -4074,6 +4074,13 @@ test('customer shop name uses final one-line Marathi Devanagari calligraphy styl
   assert.match(style, /container-type:inline-size!important/);
 });
 
+test('gateway advances cannot be manually marked paid by Admin', () => {
+  assert.match(backend, /payMode==='Gateway'\?'pending-gateway-verification'/);
+  assert.match(backend, /current\.payMode\|\|''\)\.toLowerCase\(\)==='gateway'&&current\.advancePaymentVerified!==true/);
+  assert.match(backend, /gatewayManaged\)return res\.status\(409\)/);
+  assert.match(html, /!advanceVerified&&!gatewayManaged&&\['customer-portal','whatsapp'\]/);
+});
+
 test('verified gateway installments count toward online payment ledger totals', () => {
   assert.match(html, /method==='upi'\?'UPI किस्त':\(method==='razorpay'\|\|method==='cashfree'\|\|method==='phonepe'\?'Gateway किस्त/);
   assert.match(html, /if\(isCash\)cashSum\+=amount;else onlineSum\+=amount/);
