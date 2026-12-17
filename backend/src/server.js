@@ -1261,7 +1261,8 @@ async function deliverWhatsAppOutboxItem(id) {
 async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
-  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${process.env.OTP_TTL_SECONDS || 300} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${otpTtlSeconds} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
   if (channel === 'whatsapp') {
     const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
     if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
