@@ -89,7 +89,7 @@ test('Admin stock snapshot is fetched only after the backend verifies the Admin 
   assert.doesNotMatch(loader, /fetchAuthoritativeAdminStockSnapshotIfMissing/,
     'an early page render must not request the private snapshot with an unverified Google token');
   const authStart = page.indexOf("firebase.auth().onAuthStateChanged(async (user) =>");
-  const authEnd = page.indexOf("dbRef.on('value'", authStart);
+  const authEnd = page.indexOf("function renderFixedHostingQr", authStart);
   const authHandler = page.slice(authStart, authEnd);
   assert.doesNotMatch(authHandler, /fetchAuthoritativeAdminStockSnapshotIfMissing/,
     'the auth-state callback must not race the Admin session exchange');
