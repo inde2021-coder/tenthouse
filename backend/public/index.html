@@ -3889,7 +3889,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         if (key === fieldName || !settings[key]) continue;
                         settings[key] = await rkCompressStampImageSource(settings[key]);
                     }
-                    settings[fieldName] = await rkCompressStampImageSource(source);
+                    const dataUrl = await rkCompressStampImageSource(source);
+                    settings[fieldName] = dataUrl;
                     if (!await safeSetStorageBatchAndConfirmCloud([['softwareSettings', settings]])) throw new Error('स्टैम्प सेव नहीं हुई। पुरानी सभी स्टैम्प इमेज सुरक्षित रखी गई हैं।');
                     const savedSettings = safeGetStorage('softwareSettings', {});
                     if (savedSettings[fieldName] !== settings[fieldName]) throw new Error('सेव की पुष्टि नहीं हुई; दोबारा प्रयास करें।');
