@@ -28,6 +28,7 @@ import { getBookingNotificationBillAmounts } from './booking-billing.js';
 import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
+import { getGatewayCredentialStatus } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 
 const app = express();
@@ -2671,6 +2672,27 @@ app.get('/api/audit-log', authAdmin, requireDurableStore, async (req, res) => {
     const events = (await storeList('erpData/auditLogs')).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, limit);
     res.set('Cache-Control', 'no-store').json({ events });
   } catch (error) { res.status(503).json({ error: error.message }); }
+});
+app.get('/api/admin/payments/gateway-status', authAdmin, requireDurableStore, async (_req,res) => {
+  try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    const provider = String(settings.paymentGatewayProvider || 'none').toLowerCase();
+    const mode = String(settings.paymentGatewayMode || 'test').toLowerCase();
+    const enabled = settings.paymentGatewayEnabled === true;
+    const credentials = getGatewayCredentialStatus(provider, mode);
+    return res.set('Cache-Control','no-store').json({
+      ok:true, provider, mode, enabled,
+      ready: enabled && ['razorpay','cashfree','phonepe'].includes(provider) && credentials.configured,
+      serverCredentialsConfigured: credentials.configured,
+      publicKeyConfigured: !!(settings.payGatewayKey || credentials.publicKey),
+      message: !enabled ? 'Payment gateway is disabled in Admin Settings.'
+        : !['razorpay','cashfree','phonepe'].includes(provider) ? 'Select Razorpay, Cashfree or PhonePe in Admin Settings.'
+        : !credentials.configured ? 'Selected gateway server credentials are missing for this mode.'
+        : 'Server credentials are present. Complete sandbox checkout and webhook verification before enabling live payments.'
+    });
+  } catch (error) {
+    return res.status(503).json({ error:'Gateway configuration could not be checked.' });
+  }
 });
 app.post('/api/payments/record-utr', authAdmin, requireDurableStore, async (req,res) => {
   const parsed = z.object({ bookingId:z.string().min(1).max(100), bookingSource:z.enum(['admin','customer-portal','whatsapp']).default('admin'), amount:moneySchema, utr:z.string().min(6).max(80), method:z.enum(['upi','online','cash']).default('upi'), phone:phoneSchema.optional() }).safeParse(req.body);
