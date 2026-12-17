@@ -122,6 +122,16 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleWebViewNavigation(request.getUrl(), request.isForMainFrame());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleWebViewNavigation(Uri.parse(url), true);
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     mainFrameFailed = true;
@@ -353,6 +363,25 @@ public class MainActivity extends Activity {
             errorText.setText(message + "\n\nकृपया इंटरनेट कनेक्शन जाँचें या Chrome में वेबसाइट खोलकर देखें।");
             errorPanel.setVisibility(View.VISIBLE);
         });
+    }
+
+    /**
+     * Keep the JavaScript auth bridge on the first-party ERP origin only.
+     * Firebase's auth iframe is explicitly allowed; other embedded frames are blocked.
+     * Top-level external HTTPS links open outside the privileged WebView.
+     */
+    private boolean handleWebViewNavigation(Uri uri, boolean isMainFrame) {
+        if (uri == null) return true;
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+        if ("https".equalsIgnoreCase(scheme) && "tenthouse2026.vercel.app".equals(host)) return false;
+        if (!isMainFrame && "https".equalsIgnoreCase(scheme) && "rktentonline.firebaseapp.com".equals(host)) return false;
+        if (!isMainFrame) return true;
+        if ("https".equalsIgnoreCase(scheme)) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+            catch (Exception ignored) { }
+        }
+        return true;
     }
 
     private void loadApp() {
