@@ -2855,15 +2855,15 @@ app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurabl
     if(provider==='razorpay'){
       const payment=body?.payload?.payment?.entity||{};
       if(!['payment.captured','order.paid'].includes(String(body.event||'')))return res.status(200).json({ok:true,ignored:true});
-      providerOrderId=String(payment.order_id||'');
+      providerOrderId=String(payment.order_id||body?.payload?.order?.entity?.id||'');
     }else if(provider==='cashfree'){
       const data=body?.data||{};
       if(String(body.type||'')!=='PAYMENT_SUCCESS_WEBHOOK')return res.status(200).json({ok:true,ignored:true});
       merchantOrderId=String(data.order?.order_id||data.payment?.order_id||'');
     }else{
-      const data=body?.data||body?.payload||{};
-      merchantOrderId=String(data.merchantOrderId||data.merchant_order_id||body.merchantOrderId||'');
-      if(String(data.state||body.state||'').toUpperCase()!=='COMPLETED')return res.status(200).json({ok:true,ignored:true});
+      const data=body?.payload||body?.data||{};
+      merchantOrderId=String(data.orderId||data.merchantOrderId||data.merchant_order_id||body.merchantOrderId||'');
+      if(String(body.event||'')!=='checkout.order.completed'||String(data.state||'').toUpperCase()!=='COMPLETED')return res.status(200).json({ok:true,ignored:true});
     }
     let order=null;
     if(merchantOrderId)order=await storeGet('erpData/paymentGatewayOrders/'+merchantOrderId);
@@ -2888,15 +2888,20 @@ app.post('/api/payments/webhook/:provider', paymentWebhookLimiter, requireDurabl
     if(!valid)return res.status(401).json({error:'Invalid payment webhook signature/authentication.'});
     const eventId=String(req.get('x-razorpay-event-id')||req.get('x-idempotency-key')||body.eventId||body.event_id||crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0,180);
     const eventKey=phoneKey(provider+':'+eventId);
-    const accepted=await storeCreateIfAbsent('erpPrivate/paymentWebhookEvents/'+eventKey,{
-      provider,eventId,orderId:order.id,eventType:String(body.event||body.type||'payment.update').slice(0,100),
-      receivedAt:new Date().toISOString(),payloadHash:crypto.createHash('sha256').update(rawBody).digest('hex')
-    });
-    if(!accepted)return res.status(200).json({ok:true,duplicate:true});
+    const eventPath='erpPrivate/paymentWebhookEvents/'+eventKey;
+    const eventRecord={provider,eventId,orderId:order.id,eventType:String(body.event||body.type||'payment.update').slice(0,100),
+      receivedAt:new Date().toISOString(),payloadHash:crypto.createHash('sha256').update(rawBody).digest('hex'),status:'pending'};
+    const accepted=await storeCreateIfAbsent(eventPath,eventRecord);
+    if(!accepted){
+      const previous=await storeGet(eventPath);
+      if(previous?.status==='processed')return res.status(200).json({ok:true,duplicate:true});
+      if(previous?.orderId!==order.id||previous?.payloadHash!==eventRecord.payloadHash)return res.status(409).json({error:'Webhook event identifier conflicts with an existing event.'});
+    }
     const orderPath='erpData/paymentGatewayOrders/'+order.id;
     await storeTransitionRecord(orderPath,current=>current&&current.status==='created',current=>({...current,webhookReceivedAt:new Date().toISOString(),webhookEventId:eventId,updatedAt:new Date().toISOString()}));
     const refreshed=await storeGet(orderPath);
     const result=await reconcileGatewayOrder(orderPath,refreshed||order);
+    await storeSet(eventPath,{...eventRecord,status:'processed',processedAt:new Date().toISOString(),resultStatus:result.status});
     return res.status(200).json({ok:true,...result});
   }catch(error){
     console.error('Payment webhook processing failed:',provider,error.message);
