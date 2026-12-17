@@ -1,5 +1,5 @@
 /** Validate and name PDF files before they enter private Firebase Storage or Meta media upload. */
-export const MAX_WHATSAPP_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_WHATSAPP_PDF_BYTES = 3 * 1024 * 1024;
 
 export function decodeWhatsAppPdfBase64(value) {
   const encoded=String(value||'').replace(/^data:application\/pdf;base64,/i,'');
@@ -8,7 +8,7 @@ export function decodeWhatsAppPdfBase64(value) {
   }
   const buffer=Buffer.from(encoded,'base64');
   if(buffer.length<100 || buffer.length>MAX_WHATSAPP_PDF_BYTES || buffer.subarray(0,5).toString('ascii')!=='%PDF-') {
-    throw new Error('PDF must be a valid file up to 10 MB.');
+    throw new Error('PDF must be a valid file up to 3 MB.');
   }
   return buffer;
 }
