@@ -3558,7 +3558,9 @@ test('payment gateway settings explain merchant onboarding and keep secrets out 
   assert.match(settings, /24×7 Advance Payment Verification Setup/);
   assert.match(settings, /razorpay\.com/);
   assert.match(settings, /cashfree\.com/);
-  assert.match(settings, /Pending Verification/);
+  assert.match(settings, /Gateway Connection जाँचें/);
+  assert.match(settings, /refreshPaymentGatewayStatus\(\)/);
+  assert.match(settings, /PhonePe Payment Gateway/);
   assert.match(settings, /केवल UTR डालने से भुगतान/);
   assert.match(settings, /Webhook signature/);
   assert.match(settings, /Secret Key, Secret Token और Webhook Secret यहाँ न डालें/);
