@@ -139,6 +139,24 @@ export async function fetchProviderOrderStatus({ provider, mode = 'test', orderI
   throw new Error('Unsupported payment gateway provider.');
 }
 
+export function getGatewayWebhookSecret(provider, mode = 'test') {
+  const get = envFor(String(provider).toUpperCase(), mode);
+  return get('WEBHOOK_SECRET');
+}
+
+export function verifyRazorpayWebhookSignature({ rawBody, signature, secret }) {
+  if (!rawBody || !signature || !secret) return false;
+  const expected = crypto.createHmac('sha256', secret).update(Buffer.from(rawBody)).digest('hex');
+  return safeEqual(expected, signature);
+}
+
+export function isCashfreeWebhookTimestampFresh(timestamp, now = Date.now(), toleranceMs = 5 * 60_000) {
+  const numeric = Number(timestamp);
+  if (!Number.isFinite(numeric) || numeric <= 0) return false;
+  const milliseconds = numeric < 1e12 ? numeric * 1000 : numeric;
+  return Math.abs(now - milliseconds) <= toleranceMs;
+}
+
 export function verifyRazorpayPaymentSignature({ orderId, paymentId, signature, secret }) {
   if (!orderId || !paymentId || !signature || !secret) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
