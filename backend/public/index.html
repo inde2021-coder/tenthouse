@@ -1691,8 +1691,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppInbox()">Inbox Refresh</button>
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppOutbox()">Outbox Status</button>
+                                <button type="button" class="glass-btn-blue" onclick="loadWhatsAppDiagnostics()">Provider / Template Check</button>
                                 <span id="rkWhatsAppAdminStatus" role="status" style="font-size:12px;align-self:center"></span>
                             </div>
+                            <pre id="rkWhatsAppDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:10px;border-radius:8px;background:#f8fafc;color:#172033;max-height:260px;overflow:auto">WhatsApp और Firebase Storage की जाँच के लिए Provider / Template Check दबाएँ।</pre>
                             <div class="table-responsive">
                                 <table><thead><tr><th>समय</th><th>ग्राहक / मोबाइल</th><th>संदेश</th><th>निकाली गई जानकारी</th><th>स्थिति</th><th>Admin Reply</th></tr></thead>
                                 <tbody id="rkWhatsAppInboxBody"><tr><td colspan="6">Inbox देखने के लिए Refresh दबाएँ।</td></tr></tbody></table>
@@ -2839,6 +2841,37 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }).join(''):'<tr><td colspan="6">Outbox खाली है।</td></tr>';
                 if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
             }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="6">'+escapeHtml(error.message)+'</td></tr>';}
+        }
+        async function loadWhatsAppDiagnostics(){
+            const status=document.getElementById('rkWhatsAppAdminStatus'),panel=document.getElementById('rkWhatsAppDiagnostics');
+            try{
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                if(status)status.textContent='Meta, Templates और Firebase Storage जाँचे जा रहे हैं…';
+                const response=await fetch(api+'/api/admin/whatsapp/diagnostics',{headers:await firebaseAdminHeaders(),cache:'no-store'});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'WhatsApp diagnostics उपलब्ध नहीं हैं।');
+                const lines=[
+                    'WhatsApp API: '+(data.whatsappReady?'READY':'NOT READY'),
+                    'Phone Number: '+(data.phoneNumber?.ok?'Connected':'Failed / Not checked'),
+                    'Phone: '+(data.phoneNumber?.displayPhoneNumber||'Not verified'),
+                    'Meta error: '+(data.phoneNumber?.error?.message||'None'),
+                    'PDF sending: '+(data.pdfSendReady?'READY':'NOT READY'),
+                    'Firebase Storage archive: '+(data.pdfArchiveReady?'READY':'BUCKET MISSING / ACCESS DENIED'),
+                    'Storage bucket: '+(data.storage?.bucket||'-'),
+                    'Storage error: '+(data.storage?.error||'None'),
+                    'Meta template catalog: '+(data.templateCatalog?.checked?(data.templateCatalog.ok===false?'Lookup failed':'Loaded'):'WABA ID not configured')
+                ];
+                Object.entries(data.templates||{}).forEach(([key,value])=>lines.push(key+': '+(value.name||'NOT CONFIGURED')+' | '+value.language+' | '+value.status));
+                if(data.templateCatalog?.error)lines.push('Template catalog error: '+data.templateCatalog.error);
+                if(panel)panel.textContent=lines.join('\n');
+                if(status)status.textContent='Diagnostics जाँच पूरी हुई।';
+                return data;
+            }catch(error){
+                if(status)status.textContent=error.message;
+                if(panel)panel.textContent='Diagnostics failed: '+error.message;
+                return null;
+            }
         }
         async function retryWhatsAppOutbox(id){
             if(!confirm('इस WhatsApp message को दोबारा भेजने का प्रयास करें?'))return;
