@@ -98,3 +98,18 @@ test('Booking confirmation, Dispatch, Return and bill adjustment automatically s
   assert.match(returned, /void sendWhatsAppPdfDocument\('return-slip'/);
   assert.match(returned, /printReturnSlip\(\)/);
 });
+
+test('WhatsApp PDF supports approved DOCUMENT-header templates outside the customer-service text window', () => {
+  assert.match(server, /async function sendWhatsAppTemplate\([\s\S]*documentHeader = null/);
+  assert.match(server, /type:'header',parameters:\[\{type:'document',document:\{id:String\(documentHeader\.mediaId\)/);
+  assert.match(server, /item\.document\?\.mediaId && item\.template\?\.documentHeader === true/);
+  assert.match(server, /configuredDocumentTemplate\.documentHeader===true/);
+  assert.match(server, /templateParams\.length!==definition\.parameterCount/);
+  assert.match(server, /supportsDocumentHeader=String\(header\?\.format\|\|''\)\.toUpperCase\(\)==='DOCUMENT'/);
+  assert.match(html, /getWhatsAppPdfTemplateParams\(documentType,booking\)/);
+  assert.match(html, /templateParams:getWhatsAppPdfTemplateParams\(documentType,booking\)/);
+  assert.match(html, /settingWaTemplateConfirmationDocumentHeader/);
+  assert.match(html, /settingWaTemplateBillDocumentHeader/);
+  assert.match(html, /settingWaTemplateDispatchedDocumentHeader/);
+  assert.match(html, /settingWaTemplateReturnedDocumentHeader/);
+});
