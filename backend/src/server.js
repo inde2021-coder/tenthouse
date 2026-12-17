@@ -1844,7 +1844,7 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       }
     }
     const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
-      advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':'pending-admin-confirmation'):'not-applicable',
+      advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':(parsed.data.payMode==='Gateway'?'pending-gateway-verification':'pending-admin-confirmation')):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
         if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
       utrKey=phoneKey(parsed.data.utrNumber.trim().toLowerCase());
@@ -2136,13 +2136,14 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
     const path=resolved?.path;
     if(!path)return res.status(404).json({error:'Customer booking not found.'});
     const desiredStatus=parsed.data.verified?'verified':'rejected';
-    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,finalStatus=null,idempotent=false;
+    let before=null,notFound=false,noAdvance=false,sourceMismatch=false,gatewayManaged=false,finalStatus=null,idempotent=false;
     let booking=await storeTransitionRecord(path,
       current=>{
-        notFound=false;noAdvance=false;sourceMismatch=false;finalStatus=null;
+        notFound=false;noAdvance=false;sourceMismatch=false;gatewayManaged=false;finalStatus=null;
         if(!current){notFound=true;return false;}
         if(String(current.source||'customer-portal')!==parsed.data.source){sourceMismatch=true;return false;}
         if(!(Number(current.advanceAmount)>0)){noAdvance=true;return false;}
+        if(String(current.payMode||'').toLowerCase()==='gateway'&&current.advancePaymentVerified!==true){gatewayManaged=true;return false;}
         const currentStatus=String(current.advancePaymentStatus||'').toLowerCase();
         if(currentStatus===desiredStatus){finalStatus=currentStatus;return false;}
         if(['verified','rejected'].includes(currentStatus)||(current.advancePaymentVerified===true&&desiredStatus==='rejected')){
@@ -2157,6 +2158,7 @@ app.patch('/api/customer/bookings/:id/advance', authAdmin, requireDurableStore, 
       if(notFound)return res.status(404).json({error:'Customer booking not found.'});
       if(sourceMismatch)return res.status(409).json({error:'Booking Source does not match this record.'});
       if(noAdvance)return res.status(400).json({error:'No advance payment was submitted.'});
+      if(gatewayManaged)return res.status(409).json({error:'यह advance Gateway से verify होगा। Manual verification disabled है।'});
       if(finalStatus===desiredStatus){
         booking=await storeGet(path);
         if(!booking)return res.status(404).json({error:'Customer booking not found.'});
