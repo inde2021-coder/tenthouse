@@ -32,3 +32,12 @@ test('inventory batch remains queued before cloud commit and schedules retry aft
   assert.match(body, /queuedBatchId=queuePendingCloudBatch\(entries,expectedBaseline\)/);
   assert.match(body, /scheduleRkPendingWorkRetry\(\)/);
 });
+
+test('one failing customer workflow does not block later queued bookings', () => {
+  const start = html.indexOf('async function flushPendingCustomerWorkflowSyncOnce()');
+  const end = html.indexOf('async function flushPendingCustomerWorkflowSync(){', start);
+  assert.ok(start >= 0 && end > start);
+  const body = html.slice(start, end);
+  assert.match(body, /if\(!synced\)continue/);
+  assert.doesNotMatch(body, /if\(!synced\)break/);
+});
