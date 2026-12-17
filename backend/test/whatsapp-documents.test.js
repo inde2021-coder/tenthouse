@@ -16,7 +16,7 @@ test('rejects malformed base64 and non-PDF payloads',()=>{
 
 test('rejects PDFs larger than the upload limit',()=>{
   const tooLarge=Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(MAX_WHATSAPP_PDF_BYTES)]);
-  assert.throws(()=>decodeWhatsAppPdfBase64(tooLarge.toString('base64')),/up to 10 MB/);
+  assert.throws(()=>decodeWhatsAppPdfBase64(tooLarge.toString('base64')),/up to 3 MB/);
 });
 
 test('sanitizes filenames and always appends the PDF extension',()=>{
