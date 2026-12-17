@@ -280,6 +280,27 @@ async function listCustomerBookingRecords() {
   }
   return (await storeList(base)).filter(record=>record&&typeof record==='object');
 }
+async function findCustomerBookingByRequestId(requestId) {
+  const wanted=String(requestId||'');
+  if(!wanted)return null;
+  const base='erpData/customerBookings';
+  let matches;
+  if(isFirebaseDatabaseEmulator){
+    const snapshot=await adminDb.ref(base).orderByChild('requestId').equalTo(wanted).limitToFirst(2).get();
+    matches=snapshot.exists()?snapshot.val():null;
+  }else if(adminDb){
+    matches=await firebaseRestGet(base,{timeoutMs:12000,query:{
+      orderBy:'"requestId"',equalTo:JSON.stringify(wanted),limitToFirst:'2'
+    }});
+  }else{
+    matches=await storeGet(base);
+  }
+  const entries=Array.isArray(matches)?matches.map((record,index)=>[String(index),record]):Object.entries(matches||{});
+  const rows=entries.filter(([,record])=>record&&typeof record==='object'&&String(record.requestId||'')===wanted);
+  if(rows.length>1)throw new Error('इस booking request ID से एक से अधिक रिकॉर्ड मिले; Admin जाँच आवश्यक है।');
+  return rows.length?{...rows[0][1],id:rows[0][1].id??rows[0][0]}:null;
+}
+
 async function acquireOtpSendLock(phone) {
   const path = 'erpPrivate/otpSendLocks/' + phoneKey(phone);
   const owner = crypto.randomUUID();
@@ -1975,9 +1996,9 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         const indexedBooking=await storeGet('erpData/customerBookings/'+String(indexed.bookingId));
         if(indexedBooking)return res.status(200).json({ok:true,booking:indexedBooking,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
       }
-      // Legacy bookings created before the atomic request index are checked once
-      // as a compatibility fallback; new submissions use the O(1) indexed read.
-      const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
+      // Use Firebase's indexed requestId query for legacy recovery too. Avoid
+      // downloading the entire customer booking collection on every new submit.
+      const prior=await findCustomerBookingByRequestId(parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
     }
     const otpSettings=await storeGet('tent_erp_data/settings');
