@@ -14,6 +14,7 @@ export function decodeWhatsAppPdfBase64(value) {
 }
 
 export function safeWhatsAppPdfFilename(value) {
-  const name=String(value||'document').normalize('NFKC').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,100) || 'document';
+  const leaf=String(value||'document').normalize('NFKC').split(/[\\/]/).pop();
+  const name=leaf.replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^\.+/,'').slice(0,100) || 'document';
   return name.toLowerCase().endsWith('.pdf') ? name : name+'.pdf';
 }
