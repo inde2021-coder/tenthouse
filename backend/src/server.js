@@ -173,6 +173,7 @@ async function firebaseRestGet(path, { timeoutMs = 12000, query = {} } = {}) {
     clearTimeout(timeout);
   }
 }
+const normalizeOtpPhone = value => { const digits=String(value||'').replace(/\D/g,''); return digits.length===10?'+91'+digits:'+'+digits; };
 const phoneKey = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 async function storeGet(path) {
   // Use bounded authenticated REST reads on serverless runtimes. Admin SDK
@@ -263,6 +264,26 @@ async function acquireOtpSendLock(phone) {
   return async () => {
     if (memoryStore.get(path)?.owner === owner) memoryStore.delete(path);
   };
+}
+async function claimOtpSendWindow(phone) {
+  const path='erpPrivate/otpSendLimits/'+phoneKey(phone),now=Date.now();
+  const next=current=>{
+    const start=Number(current?.windowStartedAt)||now;
+    const sends=Number(current?.sends)||0;
+    if(Number(current?.nextAllowedAt)>now)return {allowed:false,reason:'cooldown'};
+    if(now-start>=15*60_000)return {allowed:true,record:{windowStartedAt:now,sends:1,nextAllowedAt:now+30_000}};
+    if(sends>=5)return {allowed:false,reason:'limit'};
+    return {allowed:true,record:{windowStartedAt:start,sends:sends+1,nextAllowedAt:now+30_000}};
+  };
+  if(adminDb){
+    let decision={allowed:false,reason:'conflict'};
+    const result=await adminDb.ref(path).transaction(current=>{decision=next(current);return decision.allowed?decision.record:undefined;});
+    return result.committed?{allowed:true}:{allowed:false,reason:decision.reason};
+  }
+  if(isProd)throw new Error('Persistent Firebase database is not configured.');
+  const decision=next(memoryStore.get(path));
+  if(decision.allowed)memoryStore.set(path,decision.record);
+  return {allowed:decision.allowed,reason:decision.reason};
 }
 async function consumeOtpAttempt(path, expectedDigest) {
   const now = Date.now();
@@ -991,20 +1012,24 @@ app.post('/api/admin/stock/delete', authAdmin, requireDurableStore, async (req, 
 });
 
 // Reports presence/configuration only; never returns secret values.
-app.get('/api/diagnostics/providers', authAdmin, (_req, res) => {
-  const provider = (process.env.OTP_PROVIDER || 'none').toLowerCase();
+app.get('/api/diagnostics/providers', authAdmin, async (_req, res) => {
+  const otpSettings=await storeGet('tent_erp_data/settings').catch(()=>null);
+  const provider = String(otpSettings?.smsGatewayProvider || process.env.OTP_PROVIDER || 'none').toLowerCase();
   const secretOk = (process.env.OTP_HMAC_SECRET || '').length >= 32 && !/replace_with|unsafe-dev/i.test(process.env.OTP_HMAC_SECRET || '');
+  const templateId=String(otpSettings?.smsTemplateId || process.env.MSG91_TEMPLATE_ID || '').trim();
+  const smsEnabled=otpSettings?.smsGatewayEnabled===true;
   const otpReady = provider === 'twilio'
-    ? !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
+    ? !!(smsEnabled && process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER && secretOk)
     : provider === 'msg91'
-      ? !!(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID && secretOk)
+      ? !!(smsEnabled && process.env.MSG91_AUTH_KEY && templateId && secretOk)
       : provider === 'demo' ? !isProd : false;
-  res.json({ ok: true, environment: deploymentEnvironment, checks: {
+  res.json({ ok: true, environment: deploymentEnvironment, otp: { channel:String(otpSettings?.otpChannel||'off'), smsProvider:provider, smsEnabled, verificationTokenRequired:String(otpSettings?.otpChannel||'off')!=='off' }, checks: {
     firebaseAdminAuthReady: !!(adminAuth && adminDb),
     otpHmacSecret: secretOk,
     otpProvider: provider,
     smsOtpReady: otpReady,
     whatsappSendReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappOtpReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && (otpSettings?.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME)),
     whatsappDocumentReady: !!(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && adminApp && configuredFirebaseStorageBucket),
     whatsappWebhookReady: !!(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET),
     publicOriginConfigured: allowedOrigins.length > 0,
@@ -1237,8 +1262,13 @@ async function deliverWhatsAppOutboxItem(id) {
 async function sendOtpProvider(phone, otp, channel, settings = {}) {
   const hasSavedProvider = Object.prototype.hasOwnProperty.call(settings, 'smsGatewayProvider');
   const provider = String(hasSavedProvider ? settings.smsGatewayProvider : (process.env.OTP_PROVIDER || 'none')).trim().toLowerCase();
-  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${process.env.OTP_TTL_SECONDS || 300} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
-  if (channel === 'whatsapp') return sendWhatsAppText(phone, msg, settings.waPhoneId);
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const msg = `आपका Radha Krishna Tent House verification OTP ${otp} है। यह ${otpTtlSeconds} सेकंड में समाप्त होगा। इसे किसी से साझा न करें।`;
+  if (channel === 'whatsapp') {
+    const templateName=String(settings.waOtpTemplate || process.env.WHATSAPP_OTP_TEMPLATE_NAME || '').trim();
+    if(!templateName)throw new Error('Meta में approved OTP message template चुनें और Settings या WHATSAPP_OTP_TEMPLATE_NAME में उसका नाम सेट करें।');
+    return sendWhatsAppTemplate(phone,templateName,[otp],String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'));
+  }
   if (provider === 'twilio') {
     const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
     if (!sid || !token || !from) throw new Error('Twilio SMS credentials are not configured.');
@@ -1283,11 +1313,14 @@ app.post('/api/otp/send', otpLimiter, requireDurableStore, async (req, res) => {
   if (hmacSecret.length < 32 || /replace_with|unsafe-dev/i.test(hmacSecret)) return res.status(503).json({ error: 'OTP_HMAC_SECRET सेट नहीं है या बहुत कमजोर है; कम-से-कम 32 अक्षरों का अलग secret सेट करें।' });
   const digest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   const otpPath = 'erpPrivate/otp/' + phoneKey(phone);
-  const otpRecord = { digest, expires: Date.now() + Number(process.env.OTP_TTL_SECONDS || 300) * 1000, tries: 0 };
+  const otpTtlSeconds=Math.min(600,Math.max(60,Number(process.env.OTP_TTL_SECONDS)||300));
+  const otpRecord = { digest, expires: Date.now() + otpTtlSeconds * 1000, tries: 0 };
   let releaseSendLock = null;
   try {
     releaseSendLock = await acquireOtpSendLock(phone);
     if (!releaseSendLock) return res.status(409).json({ error: 'इस मोबाइल नंबर पर OTP भेजने का अनुरोध पहले से चल रहा है; कुछ सेकंड बाद पुनः प्रयास करें।' });
+    const sendWindow=await claimOtpSendWindow(phone);
+    if(!sendWindow.allowed){res.set('Retry-After',sendWindow.reason==='cooldown'?'30':'900');return res.status(429).json({error:sendWindow.reason==='cooldown'?'OTP दोबारा भेजने से पहले 30 सेकंड प्रतीक्षा करें।':'इस मोबाइल नंबर पर 15 मिनट में अधिकतम 5 OTP अनुरोध की सीमा पूरी हुई।'});}
     // Persist the verifier BEFORE sending so a delivered OTP can never arrive
     // before its matching digest is available for verification.
     await storeSet(otpPath, otpRecord);
@@ -1325,7 +1358,14 @@ app.post('/api/otp/verify', otpVerifyLimiter, requireDurableStore, async (req, r
   const expectedDigest = crypto.createHmac('sha256', hmacSecret).update(`${phone}:${otp}`).digest('hex');
   try {
     const result = await consumeOtpAttempt(path, expectedDigest);
-    if (result.status === 'verified') return res.json({ verified: true });
+    if (result.status === 'verified') {
+      const verificationToken=crypto.randomBytes(32).toString('base64url');
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const saved=await storeCreateIfAbsent(tokenPath,{phone:normalizeOtpPhone(phone),expires:Date.now()+10*60_000,used:false,createdAt:new Date().toISOString()});
+      if(!saved)return res.status(503).json({verified:false,error:'OTP सत्यापन टिकट सुरक्षित नहीं हो पाया। कृपया नया OTP लें।'});
+      return res.set('Cache-Control','no-store').json({verified:true,verificationToken,expiresIn:600});
+    }
     if (result.status === 'invalid') return res.status(400).json({ verified: false, error: 'OTP गलत है।' });
     if (result.status === 'conflict') return res.status(409).json({ verified: false, error: 'OTP सत्यापन में टकराव हुआ; कृपया पुनः प्रयास करें।' });
     return res.status(400).json({ verified: false, error: 'OTP समाप्त हो गया या उपलब्ध नहीं है।' });
@@ -1754,6 +1794,7 @@ function getReservedAdminStockByItem(bookings, date, returnDate) {
 
 const customerBookingSchema = z.object({
   requestId: z.string().uuid().optional(),
+  otpVerificationToken: z.string().max(256).optional().default(''),
   name: z.string().trim().min(2).max(120),
   mob: phoneSchema,
   address: z.string().trim().min(2).max(500),
@@ -1794,6 +1835,21 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
       // as a compatibility fallback; new submissions use the O(1) indexed read.
       const prior=(await storeList('erpData/customerBookings')).find(row=>String(row?.requestId||'')===parsed.data.requestId);
       if(prior)return res.status(200).json({ok:true,booking:prior,idempotent:true,message:'यह बुकिंग पहले ही सुरक्षित हो चुकी है।'});
+    }
+    const otpSettings=await storeGet('tent_erp_data/settings');
+    const otpChannel=String(otpSettings?.otpChannel||'off').toLowerCase();
+    if(otpChannel!=='off'){
+      if(otpChannel==='demo'&&isProd)return res.status(503).json({error:'Production में Demo OTP स्वीकार नहीं है। वास्तविक SMS या WhatsApp OTP सक्रिय करें।'});
+      const verificationToken=String(parsed.data.otpVerificationToken||'');
+      if(!verificationToken)return res.status(403).json({error:'बुकिंग से पहले मोबाइल OTP सत्यापन आवश्यक है।',code:'otp_verification_required'});
+      const hmacSecret=process.env.OTP_HMAC_SECRET||'';
+      if(hmacSecret.length<32||/replace_with|unsafe-dev/i.test(hmacSecret))return res.status(503).json({error:'OTP सुरक्षा secret सर्वर पर सही तरह configured नहीं है।'});
+      const tokenDigest=crypto.createHmac('sha256',hmacSecret).update(verificationToken).digest('hex');
+      const tokenPath='erpPrivate/otpVerifiedTokens/'+tokenDigest;
+      const consumed=await storeTransitionRecord(tokenPath,
+        record=>record?.phone===normalizeOtpPhone(parsed.data.mob)&&!record.used&&Number(record.expires)>Date.now(),
+        record=>({...record,used:true,usedAt:new Date().toISOString()}));
+      if(!consumed)return res.status(403).json({error:'OTP सत्यापन समाप्त, उपयोग किया हुआ या इस मोबाइल नंबर से मेल नहीं खाता। दोबारा OTP verify करें।',code:'otp_verification_invalid'});
     }
     let customerItems=parsed.data.items;
     if(customerItems.length){
@@ -1843,7 +1899,8 @@ app.post('/api/customer/bookings', bookingLimiter, requireDurableStore, async (r
         return res.status(409).json({error:'यह बुकिंग पहले से सुरक्षित की जा रही है। कृपया कुछ सेकंड बाद स्थिति जाँचें।',code:'booking_request_in_progress'});
       }
     }
-    const booking={id,bookingNo,...parsed.data,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
+    const {otpVerificationToken:_otpVerificationToken,...bookingInput}=parsed.data;
+    const booking={id,bookingNo,...bookingInput,items:customerItems,status:'Pending Approval',partPayments:[],advancePaymentVerified:false,
       advancePaymentStatus:parsed.data.advanceAmount>0?(parsed.data.payMode==='UPI'?'pending-verification':(parsed.data.payMode==='Gateway'?'pending-gateway-verification':'pending-admin-confirmation')):'not-applicable',
       createdAt:new Date().toISOString(),source:'customer-portal'};
         if(parsed.data.payMode==='UPI'&&parsed.data.advanceAmount>0){
