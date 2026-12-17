@@ -12,7 +12,7 @@ Create separate TEST and LIVE variables in Vercel. Set them for the intended dep
 | Cashfree | `CASHFREE_TEST_APP_ID`, `CASHFREE_TEST_SECRET_KEY`, `CASHFREE_TEST_WEBHOOK_SECRET` | `CASHFREE_LIVE_APP_ID`, `CASHFREE_LIVE_SECRET_KEY`, `CASHFREE_LIVE_WEBHOOK_SECRET` |
 | PhonePe | `PHONEPE_TEST_CLIENT_ID`, `PHONEPE_TEST_CLIENT_SECRET`, `PHONEPE_TEST_CLIENT_VERSION`, `PHONEPE_TEST_WEBHOOK_USERNAME`, `PHONEPE_TEST_WEBHOOK_PASSWORD` | `PHONEPE_LIVE_CLIENT_ID`, `PHONEPE_LIVE_CLIENT_SECRET`, `PHONEPE_LIVE_CLIENT_VERSION`, `PHONEPE_LIVE_WEBHOOK_USERNAME`, `PHONEPE_LIVE_WEBHOOK_PASSWORD` |
 
-The adapter also accepts legacy un-suffixed server variables (for example `RAZORPAY_KEY_ID`) as a fallback. Prefer mode-specific variables so test credentials can never be confused with live credentials.
+Only the explicitly selected mode's variables are accepted. Un-suffixed fallback variables are deliberately disabled so TEST mode can never silently pick up LIVE credentials.
 
 ## Webhook URLs to register in each merchant dashboard
 
