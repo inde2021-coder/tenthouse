@@ -2819,7 +2819,6 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       }
       return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
     }
-    const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
