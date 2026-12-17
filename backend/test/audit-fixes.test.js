@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const server = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+
+test('Admin Firebase reads subscribe per dataset instead of downloading the whole ERP root on every change', () => {
+  assert.doesNotMatch(html, /dbRef\.on\('value'/);
+  assert.match(html, /const childRef=dbRef\.child\(cloudKey\)/);
+  assert.match(html, /processFirebaseChildSnapshot\(localKey,cloudKey,snapshot\)/);
+  assert.match(html, /cloudInitialLoadedKeys\.size>=Object\.keys\(CLOUD_KEY_MAP\)\.length/);
+  assert.match(html, /function renderCloudDataset\(localKey\)/);
+  assert.match(html, /RK_CLOUD_DATASET_RENDERERS/);
+  assert.match(html, /if\(localMerged\)renderCloudDataset\(key\)/);
+});
+
+test('server Firebase writes use bounded authenticated REST requests in production', () => {
+  assert.match(server, /async function firebaseRestWrite\(path, value, \{ method = 'PUT', timeoutMs = 12000 \} = \{\}\)/);
+  assert.match(server, /const controller = new AbortController\(\)/);
+  assert.match(server, /Firebase database write timed out/);
+  assert.match(server, /if \(adminDb\) \{ await firebaseRestWrite\(path, value, \{ method: 'PUT', timeoutMs: 12000 \}\); return value; \}/);
+  assert.match(server, /if \(adminDb\) \{ await firebaseRestWrite\(path, null, \{ method: 'DELETE', timeoutMs: 12000 \}\); return; \}/);
+});
+
+test('customer WhatsApp templates require explicit names and exact parameter counts', () => {
+  assert.match(server, /envName:'WHATSAPP_TEMPLATE_PENDING'/);
+  assert.match(server, /reason:'template-not-configured'/);
+  assert.match(server, /reason:'template-parameter-count-mismatch'/);
+  assert.match(server, /requiredParameters:definition\.parameterCount/);
+  assert.doesNotMatch(server, /booking_confirmation_|booking_reject_|bill_inovice|item_dispached/);
+  assert.match(html, /s\.whatsappTemplates\[key\]/);
+  assert.match(html, /settingWaTemplatePending/);
+  assert.match(html, /settingWaTemplateDispatched/);
+});
+
+test('WhatsApp PDF sends continue when the Firebase Storage archive bucket is unavailable', () => {
+  const start = server.indexOf("app.post('/api/whatsapp/document'");
+  const end = server.indexOf("app.post('/api/whatsapp/send'", start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.match(route, /let archiveSaved=false,archiveError=null/);
+  assert.match(route, /catch\(storageError\)/);
+  assert.match(route, /const mediaId=await uploadWhatsAppDocumentMedia/);
+  assert.match(route, /sent:queued\.sent===true/);
+  assert.match(route, /archiveSaved,archiveError/);
+  assert.match(route, /\['sent','delivered','read'\]/);
+});
+
+test('WhatsApp manual-send UI reports success only when Meta accepted the message', () => {
+  assert.match(html, /if\(result\.sent===true\)/);
+  assert.match(html, /if\(data\.sent===true\)/);
+  assert.match(html, /PDF अभी WhatsApp पर नहीं पहुँची/);
+  assert.match(html, /WhatsApp संदेश अभी नहीं भेजा गया/);
+});
+
+test('Admin diagnostics report Meta template approval and Storage readiness without exposing secrets', () => {
+  const start = server.indexOf("app.get('/api/admin/whatsapp/diagnostics'");
+  const end = server.indexOf("app.get('/api/whatsapp/outbox'", start);
+  assert.ok(start >= 0 && end > start);
+  const route = server.slice(start, end);
+  assert.match(route, /WHATSAPP_BUSINESS_ACCOUNT_ID/);
+  assert.match(route, /message_templates\?fields=name,status,language,category/);
+  assert.match(route, /bucket\.exists\(\)/);
+  assert.match(route, /accessTokenConfigured/);
+  assert.doesNotMatch(route, /accessToken:\s*token/);
+});
