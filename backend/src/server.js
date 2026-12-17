@@ -1773,10 +1773,10 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
       const saved=settings.whatsappTemplates?.[key]||{};
       const name=String(saved.name||process.env[definition.envName]||'').trim();
       const language=String(saved.language||process.env[definition.languageEnv]||definition.defaultLanguage).trim();
-      result.templates[key]={configured:!!name,name:name||null,language,requiredBodyParameters:definition.parameterCount,documentHeaderConfigured:saved.documentHeader===true,supportsDocumentHeader:false,status:name?'approval-not-checked':'not-configured'};
+      result.templates[key]={configured:!!name,name:name||null,language,requiredBodyParameters:definition.parameterCount,actualBodyParameters:null,parameterCountMatches:false,documentHeaderConfigured:saved.documentHeader===true,supportsDocumentHeader:false,status:name?'approval-not-checked':'not-configured'};
     }
     const otpName=String(settings.waOtpTemplate||process.env.WHATSAPP_OTP_TEMPLATE_NAME||'').trim();
-    result.templates.otp={configured:!!otpName,name:otpName||null,language:String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),status:otpName?'approval-not-checked':'not-configured'};
+    result.templates.otp={configured:!!otpName,name:otpName||null,language:String(settings.waOtpTemplateLanguage||process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE||'hi'),requiredBodyParameters:1,actualBodyParameters:null,parameterCountMatches:false,status:otpName?'approval-not-checked':'not-configured'};
     if(wabaId&&token){
       try{
         const response=await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(wabaId)}/message_templates?fields=name,status,language,category,components&limit=100`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});
@@ -1789,6 +1789,10 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
             template.status=match?.status||'not-found-or-language-mismatch';
             if(match)template.category=match.category||null;
             template.components=Array.isArray(match.components)?match.components:[];
+            const body=template.components.find(component=>String(component.type||'').toUpperCase()==='BODY');
+            const bodyText=String(body?.text||'');
+            template.actualBodyParameters=(bodyText.match(/\{\{\s*\d+\s*\}\}/g)||[]).length;
+            template.parameterCountMatches=template.actualBodyParameters===template.requiredBodyParameters;
             const header=template.components.find(component=>String(component.type||'').toUpperCase()==='HEADER');
             template.supportsDocumentHeader=String(header?.format||'').toUpperCase()==='DOCUMENT';
             template.documentHeaderReady=template.documentHeaderConfigured===true&&template.supportsDocumentHeader===true;
@@ -1800,7 +1804,7 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     result.whatsappReady=result.credentials.accessTokenConfigured&&result.credentials.phoneNumberIdConfigured&&result.phoneNumber.ok===true;
     result.pdfSendReady=result.whatsappReady;
     result.pdfArchiveReady=result.storage.exists===true;
-    result.templateReady=Object.fromEntries(Object.entries(result.templates).map(([key,value])=>[key,value.configured&&value.status==='APPROVED'&&(!value.documentHeaderConfigured||value.supportsDocumentHeader===true)]));
+    result.templateReady=Object.fromEntries(Object.entries(result.templates).map(([key,value])=>[key,value.configured&&value.status==='APPROVED'&&value.parameterCountMatches===true&&(!value.documentHeaderConfigured||value.supportsDocumentHeader===true)]));
     res.set('Cache-Control','no-store').json(result);
   }catch(error){res.status(503).json({ok:false,error:'WhatsApp diagnostics could not be completed.',detail:String(error.message||error).slice(0,300)});}
 });
