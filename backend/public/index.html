@@ -2176,7 +2176,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             loadAllFirebaseData();renderMissingItems();showActionMessage('मिसिंग सामान की वापसी दर्ज हुई और स्टॉक अपडेट हुआ','success');
         }
         function exportFullBackup(){const keys=['softwareBookings','realStockDatabase','thirdPartyDatabase','thirdPartyPayments','purchaseDatabase','incomeExpenseDatabase','softwareSettings','missingItemsDatabase','rkPaymentLedger','quotationDatabase','taxInvoiceDatabase'],data={app:'Radha Krishna Tent House ERP',version:2,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>data.data[k]=k==='softwareSettings'?sanitizeCloudSettings(safeGetStorage(k,{})):safeGetStorage(k,[]));const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='tent-house-backup-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();URL.revokeObjectURL(url);showActionMessage('बैकअप डाउनलोड शुरू हुआ','success');}
-        function restoreFullBackup(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(file.size>25*1024*1024){showActionMessage('बैकअप फ़ाइल 25 MB से बड़ी है','error');event.target.value='';return}const reader=new FileReader();reader.onload=async()=>{try{const p=JSON.parse(reader.result),allowed=['softwareBookings','realStockDatabase','thirdPartyDatabase','thirdPartyPayments','purchaseDatabase','incomeExpenseDatabase','softwareSettings','missingItemsDatabase','rkPaymentLedger','quotationDatabase','taxInvoiceDatabase'];if(!p||!p.data||typeof p.data!=='object'||Array.isArray(p.data))throw Error('अमान्य बैकअप फ़ाइल');if(p.app&& !String(p.app).toLowerCase().includes('tent house'))throw Error('यह किसी दूसरे ऐप का बैकअप लगता है');const entries=Object.entries(p.data).filter(([k])=>allowed.includes(k)).map(([k,v])=>[k,k==='softwareSettings'?sanitizeCloudSettings(v):v]);if(!entries.length)throw Error('इस बैकअप में पहचानने योग्य डेटा नहीं है');for(const [k,v] of entries){if(k==='softwareSettings'){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Settings डेटा गलत है')}else if(!Array.isArray(v))throw Error(k+' डेटा सूची के रूप में नहीं है')}if(!confirm('मौजूदा डेटा बैकअप से बदलेगा। इसमें Payment Ledger और अन्य चुने हुए रिकॉर्ड भी शामिल हैं। पहले अलग बैकअप रखना उचित है। जारी रखें?'))return;if(!await safeSetStorageBatchAndConfirmCloud(entries))throw Error('Firebase में बैकअप डेटा सुरक्षित होने की पुष्टि नहीं मिली; पुराना डेटा वापस रखा गया');loadAllFirebaseData();renderMissingItems();const pendingCloud=safeGetStorage('rkPendingCloudSync',{}),cloudPending=entries.some(([key])=>Object.prototype.hasOwnProperty.call(pendingCloud,CLOUD_KEY_MAP[key]));showActionMessage(cloudPending?'बैकअप इस डिवाइस में सुरक्षित हुआ; Payment Ledger सहित चुना हुआ डेटा Firebase में sync होना बाकी है।':'बैकअप Firebase में सुरक्षित हुआ; Payment Ledger सहित चुना हुआ डेटा sync हो गया।',cloudPending?'warning':'success');}catch(e){showActionMessage('रिस्टोर विफल: '+e.message,'error')}finally{event.target.value=''}};reader.readAsText(file);}
+        function restoreFullBackup(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(file.size>25*1024*1024){showActionMessage('बैकअप फ़ाइल 25 MB से बड़ी है','error');event.target.value='';return}const reader=new FileReader();reader.onload=async()=>{try{const p=JSON.parse(reader.result),allowed=['softwareBookings','realStockDatabase','thirdPartyDatabase','thirdPartyPayments','purchaseDatabase','incomeExpenseDatabase','softwareSettings','missingItemsDatabase','rkPaymentLedger','quotationDatabase','taxInvoiceDatabase'];if(!p||!p.data||typeof p.data!=='object'||Array.isArray(p.data))throw Error('अमान्य बैकअप फ़ाइल');if(p.app&& !String(p.app).toLowerCase().includes('tent house'))throw Error('यह किसी दूसरे ऐप का बैकअप लगता है');const entries=Object.entries(p.data).filter(([k])=>allowed.includes(k)).map(([k,v])=>[k,k==='softwareSettings'?sanitizeCloudSettings(v):v]);if(!entries.length)throw Error('इस बैकअप में पहचानने योग्य डेटा नहीं है');for(const [k,v] of entries){if(k==='softwareSettings'){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Settings डेटा गलत है')}else if(!Array.isArray(v))throw Error(k+' डेटा सूची के रूप में नहीं है')}if(!confirm('मौजूदा डेटा बैकअप से बदलेगा। इसमें Payment Ledger और अन्य चुने हुए रिकॉर्ड भी शामिल हैं। पहले अलग बैकअप रखना उचित है। जारी रखें?'))return;if(!await safeSetStorageBatchAndConfirmCloud(entries))throw Error('Firebase में बैकअप डेटा सुरक्षित होने की पुष्टि नहीं मिली; पुराना डेटा वापस रखा गया');loadAllFirebaseData();renderMissingItems();const pendingCloud=safeGetStorage('rkPendingCloudSync',{}),legacyPending=entries.some(([key])=>Object.prototype.hasOwnProperty.call(pendingCloud,CLOUD_KEY_MAP[key]));showActionMessage(legacyPending?'बैकअप Firebase में सुरक्षित हुआ। पुराने Pending रिकॉर्ड अलग से सुरक्षित रखे हैं; वे स्वतः दोबारा नहीं भेजे जाएंगे।':'बैकअप Firebase में सुरक्षित हुआ; Payment Ledger सहित चुना हुआ डेटा sync हो गया।',legacyPending?'warning':'success');}catch(e){showActionMessage('रिस्टोर विफल: '+e.message,'error')}finally{event.target.value=''}};reader.readAsText(file);}
         function resetAllSoftwareData(){if(!confirm('सभी लोकल सॉफ्टवेयर डेटा मिट जाएगा। पहले बैकअप लें। जारी रखें?'))return;['softwareBookings','realStockDatabase','thirdPartyDatabase','thirdPartyPayments','purchaseDatabase','incomeExpenseDatabase','softwareSettings','missingItemsDatabase','rkPaymentLedger','quotationDatabase','taxInvoiceDatabase'].forEach(k=>localStorage.removeItem(k));loadAllFirebaseData();showActionMessage('लोकल डेटा रीसेट हुआ','success');}
         function toggleAppMenu(forceOpen){
             const shell=document.querySelector('.admin-container'); if(!shell)return;
@@ -2546,7 +2546,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         // the first login snapshot. This lets a device recover automatically
                         // when another device changes the same dataset while it was offline.
                         if (Object.keys(safeGetStorage('rkPendingCloudSync',{})).length) {
-                            await flushPendingCloudSync();
+                            // Legacy pending writes are not replayed automatically.
                         }
                         if (typeof window.loadAllFirebaseData === 'function') window.loadAllFirebaseData();
                         if (!window.__rkCloudSyncReady) {
@@ -2649,7 +2649,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const sms=document.getElementById('smsGatewayEnabledSetting');if(sms)s.smsGatewayEnabled=sms.checked;
             if(!s.businessName||!s.contactNo){showActionMessage('दुकान का नाम और संपर्क नंबर भरें।','error');return false;}
             if(!await safeSetStorageBatchAndConfirmCloud([['softwareSettings',s]]))return false;
-            loadSettingsToUI();renderBusinessCard();const cloudPending=Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync',{}),'settings');showActionMessage(cloudPending?'सेटिंग इस डिवाइस में सुरक्षित हुईं; Firebase Cloud Sync बाकी है। Gmail लॉगिन और इंटरनेट के बाद sync होगा।':'दुकान और सेटिंग Firebase में सुरक्षित हुईं। Gateway/OTP चलाने के लिए backend credentials और provider integration भी जरूरी हैं।',cloudPending?'warning':'success');return false;
+            loadSettingsToUI();renderBusinessCard();const legacyPending=Object.prototype.hasOwnProperty.call(safeGetStorage('rkPendingCloudSync',{}),'settings');showActionMessage(legacyPending?'नई सेटिंग Firebase में सुरक्षित हुईं। पुराने Pending रिकॉर्ड सुरक्षित रखे हैं; वे स्वतः दोबारा नहीं भेजे जाएंगे।':'दुकान और सेटिंग Firebase में सुरक्षित हुईं। Gateway/OTP चलाने के लिए backend credentials और provider integration भी जरूरी हैं।',legacyPending?'warning':'success');return false;
         }
         let customerCart = [];
         let publicCustomerStockCatalog = null;
@@ -2864,17 +2864,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             showActionMessage('Backend बुकिंग अपडेट विफल: '+(lastError?.message||'Unknown error'),'error');
             return false;
         }
-        function savePendingCustomerWorkflow(booking,remove=false){
-            if(!booking||booking.id==null)return;
-            try{
-                const queue=safeGetStorage('rkPendingCustomerWorkflowSync',{});
-                const source=bookingSourceKey(booking),id=source+':'+String(booking.id);
-                const legacyKey=String(booking.id),legacy=queue[legacyKey];
-                if(remove){delete queue[id];if(legacy&&bookingSourceKey(legacy)===source)delete queue[legacyKey];}
-                else{queue[id]=booking;if(legacy&&bookingSourceKey(legacy)===source)delete queue[legacyKey];}
-                localStorage.setItem('rkPendingCustomerWorkflowSync',JSON.stringify(queue));
-            }catch(error){console.error('Pending customer workflow queue failed:',error);}
-        }
         async function syncCustomerBookingWorkflow(booking,queueOnFailure=true){
             if(!booking||!['customer-portal','whatsapp'].includes(String(booking.source||'')))return true;
             const settings=safeGetStorage('softwareSettings',{}),api=getBackendApiUrl(settings);
@@ -2902,19 +2891,11 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }catch(error){
                 const statusCode=Number(error.httpStatus)||0;
                 if(statusCode===404||statusCode===409){try{await syncCustomerBookingsFromBackend({silent:true});}catch(reconcileError){console.warn('Booking list reconciliation after workflow conflict failed:',reconcileError);}}
-                else if(queueOnFailure)savePendingCustomerWorkflow(booking);
-                showActionMessage('बुकिंग अपडेट लोकल सेव हुआ, लेकिन '+(booking.source==='whatsapp'?'WhatsApp':'Customer Portal')+' Backend sync विफल: '+error.message,'error');return false;
+                showActionMessage('Firebase/Backend पर बुकिंग अपडेट की पुष्टि नहीं हुई ('+(booking.source==='whatsapp'?'WhatsApp':'Customer Portal')+'): '+error.message,'error');return false;
             }
         }
-        async function flushPendingCustomerWorkflowSync(){
-            if(!navigator.onLine)return;
-            const queue=safeGetStorage('rkPendingCustomerWorkflowSync',{});
-            for(const booking of Object.values(queue||{})){
-                if(!booking)continue;
-                const synced=await syncCustomerBookingWorkflow(booking,true);
-                if(!synced)break;
-            }
-        }
+
+        // Legacy queued workflow records are retained for review, never replayed automatically.
 
         async function completeAdminLogin(signedInUser){
             if(!signedInUser)throw new Error('Admin Login पूरा नहीं हुआ।');
@@ -2963,7 +2944,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 console.warn('Verified Admin stock hydration failed:', stockHydrationError);
             }
             loadAllFirebaseData();
-            await flushPendingCustomerWorkflowSync();
+            // Pending customer workflow data is not replayed automatically under online-only policy.
             const bookingSync=await syncCustomerBookingsFromBackend();
             startCustomerBookingAutoSync();
             startWhatsAppInboxAutoRefresh();
@@ -3054,8 +3035,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const pending=pendingKeys.size;
             const online=navigator.onLine===true;
             const signedIn=!!(window.firebase&&firebase.apps.length&&firebase.auth().currentUser);
-            if(!online){el.dataset.state='offline';el.setAttribute('aria-label','ऑफलाइन — डेटा डिवाइस में सेव है');el.title='ऑफलाइन — डेटा डिवाइस में सेव है';}
-            else if(pending){el.dataset.state='pending';el.setAttribute('aria-label','Firebase sync बाकी — '+pending+' डेटा सेट');el.title='Firebase sync बाकी — '+pending+' डेटा सेट';}
+            if(!online){el.dataset.state='offline';el.setAttribute('aria-label','ऑफलाइन — नए जरूरी सेव अवरुद्ध हैं');el.title='ऑफलाइन — Booking, Dispatch, Return और अन्य जरूरी सेव नहीं होंगे।';}
+            else if(pending){el.dataset.state='pending';el.setAttribute('aria-label','पुराने Pending रिकॉर्ड की जाँच जरूरी — '+pending+' डेटा सेट');el.title='पुराने Pending रिकॉर्ड सुरक्षित हैं; Online-only नीति में वे स्वतः दोबारा नहीं भेजे जाएंगे।';}
             else if(signedIn){el.dataset.state='online';el.setAttribute('aria-label','Firebase से कनेक्ट और सिंक');el.title='Firebase से कनेक्ट और सिंक';}
             else{el.dataset.state='offline';el.hidden=true;}
         }
@@ -3268,181 +3249,41 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
         // Safely compact legacy offline queues before another large booking snapshot is written.
         // Keep each dataset's earliest baseline and latest local value for a correct three-way merge.
-        function compactPendingCloudQueue() {
-            try {
-                const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                if(!Array.isArray(batches)||!batches.length)return false;
-                if(batches.some(batch=>!batch||!batch.updates||typeof batch.updates!=='object'||Array.isArray(batch.updates)))return false;
-                const pending=safeGetStorage('rkPendingCloudSync',{});
-                const pendingBase=safeGetStorage('rkPendingCloudBase',{});
-                const latestUpdates={};
-                for(const batch of batches)for(const [key,value] of Object.entries(batch.updates))latestUpdates[key]=value;
-                let pendingChanged=false;
-                for(const [key,value] of Object.entries(pending)){
-                    if(Object.prototype.hasOwnProperty.call(latestUpdates,key)&&stableCloudJson(value)===stableCloudJson(latestUpdates[key])){
-                        delete pending[key];delete pendingBase[key];pendingChanged=true;
-                    }
-                }
-                if(pendingChanged){
-                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
-                    localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                }
-                if(batches.length>1){
-                    const updates={},baseline={},baselineSeen=new Set();
-                    for(const batch of batches){
-                        for(const [key,value] of Object.entries(batch.updates)){
-                            // The baseline belongs to the first queued change for this dataset.
-                            // Never substitute a later baseline when the first batch lacks one:
-                            // that would silently change the three-way merge's comparison point.
-                            if(!baselineSeen.has(key)){
-                                baselineSeen.add(key);
-                                if(Object.prototype.hasOwnProperty.call(batch.baseline||{},key))baseline[key]=batch.baseline[key];
-                            }
-                            updates[key]=value;
-                        }
-                    }
-                    const compacted=[{id:batches[0].id||('rkcompact-'+Date.now()),updates,baseline,createdAt:batches[0].createdAt||new Date().toISOString()}];
-                    localStorage.setItem('rkPendingCloudBatches',JSON.stringify(compacted));
-                    return true;
-                }
-                return pendingChanged;
-            }catch(error){
-                console.warn('Pending inventory queue compaction skipped; original queue retained:',error);
-                return false;
-            }
-        }
-
-        function queuePendingCloudBatch(entries, expectedBaseline) {
-            const queueKeys=['rkPendingCloudSync','rkPendingCloudBase','rkPendingCloudBatches'];
-            const previous=new Map(queueKeys.map(key=>[key,localStorage.getItem(key)]));
-            const updates={},pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
-            for(const [localKey,value] of entries){
-                const cloudKey=CLOUD_KEY_MAP[localKey];
-                if(!cloudKey||cloudKey.includes('/')||Object.prototype.hasOwnProperty.call(updates,cloudKey))return false;
-                updates[cloudKey]=sanitizeCloudValue(cloudKey,value);
-                // A complete atomic batch supersedes older per-dataset queue entries.
-                // Keep its payload only once in rkPendingCloudBatches to avoid localStorage quota failures.
-                delete pending[cloudKey];delete pendingBase[cloudKey];
-            }
-            try{
-                const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                const batchId=(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')
-                    ?globalThis.crypto.randomUUID()
-                    :'rkbatch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-                batches.push({id:batchId,updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
-                localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(batches));
-                updateRkSyncStatus();
-                return batchId;
-            }catch(error){
-                for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(restoreError){console.error('Offline queue rollback failed:',key,restoreError);}}
-                console.error('Offline inventory batch queue failed:',error);
-                const reason=error&&error.name==='QuotaExceededError'?'फोन की लोकल स्टोरेज जगह भर गई है।':'लोकल Queue सेव नहीं हुई ('+(error&&error.name||'StorageError')+')।';
-                showActionMessage('Dispatch batch सुरक्षित Queue नहीं हुआ: '+reason+' पुराना डेटा सुरक्षित रखा है।','error');
-                return false;
-            }
-        }
-        // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
+        // Mirror API-confirmed cache writes to Firebase without creating new offline queue entries.
+        // Critical business transactions use safeSetStorageBatchAndConfirmCloud and await its confirmation.
         function syncToCloud(key, value) {
             if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
+            if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) {
+                updateRkSyncStatus();
+                showActionMessage('इंटरनेट या Firebase Admin कनेक्शन उपलब्ध नहीं है। नया डेटा Offline Queue में नहीं डाला गया।','error');
+                return Promise.resolve(false);
+            }
             const safeValue = sanitizeCloudValue(cloudKey, value);
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
-            try {
-                const q=safeGetStorage('rkPendingCloudSync',{});q[cloudKey]=safeValue;localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));
-                const queuedBase=safeGetStorage('rkPendingCloudBase',{});
-                if(!Object.prototype.hasOwnProperty.call(queuedBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline,cloudKey))queuedBase[cloudKey]=expectedBaseline[cloudKey];
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(queuedBase));
-            } catch (_) {}
             updateRkSyncStatus();
-            if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) return Promise.resolve(false);
             return commitCloudSyncUpdates({[cloudKey]:safeValue},expectedBaseline).then(result=>{
                 if(!result.committed){
                     updateRkSyncStatus();
-                    showActionMessage('दूसरे डिवाइस के बदलाव से टकराव है। आपका डेटा Pending में सुरक्षित है; मिलान के बिना कुछ overwrite नहीं किया।','warning');
+                    showActionMessage('दूसरे डिवाइस के बदलाव से टकराव है। Firebase सेव की पुष्टि नहीं हुई; डेटा मिलान के बाद दोबारा प्रयास करें।','error');
                     return false;
                 }
                 const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:safeValue;
                 const localMerged=persistMergedCloudValue(cloudKey,safeValue,committedValue);
-                const q=safeGetStorage('rkPendingCloudSync',{});
-                if(Object.prototype.hasOwnProperty.call(q,cloudKey)&&
-                   (stableCloudJson(q[cloudKey])===stableCloudJson(safeValue)||stableCloudJson(q[cloudKey])===stableCloudJson(committedValue))){
-                    delete q[cloudKey];
-                    const queuedBase=safeGetStorage('rkPendingCloudBase',{});delete queuedBase[cloudKey];localStorage.setItem('rkPendingCloudBase',JSON.stringify(queuedBase));
-                }
-                localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));
                 if(localMerged&&typeof loadAllFirebaseData==='function')loadAllFirebaseData();
-                updateRkSyncStatus();return true;
+                updateRkSyncStatus();
+                return true;
             }).catch(error=>{
                 console.error('Firebase write failed:',key,error);
                 updateRkSyncStatus();
-                showActionMessage('डिवाइस में डेटा सेव है; Firebase sync पुष्टि नहीं हुई।','error');return false;
+                showActionMessage('Firebase सेव की पुष्टि नहीं हुई। बदलाव को सफल नहीं माना गया; कृपया स्थिति जाँचें।','error');
+                return false;
             });
         }
-        async function flushPendingCloudSync() {
-            if(!firebaseConfig.databaseURL||!navigator.onLine||!window.firebase||!firebase.apps.length||!firebase.auth().currentUser){updateRkSyncStatus();return false;}
-            if(!dbRef)dbRef=firebase.database().ref('tent_erp_data');
-            const batches=safeGetStorage('rkPendingCloudBatches',[]);
-            for(const batch of batches){
-                try{
-                    const result=await commitCloudSyncUpdates(batch.updates||{},batch.baseline||{});
-                    if(!result.committed){
-                        showActionMessage('Offline Inventory batch ('+Object.keys(batch.updates||{}).join(', ')+') में दूसरे डिवाइस का बदलाव मिला। पूरा batch सुरक्षित रखा है; कोई आधा update नहीं किया।','warning');
-                        updateRkSyncStatus();return false;
-                    }
-                    const pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
-                    let localMerged=false;
-                    for(const [cloudKey,value] of Object.entries(batch.updates||{})){
-                        const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:value;
-                        localMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localMerged;
-                        if(Object.prototype.hasOwnProperty.call(pending,cloudKey)&&
-                           (stableCloudJson(pending[cloudKey])===stableCloudJson(value)||stableCloudJson(pending[cloudKey])===stableCloudJson(committedValue))){
-                            delete pending[cloudKey];delete pendingBase[cloudKey];
-                        }
-                    }
-                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
-                    localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                    const latestBatches=safeGetStorage('rkPendingCloudBatches',[]).filter(item=>item.id!==batch.id);
-                    localStorage.setItem('rkPendingCloudBatches',JSON.stringify(latestBatches));
-                    if(localMerged)loadAllFirebaseData();
-                }catch(error){
-                    console.warn('Pending inventory batch remains queued:',error);
-                    updateRkSyncStatus();return false;
-                }
-            }
-            const q=safeGetStorage('rkPendingCloudSync',{});
-            for(const [cloudKey,value] of Object.entries(q)){
-                try{
-                    const pendingBase=safeGetStorage('rkPendingCloudBase',{});
-                    const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
-                    if(Object.prototype.hasOwnProperty.call(pendingBase,cloudKey))expectedBaseline[cloudKey]=pendingBase[cloudKey];
-                    const result=await commitCloudSyncUpdates({[cloudKey]:sanitizeCloudValue(cloudKey,value)},expectedBaseline);
-                    if(!result.committed){
-                        console.warn('Pending sync stopped due to remote conflict',cloudKey,result.reason);
-                        updateRkSyncStatus();
-                        showActionMessage('Offline '+cloudKey+' डेटा में दूसरे डिवाइस का बदलाव मिला। दोनों बदलाव सुरक्षित रखे हैं; मिलान के बिना कोई डेटा overwrite नहीं होगा।','warning');
-                        return false;
-                    }
-                    const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:value;
-                    const localMerged=persistMergedCloudValue(cloudKey,value,committedValue);
-                    const latest=safeGetStorage('rkPendingCloudSync',{});
-                    if(Object.prototype.hasOwnProperty.call(latest,cloudKey)&&
-                       (stableCloudJson(latest[cloudKey])===stableCloudJson(value)||stableCloudJson(latest[cloudKey])===stableCloudJson(committedValue))){
-                        delete latest[cloudKey];
-                        const latestBase=safeGetStorage('rkPendingCloudBase',{});delete latestBase[cloudKey];localStorage.setItem('rkPendingCloudBase',JSON.stringify(latestBase));
-                    }
-                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(latest));
-                    if(localMerged)loadAllFirebaseData();
-                }catch(e){console.warn('Pending sync remains queued',cloudKey,e);updateRkSyncStatus();return false;}
-            }
-            updateRkSyncStatus();return true;
-        }
-        window.addEventListener('online', () => { flushPendingCloudSync(); flushPendingCustomerWorkflowSync(); });
         window.addEventListener('online', updateRkSyncStatus);
         window.addEventListener('offline',updateRkSyncStatus);
-        document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateRkSyncStatus();flushPendingCloudSync();flushPendingCustomerWorkflowSync();}});
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateRkSyncStatus();});
         window.addEventListener('storage',e=>{if(e.key==='rkPendingCloudSync')updateRkSyncStatus();});
         document.addEventListener('DOMContentLoaded',updateRkSyncStatus);
 
@@ -3474,11 +3315,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
 
         // Critical inventory transitions must not report success until every Firebase write is confirmed.
-        // On any failed write, restore the exact local snapshot and queue the restored values for cloud retry.
+        // On any failed write, restore the exact local snapshot; never queue it for later replay.
         async function safeSetStorageBatchAndConfirmCloud(entries) {
             globalThis.__rkLastInventoryCloudConfirmed=false;
-            // Remove legacy duplicate snapshots before writing the next full bookings dataset.
-            compactPendingCloudQueue();
+            // Online-only policy: never begin a critical write unless Firebase is reachable and authenticated.
+            const browserOnline = typeof navigator !== 'undefined' && navigator.onLine;
+            const authenticated = !!(browserOnline && window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
+            if(!authenticated){showActionMessage('इंटरनेट या Firebase Admin कनेक्शन उपलब्ध नहीं है। कोई बदलाव सेव नहीं किया गया।','error');return false;}
             const options=arguments[1]||{};
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const snapshots = new Map();
@@ -3515,31 +3358,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 return false;
             }
 
-            // Offline/local-only sessions keep the complete batch locally and queue
-            // every dataset for a later cloud sync. Do not report it as cloud-confirmed.
-            const browserOnline = typeof navigator === 'undefined' ? false : navigator.onLine;
-            const authenticated = !!(browserOnline && typeof navigator !== 'undefined' &&
-                window.firebase && firebase.apps.length && firebase.auth().currentUser && firebaseConfig.databaseURL);
-            if (!authenticated) {
-                if(!queuePendingCloudBatch(entries,expectedBaseline)){
-                    for(const [key,previous] of snapshots){
-                        try{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}catch(error){console.error('Offline batch rollback failed:',key,error);}
-                    }
-                    updateRkSyncStatus();
-                    return false;
-                }
-                showActionMessage(browserOnline
-                    ? 'पूरा बदलाव इस डिवाइस में सुरक्षित है; Admin Login के बाद यही Inventory batch एक साथ Firebase पर sync होगा।'
-                    : 'पूरा बदलाव ऑफलाइन सुरक्षित है; इंटरनेट आने पर पूरा Inventory batch एक साथ sync होगा।', 'warning');
-                return true;
-            }
 
             // Realtime Database update() commits every top-level dataset path in one
             // atomic multi-location write. Independent set() calls can partially
             // commit Booking, Admin Stock, Vendor Stock and Missing Items.
             const updates = {};
             const cloudValues = new Map();
-            let cloudBatchCommitted=false,queuedBatchId=null;
+            let cloudBatchCommitted=false;
             try {
                 for (const [key, value] of entries) {
                     const cloudKey = CLOUD_KEY_MAP[key];
@@ -3552,31 +3377,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
                 if (!dbRef) dbRef = firebase.database().ref('tent_erp_data');
 
-                // Persist the complete batch before any Firebase write so a failed
-                // transaction can be retried atomically without restoring stale data.
-                queuedBatchId=queuePendingCloudBatch(entries,expectedBaseline);
-                if(!queuedBatchId)throw new Error('Inventory batch could not be queued safely');
-
                 const commitResult=await commitCloudSyncUpdates(updates,expectedBaseline,options);
                 if(!commitResult.committed)throw new Error('Firebase conflict: '+commitResult.reason+' ('+commitResult.conflictKeys.join(', ')+')');
                 cloudBatchCommitted=true;
                 globalThis.__rkLastInventoryCloudConfirmed=true;
 
-                const confirmedQueue = safeGetStorage('rkPendingCloudSync', {});
-                const confirmedBase=safeGetStorage('rkPendingCloudBase',{});
                 let localWasMerged=false;
                 for (const [cloudKey, value] of cloudValues) {
                     const committedValue=Object.prototype.hasOwnProperty.call(commitResult.values||{},cloudKey)?commitResult.values[cloudKey]:value;
                     localWasMerged=persistMergedCloudValue(cloudKey,value,committedValue)||localWasMerged;
-                    if (Object.prototype.hasOwnProperty.call(confirmedQueue,cloudKey) &&
-                        (stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(value)||stableCloudJson(confirmedQueue[cloudKey])===stableCloudJson(committedValue))) {
-                        delete confirmedQueue[cloudKey];delete confirmedBase[cloudKey];
-                    }
                 }
-                localStorage.setItem('rkPendingCloudSync', JSON.stringify(confirmedQueue));
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(confirmedBase));
-                const remainingBatches=safeGetStorage('rkPendingCloudBatches',[]).filter(batch=>batch.id!==queuedBatchId);
-                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(remainingBatches));
                 if(localWasMerged)loadAllFirebaseData();
                 updateRkSyncStatus();
                 return true;
@@ -3587,15 +3397,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     showActionMessage('Inventory Firebase में सुरक्षित हो गया है; sync status अपडेट होने में देरी है।','warning');
                     return true;
                 }
-                // Keep the complete batch locally queued after a network or conflict
-                // failure. Never sync rollback snapshots that may be older than remote data.
-                if(queuedBatchId){
-                    console.warn('Inventory batch remains locally queued after cloud failure:',error);
-                    updateRkSyncStatus();
-                    showActionMessage('बदलाव इस डिवाइस में सुरक्षित हैं; Firebase Sync Pending है। इंटरनेट/सर्वर उपलब्ध होते ही पूरा batch एक साथ दोबारा भेजा जाएगा।','warning');
-                    return true;
-                }
-                // Queue validation failed before any cloud request; restore local values only.
+                // Online-only: a failed or unconfirmed Firebase write is not a successful save.
+                // Restore the pre-submit local snapshot; never enqueue it for later replay.
                 for (const [key, previous] of snapshots) {
                     try {
                         if (previous === null) localStorage.removeItem(key);
@@ -5424,7 +5227,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 b.items.push({ name:canonicalName, qty, stockBarcode:stockItem.barcode||'', rentPrice:chosenRate, missingCharge:Math.max(0,Number(stockItem.missingCharge??stockItem.missingUnitPrice)||0), rateMode:singleRate?'single':(qty>=3?'set':'single'), source:'admin' });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
+                showActionMessage("सामान Firebase में सुरक्षित और Dispatch सूची में जोड़ दिया गया।","success");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
@@ -5456,7 +5259,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 b.items.push({ name:itemName,qty,rentPrice:Number(charge)||600,vendorRentRate:Math.max(0,Number(vendorRow.costPrice)||0),vendorMissingCost:Math.max(0,Number(vendorRow.missingCost??vendorRow.vendorMissingCost)||0),missingCharge:Math.max(0,Number(vendorRow.missingCharge)||0),source:'third-party',partyName:selectedParty });
                 if(!await safeSetStorageBatchAndConfirmCloud([['softwareBookings', bookings]]))return;
                 loadDispatchTable();
-                showActionMessage(globalThis.__rkLastInventoryCloudConfirmed===true?"थर्ड-पार्टी सामान Firebase में सेव और Dispatch सूची में जोड़ दिया गया।":"थर्ड-पार्टी सामान इस डिवाइस में सुरक्षित है; Firebase Sync Pending है। इंटरनेट/Admin Login के बाद पुष्टि होगी।",globalThis.__rkLastInventoryCloudConfirmed===true?"success":"warning");
+                showActionMessage("थर्ड-पार्टी सामान Firebase में सुरक्षित और Dispatch सूची में जोड़ दिया गया।","success");
             } else {
                 showActionMessage("बुकिंग नहीं मिली!", "error");
             }
@@ -7198,14 +7001,19 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
  'use strict';
  const $=id=>document.getElementById(id);
  function settings(){try{return JSON.parse(localStorage.getItem('softwareSettings')||'{}')}catch(_){return {}}}
- function saveAdvancedSettings(){
+ async function saveAdvancedSettings(){
    const s=settings();
    ['hostingUrlInput','backendApiUrlInput','otpChannelSetting'].forEach(id=>{const el=$(id);if(el)s[id==='hostingUrlInput'?'hostingUrl':id==='backendApiUrlInput'?'backendApiUrl':'otpChannel']=el.value});
    const req=$('requireItemSelectionSetting'),off=$('enableOfflineSetting');if(req)s.requireItemSelection=req.checked;if(off)s.enableOffline=off.checked;
-   try{localStorage.setItem('softwareSettings',JSON.stringify(s));if(typeof window.safeSetStorage==='function')window.safeSetStorage('softwareSettings',s);return true}catch(e){console.error(e);return false}
+   try{
+     if(typeof safeSetStorageBatchAndConfirmCloud!=='function')throw new Error('Firebase confirmed-save service उपलब्ध नहीं है।');
+     const saved=await safeSetStorageBatchAndConfirmCloud([['softwareSettings',s]]);
+     if(!saved)return false;
+     return true;
+   }catch(e){console.error(e);if(typeof showActionMessage==='function')showActionMessage('Advanced settings Firebase में सेव नहीं हुईं: '+(e.message||e),'error');return false}
  }
- window.generateHostingQr=function(){
-   saveAdvancedSettings();const url=($('hostingUrlInput')?.value||settings().hostingUrl||location.href).trim();
+ window.generateHostingQr=async function(){
+   if(!await saveAdvancedSettings())return;const url=($('hostingUrlInput')?.value||settings().hostingUrl||location.href).trim();
    if(!/^https?:\/\//i.test(url)){alert('कृपया https:// से शुरू होने वाला सही URL डालें।');return}
    if(!window.QRious||!$('hostingQrCanvas')){alert('QR लाइब्रेरी या QR Canvas उपलब्ध नहीं है। इंटरनेट कनेक्शन जाँचें।');return}
    new QRious({element:$('hostingQrCanvas'),value:url,size:260,level:'H'});
