@@ -45,7 +45,9 @@ test('scheduled WhatsApp workflow fails visibly when payment reminders are skipp
   assert.ok(workflow.includes('all(.paymentReminders.results[]?;'));
   assert.ok(workflow.includes('$status != "retry-pending"'));
   assert.ok(workflow.includes('$status != "skipped"'));
+  assert.ok(workflow.includes('$status != "dead-letter"'));
   assert.ok(workflow.includes('$status != "error"'));
+  assert.ok(workflow.includes('status == "dead-letter"'));
   assert.match(workflow, /Payment reminder for booking/);
   assert.match(workflow, /exit 1/);
 });
