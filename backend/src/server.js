@@ -1061,14 +1061,16 @@ async function sendWhatsAppTemplate(to, templateName, parameters = [], language 
   if(!response.ok)throw buildWhatsAppProviderError(data,response.status);
   return data;
 }
+// Meta template names are configurable because each business account has its own
+// approved names. Defaults preserve the existing account configuration.
 const CUSTOMER_WHATSAPP_TEMPLATES = Object.freeze({
-  pending: { name:'booking_pending', language:'en' },
-  confirmation: { name:'booking_confirmation_', language:'en' },
-  due: { name:'due_payment_reminder', language:'hi' },
-  rejected: { name:'booking_reject_', language:'en' },
-  bill: { name:'bill_inovice', language:'hi' },
-  returned: { name:'item_return', language:'hi' },
-  dispatched: { name:'item_dispached', language:'hi' }
+  pending: { name:process.env.WHATSAPP_TEMPLATE_PENDING || 'booking_pending', language:'en' },
+  confirmation: { name:process.env.WHATSAPP_TEMPLATE_CONFIRMATION || 'booking_confirmation_', language:'en' },
+  due: { name:process.env.WHATSAPP_TEMPLATE_DUE || 'due_payment_reminder', language:'hi' },
+  rejected: { name:process.env.WHATSAPP_TEMPLATE_REJECTED || 'booking_reject_', language:'en' },
+  bill: { name:process.env.WHATSAPP_TEMPLATE_BILL || 'bill_inovice', language:'hi' },
+  returned: { name:process.env.WHATSAPP_TEMPLATE_RETURNED || 'item_return', language:'hi' },
+  dispatched: { name:process.env.WHATSAPP_TEMPLATE_DISPATCHED || 'item_dispached', language:'hi' }
 });
 async function queueCustomerWhatsAppTemplate(booking, eventKey, templateKey, parameters) {
   if (!booking || !booking.id) return { skipped:true, reason:'missing-booking' };
