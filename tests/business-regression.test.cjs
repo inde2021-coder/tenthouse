@@ -3754,22 +3754,21 @@ test('same-tab Firebase writes use the baseline captured when each local edit oc
   assert.match(html,/normalizeCloudSyncMergeValue\(key,baseline\[key\]\)/);
 });
 
-test('failed inventory batch remains locally queued and never replays rollback snapshots', () => {
-  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        function safeSetStorageBatch(entries)');
-  assert.match(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
-  assert.match(batch,/if\(queuedBatchId\)/);
-  assert.match(batch,/Firebase Sync Pending/);
-  assert.doesNotMatch(batch,/syncToCloud\\(key, oldValue\\)/);
-  assert.doesNotMatch(batch,/const oldValue = previous === null/);
+test('failed inventory batch rolls back local changes and is not reported as queued success', () => {
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
+  assert.match(batch,/Online-only: a failed or unconfirmed Firebase write is not a successful save/);
+  assert.match(batch,/for \(const \[key, previous\] of snapshots\)/);
+  assert.match(batch,/return false/);
+  assert.doesNotMatch(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.doesNotMatch(batch,/Firebase Sync Pending/);
 });
 
-test('offline inventory transitions remain one atomic queued batch until Firebase confirms the whole batch', () => {
-  assert.match(html,/function queuePendingCloudBatch\(entries, expectedBaseline\)/);
-  assert.match(html,/rkPendingCloudBatches/);
-  const flush=sourceBetween('async function flushPendingCloudSync()', "window.addEventListener('online'");
-  assert.ok(flush.indexOf("safeGetStorage('rkPendingCloudBatches',[])") < flush.indexOf("for(const [cloudKey,value] of Object.entries(q))"));
-  assert.match(html,/commitCloudSyncUpdates\(batch\.updates\|\|\{\},batch\.baseline\|\|\{\}\)/);
-  assert.match(html,/पूरा batch सुरक्षित रखा है; कोई आधा update नहीं किया/);
+test('offline inventory transitions are blocked and legacy queues are not auto-replayed', () => {
+  const batch=sourceBetween('async function safeSetStorageBatchAndConfirmCloud(entries)', '        // Best-effort multi-key persistence');
+  assert.match(batch,/if\(!authenticated\)[\s\S]*?कोई बदलाव सेव नहीं किया गया/);
+  assert.doesNotMatch(batch,/queuePendingCloudBatch\(entries,expectedBaseline\)/);
+  assert.doesNotMatch(html,/async function flushPendingCloudSync\(\)/);
+  assert.doesNotMatch(html,/addEventListener\('online',\s*\(\)\s*=>\s*\{\s*flushPendingCloudSync/);
 });
 
 test('pending sync with no known baseline remains queued and cannot overwrite existing cloud data', () => {
