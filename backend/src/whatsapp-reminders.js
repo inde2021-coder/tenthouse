@@ -1,6 +1,6 @@
-/** DEVELOPER NOTE (हिंदी): बकाया WhatsApp reminders — कार्यक्रम से 3 दिन पहले,
- * सामान वापसी के अगले दिन, फिर वापसी के 30, 60, 90... दिन बाद।
- * Cron हर पाँच मिनट चलता है; प्रत्येक stage की अलग idempotency key duplicate रोकती है।
+/** DEVELOPER NOTE (हिंदी): बकाया WhatsApp reminders — सामान वास्तव में Dispatch हो चुका हो
+ * तभी कार्यक्रम से 3 दिन पहले; वापसी के 30, 60, 90... दिन बाद।
+ * वापसी के अगले दिन कोई reminder नहीं। हर stage की idempotency key duplicate रोकती है।
  */
 function parseIsoDay(value) {
   const text = String(value || '');
@@ -22,10 +22,12 @@ export function getWhatsAppPaymentReminderStages(booking, todayValue) {
   const returnDate = parseIsoDay(booking.returnDate);
   if (!today) return [];
   const stages = [];
-  if (eventDate && dayDifference(eventDate, today) === 3) stages.push('before-event-3d');
+  const dispatchedQty = Array.isArray(booking.dispatchEntries)
+    ? booking.dispatchEntries.reduce((total, entry) => total + Math.max(0, Number(entry?.qty) || 0), 0)
+    : 0;
+  if (dispatchedQty > 0 && eventDate && dayDifference(eventDate, today) === 3) stages.push('before-event-3d');
   if (returnDate) {
     const daysAfterReturn = dayDifference(today, returnDate);
-    if (daysAfterReturn === 1) stages.push('after-return-1d');
     if (daysAfterReturn >= 30 && daysAfterReturn % 30 === 0) stages.push('after-return-' + daysAfterReturn + 'd');
   }
   return stages;
