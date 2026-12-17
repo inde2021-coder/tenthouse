@@ -3249,117 +3249,36 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         // Keep offline multi-dataset inventory transitions grouped so they replay atomically.
         // Safely compact legacy offline queues before another large booking snapshot is written.
         // Keep each dataset's earliest baseline and latest local value for a correct three-way merge.
-        function compactPendingCloudQueue() {
-            try {
-                const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                if(!Array.isArray(batches)||!batches.length)return false;
-                if(batches.some(batch=>!batch||!batch.updates||typeof batch.updates!=='object'||Array.isArray(batch.updates)))return false;
-                const pending=safeGetStorage('rkPendingCloudSync',{});
-                const pendingBase=safeGetStorage('rkPendingCloudBase',{});
-                const latestUpdates={};
-                for(const batch of batches)for(const [key,value] of Object.entries(batch.updates))latestUpdates[key]=value;
-                let pendingChanged=false;
-                for(const [key,value] of Object.entries(pending)){
-                    if(Object.prototype.hasOwnProperty.call(latestUpdates,key)&&stableCloudJson(value)===stableCloudJson(latestUpdates[key])){
-                        delete pending[key];delete pendingBase[key];pendingChanged=true;
-                    }
-                }
-                if(pendingChanged){
-                    localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
-                    localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                }
-                if(batches.length>1){
-                    const updates={},baseline={},baselineSeen=new Set();
-                    for(const batch of batches){
-                        for(const [key,value] of Object.entries(batch.updates)){
-                            // The baseline belongs to the first queued change for this dataset.
-                            // Never substitute a later baseline when the first batch lacks one:
-                            // that would silently change the three-way merge's comparison point.
-                            if(!baselineSeen.has(key)){
-                                baselineSeen.add(key);
-                                if(Object.prototype.hasOwnProperty.call(batch.baseline||{},key))baseline[key]=batch.baseline[key];
-                            }
-                            updates[key]=value;
-                        }
-                    }
-                    const compacted=[{id:batches[0].id||('rkcompact-'+Date.now()),updates,baseline,createdAt:batches[0].createdAt||new Date().toISOString()}];
-                    localStorage.setItem('rkPendingCloudBatches',JSON.stringify(compacted));
-                    return true;
-                }
-                return pendingChanged;
-            }catch(error){
-                console.warn('Pending inventory queue compaction skipped; original queue retained:',error);
-                return false;
-            }
-        }
-
-        function queuePendingCloudBatch(entries, expectedBaseline) {
-            const queueKeys=['rkPendingCloudSync','rkPendingCloudBase','rkPendingCloudBatches'];
-            const previous=new Map(queueKeys.map(key=>[key,localStorage.getItem(key)]));
-            const updates={},pending=safeGetStorage('rkPendingCloudSync',{}),pendingBase=safeGetStorage('rkPendingCloudBase',{});
-            for(const [localKey,value] of entries){
-                const cloudKey=CLOUD_KEY_MAP[localKey];
-                if(!cloudKey||cloudKey.includes('/')||Object.prototype.hasOwnProperty.call(updates,cloudKey))return false;
-                updates[cloudKey]=sanitizeCloudValue(cloudKey,value);
-                // A complete atomic batch supersedes older per-dataset queue entries.
-                // Keep its payload only once in rkPendingCloudBatches to avoid localStorage quota failures.
-                delete pending[cloudKey];delete pendingBase[cloudKey];
-            }
-            try{
-                const batches=safeGetStorage('rkPendingCloudBatches',[]);
-                const batchId=(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')
-                    ?globalThis.crypto.randomUUID()
-                    :'rkbatch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-                batches.push({id:batchId,updates,baseline:JSON.parse(JSON.stringify(expectedBaseline||{})),createdAt:new Date().toISOString()});
-                localStorage.setItem('rkPendingCloudSync',JSON.stringify(pending));
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(pendingBase));
-                localStorage.setItem('rkPendingCloudBatches',JSON.stringify(batches));
-                updateRkSyncStatus();
-                return batchId;
-            }catch(error){
-                for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(restoreError){console.error('Offline queue rollback failed:',key,restoreError);}}
-                console.error('Offline inventory batch queue failed:',error);
-                const reason=error&&error.name==='QuotaExceededError'?'फोन की लोकल स्टोरेज जगह भर गई है।':'लोकल Queue सेव नहीं हुई ('+(error&&error.name||'StorageError')+')।';
-                showActionMessage('Dispatch batch सुरक्षित Queue नहीं हुआ: '+reason+' पुराना डेटा सुरक्षित रखा है।','error');
-                return false;
-            }
-        }
-        // Keep local writes immediate, then mirror only non-secret datasets to Firebase.
+        // Mirror API-confirmed cache writes to Firebase without creating new offline queue entries.
+        // Critical business transactions use safeSetStorageBatchAndConfirmCloud and await its confirmation.
         function syncToCloud(key, value) {
             if (applyingCloudSnapshot || globalThis.__rkAtomicCloudBatchInProgress) return Promise.resolve(false);
             const cloudKey = CLOUD_KEY_MAP[key];
             if (!cloudKey) return Promise.resolve(false);
+            if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) {
+                updateRkSyncStatus();
+                showActionMessage('इंटरनेट या Firebase Admin कनेक्शन उपलब्ध नहीं है। नया डेटा Offline Queue में नहीं डाला गया।','error');
+                return Promise.resolve(false);
+            }
             const safeValue = sanitizeCloudValue(cloudKey, value);
             const expectedBaseline=safeGetStorage('rkCloudSyncBaseline',{});
-            try {
-                const q=safeGetStorage('rkPendingCloudSync',{});q[cloudKey]=safeValue;localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));
-                const queuedBase=safeGetStorage('rkPendingCloudBase',{});
-                if(!Object.prototype.hasOwnProperty.call(queuedBase,cloudKey)&&Object.prototype.hasOwnProperty.call(expectedBaseline,cloudKey))queuedBase[cloudKey]=expectedBaseline[cloudKey];
-                localStorage.setItem('rkPendingCloudBase',JSON.stringify(queuedBase));
-            } catch (_) {}
             updateRkSyncStatus();
-            if (!firebaseConfig.databaseURL || !navigator.onLine || !window.firebase || !firebase.apps.length || !firebase.auth().currentUser) return Promise.resolve(false);
             return commitCloudSyncUpdates({[cloudKey]:safeValue},expectedBaseline).then(result=>{
                 if(!result.committed){
                     updateRkSyncStatus();
-                    showActionMessage('दूसरे डिवाइस के बदलाव से टकराव है। Firebase सेव की पुष्टि नहीं हुई; इस बदलाव को सफल न मानें और डेटा मिलान के बाद दोबारा प्रयास करें।','error');
+                    showActionMessage('दूसरे डिवाइस के बदलाव से टकराव है। Firebase सेव की पुष्टि नहीं हुई; डेटा मिलान के बाद दोबारा प्रयास करें।','error');
                     return false;
                 }
                 const committedValue=Object.prototype.hasOwnProperty.call(result.values||{},cloudKey)?result.values[cloudKey]:safeValue;
                 const localMerged=persistMergedCloudValue(cloudKey,safeValue,committedValue);
-                const q=safeGetStorage('rkPendingCloudSync',{});
-                if(Object.prototype.hasOwnProperty.call(q,cloudKey)&&
-                   (stableCloudJson(q[cloudKey])===stableCloudJson(safeValue)||stableCloudJson(q[cloudKey])===stableCloudJson(committedValue))){
-                    delete q[cloudKey];
-                    const queuedBase=safeGetStorage('rkPendingCloudBase',{});delete queuedBase[cloudKey];localStorage.setItem('rkPendingCloudBase',JSON.stringify(queuedBase));
-                }
-                localStorage.setItem('rkPendingCloudSync',JSON.stringify(q));
                 if(localMerged&&typeof loadAllFirebaseData==='function')loadAllFirebaseData();
-                updateRkSyncStatus();return true;
+                updateRkSyncStatus();
+                return true;
             }).catch(error=>{
                 console.error('Firebase write failed:',key,error);
                 updateRkSyncStatus();
-                showActionMessage('Firebase सेव की पुष्टि नहीं हुई। बदलाव सफल नहीं माना गया; कृपया स्थिति जाँचकर दोबारा प्रयास करें।','error');return false;
+                showActionMessage('Firebase सेव की पुष्टि नहीं हुई। बदलाव को सफल नहीं माना गया; कृपया स्थिति जाँचें।','error');
+                return false;
             });
         }
         window.addEventListener('online', updateRkSyncStatus);
