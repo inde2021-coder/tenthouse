@@ -11083,23 +11083,29 @@ html body #printableSlipArea :is(*:hover,*:focus){
 }
 </style>
 <style id="rk-customer-hero-mobile-viewport-fix-2026-12-18">
-/* Mobile home: let the uploaded hero occupy the space below the shop header and marquee.
-   The background image is absolutely positioned, so it cannot provide intrinsic height. */
+/* Mobile customer Home: the hero is a flex child below the shop header and marquee.
+   Target the real hero element directly; do not depend on the optional image class. */
 @media (max-width:760px){
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image{
+  #customerFirstPortal.rk-view-home .customer-scroll-wrap{
+    min-height:0!important;
+  }
+  #customerFirstPortal.rk-view-home #rkPortalHome{
     box-sizing:border-box!important;
+    display:grid!important;
     flex:1 0 auto!important;
-    min-height:clamp(420px,calc(100svh - 210px),1100px)!important;
+    align-self:stretch!important;
+    width:100%!important;
+    min-height:clamp(420px,calc(100dvh - 300px),1100px)!important;
     height:auto!important;
     align-content:center!important;
     grid-template-columns:minmax(0,1fr)!important;
     padding:clamp(20px,5vw,30px) 14px!important;
     gap:12px!important;
   }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image .rk-hero-copy{
+  #customerFirstPortal.rk-view-home #rkPortalHome .rk-hero-copy{
     width:100%!important;max-width:100%!important;min-width:0!important;
   }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image .rk-hero-actions{
+  #customerFirstPortal.rk-view-home #rkPortalHome .rk-hero-actions{
     width:100%!important;max-width:100%!important;justify-content:center!important;
   }
 }
