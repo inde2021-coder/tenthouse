@@ -1445,20 +1445,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 <button type="button" class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView('booking')"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> बुकिंग करें</button>
 <button type="button" class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView('track')"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> पुरानी बुकिंग खोजें</button>
 </div><div class="rk-hero-trust"><span><i class="fa-solid fa-shield-heart"></i> भरोसेमंद किराया सेवा</span><span><i class="fa-solid fa-calendar-check"></i> आसान बुकिंग</span></div></div>
-<div class="rk-hero-art"><div class="rk-hero-carousel" id="rkHeroCarousel" aria-roledescription="carousel" aria-label="किराये के टेंट और बर्तन के सामान की तस्वीरें">
- <img class="rk-hero-image" id="rkHeroSlideImage" src="./bartan-hero.svg" alt="स्टील थाली, प्लेट, कटोरी और समारोह के बर्तन" width="600" height="260" loading="eager" fetchpriority="high">
- <span class="rk-hero-slide-caption" id="rkHeroSlideCaption" aria-live="polite">समारोह के लिए स्टील बर्तन</span>
- <button class="rk-hero-carousel-arrow rk-hero-carousel-prev" type="button" data-rk-carousel-step="-1" aria-label="पिछली तस्वीर">‹</button>
- <div class="rk-hero-carousel-controls" role="group" aria-label="तस्वीर चुनें">
-  <button class="rk-hero-carousel-dot is-active" type="button" data-rk-slide="0" aria-label="तस्वीर 1" aria-current="true"></button>
-  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="1" aria-label="तस्वीर 2"></button>
-  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="2" aria-label="तस्वीर 3"></button>
-  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="3" aria-label="तस्वीर 4"></button>
-  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="4" aria-label="तस्वीर 5"></button>
-  <button class="rk-hero-carousel-dot" type="button" data-rk-slide="5" aria-label="तस्वीर 6"></button>
- </div>
- <button class="rk-hero-carousel-arrow rk-hero-carousel-next" type="button" data-rk-carousel-step="1" aria-label="अगली तस्वीर">›</button>
-</div></div>
 <div class="rk-hero-bottomline"><span>RADHE KRISHN TENT HOUSE</span><span>आपका समारोह, हमारी जिम्मेदारी</span></div></section>
             <div class="rk-customer-shell">
                 <button type="button" class="rk-booking-back-home" onclick="setCustomerPanelView('home')" aria-label="मुख्य पेज पर वापस जाएँ"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> मुख्य पेज पर वापस जाएँ</button>
@@ -2894,6 +2880,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     'Phone Number: '+(data.phoneNumber?.ok?'Connected':'Failed / Not checked'),
                     'Phone: '+(data.phoneNumber?.displayPhoneNumber||'Not verified'),
                     'Meta error: '+(data.phoneNumber?.error?.message||'None'),
+                    'Meta error code/subcode: '+(data.phoneNumber?.error?.code??'-')+'/'+(data.phoneNumber?.error?.errorSubcode??'-'),
                     'PDF sending: '+(data.pdfSendReady?'READY':'NOT READY'),
                     'Firebase Storage archive: '+(data.pdfArchiveReady?'READY':'BUCKET MISSING / ACCESS DENIED'),
                     'Storage bucket: '+(data.storage?.bucket||'-'),
@@ -9855,45 +9842,7 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal #rkCustomerConnect
  if(root&&dot&&dot.parentElement!==root)root.appendChild(dot);
 })();
 </script>
-<script id="rk-customer-utensil-carousel">
-(function(){
- const root=document.getElementById('rkHeroCarousel');
- const image=document.getElementById('rkHeroSlideImage');
- const caption=document.getElementById('rkHeroSlideCaption');
- if(!root||!image||root.dataset.initialized==='true')return;
- root.dataset.initialized='true';
- const slides=[
-  {src:'./bartan-hero.svg',alt:'समारोह के लिए स्टील बर्तन और थाली का सेट',label:'समारोह के लिए स्टील बर्तन'},
-  {src:'./bartan-slide-plates.svg',alt:'स्टील थाली, प्लेट और कटोरी का किराये का सेट',label:'स्टील थाली, प्लेट और कटोरी'},
-  {src:'./bartan-slide-glassware.svg',alt:'स्टील गिलास और पानी के ग्लास',label:'स्टील गिलास और ग्लास सेट'},
-  {src:'./bartan-slide-cookware.svg',alt:'बड़ी कड़ाही, भगोने और ढक्कन वाले बर्तन',label:'बड़ी कड़ाही और भगोने'},
-  {src:'./bartan-slide-serving.svg',alt:'सर्विंग चम्मच, कलछी और स्टील बाल्टी',label:'चम्मच, कलछी और सर्विंग सेट'},
-  {src:'./bartan-slide-jugs.svg',alt:'पानी के जग, स्टील बाल्टी और बड़े कंटेनर',label:'पानी के जग और बड़े कंटेनर'}
- ];
- const dots=[...root.querySelectorAll('[data-rk-slide]')];
- let active=0,timer=null;
- const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function show(index){
-  active=(index+slides.length)%slides.length;
-  const slide=slides[active];
-  image.style.opacity='.18';
-  const preload=new Image();
-  preload.onload=()=>{image.src=slide.src;image.alt=slide.alt;image.style.opacity='1';};
-  preload.onerror=()=>{image.src='./bartan-hero.svg';image.alt='समारोह के लिए स्टील बर्तन';image.style.opacity='1';};
-  preload.src=slide.src;
-  if(caption)caption.textContent=slide.label;
-  dots.forEach((dot,i)=>{const selected=i===active;dot.classList.toggle('is-active',selected);if(selected)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
- }
- function stop(){if(timer){clearInterval(timer);timer=null;}}
- function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),4800);}
- root.querySelectorAll('[data-rk-carousel-step]').forEach(button=>button.addEventListener('click',()=>{show(active+Number(button.dataset.rkCarouselStep||0));start();}));
- dots.forEach((dot)=>dot.addEventListener('click',()=>{show(Number(dot.dataset.rkSlide));start();}));
- root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
- root.addEventListener('focusin',stop);root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget))start();});
- document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
- show(0);start();
-})();
-</script>
+
 
 
 
@@ -10860,4 +10809,10 @@ html body #printableSlipArea :is(.rk-return-slip,.rk-dispatch-slip) .rk-print-st
 }
 </style>
 
+<style id="rk-single-customer-hero-keep-settings-carousel">
+/* Remove the built-in automatic utensil slideshow. Keep the Admin Settings
+   uploaded-photo hero background/rotation as the only customer hero imagery. */
+#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important}
+#customerFirstPortal .rk-customer-hero .rk-hero-art{display:none!important}
+</style>
 </body></html>
