@@ -2549,16 +2549,17 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
   if (booking.status === 'Returned' && finalReturnEntries.length !== 1) return 'Returned स्थिति के लिए FINAL Return entry आवश्यक है।';
   if (finalReturnEntries.length === 1) {
     const finalDate = String(finalReturnEntries[0].date || '');
-    const latestReturnDate = returnEntries.map(entry => String(entry?.date || '')).sort().at(-1) || '';
+    const latestNonRecoveryDate = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() !== 'MISSING_RECOVERY').map(entry => String(entry?.date || '')).sort().at(-1) || '';
     if (booking.status !== 'Returned') return 'FINAL Return के साथ Booking स्थिति Returned होनी चाहिए।';
-    if (latestReturnDate !== finalDate) return 'FINAL Return सबसे अंतिम Return तारीख पर दर्ज होना चाहिए।';
+    if (latestNonRecoveryDate !== finalDate) return 'FINAL Return सबसे अंतिम सामान्य Return तारीख पर दर्ज होना चाहिए।';
     if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख FINAL Return entry से मेल नहीं खाती।';
     if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय FINAL Return entry की तारीख से मेल नहीं खाता।';
-    if (String(booking.lastReturnDate || '') !== latestReturnDate) return 'अंतिम Return तारीख Return entries से मेल नहीं खाती।';
+
     for (let index = 0; index < items.length; index++) {
       const returned = Math.max(0, Number(items[index].returnedQty) || 0);
       const missing = Math.max(0, Number(items[index].missingQty) || 0);
-      if (returned + missing !== dispatched[index]) return 'FINAL Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।';
+      if (returned !== returnedInEntries[index]) return 'FINAL Return में दर्ज वास्तविक लौटाई गई मात्रा Booking की returned quantity से मेल नहीं खाती।';
+      if (returned + missing !== dispatched[index]) return 'FINAL Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।'
     }
   }
   if (booking.fullyReturnedAt) {

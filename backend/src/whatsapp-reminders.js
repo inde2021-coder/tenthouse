@@ -26,8 +26,7 @@ export function getWhatsAppPaymentReminderStages(booking, todayValue) {
   const authoritativeFinalReturn = Boolean(finalReturnDate && status === 'returned'
     && String(booking.actualReturnDate || '') === finalDay
     && String(booking.fullyReturnedAt || '').slice(0, 10) === finalDay
-    && String(booking.lastReturnDate || '') === finalDay
-    && booking.returnEntries.every(entry => String(entry?.date || '') <= finalDay));
+    && booking.returnEntries.every(entry => String(entry?.mode || '').toUpperCase() === 'MISSING_RECOVERY' || String(entry?.date || '') <= finalDay));
   if (!today) return [];
   const stages = [];
   const dispatchedQty = Array.isArray(booking.dispatchEntries)

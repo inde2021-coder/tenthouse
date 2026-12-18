@@ -80,4 +80,5 @@ test('starts 30-day reminders only from one authoritative FINAL return date', ()
   assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, actualReturnDate:'2026-01-09' }, '2026-02-09'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, returnEntries:[{mode:'PARTIAL',date:'2026-01-10',items:[{itemIndex:0,qty:2}]}] }, '2026-02-09'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, returnEntries:[...base.returnEntries,{mode:'PARTIAL',date:'2026-01-11',items:[]}] }, '2026-02-09'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, returnEntries:[...base.returnEntries,{mode:'MISSING_RECOVERY',date:'2026-01-20',items:[]}] }, '2026-02-09'), ['after-return-30d']);
 });
