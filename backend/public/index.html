@@ -3726,7 +3726,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                     img.onerror = () => reject(new Error('इमेज खुल नहीं सकी।'));
                     img.onload = () => {
                         try {
-                            const maxSide = 1280;
+                            const maxSide = 1920;
                             const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
                             const canvas = document.createElement('canvas');
                             canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
@@ -3734,10 +3734,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             const ctx = canvas.getContext('2d');
                             if (!ctx) throw new Error('Canvas उपलब्ध नहीं है');
                             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                            let quality = 0.68;
+                            let quality = 0.84;
                             let dataUrl = canvas.toDataURL('image/jpeg', quality);
-                            while (dataUrl.length > 450000 && quality > 0.42) {
-                                quality = Math.max(0.42, quality - 0.07);
+                            while (dataUrl.length > 450000 && quality > 0.50) {
+                                quality = Math.max(0.50, quality - 0.04);
                                 dataUrl = canvas.toDataURL('image/jpeg', quality);
                             }
                             if (dataUrl.length > 450000) throw new Error('फोटो बहुत बड़ी है; छोटी फोटो चुनें।');
@@ -7182,6 +7182,76 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
   object-fit:contain!important;
   object-position:center center!important;
   background-color:rgba(7,15,30,.72)!important;
+}
+</style>
+
+<style id="rk-customer-hero-hd-clarity-2026-12-18">
+/* HD uploaded hero: full image, full opacity, no blur/filter veil. */
+#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
+  object-fit:contain!important;
+  object-position:center center!important;
+  opacity:1!important;
+  filter:none!important;
+  image-rendering:auto!important;
+  background:#07152a!important;
+  -webkit-filter:none!important;
+  transform:none!important;
+}
+/* Clean, high-contrast hero copy; remove decorative/repeated text. */
+#customerFirstPortal .rk-customer-hero .rk-hero-copy{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:900px!important;
+  padding:clamp(16px,2.4vw,28px)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  border-radius:18px!important;
+  background:rgba(4,16,34,.84)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.3)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#customerFirstPortal .rk-hero-kicker,
+#customerFirstPortal .rk-hero-eyebrow,
+#customerFirstPortal .rk-hero-trust,
+#customerFirstPortal .rk-hero-bottomline,
+#customerFirstPortal .rk-hero-description{display:none!important}
+#customerFirstPortal .rk-hero-title{
+  margin:0 0 18px!important;
+  color:#fff!important;
+  font-size:clamp(30px,4.5vw,54px)!important;
+  font-weight:950!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+  text-shadow:0 2px 3px rgba(0,0,0,.95),0 5px 16px rgba(0,0,0,.75)!important;
+}
+#customerFirstPortal .rk-hero-title em{
+  color:#ffe08a!important;
+  font-style:normal!important;
+  text-shadow:0 2px 3px rgba(0,0,0,.95),0 4px 12px rgba(0,0,0,.7)!important;
+}
+#customerFirstPortal .rk-hero-actions{gap:12px!important;flex-wrap:wrap!important}
+#customerFirstPortal .rk-hero-cta{
+  color:#101827!important;
+  font-weight:900!important;
+  text-shadow:none!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.35)!important;
+}
+#customerFirstPortal .rk-hero-marquee{
+  border:1px solid #64d8f5!important;
+  background:#061a31!important;
+  color:#fff!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.28)!important;
+}
+#customerFirstPortal .rk-hero-marquee-track span{
+  color:#fff2b8!important;
+  font-weight:900!important;
+  text-shadow:0 1px 2px #000!important;
+}
+@media(max-width:720px){
+  #customerFirstPortal .rk-customer-hero .rk-hero-copy{padding:15px!important}
+  #customerFirstPortal .rk-hero-title{font-size:clamp(27px,7.4vw,38px)!important}
+  #customerFirstPortal .rk-hero-actions{justify-content:center!important}
+  #customerFirstPortal .rk-hero-cta{min-height:44px!important;padding:0 16px!important}
 }
 </style>
 </body></html>';
