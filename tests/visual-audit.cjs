@@ -233,6 +233,8 @@ fs.mkdirSync(outputDir, { recursive: true });
       // The customer search and booking return controls are safe navigation-only actions.
       let searchCaptured = false;
       let bookingSearchLayout = null;
+      // Expected Firebase-blocked fixture warnings must not intercept navigation clicks.
+      await page.locator('#actionToast').evaluate(el => { if (el) el.classList.remove('show'); }).catch(() => {});
       const searchButton = page.getByRole('button', { name: /पुरानी बुकिंग खोज/ }).first();
       if (await searchButton.count() && await searchButton.isVisible()) {
         await searchButton.click({ timeout: 5000 });
