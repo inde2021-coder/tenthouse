@@ -230,6 +230,10 @@ fs.mkdirSync(outputDir, { recursive: true });
         }
       }
 
+      // Dismiss transient Firebase error toasts from the offline visual-audit fixture.
+      // They are unrelated to layout and can otherwise intercept the navigation click.
+      await page.locator('#actionToast.show').evaluateAll(elements => elements.forEach(element => element.classList.remove('show')));
+
       // The customer search and booking return controls are safe navigation-only actions.
       let searchCaptured = false;
       let bookingSearchLayout = null;

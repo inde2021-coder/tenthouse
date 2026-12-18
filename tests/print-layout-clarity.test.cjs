@@ -43,3 +43,20 @@ test('preview hover and focus effects are disabled for business documents',()=>{
  assert.match(css,/transform:none!important/);
  assert.match(css,/animation:none!important/);
 });
+
+test('final print cascade keeps dispatch and return tables inside landscape paper',()=>{
+ const finalId='rk-print-layout-final-cascade-2026-12-18';
+ const finalStart=html.lastIndexOf('<style id="'+finalId+'">');
+ const finalEnd=html.indexOf('</style>',finalStart);
+ const finalCss=html.slice(finalStart,finalEnd);
+ assert.ok(finalStart>0&&finalEnd>finalStart);
+ assert.ok(finalCss.includes('rk-dispatch-slip>table:nth-of-type(3)'));
+ assert.ok(finalCss.includes('rk-return-slip>table:nth-of-type(3)'));
+ assert.match(finalCss,/table-layout:fixed!important/);
+ assert.match(finalCss,/overflow-wrap:anywhere!important/);
+ assert.match(finalCss,/min-height:76px!important/);
+ assert.ok(finalCss.includes('nth-child(6){width:19%!important}'));
+ assert.match(finalCss,/@page rk-invoice\{size:A4 portrait/);
+ assert.match(finalCss,/@page rk-slip-landscape\{size:A4 landscape/);
+ assert.ok(finalCss.includes('.rk-rental-invoice{page:rk-invoice}'));
+});

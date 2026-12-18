@@ -1,10 +1,12 @@
 name: Tenthouse visual audit
+# Print layout regression review branch trigger (rerun after selector correction).
 
 on:
   workflow_dispatch:
   push:
     branches:
       - audit/visual-functional-completion-2026-12-16
+      - fix/print-document-layout-audit
 
 permissions:
   contents: read
