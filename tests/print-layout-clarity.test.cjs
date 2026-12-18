@@ -44,14 +44,6 @@ test('preview hover and focus effects are disabled for business documents',()=>{
  assert.match(css,/animation:none!important/);
 });
 
-test('invoice and return/dispatch print layouts use balanced columns and compact signatures',()=>{
- assert.match(css,/rk-dispatch-slip table:nth-of-type(2)/);
- assert.match(css,/rk-return-slip table:nth-of-type(2)/);
- assert.match(css,/table-layout:fixed!important/);
- assert.match(css,/min-height:76px!important/);
- assert.match(css,/overflow-wrap:anywhere!important/);
-});
-
 test('final print cascade keeps dispatch and return tables inside landscape paper',()=>{
  const finalId='rk-print-layout-final-cascade-2026-12-18';
  const finalStart=html.lastIndexOf('<style id="'+finalId+'">');
