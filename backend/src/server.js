@@ -1780,7 +1780,7 @@ app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const supplied = extractBearerToken(req.header('authorization'));
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.sendStatus(401);
-  await runWhatsAppOutboxSweep(res);
+  await handleWhatsAppOutboxSweep(req,res);
 });
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
   const token = extractBearerToken(req.header('authorization'));
