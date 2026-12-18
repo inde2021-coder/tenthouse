@@ -32,6 +32,7 @@ import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
+import { createWhatsAppOutboxDocumentDownloadHandler } from './whatsapp-outbox-document-route.js';
 import { isWhatsAppOutboxAutomationEnabled } from './whatsapp-automation.js';
 import { createWhatsAppOutboxSweepHandler } from './whatsapp-automation-route.js';
 
@@ -1158,6 +1159,29 @@ async function uploadWhatsAppDocumentMedia(buffer, filename, phoneIdOverride) {
   if(!response.ok||!data.id)throw buildWhatsAppProviderError(data,response.status);
   return data.id;
 }
+async function downloadWhatsAppOutboxDocument(item) {
+  const document = item?.document || {};
+  const storagePath = String(document.storagePath || '');
+  if (document.archiveSaved === true && /^whatsapp-documents\\/[A-Za-z0-9_-]+\\/(?:booking-slip|invoice|dispatch-slip|return-slip|quotation|tax-invoice)\\/[a-f0-9]{64}\\.pdf$/i.test(storagePath)) {
+    const [buffer] = await getStorage(adminApp).bucket(firebaseStorageBucketName() || undefined).file(storagePath).download();
+    return buffer;
+  }
+  const mediaId = String(document.mediaId || '').trim();
+  const token = String(process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  if (!mediaId || !token) throw new Error('PDF Meta media is unavailable and no Firebase archive exists.');
+  const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
+  const metadataResponse = await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(mediaId)}`, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000)
+  });
+  const metadata = await metadataResponse.json().catch(() => ({}));
+  if (!metadataResponse.ok || !metadata.url) throw buildWhatsAppProviderError(metadata, metadataResponse.status);
+  const fileResponse = await fetch(metadata.url, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30000)
+  });
+  if (!fileResponse.ok) throw new Error('Meta PDF media download failed with HTTP ' + fileResponse.status + '.');
+  return Buffer.from(await fileResponse.arrayBuffer());
+}
+
 async function sendWhatsAppDocument(to, mediaId, filename, caption='', phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
@@ -1872,6 +1896,7 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
       .slice(0,200)
       .map(item=>({
         id:item.id, to:item.to||'', body:item.body||'', toLast4:String(item.to||'').slice(-4), status:item.status,
+        documentAvailable:!!item.document?.mediaId, documentType:item.document?.documentType||'', filename:item.document?.filename||'document.pdf',
         attempts:Number(item.attempts||0), lastError:item.lastError||'',
         providerMessageId:item.providerMessageId||null,
         createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
@@ -1882,6 +1907,9 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
 });
 app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, createWhatsAppOutboxManualRetryHandler({
   storeGet, storeTransitionRecord, deliverWhatsAppOutboxItem, appendAuditEvent, getWhatsAppManualRetryAuditStatus
+}));
+app.get('/api/whatsapp/outbox/:id/document', authAdmin, requireDurableStore, createWhatsAppOutboxDocumentDownloadHandler({
+  storeGet, downloadDocument: downloadWhatsAppOutboxDocument
 }));
 
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
