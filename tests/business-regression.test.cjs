@@ -1090,6 +1090,8 @@ test('customer header buttons are removed without removing booking and tracker c
   assert.ok(html.includes("function setCustomerPanelView(view)"));
   assert.ok(html.includes("!['home','booking','track','developer'].includes(view)"), 'existing customer views remain supported');
   assert.ok(html.includes('id="rkDeveloperDetails"'), 'developer details remain in the portal');
+  assert.ok(html.includes("show('.rk-customer-shell','block',true);"), 'customer shell remains visible on home so its footer can render');
+  assert.ok(html.includes("show('.rk-developer-footer,#rkDeveloperDetails',(view==='home'||view==='developer')?'grid':'none',view==='home'||view==='developer');"), 'developer details are visible on home and developer views');
   assert.ok(html.includes('<form class="rk-customer-form"'), 'customer booking form remains available');
   assert.ok(html.includes('class="rk-hero-cta rk-hero-booking-cta"') && html.includes('class="rk-hero-cta rk-hero-search-cta"'), 'hero booking call-to-action remains available');
   assert.ok(!html.includes('<nav class="rk-reference-nav"'), 'all four customer header navigation buttons are removed');
