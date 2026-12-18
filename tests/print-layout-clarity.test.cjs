@@ -56,5 +56,7 @@ test('final print cascade keeps dispatch and return tables inside landscape pape
  assert.match(finalCss,/overflow-wrap:anywhere!important/);
  assert.match(finalCss,/min-height:76px!important/);
  assert.ok(finalCss.includes('nth-child(6){width:19%!important}'));
- assert.match(finalCss,/@page\{size:A4 landscape/);
+ assert.match(finalCss,/@page rk-invoice\{size:A4 portrait/);
+ assert.match(finalCss,/@page rk-slip-landscape\{size:A4 landscape/);
+ assert.ok(finalCss.includes('.rk-rental-invoice{page:rk-invoice}'));
 });
