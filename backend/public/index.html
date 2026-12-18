@@ -11559,3 +11559,26 @@ html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-cta{
 </style>
 
 </body></html>
+<style id="rk-customer-hero-remove-overlay-copy-2026-12-18">
+/* Uploaded hero photo must remain unobstructed: remove the headline and
+   decorative two-line copy that consume the visible photo area. Keep booking
+   actions visible and preserve the uploaded image at its natural aspect ratio. */
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-title,
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-description{
+  display:none!important;
+  visibility:hidden!important;
+  margin:0!important;
+  padding:0!important;
+  max-height:0!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+  gap:0!important;
+  padding:0!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+</style>
