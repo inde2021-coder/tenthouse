@@ -3833,7 +3833,7 @@ test('customer portal shows only a connectivity dot and keeps the Hindi shop nam
   const portal = html.slice(start, end);
   assert.match(portal, /id="rkCustomerConnectionDot"/);
   assert.match(portal, /class="rk-customer-connection-dot"/);
-  assert.match(portal, /id="displayShopName">राधे कृष्ण टेंट हाउस/);
+  assert.match(portal, /id="displayShopName">श्री राधे कृष्ण टेंट हाउस/);
   assert.doesNotMatch(portal, /Online Local Mode|ऑनलाइन लोकल मोड/i);
   assert.match(html, /navigator\.onLine!==false/);
   assert.match(html, /rk-customer-connection-dot\.is-offline/);
