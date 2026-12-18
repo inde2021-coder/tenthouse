@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { getWhatsAppPaymentReminderStages, getWhatsAppPaymentReminderDelivery } from '../src/whatsapp-reminders.js';
 
 test('sends a payment reminder three days before the event only after actual dispatch', () => {
-  const notTaken = { id: 'b-1', status: 'confirmed', date: '2026-12-20', returnDate: '2026-12-21', dispatchEntries: [] };
+  const notTaken = { id: 'b-1', status: 'confirmed', confirmedAt: '2026-12-01T10:00:00.000Z', date: '2026-12-20', returnDate: '2026-12-21', dispatchEntries: [] };
   const taken = { ...notTaken, dispatchEntries: [{ itemIndex: 0, qty: 2, date: '2026-12-17' }] };
   assert.deepEqual(getWhatsAppPaymentReminderStages(notTaken, '2026-12-17'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages(taken, '2026-12-17'), ['before-event-3d']);
@@ -12,13 +12,13 @@ test('sends a payment reminder three days before the event only after actual dis
   assert.deepEqual(getWhatsAppPaymentReminderStages(taken, '2026-12-18'), []);
 });
 test('does not send a reminder on the day after return', () => {
-  const booking = { id: 'b-2', status: 'confirmed', date: '2026-12-10', returnDate: '2026-12-16', dispatchEntries: [{ qty: 1 }] };
+  const booking = { id: 'b-2', status: 'confirmed', confirmedAt: '2026-12-01T10:00:00.000Z', date: '2026-12-10', returnDate: '2026-12-16', dispatchEntries: [{ qty: 1 }] };
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-17'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-16'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-18'), []);
 });
 test('continues reminders every 30 days after return, without a next-day reminder', () => {
-  const booking = { id: 'b-3', status: 'confirmed', date: '2026-01-01', returnDate: '2026-01-01', dispatchEntries: [{ qty: 1 }] };
+  const booking = { id: 'b-3', status: 'confirmed', confirmedAt: '2025-12-01T10:00:00.000Z', date: '2026-01-01', returnDate: '2026-01-01', dispatchEntries: [{ qty: 1 }] };
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-01-02'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-01-31'), ['after-return-30d']);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-03-02'), ['after-return-60d']);
@@ -60,4 +60,24 @@ test('reminder sweep queues every due stage with a durable stage-specific idempo
   assert.match(server, /for \(const stage of stages\)/);
   assert.match(server, /automatic-payment-reminder-' \+ stage/);
   assert.match(server, /getWhatsAppPaymentReminderDelivery\(queued, existingOutboxItem\)/);
+});
+
+test('requires explicit Admin approval evidence before any automatic reminder', () => {
+  const base = { id:'approved-1', status:'Confirmed', confirmedAt:'2026-12-01T10:00:00.000Z', date:'2026-12-20', returnDate:'2026-12-21', dispatchEntries:[{qty:1,date:'2026-12-17'}] };
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, confirmedAt:undefined }, '2026-12-17'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, status:'Pending' }, '2026-12-17'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(base, '2026-12-17'), ['before-event-3d']);
+});
+test('starts 30-day reminders only from one authoritative FINAL return date', () => {
+  const base = {
+    id:'final-1', status:'Returned', confirmedAt:'2026-12-01T10:00:00.000Z',
+    date:'2026-01-01', returnDate:'2026-01-05',
+    dispatchEntries:[{qty:2,date:'2026-01-01'}],
+    returnEntries:[{mode:'FINAL',date:'2026-01-10',items:[{itemIndex:0,qty:2}]}],
+    actualReturnDate:'2026-01-10', lastReturnDate:'2026-01-10', fullyReturnedAt:'2026-01-10'
+  };
+  assert.deepEqual(getWhatsAppPaymentReminderStages(base, '2026-02-09'), ['after-return-30d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, actualReturnDate:'2026-01-09' }, '2026-02-09'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, returnEntries:[{mode:'PARTIAL',date:'2026-01-10',items:[{itemIndex:0,qty:2}]}] }, '2026-02-09'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...base, returnEntries:[...base.returnEntries,{mode:'PARTIAL',date:'2026-01-11',items:[]}] }, '2026-02-09'), []);
 });

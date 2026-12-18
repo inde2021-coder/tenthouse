@@ -19,7 +19,7 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents, getWhatsAppManualRetryAuditStatus } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
@@ -31,6 +31,7 @@ import { getBusinessDate } from './business-date.js';
 import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
+import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1869,21 +1870,9 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
     res.set('Cache-Control','no-store').json({messages});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
-app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^[a-f0-9]{64}$/i.test(req.params.id))return res.status(400).json({error:'Invalid WhatsApp outbox ID.'});
-  try {
-    const path='erpData/whatsappOutbox/'+req.params.id;
-    const previous=await storeGet(path);
-    const item=await storeTransitionRecord(path,
-      current=>!!current && ['dead-letter','retry','failed'].includes(String(current.status||'')),
-      current=>({...current,status:'retry',attempts:0,nextAttemptAt:new Date().toISOString(),lastError:'',updatedAt:new Date().toISOString()})
-    );
-    if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
-    const result=await deliverWhatsAppOutboxItem(req.params.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:result.sent?'sent':'retry'},note:'Admin manually retried WhatsApp outbox message'});
-    res.json({ok:true,result});
-  } catch(error) { res.status(503).json({error:error.message}); }
-});
+app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, createWhatsAppOutboxManualRetryHandler({
+  storeGet, storeTransitionRecord, deliverWhatsAppOutboxItem, appendAuditEvent, getWhatsAppManualRetryAuditStatus
+}));
 
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
@@ -2555,6 +2544,23 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
     if (returned < returnedInEntries[index]) return 'Return entries और Booking की returned quantity में अंतर है।';
     if (missing > dispatched[index] - returned) return 'Missing मात्रा Dispatch के बाद बची हुई मात्रा से अधिक नहीं हो सकती।';
   }
+  const finalReturnEntries = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL');
+  if (finalReturnEntries.length > 1) return 'एक Booking में केवल एक authoritative Final Return रिकॉर्ड हो सकता है।';
+  if (booking.status === 'Returned' && finalReturnEntries.length !== 1) return 'Returned स्थिति के लिए FINAL Return entry आवश्यक है।';
+  if (finalReturnEntries.length === 1) {
+    const finalDate = String(finalReturnEntries[0].date || '');
+    const latestReturnDate = returnEntries.map(entry => String(entry?.date || '')).sort().at(-1) || '';
+    if (booking.status !== 'Returned') return 'FINAL Return के साथ Booking स्थिति Returned होनी चाहिए।';
+    if (latestReturnDate !== finalDate) return 'FINAL Return सबसे अंतिम Return तारीख पर दर्ज होना चाहिए।';
+    if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख FINAL Return entry से मेल नहीं खाती।';
+    if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय FINAL Return entry की तारीख से मेल नहीं खाता।';
+    if (String(booking.lastReturnDate || '') !== latestReturnDate) return 'अंतिम Return तारीख Return entries से मेल नहीं खाती।';
+    for (let index = 0; index < items.length; index++) {
+      const returned = Math.max(0, Number(items[index].returnedQty) || 0);
+      const missing = Math.max(0, Number(items[index].missingQty) || 0);
+      if (returned + missing !== dispatched[index]) return 'FINAL Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।';
+    }
+  }
   if (booking.fullyReturnedAt) {
     if (booking.status !== 'Returned') return 'पूरी वापसी का समय केवल Returned स्थिति में दर्ज हो सकता है।';
     for (let index = 0; index < items.length; index++) {
@@ -2611,6 +2617,15 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     const existingWorkflowBooking = await storeGet(path);
     if (!existingWorkflowBooking) return res.status(404).json({error:'Customer booking not found.'});
     if (String(existingWorkflowBooking.source || 'customer-portal') !== parsed.data.source) return res.status(409).json({error:'Booking Source does not match this record.'});
+    if (Array.isArray(parsed.data.returnEntries)) {
+      const finals = parsed.data.returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL');
+      if (finals.length === 1) {
+        const date = String(finals[0].date || '');
+        parsed.data.actualReturnDate = date;
+        parsed.data.lastReturnDate = parsed.data.returnEntries.map(entry => String(entry?.date || '')).sort().at(-1) || '';
+        parsed.data.fullyReturnedAt = date;
+      }
+    }
     const candidateWorkflowBooking = { ...existingWorkflowBooking, ...parsed.data };
     let workflowReservationPrepared = false;
     if (activeStockReservationStatuses.has(String(candidateWorkflowBooking.status || ''))) {

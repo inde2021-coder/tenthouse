@@ -16,18 +16,26 @@ function dayDifference(later, earlier) {
 export function getWhatsAppPaymentReminderStages(booking, todayValue) {
   if (!booking || typeof booking !== 'object') return [];
   const status = String(booking.status || '').trim().toLowerCase();
-  if (['pending approval', 'pending-confirmation', 'rejected', 'cancelled', 'canceled'].includes(status)) return [];
+  if (!booking.confirmedAt || ['pending approval', 'pending-confirmation', 'pending', 'rejected', 'cancelled', 'canceled'].includes(status)) return [];
   const today = parseIsoDay(todayValue);
   const eventDate = parseIsoDay(booking.date);
-  const returnDate = parseIsoDay(booking.returnDate);
+  const finalEntries = Array.isArray(booking.returnEntries) ? booking.returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL') : [];
+  const finalEntry = finalEntries.length === 1 ? finalEntries[0] : null;
+  const finalDay = String(finalEntry?.date || '');
+  const finalReturnDate = parseIsoDay(finalDay);
+  const authoritativeFinalReturn = Boolean(finalReturnDate && status === 'returned'
+    && String(booking.actualReturnDate || '') === finalDay
+    && String(booking.fullyReturnedAt || '').slice(0, 10) === finalDay
+    && String(booking.lastReturnDate || '') === finalDay
+    && booking.returnEntries.every(entry => String(entry?.date || '') <= finalDay));
   if (!today) return [];
   const stages = [];
   const dispatchedQty = Array.isArray(booking.dispatchEntries)
     ? booking.dispatchEntries.reduce((total, entry) => total + Math.max(0, Number(entry?.qty) || 0), 0)
     : 0;
   if (dispatchedQty > 0 && eventDate && dayDifference(eventDate, today) === 3) stages.push('before-event-3d');
-  if (returnDate) {
-    const daysAfterReturn = dayDifference(today, returnDate);
+  if (authoritativeFinalReturn) {
+    const daysAfterReturn = dayDifference(today, finalReturnDate);
     if (daysAfterReturn >= 30 && daysAfterReturn % 30 === 0) stages.push('after-return-' + daysAfterReturn + 'd');
   }
   return stages;
