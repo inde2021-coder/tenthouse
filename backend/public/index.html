@@ -11326,7 +11326,7 @@ html body #printableSlipArea :is(*:hover,*:focus){
  animation:none!important;transition:none!important;text-shadow:none!important;
 }
 @media print{
- @page{size:A4 landscape;margin:8mm}
+ @page rk-invoice{size:A4 portrait;margin:10mm}\n @page rk-slip-landscape{size:A4 landscape;margin:8mm}\n html body.rk-print-isolated>#printableSlipArea .rk-rental-invoice{page:rk-invoice}\n html body.rk-print-isolated>#printableSlipArea .rk-dispatch-slip,html body.rk-print-isolated>#printableSlipArea .rk-return-slip{page:rk-slip-landscape}
  html body.rk-print-isolated>#printableSlipArea .rk-dispatch-slip>table:nth-of-type(3),
  html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(3){
  width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;
