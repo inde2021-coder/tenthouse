@@ -24,12 +24,14 @@ test('accepts JWT audience array containing configured audience', () => {
   assert.equal(isAllowedGitHubActionsClaims({ ...valid, aud: ['other', 'tenthouse-whatsapp-outbox'] }, now), true);
 });
 
-test('rejects unrelated audience, branch, workflow and event', () => {
+test('rejects unrelated audience, branch, workflow and non-scheduled events', () => {
   for (const patch of [
     { aud: 'wrong-audience' },
     { ref: 'refs/heads/feature' },
     { workflow_ref: 'inde2021-coder/tenthouse/.github/workflows/other.yml@refs/heads/main' },
-    { event_name: 'pull_request' }
+    { event_name: 'pull_request' },
+    { event_name: 'workflow_dispatch' },
+    { event_name: 'push' }
   ]) assert.equal(isAllowedGitHubActionsClaims({ ...valid, ...patch }, now), false);
 });
 
