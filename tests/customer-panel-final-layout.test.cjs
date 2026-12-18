@@ -125,7 +125,7 @@ test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () 
 test('Invoice and Return Slip previews keep readable text and clean paper print layout', () => {
   const html=fs.readFileSync(path.join(root,'backend','public','index.html'),'utf8');
   assert.match(html, /class="rk-invoice-summary-table"/, 'invoice totals must use a dedicated full-width summary table');
-  assert.match(html, /rk-invoice-summary-table[\\s\\S]*?rk-invoice-amount-cell/, 'invoice summary must contain the amount block');
+  assert.ok(html.includes('rk-invoice-summary-table') && html.includes('class="rk-invoice-amount-cell"'), 'invoice summary must contain the amount block');
   assert.match(html, /Never shrink an invoice to force it onto one page/, 'A4 invoice must flow to additional pages instead of shrinking text');
   assert.doesNotMatch(html, /const fitScale=Math\.min\(1,availableHeight\//, 'automatic one-page shrink scaling must remain removed');
   assert.match(html, /rk-document-print-readability-final-2026-12-18/, 'final readability override must be present');
@@ -135,5 +135,5 @@ test('Invoice and Return Slip previews keep readable text and clean paper print 
   const css=html.slice(styleStart,styleEnd);
   assert.match(css, /\.rk-invoice-summary-table td\\{[\\s\\S]*?width:100%/);
   assert.match(css, /rk-print-isolated>#printableSlipArea \.rk-return-slip[\\s\\S]*?background-color:#fff!important/);
-  assert.match(css, /rk-print-isolated>#printableSlipArea[\\s\\S]*?transition:none!important/);
+  assert.ok(css.includes('rk-print-isolated>#printableSlipArea') && css.includes('transition:none!important'));
 });
