@@ -1,5 +1,5 @@
 name: Tenthouse visual audit
-# Print layout regression review branch trigger.
+# Print layout regression review branch trigger (rerun after selector correction).
 
 on:
   workflow_dispatch:
