@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWhatsAppOutboxDocumentDownloadHandler } from '../src/whatsapp-outbox-document-route.js';
 
+const id = 'a'.repeat(64);
 const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(120, 0x20)]);
-const pdf = Buffer.concat([Buffer.from('%PDF-1.7\\n'), Buffer.alloc(120, 0x20)]);
 
 function response() {
   return {
