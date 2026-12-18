@@ -1471,6 +1471,8 @@ test('Admin-uploaded customer hero photo is fully separated from all hero copy i
   assert.match(applyHero, /copyWrap\.appendChild\(copy\)/);
   assert.match(applyHero, /copyWrap\.appendChild\(bottomline\)/);
   assert.match(applyHero, /copyWrap\.remove\(\)/);
+  assert.match(html, /show\('#rkCustomerHeroCopyBelowImage',view==='home'\?'flex':'none',view==='home'\)/);
+  assert.match(html, /hero\.style\.setProperty\('display', 'block', 'important'\)/);
   assert.match(finalLayout, /object-fit:contain!important/);
   assert.match(finalLayout, /#rkCustomerHeroCopyBelowImage/);
   assert.match(finalLayout, /position:relative!important/);
