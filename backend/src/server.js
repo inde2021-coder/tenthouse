@@ -1162,7 +1162,7 @@ async function uploadWhatsAppDocumentMedia(buffer, filename, phoneIdOverride) {
 async function downloadWhatsAppOutboxDocument(item) {
   const document = item?.document || {};
   const storagePath = String(document.storagePath || '');
-  if (document.archiveSaved === true && /^whatsapp-documents\\/[A-Za-z0-9_-]+\\/(?:booking-slip|invoice|dispatch-slip|return-slip|quotation|tax-invoice)\\/[a-f0-9]{64}\\.pdf$/i.test(storagePath)) {
+  if (document.archiveSaved === true && /^whatsapp-documents\/[A-Za-z0-9_-]+\/(?:booking-slip|invoice|dispatch-slip|return-slip|quotation|tax-invoice)\/[a-f0-9]{64}\.pdf$/i.test(storagePath)) {
     const [buffer] = await getStorage(adminApp).bucket(firebaseStorageBucketName() || undefined).file(storagePath).download();
     return buffer;
   }
