@@ -18,13 +18,13 @@ test('Admin Firebase reads subscribe per dataset instead of downloading the whol
 
 test('Firebase child snapshot keeps the mapped local dataset key in scope through initial sync and render', () => {
   const start = html.indexOf('async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot){');
-  const end = html.indexOf('\\n        }', start);
+  const end = html.indexOf('\n        }', start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
-  assert.match(handler, /const mappedLocalKey=localKey;\\s*applyingCloudSnapshot=true;\\s*try\\{/);
-  assert.doesNotMatch(handler, /try\\{\\s*const mappedLocalKey=localKey;/);
-  assert.match(handler, /localStorage\\.getItem\\(mappedLocalKey\\)/);
-  assert.match(handler, /renderCloudDataset\\(mappedLocalKey\\)/);
+  assert.match(handler, /const mappedLocalKey=localKey;\s*applyingCloudSnapshot=true;\s*try\\{/);
+  assert.doesNotMatch(handler, /try\\{\s*const mappedLocalKey=localKey;/);
+  assert.match(handler, /localStorage\\.getItem\(mappedLocalKey\)/);
+  assert.match(handler, /renderCloudDataset\(mappedLocalKey\)/);
 });
 
 test('server Firebase writes use bounded authenticated REST requests in production', () => {
