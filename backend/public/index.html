@@ -3694,6 +3694,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if (hero) {
                 hero.classList.toggle('has-custom-image', images.length > 0);
                 let background = document.getElementById('rkCustomerHeroBackground');
+                let copy = hero.querySelector(':scope > .rk-hero-copy');
+                let bottomline = hero.querySelector(':scope > .rk-hero-bottomline');
+                let copyWrap = document.getElementById('rkCustomerHeroCopyBelowImage');
                 if (images.length) {
                     if (!background) {
                         background = document.createElement('img');
@@ -3703,12 +3706,21 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         background.decoding = 'async';
                         hero.insertBefore(background, hero.firstChild);
                     }
+                    // Move all copy OUTSIDE the image section. This is a real DOM
+                    // separation, not a CSS overlay/grid trick, so legacy hero rules
+                    // cannot place the shayari on top of the uploaded photo.
+                    if (!copyWrap) {
+                        copyWrap = document.createElement('div');
+                        copyWrap.id = 'rkCustomerHeroCopyBelowImage';
+                        copyWrap.className = 'rk-custom-hero-copy-outside';
+                        hero.insertAdjacentElement('afterend', copyWrap);
+                    }
+                    if (copy) copyWrap.appendChild(copy);
+                    if (bottomline) copyWrap.appendChild(bottomline);
                     let index = 0;
                     background.onload = () => rkFitCustomerHeroToImage(hero, background);
                     background.src = images[index];
                     background.hidden = false;
-                    // Legacy hero rules used display/visibility overrides; make the
-                    // actual uploaded image visible independently of Admin thumbnails.
                     background.style.setProperty('display', 'block', 'important');
                     background.style.setProperty('visibility', 'visible', 'important');
                     background.style.setProperty('opacity', '1', 'important');
@@ -3719,7 +3731,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             setTimeout(() => {
                                 index = (index + 1) % images.length;
                                 background.onload = () => rkFitCustomerHeroToImage(hero, background);
-                    background.src = images[index];
+                                background.src = images[index];
                                 background.classList.remove('rk-hero-fade-out');
                             }, 450);
                         }, 5000);
@@ -3727,6 +3739,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 } else {
                     if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
                     if (background) background.remove();
+                    // Restore the original default-hero DOM order when no upload exists.
+                    if (copyWrap) {
+                        if (copy) hero.appendChild(copy);
+                        if (bottomline) hero.appendChild(bottomline);
+                        copyWrap.remove();
+                    }
                 }
             }
             renderCustomerHeroPreview(images);
@@ -11328,81 +11346,61 @@ html body #printableSlipArea :is(*:hover,*:focus){
 
 
 <style id="rk-customer-hero-final-layout">
-/* Admin-uploaded photo is a clean, separate row; all hero copy stays below it. */
+/* Uploaded image and its copy are separate DOM siblings: text can never cover the photo. */
 html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image {
-  box-sizing:border-box!important;display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto auto auto!important;
-  grid-template-areas:"photo" "copy" "bottom"!important;
-  align-items:center!important;justify-items:stretch!important;
-  gap:clamp(12px,2vw,22px)!important;
+  display:block!important;position:relative!important;box-sizing:border-box!important;
   width:100%!important;max-width:1480px!important;min-height:0!important;height:auto!important;
-  max-height:none!important;padding:clamp(12px,2vw,24px)!important;overflow:visible!important;
+  max-height:none!important;padding:0!important;margin:0 auto 10px!important;
+  overflow:visible!important;border-radius:16px!important;
 }
 html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > #rkCustomerHeroBackground {
-  grid-area:photo!important;position:relative!important;inset:auto!important;
-  display:block!important;visibility:visible!important;opacity:1!important;
-  justify-self:center!important;align-self:center!important;
+  position:relative!important;inset:auto!important;display:block!important;visibility:visible!important;opacity:1!important;
   width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
-  max-width:100%!important;max-height:68vh!important;
-  object-fit:contain!important;object-position:center center!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:14px!important;
-  background:transparent!important;box-shadow:none!important;transform:none!important;z-index:1!important;
+  max-width:100%!important;max-height:68vh!important;object-fit:contain!important;object-position:center center!important;
+  margin:0 auto!important;padding:0!important;border:0!important;border-radius:14px!important;
+  background:transparent!important;box-shadow:none!important;transform:none!important;z-index:auto!important;
 }
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > .rk-hero-copy {
-  grid-area:copy!important;display:flex!important;flex-direction:column!important;
-  align-items:center!important;justify-content:center!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;
-  margin:0!important;padding:8px 12px!important;position:relative!important;
-  inset:auto!important;z-index:1!important;text-align:center!important;
-  background:transparent!important;border:0!important;border-radius:0!important;
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage {
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:1480px!important;box-sizing:border-box!important;
+  gap:8px!important;margin:0 auto 14px!important;padding:12px clamp(12px,3vw,28px)!important;
+  position:relative!important;inset:auto!important;z-index:auto!important;
+  text-align:center!important;background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;backdrop-filter:none!important;
 }
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-title {
-  display:block!important;visibility:visible!important;max-height:none!important;
-  margin:0 0 8px!important;font-size:clamp(24px,3vw,38px)!important;
-  line-height:1.25!important;text-align:center!important;
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-copy {
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  position:relative!important;inset:auto!important;z-index:auto!important;text-align:center!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
 }
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-description {
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-title {
+  display:block!important;visibility:visible!important;max-height:none!important;
+  margin:0 0 8px!important;font-size:clamp(24px,3vw,38px)!important;line-height:1.25!important;text-align:center!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description {
   display:block!important;visibility:visible!important;max-height:none!important;max-width:100%!important;
   margin:0 0 14px!important;color:inherit!important;font-size:clamp(14px,1.4vw,18px)!important;
   line-height:1.6!important;text-align:center!important;
 }
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-description span {display:block!important}
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-actions {
-  display:flex!important;justify-content:center!important;flex-wrap:wrap!important;
-  gap:9px!important;width:100%!important;
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description span {display:block!important}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-actions {
+  display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:9px!important;width:100%!important;
 }
-html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > .rk-hero-bottomline {
-  grid-area:bottom!important;display:flex!important;justify-content:center!important;
-  flex-wrap:wrap!important;gap:8px!important;width:100%!important;margin:0!important;
-  position:relative!important;inset:auto!important;z-index:1!important;
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-bottomline {
+  display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:8px!important;
+  width:100%!important;margin:0!important;position:relative!important;inset:auto!important;z-index:auto!important;
 }
 @media(max-width:720px) {
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image {
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto auto auto!important;
-    grid-template-areas:"photo" "copy" "bottom"!important;
-    gap:10px!important;min-height:0!important;height:auto!important;padding:10px!important;
-  }
+  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image {margin-bottom:8px!important}
   html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > #rkCustomerHeroBackground {
-    grid-column:1!important;grid-row:1!important;width:100%!important;
-    max-height:62vh!important;justify-self:center!important;
+    width:100%!important;max-height:62vh!important;
   }
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > .rk-hero-copy {
-    grid-column:1!important;grid-row:2!important;padding:6px 8px!important;
-    align-items:center!important;text-align:center!important;
-  }
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-title,
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-description {
-    text-align:center!important;
-  }
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image .rk-hero-actions {
-    justify-content:center!important;
-  }
-  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > .rk-hero-bottomline {
-    grid-column:1!important;grid-row:3!important;justify-content:center!important;
-  }
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage {gap:6px!important;padding:8px 10px!important;margin-bottom:10px!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-title,
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description {text-align:center!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-actions {justify-content:center!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-bottomline {justify-content:center!important}
 }
 </style>
 </body></html>
