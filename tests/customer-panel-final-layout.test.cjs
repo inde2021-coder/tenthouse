@@ -107,7 +107,7 @@ test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () 
   assert.match(html, /initWhatsAppSendMode/);
 
   const businessPdfStart = html.indexOf('async function sendBusinessDocumentWhatsAppPdf(');
-  const businessPdfEnd = html.indexOf('function printBusinessDocument()', businessPdfStart);
+  const businessPdfEnd = html.indexOf('window.onload = function()', businessPdfStart);
   assert.ok(businessPdfStart >= 0 && businessPdfEnd > businessPdfStart, 'saved quotation / tax invoice PDF sender must exist');
   const businessPdf = html.slice(businessPdfStart, businessPdfEnd);
   assert.match(businessPdf, /editingBusinessDocumentId/);
