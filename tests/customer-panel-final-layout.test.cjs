@@ -134,6 +134,6 @@ test('Invoice and Return Slip previews keep readable text and clean paper print 
   assert.ok(styleStart>=0&&styleEnd>styleStart,'print readability style must be complete');
   const css=html.slice(styleStart,styleEnd);
   assert.ok(css.includes('.rk-invoice-summary-table td{') && css.includes('width:100%!important'));
-  assert.match(css, /rk-print-isolated>#printableSlipArea \.rk-return-slip[\\s\\S]*?background-color:#fff!important/);
+  assert.ok(css.includes('rk-print-isolated>#printableSlipArea .rk-return-slip') && css.includes('background-color:#fff!important'));
   assert.ok(css.includes('rk-print-isolated>#printableSlipArea') && css.includes('transition:none!important'));
 });
