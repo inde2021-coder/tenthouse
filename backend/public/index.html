@@ -7213,8 +7213,28 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 #customerFirstPortal .rk-hero-kicker,
 #customerFirstPortal .rk-hero-eyebrow,
 #customerFirstPortal .rk-hero-trust,
-#customerFirstPortal .rk-hero-bottomline,
-#customerFirstPortal .rk-hero-description{display:none!important}
+#customerFirstPortal .rk-hero-bottomline{display:none!important}
+/* Keep the approved two-line shayari visible and readable. */
+#customerFirstPortal .rk-customer-hero .rk-hero-description{
+  display:block!important;
+  max-width:780px!important;
+  margin:0 0 22px!important;
+  color:#fff!important;
+  font-size:clamp(16px,1.9vw,20px)!important;
+  font-weight:800!important;
+  line-height:1.75!important;
+  letter-spacing:.1px!important;
+  text-shadow:0 2px 4px rgba(0,0,0,.98),0 1px 10px rgba(0,0,0,.7)!important;
+}
+#customerFirstPortal .rk-customer-hero .rk-hero-description span{display:block!important}
+@media(max-width:720px){
+  #customerFirstPortal .rk-customer-hero .rk-hero-description{
+    margin:0 auto 18px!important;
+    font-size:16px!important;
+    line-height:1.7!important;
+    text-align:center!important;
+  }
+}
 #customerFirstPortal .rk-hero-title{
   margin:0 0 18px!important;
   color:#fff!important;
