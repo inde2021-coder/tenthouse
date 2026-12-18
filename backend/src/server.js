@@ -32,6 +32,7 @@ import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
+import { isWhatsAppOutboxAutomationEnabled } from './whatsapp-automation.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1755,6 +1756,10 @@ async function runWhatsAppPaymentReminderSweep() {
 
 async function runWhatsAppOutboxSweep(res) {
   try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    if (!isWhatsAppOutboxAutomationEnabled(settings)) {
+      return res.set('Cache-Control','no-store').json({ ok:true, disabled:true, reason:'whatsapp-automation-disabled', processed:0, results:[], paymentReminders:{ considered:0, results:[] } });
+    }
     const reminders = await runWhatsAppPaymentReminderSweep();
     const due = (await storeList('erpData/whatsappOutbox'))
       .filter(item => ['queued','retry'].includes(item?.status) || (item?.status === 'processing' && Number(item.leaseUntil || 0) <= Date.now()))
@@ -1787,10 +1792,13 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     credentials:{accessTokenConfigured:!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim(),phoneNumberIdConfigured:!!String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim(),appSecretConfigured:!!String(process.env.WHATSAPP_APP_SECRET||'').trim(),webhookVerifyTokenConfigured:!!String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||'').trim()},
     phoneNumber:{checked:false,ok:false},
     storage:{bucket:firebaseStorageBucketName()||null,checked:false,exists:false},
+    automation:{deploymentGateEnabled:process.env.WHATSAPP_OUTBOX_AUTOMATION_ENABLED==='true',adminEnabled:false,enabled:false},
     templates:{}
   };
   try{
     const settings=await storeGet('tent_erp_data/settings')||{};
+    result.automation.adminEnabled=settings.whatsappOutboxAutomationEnabled===true;
+    result.automation.enabled=isWhatsAppOutboxAutomationEnabled(settings);
     const wabaId=String(settings.waBusinessAccountId||process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
     const version=process.env.WHATSAPP_API_VERSION||'v23.0';
     const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
