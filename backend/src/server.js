@@ -1871,7 +1871,7 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
       .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))
       .slice(0,200)
       .map(item=>({
-        id:item.id, toLast4:String(item.to||'').slice(-4), status:item.status,
+        id:item.id, to:item.to||'', body:item.body||'', toLast4:String(item.to||'').slice(-4), status:item.status,
         attempts:Number(item.attempts||0), lastError:item.lastError||'',
         providerMessageId:item.providerMessageId||null,
         createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
