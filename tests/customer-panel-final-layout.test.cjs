@@ -72,9 +72,11 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.ok(html.includes("#rkCustomerConnectionDot.is-syncing"));
   assert.ok(html.includes("#rkCustomerConnectionDot.is-offline"));
   assert.match(portal, /class="rk-customer-brand-mark" role="button" tabindex="0"/);
-  assert.match(html, /setTimeout\(show,1200\)/);
-  assert.match(html, /if\(clickCount>=3\)\{clickCount=0;show\(\);return;\}/);
-  assert.match(html, /id="rkHeroCarousel"/);
-  assert.match(html, /id="rkHeroSlideImage"/);
+  assert.match(html, /setTimeout\\(show,1200\\)/);
+  assert.match(html, /if\\(clickCount>=3\\)\\{clickCount=0;show\\(\\);return;\\}/);
+  // Built-in carousel was intentionally removed; Settings-uploaded images remain the only rotating hero.
+  assert.doesNotMatch(portal, /id="rkHeroCarousel"|id="rkHeroSlideImage"/);
+  assert.match(portal, /applyCustomerHeroSettings\\(/);
+  assert.match(portal, /rkHeroSlideTimer\\s*=\\s*setInterval/);
   assert.match(html, /id="rkCopyrightYear"/);
 });
