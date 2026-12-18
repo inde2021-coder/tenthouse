@@ -5184,15 +5184,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               showActionMessage('Manual mode: WhatsApp चैट खुल गई है। संदेश जाँचकर Send दबाएँ।','success');
               return;
             }
-            if(['dispatch-slip','bill','return'].includes(type)){
-              if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
-              const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
-              const waWindow=window.open(waUrl,'_blank');
-              if(!waWindow){showActionMessage('WhatsApp खोलने के लिए Browser में Pop-ups की अनुमति दें।','warning');return;}
-              showActionMessage('WhatsApp खुल रहा है। Slip/Invoice PDF या प्रिंट कॉपी वहाँ Attach करके भेजें।','success');
-              return;
-            }
-
+            // Automatic mode consistently uses the Meta API for every message type.
+            // Manual mode is handled above and opens a prefilled WhatsApp chat.
             const api=getBackendApiUrl(settings);
 
             if(api&&navigator.onLine){
