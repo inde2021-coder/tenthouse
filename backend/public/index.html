@@ -11113,3 +11113,41 @@ html body #printableSlipArea :is(*:hover,*:focus){
 }
 </style>
 </body></html>
+
+<style id="rk-customer-brand-unboxed-above-hero-2026-12-18">
+/* Keep the shop identity and secret-login logo, but remove the separate
+   card/box sitting immediately above the customer Home hero. */
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-customer-brand{
+  position:relative!important;
+  top:auto!important;
+  min-height:0!important;
+  padding:0 2px 6px!important;
+  margin:0 auto!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-brand:after{
+  content:none!important;display:none!important;
+}
+@media(max-width:760px){
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-brand{
+    gap:9px!important;padding:0 2px 4px!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-brand-mark{
+    width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;flex:0 0 40px!important;
+    padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-brand-mark img{
+    width:40px!important;height:40px!important;object-fit:contain!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home #portalShopTitle{
+    margin:0!important;line-height:1.2!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-shop-tagline{
+    margin:2px 0 0!important;
+  }
+}
+</style>
