@@ -1163,8 +1163,13 @@ async function downloadWhatsAppOutboxDocument(item) {
   const document = item?.document || {};
   const storagePath = String(document.storagePath || '');
   if (document.archiveSaved === true && /^whatsapp-documents\/[A-Za-z0-9_-]+\/(?:booking-slip|invoice|dispatch-slip|return-slip|quotation|tax-invoice)\/[a-f0-9]{64}\.pdf$/i.test(storagePath)) {
-    const [buffer] = await getStorage(adminApp).bucket(firebaseStorageBucketName() || undefined).file(storagePath).download();
-    return buffer;
+    try {
+      const [buffer] = await getStorage(adminApp).bucket(firebaseStorageBucketName() || undefined).file(storagePath).download();
+      return buffer;
+    } catch (error) {
+      console.warn('WhatsApp PDF archive download failed; trying Meta media fallback:', String(error?.message || error).slice(0, 200));
+    }
+  }
   }
   const mediaId = String(document.mediaId || '').trim();
   const token = String(process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
