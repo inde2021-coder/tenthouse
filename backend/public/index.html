@@ -11700,3 +11700,63 @@ html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-botto
   }
 }
 </style>
+
+<style id="rk-customer-hero-image-render-override-2026-12-18">
+/* Highest-priority final cascade: settings thumbnails and hero use the same
+   Firebase data URLs; keep the actual hero img visible in its own grid cell. */
+html body #customerFirstPortal#customerFirstPortal .rk-customer-hero.has-custom-image{
+  display:grid!important;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  min-height:clamp(340px,38vw,470px)!important;
+  height:auto!important;
+  overflow:visible!important;
+}
+html body #customerFirstPortal#customerFirstPortal .rk-customer-hero.has-custom-image > #rkCustomerHeroBackground{
+  position:relative!important;
+  inset:auto!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  grid-column:2!important;
+  grid-row:1 / span 2!important;
+  align-self:center!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:180px!important;
+  max-width:100%!important;
+  max-height:68vh!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  z-index:2!important;
+  filter:none!important;
+  transform:none!important;
+  background:transparent!important;
+}
+html body #customerFirstPortal#customerFirstPortal .rk-customer-hero.has-custom-image > .rk-hero-copy{
+  grid-column:1!important;
+  grid-row:1!important;
+  min-width:0!important;
+  position:relative!important;
+  z-index:3!important;
+}
+@media(max-width:720px){
+  html body #customerFirstPortal#customerFirstPortal .rk-customer-hero.has-custom-image{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto!important;
+    min-height:0!important;
+    gap:12px!important;
+  }
+  html body #customerFirstPortal#customerFirstPortal .rk-customer-hero.has-custom-image > #rkCustomerHeroBackground{
+    grid-column:1!important;
+    grid-row:2!important;
+    width:100%!important;
+    min-height:0!important;
+    max-height:56vh!important;
+    justify-self:center!important;
+  }
+}
+</style>
