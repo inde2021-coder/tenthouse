@@ -2456,9 +2456,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const pendingBatches=safeGetStorage('rkPendingCloudBatches',[]);
             const cloudBaseline=safeGetStorage('rkCloudSyncBaseline',{});
             const pendingConflicts=[];
+            const mappedLocalKey=localKey;
             applyingCloudSnapshot=true;
             try{
-                const mappedLocalKey=localKey;
                 const cloudKey=changedCloudKey;
                 if(Object.prototype.hasOwnProperty.call(pendingCloud,cloudKey)){
                     const batchPendingKeys=new Set(pendingBatches.flatMap(batch=>Object.keys(batch?.updates||{})));

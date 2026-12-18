@@ -16,6 +16,17 @@ test('Admin Firebase reads subscribe per dataset instead of downloading the whol
   assert.match(html, /if\(localMerged\)renderCloudDataset\(key\)/);
 });
 
+test('Firebase child snapshot keeps the mapped local dataset key in scope through initial sync and render', () => {
+  const start = html.indexOf('async function processFirebaseChildSnapshot(localKey,changedCloudKey,snapshot){');
+  const end = html.indexOf('\n        }', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.indexOf('const mappedLocalKey=localKey;') < handler.indexOf('applyingCloudSnapshot=true;'));
+  assert.ok(handler.includes('localStorage.getItem(mappedLocalKey)'));
+  assert.ok(handler.includes('renderCloudDataset(mappedLocalKey)'));
+  assert.doesNotMatch(handler, /try\{\s*const mappedLocalKey=localKey;/);
+});
+
 test('server Firebase writes use bounded authenticated REST requests in production', () => {
   assert.match(server, /async function firebaseRestWrite\(path, value, \{ method = 'PUT', timeoutMs = 12000 \} = \{\}\)/);
   assert.match(server, /const controller = new AbortController\(\)/);
