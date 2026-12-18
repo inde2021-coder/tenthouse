@@ -1664,7 +1664,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
   assert.ok(html.includes("canvas.toDataURL('image/jpeg', quality)"));
-  assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.42)'));
+  assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.50)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
