@@ -5176,6 +5176,14 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               }
             }
             const digits=normalizeCustomerWhatsAppDigits(b.mob);
+            const selectedSendMode=String(document.getElementById('rkWhatsAppSendMode')?.value||localStorage.getItem('rkWhatsAppSendMode')||'automatic');
+            if(selectedSendMode==='manual'){
+              if(!digits){showActionMessage('ग्राहक का WhatsApp मोबाइल नंबर सही नहीं है','error');return;}
+              const manualWindow=window.open('https://wa.me/'+digits+'?text='+encodeURIComponent(message),'_blank','noopener');
+              if(!manualWindow){showActionMessage('WhatsApp खोलने के लिए Browser में Pop-ups की अनुमति दें।','warning');return;}
+              showActionMessage('Manual mode: WhatsApp चैट खुल गई है। संदेश जाँचकर Send दबाएँ।','success');
+              return;
+            }
             if(['dispatch-slip','bill','return'].includes(type)){
               if(digits.length<10){showActionMessage('ग्राहक का मोबाइल नंबर सही नहीं है','error');return;}
               const waUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
