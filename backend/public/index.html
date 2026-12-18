@@ -2002,6 +2002,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             <div class="settings-actions" style="margin-top:12px">
                                 <button type="button" class="glass-btn-blue" onclick="saveBusinessDocument()">दस्तावेज़ सेव करें</button>
                                 <button type="button" class="glass-btn-green" onclick="printBusinessDocument()">प्रिंट / PDF</button>
+                                <button type="button" class="glass-btn-whatsapp" onclick="sendBusinessDocumentWhatsAppPdf(this)">WhatsApp PDF भेजें</button>
                                 <button type="button" class="action-btn" onclick="clearBusinessDocument()">नया दस्तावेज़</button>
                             </div>
                         </div>
@@ -6974,6 +6975,61 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             area.replaceChildren(documentClone);
             if(typeof rkApplyHindiNamesToPrintTables==='function')rkApplyHindiNamesToPrintTables(area);
             area.style.display='block'; printWithStampImages();
+        }
+
+        async function sendBusinessDocumentWhatsAppPdf(trigger){
+            const type=document.getElementById('docType')?.value||'quotation';
+            const id=String(editingBusinessDocumentId||'');
+            const key=type==='tax-invoice'?'taxInvoiceDatabase':'quotationDatabase';
+            const saved=safeGetStorage(key,[]).find(row=>String(row.id)===id&&String(row.type||type)===type);
+            if(!saved){showActionMessage('पहले इस Quotation / Tax Invoice को सेव करें, फिर WhatsApp PDF भेजें।','warning');return;}
+            const digits=normalizeCustomerWhatsAppDigits(saved.customerPhone);
+            if(!digits){showActionMessage('सेव किए गए दस्तावेज़ में ग्राहक का सही WhatsApp मोबाइल नंबर नहीं है।','error');return;}
+            const preview=document.getElementById('businessDocumentPreview');
+            if(!preview?.firstElementChild){showActionMessage('दस्तावेज़ Preview उपलब्ध नहीं है।','error');return;}
+            globalThis.__rkBusinessDocumentPdfLocks=globalThis.__rkBusinessDocumentPdfLocks||new Set();
+            const lockKey=id+'|'+type;
+            if(globalThis.__rkBusinessDocumentPdfLocks.has(lockKey)){showActionMessage('यह PDF पहले से तैयार/भेजी जा रही है।','warning');return;}
+            globalThis.__rkBusinessDocumentPdfLocks.add(lockKey);
+            let staging=null;
+            try{
+                if(!window.html2pdf)throw new Error('PDF generator लोड नहीं हुआ। पेज Refresh करके पुनः प्रयास करें।');
+                staging=preview.firstElementChild.cloneNode(true);
+                staging.querySelectorAll('.no-print,[data-no-print],button').forEach(node=>node.remove());
+                staging.style.cssText='display:block;position:fixed;left:-12000px;top:0;width:780px;max-width:780px;padding:18px;background:#fff;color:#111;box-sizing:border-box;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif;box-shadow:none;filter:none;transform:none;';
+                staging.querySelectorAll('*').forEach(node=>{node.style.boxShadow='none';node.style.filter='none';node.style.transform='none';});
+                document.body.appendChild(staging);
+                await Promise.all(Array.from(staging.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,5000);})));
+                const filename='RK-'+(type==='tax-invoice'?'Tax-Invoice':'Quotation')+'-'+String(saved.documentNumber||saved.id)+'.pdf';
+                const dataUri=await window.html2pdf().set({margin:[7,7,7,7],filename,image:{type:'jpeg',quality:0.88},html2canvas:{scale:1.35,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:820},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(staging).outputPdf('datauristring');
+                const pdfBase64=String(dataUri).split(',').pop();
+                const caption='राधे कृष्ण टेंट हाउस — आपका '+(type==='tax-invoice'?'Tax Invoice':'Quotation')+' '+String(saved.documentNumber||'');
+                const sendMode=String(document.getElementById('rkWhatsAppSendMode')?.value||localStorage.getItem('rkWhatsAppSendMode')||'automatic');
+                if(sendMode==='manual'){
+                    const binary=atob(pdfBase64),bytes=new Uint8Array(binary.length);
+                    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+                    const pdfFile=new File([bytes],filename,{type:'application/pdf'});
+                    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[pdfFile]})){
+                        try{await navigator.share({files:[pdfFile],title:caption,text:caption});showActionMessage('PDF शेयर शीट खुल गई है। WhatsApp चुनकर ग्राहक को भेजें।','success');return {manual:true};}
+                        catch(shareError){if(shareError?.name==='AbortError')return {cancelled:true};}
+                    }
+                    const blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob);
+                    const link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+                    setTimeout(()=>URL.revokeObjectURL(url),60000);
+                    window.open('https://wa.me/'+digits+'?text='+encodeURIComponent(caption),'_blank','noopener');
+                    showActionMessage('PDF डाउनलोड हुई। WhatsApp चैट में Attach करके PDF भेजें।','warning');
+                    return {manual:true,downloaded:true};
+                }
+                const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                if(!api)throw new Error('Backend API URL सेट नहीं है।');
+                const response=await fetch(api+'/api/whatsapp/document',{method:'POST',headers:await firebaseAdminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({to:digits,documentId:id,documentType:type,filename,pdfBase64,caption})});
+                const result=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(result.error||'WhatsApp पर PDF नहीं भेजी जा सकी।');
+                showActionMessage(result.sent===true?'PDF WhatsApp पर भेजी गई। Outbox में Delivery Status देखें।':'PDF Outbox में '+String(result.status||'pending')+' स्थिति में है। '+String(result.error||''),'success');
+                if(typeof loadWhatsAppOutbox==='function')loadWhatsAppOutbox();
+                return result;
+            }catch(error){showActionMessage('Quotation / Tax Invoice PDF WhatsApp विफल: '+String(error.message||error),'error');return null;}
+            finally{staging?.remove();globalThis.__rkBusinessDocumentPdfLocks.delete(lockKey);}
         }
 
         window.onload = function() {
