@@ -6809,6 +6809,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
               const sent=Array.isArray(b.dispatchEntries)?b.dispatchEntries.filter(e=>Number(e.itemIndex)===index).reduce((n,e)=>n+Math.max(0,Number(e.qty)||0),0):0;
               return Math.max(0,Number(item.returnedQty)||0)+Math.max(0,Number(item.missingQty)||0)>=sent;
             });
+            if(fullyReturned&&mode!=='FINAL'){showActionMessage('सभी Dispatch सामान का हिसाब पूरा हो गया है। इसे Final Return के रूप में दर्ज करें।','error');return;}
             b.actualReturnDate=returnDate;b.lastReturnDate=returnDate;b.returnEntries=Array.isArray(b.returnEntries)?b.returnEntries:[];
             b.returnEntries.push({date:returnDate,mode,items:inputs.map(input=>{const idx=Number(input.dataset.returnIndex),item=b.items[idx]||{};return {itemIndex:idx,itemName:item.name||'',source:item.source==='third-party'?'third-party':'admin',partyName:item.partyName||'',qty:Number(input.value),quality:String(document.getElementById('returnQuality_'+idx)?.value||'Good')};}),createdAt:new Date().toISOString()});
             if(fullyReturned){b.status='Returned';b.fullyReturnedAt=new Date().toISOString();b.returnProcessedAt=b.fullyReturnedAt;}

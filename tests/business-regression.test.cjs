@@ -4307,3 +4307,9 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.match(html, /window\.printDispatchSlip=function\(id\)/, 'dispatch slip keeps its legacy callable signature');
   assert.match(html, /window\.printDispatchSlip=function\(id\)\{\s*const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch slip accepts the selected booking source');
 });
+
+test('Return UI requires FINAL mode when all dispatched quantities are reconciled', () => {
+  const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
+  assert.match(ret,/if\(fullyReturned&&mode!==\'FINAL\'\)/);
+  assert.match(ret,/सभी Dispatch सामान का हिसाब पूरा हो गया है/);
+});
