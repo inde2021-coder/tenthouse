@@ -2551,6 +2551,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }else if(window.__rkCloudInitialSnapshotReady){
                 renderCloudDataset(mappedLocalKey);
             }
+            // Firebase may deliver Hero settings after the customer page's
+            // initial render. Refresh the real Home hero when that snapshot
+            // arrives; the Admin settings thumbnails are a separate preview.
+            if(changedCloudKey==='settings' && typeof applyCustomerHeroSettings==='function'){
+                applyCustomerHeroSettings();
+            }
         }
 
         function initFirebaseConnection() {
@@ -4158,6 +4164,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 document.getElementById('adminPanel').style.display='none';
                 document.getElementById('welcomeOverlay').style.display='none';
                 document.getElementById('customerFirstPortal').style.display='flex';
+                setCustomerPanelView('home');
+                applyCustomerHeroSettings();
                 showActionMessage('Admin session से Logout हो गया।','success');
             } catch (error) {
                 console.error('Admin logout failed:', error);
