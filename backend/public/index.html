@@ -4520,6 +4520,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             });
             const scroller=portal.querySelector('.customer-scroll-wrap');
             if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
+            // Re-apply cloud-synced Admin hero settings only after the customer
+            // Home view is visible. Settings may hydrate while Admin is open;
+            // applying them only in the settings form leaves the customer hero
+            // stale/empty after the portal is restored.
+            if(view==='home' && typeof applyCustomerHeroSettings==='function'){
+                applyCustomerHeroSettings();
+            }
             if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);
             return false;
         }
