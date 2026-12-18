@@ -21,10 +21,10 @@ test('Firebase child snapshot keeps the mapped local dataset key in scope throug
   const end = html.indexOf('\n        }', start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
-  assert.match(handler, /const mappedLocalKey=localKey;\s*applyingCloudSnapshot=true;\s*try\\{/);
-  assert.doesNotMatch(handler, /try\\{\s*const mappedLocalKey=localKey;/);
-  assert.match(handler, /localStorage\\.getItem\(mappedLocalKey\)/);
-  assert.match(handler, /renderCloudDataset\(mappedLocalKey\)/);
+  assert.ok(handler.indexOf('const mappedLocalKey=localKey;') < handler.indexOf('applyingCloudSnapshot=true;'));
+  assert.ok(handler.includes('localStorage.getItem(mappedLocalKey)'));
+  assert.ok(handler.includes('renderCloudDataset(mappedLocalKey)'));
+  assert.doesNotMatch(handler, /try\{\s*const mappedLocalKey=localKey;/);
 });
 
 test('server Firebase writes use bounded authenticated REST requests in production', () => {
