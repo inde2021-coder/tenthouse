@@ -8723,7 +8723,6 @@ html,body,#customerFirstPortal,#adminPanel,
   #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
   /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
   #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
   #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
   #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
   @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
@@ -11081,12 +11080,7 @@ html body #printableSlipArea :is(.rk-return-slip,.rk-dispatch-slip) .rk-print-st
 }
 </style>
 
-<style id="rk-single-customer-hero-keep-settings-carousel">
-/* Remove the built-in automatic utensil slideshow. Keep the Admin Settings
-   uploaded-photo hero background/rotation as the only customer hero imagery. */
-#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important}
-#customerFirstPortal .rk-customer-hero .rk-hero-art{display:none!important}
-</style>
+
 <style id="rk-document-print-readability-final-2026-12-18">
 /* Invoice preview: separate terms/QR and money summary into full-width blocks.
    The old 70/30 split compressed long Hindi labels and rupee amounts. */
