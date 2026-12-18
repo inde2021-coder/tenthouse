@@ -3891,6 +3891,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             // and let long invoices continue naturally onto additional A4 pages.
             if(area.dataset.printRestore==='invoice'){
                 area.style.zoom='';
+                area.style.removeProperty('width');
                 area.style.setProperty('width','100%','important');
                 delete area.dataset.rkInvoiceFitScale;
             }
