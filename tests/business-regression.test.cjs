@@ -1461,6 +1461,15 @@ test('customer booking admin actions confirm edit response and label soft-delete
 });
 
 
+test('Admin-uploaded customer hero photos never crop and size the hero to the source image ratio', () => {
+  const finalFit = html.slice(html.lastIndexOf('id="rk-customer-hero-uploaded-image-fit-final-2026-12-18"'));
+  assert.match(finalFit, /object-fit:contain!important/);
+  assert.match(finalFit, /min-height:var\(--rk-customer-hero-image-height/);
+  assert.match(html, /function rkFitCustomerHeroToImage\(hero, image\)/);
+  assert.match(html, /image\.naturalWidth \/ image\.naturalHeight/);
+  assert.match(html, /window\.rkCustomerHeroFitResizeHandler/);
+});
+
 test('uploaded customer hero images render crisp at full opacity', () => {
   assert.ok(html.includes('id="rk-customer-hero-crystal-glass-v1"'));
   assert.match(html, /#customerFirstPortal \.rk-customer-hero #rkCustomerHeroBackground\{\s*opacity:1!important/);
