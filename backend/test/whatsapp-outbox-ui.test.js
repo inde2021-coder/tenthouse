@@ -6,7 +6,7 @@ const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 
 test('manual WhatsApp Outbox action downloads and shares stored PDF documents', () => {
   assert.match(html, /row\?\.documentAvailable===true/);
-  assert.match(html, /\/api\/whatsapp\/outbox\/\+encodeURIComponent\(String\(row\.id\)\)\+'\/document'/);
+  assert.match(html, /api\+'\/api\/whatsapp\/outbox\/'\+encodeURIComponent\(String\(row\.id\)\)\+'\/document'/);
   assert.match(html, /navigator\.share&&navigator\.canShare&&navigator\.canShare\(\{files:\[pdfFile\]\}\)/);
   assert.match(html, /WhatsApp चैट खोलकर इसे Attach करके भेजें/);
 });
