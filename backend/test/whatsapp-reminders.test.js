@@ -18,7 +18,7 @@ test('does not send a reminder on the day after return', () => {
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-18'), []);
 });
 test('continues reminders every 30 days after return, without a next-day reminder', () => {
-  const booking = { id: 'b-3', status: 'confirmed', confirmedAt: '2025-12-01T10:00:00.000Z', date: '2026-01-01', returnDate: '2026-01-01', dispatchEntries: [{ qty: 1 }] };
+  const booking = { id: 'b-3', status: 'Returned', confirmedAt: '2025-12-01T10:00:00.000Z', date: '2026-01-01', returnDate: '2026-01-01', dispatchEntries: [{ qty: 1 }], returnEntries: [{ mode: 'FINAL', date: '2026-01-01', items: [{ itemIndex: 0, qty: 1 }] }], actualReturnDate: '2026-01-01', lastReturnDate: '2026-01-01', fullyReturnedAt: '2026-01-01' };
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-01-02'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-01-31'), ['after-return-30d']);
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-03-02'), ['after-return-60d']);
