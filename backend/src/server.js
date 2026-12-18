@@ -2872,14 +2872,17 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
 app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurableStore, async (req,res) => {
   const parsed=z.object({
     to:phoneSchema,
-    bookingId:z.string().trim().min(1).max(100),
-    documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
+    bookingId:z.string().trim().min(1).max(100).optional(),
+    documentId:z.string().trim().min(1).max(100).optional(),
+    documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip','quotation','tax-invoice']),
     filename:z.string().trim().min(1).max(120),
     pdfBase64:z.string().min(100).max(4_300_000),
     caption:z.string().trim().max(1024).optional(),
     templateParams:z.array(z.string().max(500)).max(10).optional()
   }).safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
+  if(!parsed.success)return res.status(400).json({error:'Valid recipient, document reference, document type, filename and PDF are required.'});
+  const referenceId=parsed.data.documentId||parsed.data.bookingId;
+  if(!referenceId)return res.status(400).json({error:'Booking ID or saved document ID is required.'});
   let buffer;
   try{
     const normalizedTo=normalizeWhatsAppPhone(parsed.data.to);
@@ -2904,7 +2907,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     }
     const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
-    const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const legacyIdempotencyKey='whatsapp-document:'+referenceId+':'+parsed.data.documentType+':'+digest;
     const idempotencyKey=legacyIdempotencyKey+':'+normalizedTo;
     let existingId=phoneKey(idempotencyKey);
     let existing=await storeGet('erpData/whatsappOutbox/'+existingId);
@@ -2928,11 +2931,11 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       }
       return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
     }
-    const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
+    const objectPath='whatsapp-documents/'+String(referenceId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
       const bucket=getStorage(adminApp).bucket(firebaseStorageBucketName()||undefined);
-      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
+      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{documentRef:String(referenceId),documentType:parsed.data.documentType,sha256:digest}}});
       archiveSaved=true;
     }catch(storageError){
       archiveError=String(storageError?.message||storageError).slice(0,300);
@@ -2945,7 +2948,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     });
     const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
     const sent=queued.sent===true;
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{documentRef:String(referenceId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
     res.status(sent?200:202).json({ok:true,sent,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,error:queued.error||item?.lastError||null,archiveSaved,archiveError,storagePath:archiveSaved?objectPath:null});
   }catch(error){
     console.error('WhatsApp PDF document send failed:',error.message);
