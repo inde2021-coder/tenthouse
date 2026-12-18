@@ -76,7 +76,6 @@ app.use(helmet({
       mediaSrc: ["'self'", 'https:', 'blob:'],
       workerSrc: ["'self'", 'blob:']
     }
-  }
 }));
 const configuredOrigins = (process.env.PUBLIC_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
 // Android WebViewAssetLoader serves the packaged app from this HTTPS origin.
