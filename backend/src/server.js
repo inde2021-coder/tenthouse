@@ -19,18 +19,22 @@ import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents } from './whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, normalizeWhatsAppPhone, extractBearerToken, buildWhatsAppTemplateComponents, getWhatsAppManualRetryAuditStatus } from './whatsapp.js';
 import { isAllowedGitHubActionsClaims } from './github-oidc.js';
 import { toPublicCustomerStockItem } from './stock-catalog.js';
 import { applyStockItemMutation, applyStockItemDelete, normalizeStockRows, stockIdentity, checkStockReservationAvailability, getUndispatchedReservationItems, checkStockQuantityAgainstReservations, peakReservedQuantity, mergeStockReservationLedger, mergeStockReservationSources, removeUndefinedValues, stockMutationNeedsReservationCheck } from './stock-write.js';
 import { grantIfUninitialized, isActiveAdminGrant } from './admin-grants.js';
 import { getBookingNotificationBillAmounts } from './booking-billing.js';
-import { getWhatsAppPaymentReminderStage } from './whatsapp-reminders.js';
+import { getWhatsAppPaymentReminderStages, getWhatsAppPaymentReminderDelivery } from './whatsapp-reminders.js';
 import { decodeWhatsAppPdfBase64, safeWhatsAppPdfFilename } from './whatsapp-documents.js';
 import { getBusinessDate } from './business-date.js';
 import { registerAgentRoutes } from './agent-workflows.js';
 import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStatus, getGatewayWebhookCredentialStatus, getGatewayWebhookSecret, verifyCashfreeWebhookSignature, verifyPhonePeBasicWebhook, verifyRazorpayWebhookSignature } from './payment-gateways.js';
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
+import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
+import { createWhatsAppOutboxDocumentDownloadHandler } from './whatsapp-outbox-document-route.js';
+import { isWhatsAppOutboxAutomationEnabled } from './whatsapp-automation.js';
+import { createWhatsAppOutboxSweepHandler } from './whatsapp-automation-route.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1155,6 +1159,33 @@ async function uploadWhatsAppDocumentMedia(buffer, filename, phoneIdOverride) {
   if(!response.ok||!data.id)throw buildWhatsAppProviderError(data,response.status);
   return data.id;
 }
+async function downloadWhatsAppOutboxDocument(item) {
+  const document = item?.document || {};
+  const storagePath = String(document.storagePath || '');
+  if (document.archiveSaved === true && /^whatsapp-documents\/[A-Za-z0-9_-]+\/(?:booking-slip|invoice|dispatch-slip|return-slip|quotation|tax-invoice)\/[a-f0-9]{64}\.pdf$/i.test(storagePath)) {
+    try {
+      const [buffer] = await getStorage(adminApp).bucket(firebaseStorageBucketName() || undefined).file(storagePath).download();
+      return buffer;
+    } catch (error) {
+      console.warn('WhatsApp PDF archive download failed; trying Meta media fallback:', String(error?.message || error).slice(0, 200));
+    }
+  }
+  const mediaId = String(document.mediaId || '').trim();
+  const token = String(process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  if (!mediaId || !token) throw new Error('PDF Meta media is unavailable and no Firebase archive exists.');
+  const version = process.env.WHATSAPP_API_VERSION || 'v23.0';
+  const metadataResponse = await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(mediaId)}`, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000)
+  });
+  const metadata = await metadataResponse.json().catch(() => ({}));
+  if (!metadataResponse.ok || !metadata.url) throw buildWhatsAppProviderError(metadata, metadataResponse.status);
+  const fileResponse = await fetch(metadata.url, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30000)
+  });
+  if (!fileResponse.ok) throw new Error('Meta PDF media download failed with HTTP ' + fileResponse.status + '.');
+  return Buffer.from(await fileResponse.arrayBuffer());
+}
+
 async function sendWhatsAppDocument(to, mediaId, filename, caption='', phoneIdOverride) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId=String(phoneIdOverride||process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim();
@@ -1717,30 +1748,36 @@ async function runWhatsAppPaymentReminderSweep() {
   const results = [];
   for (const booking of bookings) {
     if (!booking || booking.id == null) continue;
-    const stage = getWhatsAppPaymentReminderStage(booking, today);
-    if (!stage) continue;
+    const stages = getWhatsAppPaymentReminderStages(booking, today);
+    if (!stages.length) continue;
     const { due } = getBookingNotificationBillAmounts(booking);
     if (!(due > 0.009)) continue;
     const recipient = normalizeWhatsAppPhone(booking.whatsappFrom || booking.mob);
     if (!recipient) continue;
     const bookingLabel = String(booking.bookingNo || booking.id);
     const dueText = due.toFixed(2);
-    const eventKey = 'automatic-payment-reminder-' + stage;
-    try {
-      const queued = await queueCustomerWhatsAppTemplate(
-        { ...booking, mob: recipient },
-        eventKey,
-        'due',
-        [booking.name || 'Customer', bookingLabel, dueText]
-      );
-      results.push({
-        bookingId: String(booking.id), stage,
-        status: queued.duplicate ? 'already-queued' : queued.skipped ? 'skipped' : queued.sent===true ? 'sent' : 'retry-pending',
-        sent:queued.sent===true,
-        reason: queued.reason || queued.error || null
-      });
-    } catch (error) {
-      results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
+    for (const stage of stages) {
+      const eventKey = 'automatic-payment-reminder-' + stage;
+      try {
+        const queued = await queueCustomerWhatsAppTemplate(
+          { ...booking, mob: recipient },
+          eventKey,
+          'due',
+          [booking.name || 'Customer', bookingLabel, dueText]
+        );
+        const existingOutboxItem = queued.duplicate === true
+          ? await storeGet('erpData/whatsappOutbox/' + queued.id)
+          : null;
+        const delivery = getWhatsAppPaymentReminderDelivery(queued, existingOutboxItem);
+        results.push({
+          bookingId: String(booking.id), stage,
+          status: delivery.status,
+          sent: delivery.sent,
+          reason: delivery.reason || null
+        });
+      } catch (error) {
+        results.push({ bookingId:String(booking.id), stage, status:'error', error:String(error.message || error).slice(0,300) });
+      }
     }
   }
   return results;
@@ -1761,17 +1798,22 @@ async function runWhatsAppOutboxSweep(res) {
     });
   } catch (error) { res.status(503).json({ error:error.message }); }
 }
+const handleWhatsAppOutboxSweep = createWhatsAppOutboxSweepHandler({
+  getSettings: () => storeGet('tent_erp_data/settings'),
+  env: process.env,
+  runSweep: res => runWhatsAppOutboxSweep(res)
+});
 app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
   const supplied = extractBearerToken(req.header('authorization'));
   if (secret.length < 32 || supplied.length !== secret.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(secret))) return res.sendStatus(401);
-  await runWhatsAppOutboxSweep(res);
+  await handleWhatsAppOutboxSweep(req,res);
 });
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
   const token = extractBearerToken(req.header('authorization'));
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
-  await runWhatsAppOutboxSweep(res);
+  await handleWhatsAppOutboxSweep(req,res);
 });
 
 app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async (_req,res) => {
@@ -1780,10 +1822,13 @@ app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async
     credentials:{accessTokenConfigured:!!String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim(),phoneNumberIdConfigured:!!String(process.env.WHATSAPP_PHONE_NUMBER_ID||'').trim(),appSecretConfigured:!!String(process.env.WHATSAPP_APP_SECRET||'').trim(),webhookVerifyTokenConfigured:!!String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||'').trim()},
     phoneNumber:{checked:false,ok:false},
     storage:{bucket:firebaseStorageBucketName()||null,checked:false,exists:false},
+    automation:{deploymentGateEnabled:process.env.WHATSAPP_OUTBOX_AUTOMATION_ENABLED==='true',adminEnabled:false,enabled:false},
     templates:{}
   };
   try{
     const settings=await storeGet('tent_erp_data/settings')||{};
+    result.automation.adminEnabled=settings.whatsappOutboxAutomationEnabled===true;
+    result.automation.enabled=isWhatsAppOutboxAutomationEnabled(settings);
     const wabaId=String(settings.waBusinessAccountId||process.env.WHATSAPP_BUSINESS_ACCOUNT_ID||'').trim();
     const version=process.env.WHATSAPP_API_VERSION||'v23.0';
     const token=String(process.env.WHATSAPP_ACCESS_TOKEN||'').trim();
@@ -1854,7 +1899,8 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
       .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))
       .slice(0,200)
       .map(item=>({
-        id:item.id, toLast4:String(item.to||'').slice(-4), status:item.status,
+        id:item.id, to:item.to||'', body:item.body||'', toLast4:String(item.to||'').slice(-4), status:item.status,
+        documentAvailable:!!item.document?.mediaId, documentType:item.document?.documentType||'', filename:item.document?.filename||'document.pdf',
         attempts:Number(item.attempts||0), lastError:item.lastError||'',
         providerMessageId:item.providerMessageId||null,
         createdAt:item.createdAt||null, updatedAt:item.updatedAt||null,
@@ -1863,21 +1909,12 @@ app.get('/api/whatsapp/outbox', authAdmin, requireDurableStore, async (_req,res)
     res.set('Cache-Control','no-store').json({messages});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
-app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, async (req,res) => {
-  if(!/^[a-f0-9]{64}$/i.test(req.params.id))return res.status(400).json({error:'Invalid WhatsApp outbox ID.'});
-  try {
-    const path='erpData/whatsappOutbox/'+req.params.id;
-    const previous=await storeGet(path);
-    const item=await storeTransitionRecord(path,
-      current=>!!current && ['dead-letter','retry','failed'].includes(String(current.status||'')),
-      current=>({...current,status:'retry',attempts:0,nextAttemptAt:new Date().toISOString(),lastError:'',updatedAt:new Date().toISOString()})
-    );
-    if(!item)return res.status(404).json({error:'Retryable WhatsApp message not found.'});
-    const result=await deliverWhatsAppOutboxItem(req.params.id);
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_outbox_manual_retry',entityType:'whatsapp_message',entityId:req.params.id,before:{status:previous?.status||null,attempts:Number(previous?.attempts||0)},after:{status:result.sent?'sent':'retry'},note:'Admin manually retried WhatsApp outbox message'});
-    res.json({ok:true,result});
-  } catch(error) { res.status(503).json({error:error.message}); }
-});
+app.post('/api/whatsapp/outbox/:id/retry', authAdmin, requireDurableStore, createWhatsAppOutboxManualRetryHandler({
+  storeGet, storeTransitionRecord, deliverWhatsAppOutboxItem, appendAuditEvent, getWhatsAppManualRetryAuditStatus
+}));
+app.get('/api/whatsapp/outbox/:id/document', authAdmin, requireDurableStore, createWhatsAppOutboxDocumentDownloadHandler({
+  storeGet, downloadDocument: downloadWhatsAppOutboxDocument
+}));
 
 app.get('/api/whatsapp/inbox', authAdmin, requireDurableStore, async (_req, res) => {
   try {
@@ -2549,6 +2586,24 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
     if (returned < returnedInEntries[index]) return 'Return entries और Booking की returned quantity में अंतर है।';
     if (missing > dispatched[index] - returned) return 'Missing मात्रा Dispatch के बाद बची हुई मात्रा से अधिक नहीं हो सकती।';
   }
+  const finalReturnEntries = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL');
+  if (finalReturnEntries.length > 1) return 'एक Booking में केवल एक authoritative Final Return रिकॉर्ड हो सकता है।';
+  if (booking.status === 'Returned' && finalReturnEntries.length !== 1) return 'Returned स्थिति के लिए Final Return entry आवश्यक है।';
+  if (finalReturnEntries.length === 1) {
+    const finalDate = String(finalReturnEntries[0].date || '');
+    const latestNonRecoveryDate = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() !== 'MISSING_RECOVERY').map(entry => String(entry?.date || '')).sort().at(-1) || '';
+    if (booking.status !== 'Returned') return 'Final Return के साथ Booking स्थिति Returned होनी चाहिए।';
+    if (latestNonRecoveryDate !== finalDate) return 'Final Return सबसे अंतिम सामान्य Return तारीख पर दर्ज होना चाहिए।';
+    if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख Final Return entry से मेल नहीं खाती।';
+    if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय Final Return entry की तारीख से मेल नहीं खाता।';
+
+    for (let index = 0; index < items.length; index++) {
+      const returned = Math.max(0, Number(items[index].returnedQty) || 0);
+      const missing = Math.max(0, Number(items[index].missingQty) || 0);
+      if (returned !== returnedInEntries[index]) return 'Final Return में दर्ज वास्तविक लौटाई गई मात्रा Booking की returned quantity से मेल नहीं खाती।';
+      if (returned + missing !== dispatched[index]) return 'Final Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।'
+    }
+  }
   if (booking.fullyReturnedAt) {
     if (booking.status !== 'Returned') return 'पूरी वापसी का समय केवल Returned स्थिति में दर्ज हो सकता है।';
     for (let index = 0; index < items.length; index++) {
@@ -2605,6 +2660,15 @@ app.put('/api/customer/bookings/:id/workflow', authAdmin, requireDurableStore, a
     const existingWorkflowBooking = await storeGet(path);
     if (!existingWorkflowBooking) return res.status(404).json({error:'Customer booking not found.'});
     if (String(existingWorkflowBooking.source || 'customer-portal') !== parsed.data.source) return res.status(409).json({error:'Booking Source does not match this record.'});
+    if (Array.isArray(parsed.data.returnEntries)) {
+      const finals = parsed.data.returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL');
+      if (finals.length === 1) {
+        const date = String(finals[0].date || '');
+        parsed.data.actualReturnDate = date;
+        parsed.data.lastReturnDate = parsed.data.returnEntries.map(entry => String(entry?.date || '')).sort().at(-1) || '';
+        parsed.data.fullyReturnedAt = date;
+      }
+    }
     const candidateWorkflowBooking = { ...existingWorkflowBooking, ...parsed.data };
     let workflowReservationPrepared = false;
     if (activeStockReservationStatuses.has(String(candidateWorkflowBooking.status || ''))) {
@@ -2840,14 +2904,17 @@ app.patch('/api/customer/bookings/:id/status', authAdmin, requireDurableStore, a
 app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurableStore, async (req,res) => {
   const parsed=z.object({
     to:phoneSchema,
-    bookingId:z.string().trim().min(1).max(100),
-    documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip']),
+    bookingId:z.string().trim().min(1).max(100).optional(),
+    documentId:z.string().trim().min(1).max(100).optional(),
+    documentType:z.enum(['booking-slip','invoice','dispatch-slip','return-slip','quotation','tax-invoice']),
     filename:z.string().trim().min(1).max(120),
     pdfBase64:z.string().min(100).max(4_300_000),
     caption:z.string().trim().max(1024).optional(),
     templateParams:z.array(z.string().max(500)).max(10).optional()
   }).safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'Valid recipient, booking, document type, filename and PDF are required.'});
+  if(!parsed.success)return res.status(400).json({error:'Valid recipient, document reference, document type, filename and PDF are required.'});
+  const referenceId=parsed.data.documentId||parsed.data.bookingId;
+  if(!referenceId)return res.status(400).json({error:'Booking ID or saved document ID is required.'});
   let buffer;
   try{
     const normalizedTo=normalizeWhatsAppPhone(parsed.data.to);
@@ -2872,7 +2939,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     }
     const safeFilename=safeWhatsAppPdfFilename(parsed.data.filename);
     const digest=crypto.createHash('sha256').update(buffer).digest('hex');
-    const legacyIdempotencyKey='whatsapp-document:'+parsed.data.bookingId+':'+parsed.data.documentType+':'+digest;
+    const legacyIdempotencyKey='whatsapp-document:'+referenceId+':'+parsed.data.documentType+':'+digest;
     const idempotencyKey=legacyIdempotencyKey+':'+normalizedTo;
     let existingId=phoneKey(idempotencyKey);
     let existing=await storeGet('erpData/whatsappOutbox/'+existingId);
@@ -2896,11 +2963,11 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
       }
       return res.status(202).json({ok:true,duplicate:true,sent:false,outboxId:existingId,status:existing.status,providerMessageId:existing.providerMessageId||null,error:existing.lastError||'यह दस्तावेज़ Outbox में पहले से processing/retry स्थिति में है।',archiveSaved:existing.document?.archiveSaved===true,archiveError:existing.document?.archiveError||null});
     }
-    const objectPath='whatsapp-documents/'+String(parsed.data.bookingId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
+    const objectPath='whatsapp-documents/'+String(referenceId).replace(/[^A-Za-z0-9_-]/g,'_')+'/'+parsed.data.documentType+'/'+digest+'.pdf';
     let archiveSaved=false,archiveError=null;
     try{
       const bucket=getStorage(adminApp).bucket(firebaseStorageBucketName()||undefined);
-      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,sha256:digest}}});
+      await bucket.file(objectPath).save(buffer,{resumable:false,metadata:{contentType:'application/pdf',cacheControl:'private, no-store',metadata:{documentRef:String(referenceId),documentType:parsed.data.documentType,sha256:digest}}});
       archiveSaved=true;
     }catch(storageError){
       archiveError=String(storageError?.message||storageError).slice(0,300);
@@ -2913,7 +2980,7 @@ app.post('/api/whatsapp/document', whatsappSendLimiter, authAdmin, requireDurabl
     });
     const item=await storeGet('erpData/whatsappOutbox/'+queued.id);
     const sent=queued.sent===true;
-    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{bookingId:String(parsed.data.bookingId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
+    await appendAuditEvent({actor:req.actor,action:'whatsapp_document_queued',entityType:'whatsapp_document',entityId:queued.id,before:null,after:{documentRef:String(referenceId),documentType:parsed.data.documentType,status:item?.status||'queued',sent,archiveSaved},note:'PDF uploaded to Meta and WhatsApp delivery tracked in durable Outbox; Firebase Storage archive status recorded separately'});
     res.status(sent?200:202).json({ok:true,sent,outboxId:queued.id,status:item?.status||'queued',providerMessageId:item?.providerMessageId||null,error:queued.error||item?.lastError||null,archiveSaved,archiveError,storagePath:archiveSaved?objectPath:null});
   }catch(error){
     console.error('WhatsApp PDF document send failed:',error.message);

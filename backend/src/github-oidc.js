@@ -1,15 +1,15 @@
 /**
  * DEVELOPER NOTE (हिंदी): GitHub Actions OIDC claims का allow-list validator।
  * Issuer, audience, repository, branch/ref, workflow_ref, event_name, expiry और nbf
- * सभी strict checks हैं। इनमें से कोई check हटाने/ढीला करने से scheduled worker endpoint
- * अनधिकृत workflow से invoke हो सकता है। Tests: backend/test/github-oidc.test.js.
+ * सभी strict checks हैं। केवल निर्धारित schedule event स्वीकार होता है; manual dispatch
+ * को workflow में भी और यहाँ भी अस्वीकार किया जाता है।
  */
 const EXPECTED_ISSUER = 'https://token.actions.githubusercontent.com';
 const EXPECTED_AUDIENCE = 'tenthouse-whatsapp-outbox';
 const EXPECTED_REPOSITORY = 'inde2021-coder/tenthouse';
 const EXPECTED_REF = 'refs/heads/main';
 const EXPECTED_WORKFLOW_REF = 'inde2021-coder/tenthouse/.github/workflows/whatsapp-outbox.yml@refs/heads/main';
-const ALLOWED_EVENTS = new Set(['schedule', 'workflow_dispatch']);
+const ALLOWED_EVENTS = new Set(['schedule']);
 
 export function isAllowedGitHubActionsClaims(claims, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (!claims || typeof claims !== 'object') return false;

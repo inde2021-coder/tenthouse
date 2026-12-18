@@ -74,7 +74,66 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(portal, /class="rk-customer-brand-mark" role="button" tabindex="0"/);
   assert.match(html, /setTimeout\(show,1200\)/);
   assert.match(html, /if\(clickCount>=3\)\{clickCount=0;show\(\);return;\}/);
-  assert.match(html, /id="rkHeroCarousel"/);
-  assert.match(html, /id="rkHeroSlideImage"/);
+  // Built-in carousel was intentionally removed; Settings-uploaded images remain the only rotating hero.
+  assert.doesNotMatch(portal, /id="rkHeroCarousel"|id="rkHeroSlideImage"/);
+  assert.match(portal, /applyCustomerHeroSettings\(/);
+  assert.match(portal, /rkHeroSlideTimer\s*=\s*setInterval/);
   assert.match(html, /id="rkCopyrightYear"/);
+});
+
+test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () => {
+  const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
+  const messageStart = html.indexOf('async function sendWhatsAppMessage(id, type, source)');
+  const messageEnd = html.indexOf('function loadStockDropdowns()', messageStart);
+  assert.ok(messageStart >= 0 && messageEnd > messageStart, 'WhatsApp message sender must exist');
+  const sender = html.slice(messageStart, messageEnd);
+  assert.match(sender, /selectedSendMode==='manual'/);
+  assert.match(sender, /window\.open\('https:\/\/wa\.me\/'\+digits\+'\?text='/);
+  assert.match(sender, /fetch\(api\+'\/api\/whatsapp\/send'/);
+  assert.doesNotMatch(sender, /if\(\['dispatch-slip','bill','return'\]\.includes\(type\)\)/, 'automatic messages must not bypass Meta API for selected types');
+
+  const pdfStart = html.indexOf('async function sendWhatsAppPdfDocument(');
+  const pdfEnd = html.indexOf('async function sendCurrentInvoiceWhatsAppPdf', pdfStart);
+  assert.ok(pdfStart >= 0 && pdfEnd > pdfStart, 'WhatsApp PDF sender must exist');
+  const pdfSender = html.slice(pdfStart, pdfEnd);
+  assert.match(pdfSender, /sendMode==='manual'/);
+  assert.match(pdfSender, /navigator\.canShare\(\{files:\[pdfFile\]\}\)/);
+  assert.match(pdfSender, /navigator\.share\(\{files:\[pdfFile\]/);
+  assert.match(pdfSender, /PDF डाउनलोड हुई। WhatsApp चैट में Attach करके PDF भेजें।/);
+  assert.match(pdfSender, /fetch\(api\+'\/api\/whatsapp\/document'/);
+
+  assert.match(html, /window\.manualWhatsAppOutbox=async function/);
+  assert.match(html, /Manual WhatsApp/);
+  assert.match(html, /initWhatsAppSendMode/);
+
+  const businessPdfStart = html.indexOf('async function sendBusinessDocumentWhatsAppPdf(');
+  const businessPdfEnd = html.indexOf('window.onload = function()', businessPdfStart);
+  assert.ok(businessPdfStart >= 0 && businessPdfEnd > businessPdfStart, 'saved quotation / tax invoice PDF sender must exist');
+  const businessPdf = html.slice(businessPdfStart, businessPdfEnd);
+  assert.match(businessPdf, /editingBusinessDocumentId/);
+  assert.match(businessPdf, /saved\.customerPhone/);
+  assert.match(businessPdf, /sendMode==='manual'/);
+  assert.match(businessPdf, /navigator\.share\(\{files:\[pdfFile\]/);
+  assert.match(businessPdf, /documentId:id,documentType:type/);
+  assert.match(html, /onclick="sendBusinessDocumentWhatsAppPdf\(this\)"/);
+  const server = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
+  assert.match(server, /documentId:z\.string\(\)\.trim\(\)\.min\(1\)\.max\(100\)\.optional\(\)/);
+  assert.match(server, /documentType:z\.enum\(\['booking-slip','invoice','dispatch-slip','return-slip','quotation','tax-invoice'\]\)/);
+});
+
+
+test('Invoice and Return Slip previews keep readable text and clean paper print layout', () => {
+  const html=fs.readFileSync(path.join(root,'backend','public','index.html'),'utf8');
+  assert.match(html, /class="rk-invoice-summary-table"/, 'invoice totals must use a dedicated full-width summary table');
+  assert.ok(html.includes('rk-invoice-summary-table') && html.includes('class="rk-invoice-amount-cell"'), 'invoice summary must contain the amount block');
+  assert.match(html, /Never shrink an invoice to force it onto one page/, 'A4 invoice must flow to additional pages instead of shrinking text');
+  assert.doesNotMatch(html, /const fitScale=Math\.min\(1,availableHeight\//, 'automatic one-page shrink scaling must remain removed');
+  assert.match(html, /rk-document-print-readability-final-2026-12-18/, 'final readability override must be present');
+  const styleStart=html.indexOf('<style id="rk-document-print-readability-final-2026-12-18">');
+  const styleEnd=html.indexOf('</style>',styleStart);
+  assert.ok(styleStart>=0&&styleEnd>styleStart,'print readability style must be complete');
+  const css=html.slice(styleStart,styleEnd);
+  assert.ok(css.includes('.rk-invoice-summary-table td{') && css.includes('width:100%!important'));
+  assert.ok(css.includes('rk-print-isolated>#printableSlipArea .rk-return-slip') && css.includes('background-color:#fff!important'));
+  assert.ok(css.includes('rk-print-isolated>#printableSlipArea') && css.includes('transition:none!important'));
 });

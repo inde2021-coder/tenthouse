@@ -1572,11 +1572,11 @@ test('backend rejects dispatch and return workflow quantities that cannot reconc
       ),
       incompleteFinal: validateBookingWorkflowConsistency(
         {date:'2027-01-01',returnDate:'2027-01-03',items:[{name:'Chair',qty:5,source:'admin'}]},
-        {status:'Returned',fullyReturnedAt:'2027-01-03T10:00:00.000Z',lastDispatchDate:'2027-01-01',items:[{name:'Chair',qty:5,source:'admin',returnedQty:2,missingQty:1}],dispatchEntries:[{itemIndex:0,itemName:'Chair',qty:5,date:'2027-01-01',source:'admin'}],returnEntries:[{date:'2027-01-02',mode:'FINAL',items:[{itemIndex:0,qty:2}]}]}
+        {status:'Returned',actualReturnDate:'2027-01-02',lastReturnDate:'2027-01-02',fullyReturnedAt:'2027-01-02',lastDispatchDate:'2027-01-01',items:[{name:'Chair',qty:5,source:'admin',returnedQty:2,missingQty:1}],dispatchEntries:[{itemIndex:0,itemName:'Chair',qty:5,date:'2027-01-01',source:'admin'}],returnEntries:[{date:'2027-01-02',mode:'FINAL',items:[{itemIndex:0,qty:2}]}]}
       ),
       recoveredMissing: validateBookingWorkflowConsistency(
         {date:'2027-01-01',returnDate:'2027-01-03',items:[{name:'Chair',qty:5,source:'admin'}]},
-        {status:'Returned',fullyReturnedAt:'2027-01-03T10:00:00.000Z',lastDispatchDate:'2027-01-01',items:[{name:'Chair',qty:5,source:'admin',returnedQty:3,missingQty:2}],dispatchEntries:[{itemIndex:0,itemName:'Chair',qty:5,date:'2027-01-01',source:'admin'}],returnEntries:[{date:'2027-01-02',mode:'FINAL',items:[{itemIndex:0,qty:2}]}]}
+        {status:'Returned',actualReturnDate:'2027-01-02',lastReturnDate:'2027-01-02',fullyReturnedAt:'2027-01-02',lastDispatchDate:'2027-01-01',items:[{name:'Chair',qty:5,source:'admin',returnedQty:3,missingQty:2}],dispatchEntries:[{itemIndex:0,itemName:'Chair',qty:5,date:'2027-01-01',source:'admin'}],returnEntries:[{date:'2027-01-02',mode:'FINAL',items:[{itemIndex:0,qty:2}]},{date:'2027-01-03',mode:'MISSING_RECOVERY',items:[{itemIndex:0,qty:1}]}]}
       ),
       historicalReturnThenNewDispatch: validateBookingWorkflowConsistency(
         {date:'2027-01-01',returnDate:'2027-01-06',items:[{name:'Chair',qty:5,source:'admin'}]},
@@ -1664,7 +1664,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('function removeCustomerHeroImage()'));
   assert.ok(html.includes("delete settings.customerHeroImage"));
   assert.ok(html.includes("canvas.toDataURL('image/jpeg', quality)"));
-  assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.42)'));
+  assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.50)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
   assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
@@ -4306,4 +4306,10 @@ test('dispatch booking selection keeps the selected booking source through edit,
   assert.match(module, /sendWhatsAppMessage\(id,'dispatch',bookingSourceKey\(booking\)\)/, 'WhatsApp action must preserve booking source');
   assert.match(html, /window\.printDispatchSlip=function\(id\)/, 'dispatch slip keeps its legacy callable signature');
   assert.match(html, /window\.printDispatchSlip=function\(id\)\{\s*const source=arguments\.length>1\?arguments\[1\]:''/, 'dispatch slip accepts the selected booking source');
+});
+
+test('Return UI requires FINAL mode when all dispatched quantities are reconciled', () => {
+  const ret=sourceBetween('async function completeManualReturnProcess()','let currentDocumentItems');
+  assert.match(ret,/if\(fullyReturned&&mode!==\'FINAL\'\)/);
+  assert.match(ret,/सभी Dispatch सामान का हिसाब पूरा हो गया है/);
 });

@@ -165,3 +165,12 @@ export function buildWhatsAppTemplateComponents(parameters = [], documentHeader 
   }
   return components;
 }
+
+
+/** Map the immediate manual-retry result to the durable audit status. */
+export function getWhatsAppManualRetryAuditStatus(result = {}) {
+  if (result.sent === true) return 'sent';
+  if (result.terminal === true) return 'dead-letter';
+  if (result.skipped === true) return 'skipped';
+  return 'retry';
+}

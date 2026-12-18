@@ -1,7 +1,8 @@
 /** DEVELOPER NOTE (हिंदी): WhatsApp helper/parser tests; valid/invalid dates, conservative extraction, delivery statuses और provider error normalization cover करें। */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents } from '../src/whatsapp.js';
+import { parseWhatsAppBookingMessage, whatsappMenuPayload, extractBearerToken, applyWhatsAppDeliveryStatus, buildWhatsAppProviderError, isWhatsAppProviderAccessBlocked, buildWhatsAppTemplateComponents, getWhatsAppManualRetryAuditStatus } from '../src/whatsapp.js';
+import { createWhatsAppOutboxManualRetryHandler } from '../src/whatsapp-outbox-retry-route.js';
 
 test('parses complete Hindi/English booking details without inventing values', () => {
   const result = parseWhatsAppBookingMessage(
@@ -140,18 +141,22 @@ test('normalizes Indian WhatsApp numbers and rejects malformed recipients', asyn
   assert.equal(normalizeWhatsAppPhone(''), '');
 });
 
-test('automatic WhatsApp payment reminders repeat every 30 days after return only', async () => {
-  const { getWhatsAppPaymentReminderStage } = await import('../src/whatsapp-reminders.js');
-  const booking = { status:'Confirmed', date:'2026-12-20', returnDate:'2026-12-21' };
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2026-12-24'), null);
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-20'), 'after-return-30d');
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-02-19'), 'after-return-60d');
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-03-21'), 'after-return-90d');
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-19'), null);
-  assert.equal(getWhatsAppPaymentReminderStage(booking, '2027-01-21'), null);
-  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, status:'Pending Approval' }, '2027-01-20'), null);
-  assert.equal(getWhatsAppPaymentReminderStage({ ...booking, returnDate:'2026-02-30' }, '2027-01-20'), null);
-  assert.equal(getWhatsAppPaymentReminderStage({ status:'Confirmed', date:'2026-12-20' }, '2027-01-20'), null);
+test('automatic WhatsApp payment reminders use dispatch-gated event and 30-day post-return stages only', async () => {
+  const { getWhatsAppPaymentReminderStages } = await import('../src/whatsapp-reminders.js');
+  const booking = { status:'Confirmed', confirmedAt:'2026-12-01T10:00:00.000Z', date:'2026-12-20', returnDate:'2026-12-21', dispatchEntries:[] };
+  assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-17'), []);
+  const dispatched = { ...booking, dispatchEntries:[{ itemIndex:0, qty:1, date:'2026-12-17' }] };
+  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2026-12-17'), ['before-event-3d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2026-12-24'), []);
+  const returned = { ...dispatched, status:'Returned', returnEntries:[{mode:'FINAL',date:'2026-12-21',items:[{itemIndex:0,qty:1}]}], actualReturnDate:'2026-12-21', lastReturnDate:'2026-12-21', fullyReturnedAt:'2026-12-21' };
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-20'), ['after-return-30d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-02-19'), ['after-return-60d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-03-21'), ['after-return-90d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-19'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-21'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...returned, status:'Pending Approval' }, '2027-01-20'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...returned, actualReturnDate:'2026-02-30' }, '2027-01-20'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ status:'Confirmed', date:'2026-12-20' }, '2027-01-20'), []);
 });
 
 
@@ -173,4 +178,107 @@ test('builds body-only template payload when no document header is requested', (
     {type:'body',parameters:[{type:'text',text:'Ramesh'}]}
   ]);
   assert.deepEqual(buildWhatsAppTemplateComponents([], null), []);
+});
+
+
+test('manual outbox retry audit maps every delivery outcome to its durable status', () => {
+  assert.equal(getWhatsAppManualRetryAuditStatus({ sent: true }), 'sent');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ terminal: true }), 'dead-letter');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ skipped: true }), 'skipped');
+  assert.equal(getWhatsAppManualRetryAuditStatus({ sent: false, terminal: false, skipped: false }), 'retry');
+  assert.equal(getWhatsAppManualRetryAuditStatus({}), 'retry');
+});
+
+
+test('manual outbox retry route persists the actual delivery outcome in its audit event', async () => {
+  const outcomes = [
+    [{ sent: true, providerMessageId: 'wamid.test' }, 'sent'],
+    [{ sent: false, terminal: true, error: 'API access blocked' }, 'dead-letter'],
+    [{ skipped: true }, 'skipped'],
+    [{ sent: false, terminal: false, attempts: 1 }, 'retry']
+  ];
+  const id = 'a'.repeat(64);
+
+  for (const [deliveryResult, expectedStatus] of outcomes) {
+    let auditEvent = null;
+    let response = null;
+    const handler = createWhatsAppOutboxManualRetryHandler({
+      storeGet: async path => {
+        assert.equal(path, 'erpData/whatsappOutbox/' + id);
+        return { status: 'dead-letter', attempts: 3 };
+      },
+      storeTransitionRecord: async (path, predicate, update) => {
+        assert.equal(path, 'erpData/whatsappOutbox/' + id);
+        const current = { status: 'dead-letter', attempts: 3 };
+        assert.equal(predicate(current), true);
+        const transitioned = update(current);
+        assert.equal(transitioned.status, 'retry');
+        assert.equal(transitioned.attempts, 0);
+        assert.equal(transitioned.lastError, '');
+        return transitioned;
+      },
+      deliverWhatsAppOutboxItem: async requestedId => {
+        assert.equal(requestedId, id);
+        return deliveryResult;
+      },
+      appendAuditEvent: async event => { auditEvent = event; },
+      getWhatsAppManualRetryAuditStatus
+    });
+    const res = {
+      status(code) { response = { status: code }; return this; },
+      json(body) { response = { ...(response || {}), body }; return this; }
+    };
+
+    await handler({ params: { id }, actor: { type: 'admin', id: 'test-admin' } }, res);
+
+    assert.equal(response.body.ok, true);
+    assert.deepEqual(response.body.result, deliveryResult);
+    assert.equal(auditEvent.action, 'whatsapp_outbox_manual_retry');
+    assert.deepEqual(auditEvent.before, { status: 'dead-letter', attempts: 3 });
+    assert.deepEqual(auditEvent.after, { status: expectedStatus });
+    assert.deepEqual(auditEvent.actor, { type: 'admin', id: 'test-admin' });
+  }
+});
+
+test('manual outbox retry route rejects malformed IDs without reading or delivering', async () => {
+  let touchedStore = false;
+  const handler = createWhatsAppOutboxManualRetryHandler({
+    storeGet: async () => { touchedStore = true; },
+    storeTransitionRecord: async () => { touchedStore = true; },
+    deliverWhatsAppOutboxItem: async () => { touchedStore = true; },
+    appendAuditEvent: async () => { touchedStore = true; },
+    getWhatsAppManualRetryAuditStatus
+  });
+  let response;
+  const res = {
+    status(code) { response = { status: code }; return this; },
+    json(body) { response.body = body; return this; }
+  };
+  await handler({ params: { id: 'not-a-valid-id' } }, res);
+  assert.equal(response.status, 400);
+  assert.equal(touchedStore, false);
+});
+
+test('manual outbox retry route returns 404 and does not deliver or audit when the atomic claim fails', async () => {
+  let delivered = false;
+  let audited = false;
+  const handler = createWhatsAppOutboxManualRetryHandler({
+    storeGet: async () => ({ status: 'sent', attempts: 1 }),
+    storeTransitionRecord: async (_path, predicate) => {
+      assert.equal(predicate({ status: 'sent', attempts: 1 }), false);
+      return null;
+    },
+    deliverWhatsAppOutboxItem: async () => { delivered = true; return { skipped: true }; },
+    appendAuditEvent: async () => { audited = true; },
+    getWhatsAppManualRetryAuditStatus
+  });
+  let response;
+  const res = {
+    status(code) { response = { status: code }; return this; },
+    json(body) { response.body = body; return this; }
+  };
+  await handler({ params: { id: 'b'.repeat(64) } }, res);
+  assert.equal(response.status, 404);
+  assert.equal(delivered, false);
+  assert.equal(audited, false);
 });
