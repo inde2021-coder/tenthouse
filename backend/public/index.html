@@ -11170,11 +11170,11 @@ html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-c
 </style>
 
 <style id="rk-customer-shop-title-final-size-2026-12-18">
-/* Final title sizing wins over legacy mobile rules earlier in this file. */
-html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle,
-html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle #displayShopName{
+/* Final readable shop-name sizing; applies even before home-view classes initialize. */
+html body #customerFirstPortal .rk-customer-brand #portalShopTitle,
+html body #customerFirstPortal .rk-customer-brand #portalShopTitle #displayShopName{
   font-family:'Tiro Devanagari Hindi',serif!important;
-  font-size:clamp(28px,2.7vw,36px)!important;
+  font-size:clamp(32px,3vw,40px)!important;
   font-weight:800!important;
   line-height:1.2!important;
   letter-spacing:0!important;
@@ -11182,30 +11182,30 @@ html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle 
   text-wrap:nowrap!important;
 }
 @media(max-width:760px){
-  html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle,
-  html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle #displayShopName{
-    font-size:clamp(22px,6.7vw,27px)!important;
+  html body #customerFirstPortal .rk-customer-brand #portalShopTitle,
+  html body #customerFirstPortal .rk-customer-brand #portalShopTitle #displayShopName{
+    font-size:clamp(25px,7.2vw,29px)!important;
   }
 }
-@media(max-width:380px){
-  html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle,
-  html body #customerFirstPortal.rk-view-home .rk-customer-brand #portalShopTitle #displayShopName{
-    font-size:22px!important;
+@media(max-width:360px){
+  html body #customerFirstPortal .rk-customer-brand #portalShopTitle,
+  html body #customerFirstPortal .rk-customer-brand #portalShopTitle #displayShopName{
+    font-size:25px!important;
   }
 }
 </style>
 
 <style id="rk-customer-shop-tagline-readable-size-2026-12-18">
-/* Enlarge the customer brand tagline without changing the shop title or hero. */
-html body #customerFirstPortal.rk-view-home .rk-customer-brand .rk-shop-tagline{
-  font-size:clamp(18px,2vw,21px)!important;
+/* Larger tagline directly beneath the shop name. */
+html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
+  font-size:clamp(21px,2.4vw,24px)!important;
   font-weight:800!important;
   line-height:1.3!important;
   white-space:nowrap!important;
 }
 @media(max-width:760px){
-  html body #customerFirstPortal.rk-view-home .rk-customer-brand .rk-shop-tagline{
-    font-size:clamp(16px,4.8vw,19px)!important;
+  html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
+    font-size:clamp(18px,5.3vw,21px)!important;
   }
 }
 </style>
