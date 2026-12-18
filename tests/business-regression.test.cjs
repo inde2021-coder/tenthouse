@@ -1685,7 +1685,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.50)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
-  assert.ok(html.includes('id="rkCustomerHeroCopyBelowImage"') && html.includes('position:relative!important'), 'uploaded photo copy must render in a separate block below the image');
+  assert.ok(html.includes("copyWrap.id = 'rkCustomerHeroCopyBelowImage'") && html.includes('#rkCustomerHeroCopyBelowImage {') && html.includes('position:relative!important'), 'uploaded photo copy must render in a separate block below the image');
   assert.ok(html.includes('@media(max-width:720px)'));
   assert.ok(html.includes("if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);"));
   assert.ok(html.includes('onsubmit="saveCustomerBooking(event)"'));
