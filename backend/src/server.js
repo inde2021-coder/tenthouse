@@ -2546,20 +2546,20 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
   }
   const finalReturnEntries = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() === 'FINAL');
   if (finalReturnEntries.length > 1) return 'एक Booking में केवल एक authoritative Final Return रिकॉर्ड हो सकता है।';
-  if (booking.status === 'Returned' && finalReturnEntries.length !== 1) return 'Returned स्थिति के लिए FINAL Return entry आवश्यक है।';
+  if (booking.status === 'Returned' && finalReturnEntries.length !== 1) return 'Returned स्थिति के लिए Final Return entry आवश्यक है।';
   if (finalReturnEntries.length === 1) {
     const finalDate = String(finalReturnEntries[0].date || '');
     const latestNonRecoveryDate = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() !== 'MISSING_RECOVERY').map(entry => String(entry?.date || '')).sort().at(-1) || '';
-    if (booking.status !== 'Returned') return 'FINAL Return के साथ Booking स्थिति Returned होनी चाहिए।';
-    if (latestNonRecoveryDate !== finalDate) return 'FINAL Return सबसे अंतिम सामान्य Return तारीख पर दर्ज होना चाहिए।';
+    if (booking.status !== 'Returned') return 'Final Return के साथ Booking स्थिति Returned होनी चाहिए।';
+    if (latestNonRecoveryDate !== finalDate) return 'Final Return सबसे अंतिम सामान्य Return तारीख पर दर्ज होना चाहिए।';
     if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख Final Return entry से मेल नहीं खाती।';
-    if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय FINAL Return entry की तारीख से मेल नहीं खाता।';
+    if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय Final Return entry की तारीख से मेल नहीं खाता।';
 
     for (let index = 0; index < items.length; index++) {
       const returned = Math.max(0, Number(items[index].returnedQty) || 0);
       const missing = Math.max(0, Number(items[index].missingQty) || 0);
-      if (returned !== returnedInEntries[index]) return 'FINAL Return में दर्ज वास्तविक लौटाई गई मात्रा Booking की returned quantity से मेल नहीं खाती।';
-      if (returned + missing !== dispatched[index]) return 'FINAL Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।'
+      if (returned !== returnedInEntries[index]) return 'Final Return में दर्ज वास्तविक लौटाई गई मात्रा Booking की returned quantity से मेल नहीं खाती।';
+      if (returned + missing !== dispatched[index]) return 'Final Return में हर Dispatch मात्रा Returned या Missing के रूप में दर्ज होनी चाहिए।'
     }
   }
   if (booking.fullyReturnedAt) {
