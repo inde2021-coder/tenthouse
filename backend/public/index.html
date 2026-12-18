@@ -1675,7 +1675,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         </div>
                         <details class="glass-card-blue" style="margin-top:14px;padding:12px">
                             <summary style="cursor:pointer;font-weight:800">WhatsApp Inbox और Message Retry</summary>
-                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
+                                <label for="rkWhatsAppSendMode" style="font-weight:800">भेजने का तरीका</label>
+                                <select id="rkWhatsAppSendMode" onchange="localStorage.setItem('rkWhatsAppSendMode',this.value)" style="min-width:150px">
+                                    <option value="automatic">Automatic (Meta API)</option>
+                                    <option value="manual">Manual (WhatsApp App)</option>
+                                </select>
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppInbox()">Inbox Refresh</button>
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppOutbox()">Outbox Status</button>
                                 <button type="button" class="glass-btn-blue" onclick="loadWhatsAppDiagnostics()">Provider / Template Check</button>
@@ -2258,6 +2263,24 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }).from(staging).outputPdf('datauristring');
                 const pdfBase64=String(dataUri).split(',').pop();
                 const settings=safeGetStorage('softwareSettings',{});
+                const sendMode=String(document.getElementById('rkWhatsAppSendMode')?.value||localStorage.getItem('rkWhatsAppSendMode')||'automatic');
+                const caption='राधे कृष्ण टेंट हाउस — '+({invoice:'आपका Invoice','dispatch-slip':'आपकी Dispatch Slip',return:'आपकी Return Slip','booking-slip':'आपकी Booking Slip'}[documentType]||'आपका दस्तावेज़');
+                if(sendMode==='manual'){
+                    const binary=atob(pdfBase64),bytes=new Uint8Array(binary.length);
+                    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+                    const pdfFile=new File([bytes],filename,{type:'application/pdf'});
+                    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[pdfFile]})){
+                        await navigator.share({files:[pdfFile],title:caption,text:caption});
+                        showActionMessage('PDF शेयर शीट खुल गई है। WhatsApp चुनकर ग्राहक को भेजें।','success');
+                    }else{
+                        const blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob);
+                        const link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+                        setTimeout(()=>URL.revokeObjectURL(url),60000);
+                        window.open('https://wa.me/'+digits+'?text='+encodeURIComponent(caption),'_blank','noopener');
+                        showActionMessage('PDF डाउनलोड हुई। WhatsApp चैट में Attach करके PDF भेजें।','warning');
+                    }
+                    return {manual:true};
+                }
                 const api=getBackendApiUrl(settings);
                 if(!api)throw new Error('Backend API URL सेट नहीं है।');
                 const response=await fetch(api+'/api/whatsapp/document',{
@@ -2848,7 +2871,16 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
         }
 
-        async function loadWhatsAppOutbox(){
+        window.manualWhatsAppOutbox=function(index){
+            const row=window.rkWhatsAppOutboxRows?.[Number(index)];
+            const phone=String(row?.to||'').replace(/\\D/g,'');
+            if(!phone){showActionMessage('इस Outbox रिकॉर्ड में पूरा मोबाइल नंबर उपलब्ध नहीं है।','error');return;}
+            const message=String(row?.body||'');
+            window.open('https://wa.me/'+phone+(message?'?text='+encodeURIComponent(message):''),'_blank','noopener');
+            showActionMessage('WhatsApp चैट खुली है। संदेश जाँचकर Send दबाएँ।','success');
+        };
+        (function initWhatsAppSendMode(){const select=document.getElementById('rkWhatsAppSendMode');if(select)select.value=localStorage.getItem('rkWhatsAppSendMode')==='manual'?'manual':'automatic';})();
+        async function loadWhatsAppOutbox(){        async function loadWhatsAppOutbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppOutboxBody');
             if(!tbody)return;
             try{
@@ -2857,11 +2889,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const response=await fetch(api+'/api/whatsapp/outbox',{headers:await firebaseAdminHeaders()});
                 const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'WhatsApp Outbox नहीं खुला।');
                 const rows=Array.isArray(data.messages)?data.messages:[];
-                tbody.innerHTML=rows.length?rows.map(row=>{
-                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\''+escapeHtml(String(row.id))+'\')">Retry</button>':'-';
+                window.rkWhatsAppOutboxRows=rows;
+                tbody.innerHTML=rows.length?rows.map((row,index)=>{
+                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\\''+escapeHtml(String(row.id))+'\\')">Retry</button>':'';
+                    const manual='<button type="button" class="glass-btn-whatsapp" onclick="manualWhatsAppOutbox('+index+')">Manual WhatsApp</button>';
                     const delivery=row.lastError|| (row.readAt?'Read: '+row.readAt:row.deliveredAt?'Delivered: '+row.deliveredAt:row.sentAt?'Meta accepted: '+row.sentAt:row.nextAttemptAt?'Next retry: '+row.nextAttemptAt:'-');
                     const direction=row.direction==='admin-reply'?'Admin Reply':'Automatic / Customer';
-                    return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml(direction)+'</td><td>'+escapeHtml(row.status||'-')+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(delivery)+'</td><td>'+retry+'</td></tr>';
+                    return '<tr><td>'+escapeHtml(row.toLast4||'----')+'</td><td>'+escapeHtml(direction)+'</td><td>'+escapeHtml(row.status||'-')+'</td><td>'+Number(row.attempts||0)+'</td><td>'+escapeHtml(delivery)+'</td><td>'+retry+' '+manual+'</td></tr>';
                 }).join(''):'<tr><td colspan="6">Outbox खाली है।</td></tr>';
                 if(status)status.textContent=rows.length+' Outgoing messages लोड हुए।';
             }catch(error){if(status)status.textContent=error.message;tbody.innerHTML='<tr><td colspan="6">'+escapeHtml(error.message)+'</td></tr>';}
