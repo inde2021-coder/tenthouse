@@ -33,6 +33,7 @@ import { createProviderOrder, fetchProviderOrderStatus, getGatewayCredentialStat
 import { evaluateRequestIdClaim, completeRequestIdClaim, releaseRequestIdClaim } from './request-idempotency.js';
 import { createWhatsAppOutboxManualRetryHandler } from './whatsapp-outbox-retry-route.js';
 import { isWhatsAppOutboxAutomationEnabled } from './whatsapp-automation.js';
+import { createWhatsAppOutboxSweepHandler } from './whatsapp-automation-route.js';
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -1756,10 +1757,6 @@ async function runWhatsAppPaymentReminderSweep() {
 
 async function runWhatsAppOutboxSweep(res) {
   try {
-    const settings = await storeGet('tent_erp_data/settings') || {};
-    if (!isWhatsAppOutboxAutomationEnabled(settings)) {
-      return res.set('Cache-Control','no-store').json({ ok:true, disabled:true, reason:'whatsapp-automation-disabled', processed:0, results:[], paymentReminders:{ considered:0, results:[] } });
-    }
     const reminders = await runWhatsAppPaymentReminderSweep();
     const due = (await storeList('erpData/whatsappOutbox'))
       .filter(item => ['queued','retry'].includes(item?.status) || (item?.status === 'processing' && Number(item.leaseUntil || 0) <= Date.now()))
@@ -1773,6 +1770,11 @@ async function runWhatsAppOutboxSweep(res) {
     });
   } catch (error) { res.status(503).json({ error:error.message }); }
 }
+const handleWhatsAppOutboxSweep = createWhatsAppOutboxSweepHandler({
+  getSettings: () => storeGet('tent_erp_data/settings'),
+  env: process.env,
+  runSweep: res => runWhatsAppOutboxSweep(res)
+});
 app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
   const secret = String(process.env.CRON_SECRET || process.env.WHATSAPP_CRON_SECRET || '');
   const supplied = extractBearerToken(req.header('authorization'));
@@ -1783,7 +1785,7 @@ app.get('/api/cron/whatsapp-outbox', requireDurableStore, async (req,res) => {
 app.get('/api/cron/whatsapp-outbox/github-actions', requireDurableStore, async (req,res) => {
   const token = extractBearerToken(req.header('authorization'));
   if (!(await verifyGitHubActionsOidcToken(token))) return res.sendStatus(401);
-  await runWhatsAppOutboxSweep(res);
+  await handleWhatsAppOutboxSweep(req,res);
 });
 
 app.get('/api/admin/whatsapp/diagnostics', authAdmin, requireDurableStore, async (_req,res) => {
