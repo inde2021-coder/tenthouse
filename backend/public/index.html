@@ -2872,11 +2872,32 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
         }
 
-        window.manualWhatsAppOutbox=function(index){
+        window.manualWhatsAppOutbox=async function(index){
             const row=window.rkWhatsAppOutboxRows?.[Number(index)];
             const phone=String(row?.to||'').replace(/\\D/g,'');
             if(!phone){showActionMessage('इस Outbox रिकॉर्ड में पूरा मोबाइल नंबर उपलब्ध नहीं है।','error');return;}
             const message=String(row?.body||'');
+            if(row?.documentAvailable===true){
+                try{
+                    const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
+                    if(!api)throw new Error('Backend API URL Settings में उपलब्ध नहीं है।');
+                    const response=await fetch(api+'/api/whatsapp/outbox/'+encodeURIComponent(String(row.id))+'/document',{headers:await firebaseAdminHeaders()});
+                    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Outbox PDF डाउनलोड नहीं हुई।');}
+                    const blob=await response.blob();
+                    const filename=String(row.filename||'document.pdf').replace(/[^A-Za-z0-9._-]/g,'_');
+                    const pdfFile=new File([blob],filename,{type:'application/pdf'});
+                    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[pdfFile]})){
+                        await navigator.share({files:[pdfFile],title:'राधे कृष्ण टेंट हाउस PDF',text:message||'राधे कृष्ण टेंट हाउस'});
+                        showActionMessage('PDF शेयर शीट खुल गई है। WhatsApp चुनकर ग्राहक को भेजें।','success');
+                    }else{
+                        const url=URL.createObjectURL(blob),link=document.createElement('a');
+                        link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+                        setTimeout(()=>URL.revokeObjectURL(url),60000);
+                        showActionMessage('PDF डाउनलोड हुई। WhatsApp चैट खोलकर इसे Attach करके भेजें।','success');
+                    }
+                }catch(error){showActionMessage('Manual PDF: '+String(error.message||error),'error');}
+                return;
+            }
             window.open('https://wa.me/'+phone+(message?'?text='+encodeURIComponent(message):''),'_blank','noopener');
             showActionMessage('WhatsApp चैट खुली है। संदेश जाँचकर Send दबाएँ।','success');
         };
