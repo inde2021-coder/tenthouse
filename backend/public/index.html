@@ -2880,7 +2880,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             showActionMessage('WhatsApp चैट खुली है। संदेश जाँचकर Send दबाएँ।','success');
         };
         (function initWhatsAppSendMode(){const select=document.getElementById('rkWhatsAppSendMode');if(select)select.value=localStorage.getItem('rkWhatsAppSendMode')==='manual'?'manual':'automatic';})();
-        async function loadWhatsAppOutbox(){        async function loadWhatsAppOutbox(){
+        async function loadWhatsAppOutbox(){
             const status=document.getElementById('rkWhatsAppAdminStatus'),tbody=document.getElementById('rkWhatsAppOutboxBody');
             if(!tbody)return;
             try{
@@ -2891,7 +2891,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 const rows=Array.isArray(data.messages)?data.messages:[];
                 window.rkWhatsAppOutboxRows=rows;
                 tbody.innerHTML=rows.length?rows.map((row,index)=>{
-                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(\\''+escapeHtml(String(row.id))+'\\')">Retry</button>':'';
+                    const retry=['dead-letter','retry','failed'].includes(row.status)?'<button type="button" class="action-btn" onclick="retryWhatsAppOutbox(&quot;'+escapeHtml(String(row.id))+'&quot;)">Retry</button>':'';
                     const manual='<button type="button" class="glass-btn-whatsapp" onclick="manualWhatsAppOutbox('+index+')">Manual WhatsApp</button>';
                     const delivery=row.lastError|| (row.readAt?'Read: '+row.readAt:row.deliveredAt?'Delivered: '+row.deliveredAt:row.sentAt?'Meta accepted: '+row.sentAt:row.nextAttemptAt?'Next retry: '+row.nextAttemptAt:'-');
                     const direction=row.direction==='admin-reply'?'Admin Reply':'Automatic / Customer';
