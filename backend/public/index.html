@@ -3666,7 +3666,23 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 wrap.append(img, label); preview.appendChild(wrap);
             });
         }
+        function rkFitCustomerHeroToImage(hero, image) {
+            if (!hero || !image || !image.naturalWidth || !image.naturalHeight) return;
+            const ratio = image.naturalWidth / image.naturalHeight;
+            const availableWidth = Math.max(280, hero.clientWidth || window.innerWidth || 360);
+            const viewportHeight = Math.max(320, window.innerHeight || 720);
+            const fittedHeight = Math.min(Math.round(availableWidth / ratio), Math.round(viewportHeight * 0.72));
+            hero.style.setProperty('--rk-customer-hero-image-height', Math.max(210, fittedHeight) + 'px');
+        }
         function applyCustomerHeroSettings() {
+            if (!window.rkCustomerHeroFitResizeHandler) {
+                window.rkCustomerHeroFitResizeHandler = () => {
+                    const currentHero = document.querySelector('#customerFirstPortal .rk-customer-hero');
+                    const currentImage = document.getElementById('rkCustomerHeroBackground');
+                    if (currentHero && currentImage && currentImage.complete) rkFitCustomerHeroToImage(currentHero, currentImage);
+                };
+                window.addEventListener('resize', window.rkCustomerHeroFitResizeHandler, { passive: true });
+            }
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
             const images = getCustomerHeroImages();
             if (hero) {
@@ -3682,6 +3698,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         hero.insertBefore(background, hero.firstChild);
                     }
                     let index = 0;
+                    background.onload = () => rkFitCustomerHeroToImage(hero, background);
                     background.src = images[index];
                     background.hidden = false;
                     if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
@@ -3690,7 +3707,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             background.classList.add('rk-hero-fade-out');
                             setTimeout(() => {
                                 index = (index + 1) % images.length;
-                                background.src = images[index];
+                                background.onload = () => rkFitCustomerHeroToImage(hero, background);
+                    background.src = images[index];
                                 background.classList.remove('rk-hero-fade-out');
                             }, 450);
                         }, 5000);
@@ -11206,6 +11224,38 @@ html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
 @media(max-width:760px){
   html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
     font-size:clamp(21px,6vw,24px)!important;
+  }
+}
+</style>
+<style id="rk-customer-hero-uploaded-image-fit-final-2026-12-18">
+/* Final rule wins over legacy cover rules: never crop an Admin-uploaded photo. */
+#customerFirstPortal .rk-customer-hero.has-custom-image{
+  box-sizing:border-box!important;
+  min-height:var(--rk-customer-hero-image-height,clamp(240px,42vw,490px))!important;
+  height:auto!important;
+  overflow:hidden!important;
+}
+#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  opacity:1!important;
+  filter:none!important;
+  transform:none!important;
+  background:#07152a!important;
+}
+#customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important;content:none!important}
+@media(max-width:760px){
+  #customerFirstPortal .rk-customer-hero.has-custom-image{
+    min-height:var(--rk-customer-hero-image-height,240px)!important;
+    height:auto!important;
+    padding:18px 14px 24px!important;
   }
 }
 </style>
