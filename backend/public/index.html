@@ -2551,6 +2551,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             }else if(window.__rkCloudInitialSnapshotReady){
                 renderCloudDataset(mappedLocalKey);
             }
+            // Firebase may deliver Hero settings after the customer page's
+            // initial render. Refresh the real Home hero when that snapshot
+            // arrives; the Admin settings thumbnails are a separate preview.
+            if(changedCloudKey==='settings' && typeof applyCustomerHeroSettings==='function'){
+                applyCustomerHeroSettings();
+            }
         }
 
         function initFirebaseConnection() {
@@ -3688,7 +3694,11 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             if (hero) {
                 hero.classList.toggle('has-custom-image', images.length > 0);
                 let background = document.getElementById('rkCustomerHeroBackground');
+                let copy = hero.querySelector(':scope > .rk-hero-copy');
+                let bottomline = hero.querySelector(':scope > .rk-hero-bottomline');
+                let copyWrap = document.getElementById('rkCustomerHeroCopyBelowImage');
                 if (images.length) {
+                    hero.style.setProperty('display', 'block', 'important');
                     if (!background) {
                         background = document.createElement('img');
                         background.id = 'rkCustomerHeroBackground';
@@ -3697,10 +3707,24 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                         background.decoding = 'async';
                         hero.insertBefore(background, hero.firstChild);
                     }
+                    // Move all copy OUTSIDE the image section. This is a real DOM
+                    // separation, not a CSS overlay/grid trick, so legacy hero rules
+                    // cannot place the shayari on top of the uploaded photo.
+                    if (!copyWrap) {
+                        copyWrap = document.createElement('div');
+                        copyWrap.id = 'rkCustomerHeroCopyBelowImage';
+                        copyWrap.className = 'rk-custom-hero-copy-outside';
+                        hero.insertAdjacentElement('afterend', copyWrap);
+                    }
+                    if (copy) copyWrap.appendChild(copy);
+                    if (bottomline) copyWrap.appendChild(bottomline);
                     let index = 0;
                     background.onload = () => rkFitCustomerHeroToImage(hero, background);
                     background.src = images[index];
                     background.hidden = false;
+                    background.style.setProperty('display', 'block', 'important');
+                    background.style.setProperty('visibility', 'visible', 'important');
+                    background.style.setProperty('opacity', '1', 'important');
                     if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
                     if (images.length > 1) {
                         window.rkHeroSlideTimer = setInterval(() => {
@@ -3708,7 +3732,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                             setTimeout(() => {
                                 index = (index + 1) % images.length;
                                 background.onload = () => rkFitCustomerHeroToImage(hero, background);
-                    background.src = images[index];
+                                background.src = images[index];
                                 background.classList.remove('rk-hero-fade-out');
                             }, 450);
                         }, 5000);
@@ -3716,6 +3740,12 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 } else {
                     if (window.rkHeroSlideTimer) clearInterval(window.rkHeroSlideTimer);
                     if (background) background.remove();
+                    // Restore the original default-hero DOM order when no upload exists.
+                    if (copyWrap) {
+                        if (copy) hero.appendChild(copy);
+                        if (bottomline) hero.appendChild(bottomline);
+                        copyWrap.remove();
+                    }
                 }
             }
             renderCustomerHeroPreview(images);
@@ -4158,6 +4188,8 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 document.getElementById('adminPanel').style.display='none';
                 document.getElementById('welcomeOverlay').style.display='none';
                 document.getElementById('customerFirstPortal').style.display='flex';
+                setCustomerPanelView('home');
+                applyCustomerHeroSettings();
                 showActionMessage('Admin session से Logout हो गया।','success');
             } catch (error) {
                 console.error('Admin logout failed:', error);
@@ -4508,6 +4540,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             });
             // Inline important state is the single source of truth; it defeats legacy CSS overrides.
             show('.rk-customer-hero',view==='home'?'grid':'none',view==='home');
+            show('#rkCustomerHeroCopyBelowImage',view==='home'?'flex':'none',view==='home');
             show('.rk-hero-marquee',view==='home'?'block':'none',view==='home');
             show('.rk-customer-shell','block',true);
             show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
@@ -4520,6 +4553,13 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             });
             const scroller=portal.querySelector('.customer-scroll-wrap');
             if(scroller)scroller.scrollTo({top:0,behavior:'auto'});
+            // Re-apply cloud-synced Admin hero settings only after the customer
+            // Home view is visible. Settings may hydrate while Admin is open;
+            // applying them only in the settings form leaves the customer hero
+            // stale/empty after the portal is restored.
+            if(view==='home' && typeof applyCustomerHeroSettings==='function'){
+                applyCustomerHeroSettings();
+            }
             if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);
             return false;
         }
@@ -8703,7 +8743,6 @@ html,body,#customerFirstPortal,#adminPanel,
   #customerFirstPortal .rk-customer-brand-mark:focus-visible{outline:2px solid #f3d47c!important;outline-offset:4px!important}
   /* Render the uploaded hero as a real image layer, not a CSS background that theme rules can replace. */
   #customerFirstPortal .rk-customer-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important}
-  #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:.42!important;z-index:0!important;pointer-events:none!important;border:0!important;border-radius:inherit!important;transform:none!important}
   #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:opacity .45s ease!important}
   #customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground.rk-hero-fade-out{opacity:0!important}
   @media(prefers-reduced-motion:reduce){#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{transition:none!important}}
@@ -11061,12 +11100,7 @@ html body #printableSlipArea :is(.rk-return-slip,.rk-dispatch-slip) .rk-print-st
 }
 </style>
 
-<style id="rk-single-customer-hero-keep-settings-carousel">
-/* Remove the built-in automatic utensil slideshow. Keep the Admin Settings
-   uploaded-photo hero background/rotation as the only customer hero imagery. */
-#customerFirstPortal .rk-customer-hero{grid-template-columns:minmax(0,1fr)!important}
-#customerFirstPortal .rk-customer-hero .rk-hero-art{display:none!important}
-</style>
+
 <style id="rk-document-print-readability-final-2026-12-18">
 /* Invoice preview: separate terms/QR and money summary into full-width blocks.
    The old 70/30 split compressed long Hindi labels and rupee amounts. */
@@ -11260,38 +11294,7 @@ html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
   }
 }
 </style>
-<style id="rk-customer-hero-uploaded-image-fit-final-2026-12-18">
-/* Final rule wins over legacy cover rules: never crop an Admin-uploaded photo. */
-#customerFirstPortal .rk-customer-hero.has-custom-image{
-  box-sizing:border-box!important;
-  min-height:var(--rk-customer-hero-image-height,clamp(240px,42vw,490px))!important;
-  height:auto!important;
-  overflow:hidden!important;
-}
-#customerFirstPortal .rk-customer-hero #rkCustomerHeroBackground{
-  position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:none!important;
-  max-height:none!important;
-  object-fit:contain!important;
-  object-position:center center!important;
-  opacity:1!important;
-  filter:none!important;
-  transform:none!important;
-  background:#07152a!important;
-}
-#customerFirstPortal .rk-customer-hero.has-custom-image::after{display:none!important;content:none!important}
-@media(max-width:760px){
-  #customerFirstPortal .rk-customer-hero.has-custom-image{
-    min-height:var(--rk-customer-hero-image-height,240px)!important;
-    height:auto!important;
-    padding:18px 14px 24px!important;
-  }
-}
-</style>
+
 
 <style id="rk-print-layout-final-cascade-2026-12-18">
 /* Actual slip templates contain a header table followed by the item table. */
@@ -11336,6 +11339,70 @@ html body #printableSlipArea :is(*:hover,*:focus){
  html body.rk-print-isolated>#printableSlipArea :is(.rk-dispatch-slip,.rk-return-slip) [style*="min-height:125px"]{
  min-height:76px!important;margin-top:8px!important;
  }
+}
+</style>
+
+
+
+
+
+
+<style id="rk-customer-hero-final-layout">
+/* Uploaded image and its copy are separate DOM siblings: text can never cover the photo. */
+html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image {
+  display:block!important;position:relative!important;box-sizing:border-box!important;
+  width:100%!important;max-width:1480px!important;min-height:0!important;height:auto!important;
+  max-height:none!important;padding:0!important;margin:0 auto 10px!important;
+  overflow:visible!important;border-radius:16px!important;
+}
+html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > #rkCustomerHeroBackground {
+  position:relative!important;inset:auto!important;display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  max-width:100%!important;max-height:68vh!important;object-fit:contain!important;object-position:center center!important;
+  margin:0 auto!important;padding:0!important;border:0!important;border-radius:14px!important;
+  background:transparent!important;box-shadow:none!important;transform:none!important;z-index:auto!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage {
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:1480px!important;box-sizing:border-box!important;
+  gap:8px!important;margin:0 auto 14px!important;padding:12px clamp(12px,3vw,28px)!important;
+  position:relative!important;inset:auto!important;z-index:auto!important;
+  text-align:center!important;background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-copy {
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  position:relative!important;inset:auto!important;z-index:auto!important;text-align:center!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-title {
+  display:block!important;visibility:visible!important;max-height:none!important;
+  margin:0 0 8px!important;font-size:clamp(24px,3vw,38px)!important;line-height:1.25!important;text-align:center!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description {
+  display:block!important;visibility:visible!important;max-height:none!important;max-width:100%!important;
+  margin:0 0 14px!important;color:inherit!important;font-size:clamp(14px,1.4vw,18px)!important;
+  line-height:1.6!important;text-align:center!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description span {display:block!important}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-actions {
+  display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:9px!important;width:100%!important;
+}
+html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-bottomline {
+  display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:8px!important;
+  width:100%!important;margin:0!important;position:relative!important;inset:auto!important;z-index:auto!important;
+}
+@media(max-width:720px) {
+  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image {margin-bottom:8px!important}
+  html body #customerFirstPortal #rkPortalHome.rk-customer-hero.has-custom-image > #rkCustomerHeroBackground {
+    width:100%!important;max-height:62vh!important;
+  }
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage {gap:6px!important;padding:8px 10px!important;margin-bottom:10px!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-title,
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-description {text-align:center!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage .rk-hero-actions {justify-content:center!important}
+  html body #customerFirstPortal #rkCustomerHeroCopyBelowImage > .rk-hero-bottomline {justify-content:center!important}
 }
 </style>
 </body></html>

@@ -1463,10 +1463,19 @@ test('customer booking admin actions confirm edit response and label soft-delete
 });
 
 
-test('Admin-uploaded customer hero photos never crop and size the hero to the source image ratio', () => {
-  const finalFit = html.slice(html.lastIndexOf('id="rk-customer-hero-uploaded-image-fit-final-2026-12-18"'));
-  assert.match(finalFit, /object-fit:contain!important/);
-  assert.match(finalFit, /min-height:var\(--rk-customer-hero-image-height/);
+test('Admin-uploaded customer hero photo is fully separated from all hero copy in the DOM', () => {
+  const finalLayout = html.slice(html.lastIndexOf('id="rk-customer-hero-final-layout"'));
+  const applyHero = html.slice(html.indexOf('function applyCustomerHeroSettings()'), html.indexOf('async function removeCustomerHeroImage()'));
+  assert.match(applyHero, /copyWrap\.id = 'rkCustomerHeroCopyBelowImage'/);
+  assert.match(applyHero, /hero\.insertAdjacentElement\('afterend', copyWrap\)/);
+  assert.match(applyHero, /copyWrap\.appendChild\(copy\)/);
+  assert.match(applyHero, /copyWrap\.appendChild\(bottomline\)/);
+  assert.match(applyHero, /copyWrap\.remove\(\)/);
+  assert.match(html, /show\('#rkCustomerHeroCopyBelowImage',view==='home'\?'flex':'none',view==='home'\)/);
+  assert.match(html, /hero\.style\.setProperty\('display', 'block', 'important'\)/);
+  assert.match(finalLayout, /object-fit:contain!important/);
+  assert.match(finalLayout, /#rkCustomerHeroCopyBelowImage/);
+  assert.match(finalLayout, /position:relative!important/);
   assert.match(html, /function rkFitCustomerHeroToImage\(hero, image\)/);
   assert.match(html, /image\.naturalWidth \/ image\.naturalHeight/);
   assert.match(html, /window\.rkCustomerHeroFitResizeHandler/);
@@ -1678,7 +1687,7 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.50)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
-  assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
+  assert.ok(html.includes("copyWrap.id = 'rkCustomerHeroCopyBelowImage'") && html.includes('#rkCustomerHeroCopyBelowImage {') && html.includes('position:relative!important'), 'uploaded photo copy must render in a separate block below the image');
   assert.ok(html.includes('@media(max-width:720px)'));
   assert.ok(html.includes("if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);"));
   assert.ok(html.includes('onsubmit="saveCustomerBooking(event)"'));
