@@ -50,6 +50,6 @@ test('invoice and return/dispatch print layouts use balanced columns and compact
  assert.match(css,/rk-dispatch-slip table:nth-of-type\(3\)/);
  assert.match(css,/rk-return-slip table:nth-of-type\(3\)/);
  assert.match(css,/table-layout:fixed!important/);
- assert.match(css,/min-height:72px!important/);
+ assert.match(css,/min-height:76px!important/);
  assert.match(css,/overflow-wrap:anywhere!important/);
 });
