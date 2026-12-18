@@ -11113,10 +11113,21 @@ html body #printableSlipArea :is(*:hover,*:focus){
 }
 </style>
 
-<style id="rk-remove-rotating-banner-above-hero-2026-12-18">
-/* The separate rotating/scrolling banner immediately above the customer hero
-   is not part of the hero; remove that extra box from the Home view. */
-#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-hero-marquee{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important}
+<style id="rk-customer-hero-copy-unboxed-2026-12-18">
+/* Keep the scrolling announcement above the hero. Remove only the opaque
+   text-card overlay inside the rotating-photo hero so the photo stays visible. */
+#customerFirstPortal.rk-view-home .rk-hero-marquee{
+  display:block!important;visibility:visible!important;height:auto!important;
+  min-height:0!important;margin:0 auto 12px!important;padding:0!important;
+  border:1px solid rgba(220,168,94,.35)!important;
+  box-shadow:0 8px 22px rgba(25,32,63,.12)!important;overflow:hidden!important;
+}
+#customerFirstPortal.rk-view-home #rkPortalHome .rk-hero-copy{
+  width:100%!important;max-width:900px!important;box-sizing:border-box!important;
+  padding:clamp(16px,2.4vw,28px)!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
 #customerFirstPortal #portalShopTitle #displayShopName{white-space:nowrap!important}
 </style>
 </body></html>
