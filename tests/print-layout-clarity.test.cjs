@@ -43,3 +43,13 @@ test('preview hover and focus effects are disabled for business documents',()=>{
  assert.match(css,/transform:none!important/);
  assert.match(css,/animation:none!important/);
 });
+
+test('invoice and return/dispatch print layouts use balanced columns and compact signatures',()=>{
+ assert.match(css,/rk-invoice-terms-cell\{width:62%!important\}/);
+ assert.match(css,/rk-invoice-amount-cell\{width:38%!important/);
+ assert.match(css,/rk-dispatch-slip table:nth-of-type\(3\)/);
+ assert.match(css,/rk-return-slip table:nth-of-type\(3\)/);
+ assert.match(css,/table-layout:fixed!important/);
+ assert.match(css,/min-height:72px!important/);
+ assert.match(css,/overflow-wrap:anywhere!important/);
+});
