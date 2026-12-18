@@ -80,3 +80,29 @@ test('Customer Panel keeps the secret logo gesture, booking search, full form an
   assert.match(portal, /rkHeroSlideTimer\\s*=\\s*setInterval/);
   assert.match(html, /id="rkCopyrightYear"/);
 });
+
+test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () => {
+  const html = fs.readFileSync(path.join(root, 'backend/public/index.html'), 'utf8');
+  const messageStart = html.indexOf('async function sendWhatsAppMessage(id, type, source)');
+  const messageEnd = html.indexOf('function loadStockDropdowns()', messageStart);
+  assert.ok(messageStart >= 0 && messageEnd > messageStart, 'WhatsApp message sender must exist');
+  const sender = html.slice(messageStart, messageEnd);
+  assert.match(sender, /selectedSendMode==='manual'/);
+  assert.match(sender, /window\.open\('https:\/\/wa\.me\/'\+digits\+'\?text='/);
+  assert.match(sender, /fetch\(api\+'\/api\/whatsapp\/send'/);
+  assert.doesNotMatch(sender, /if\(\['dispatch-slip','bill','return'\]\.includes\(type\)\)/, 'automatic messages must not bypass Meta API for selected types');
+
+  const pdfStart = html.indexOf('async function sendWhatsAppPdfDocument(');
+  const pdfEnd = html.indexOf('async function sendCurrentInvoiceWhatsAppPdf', pdfStart);
+  assert.ok(pdfStart >= 0 && pdfEnd > pdfStart, 'WhatsApp PDF sender must exist');
+  const pdfSender = html.slice(pdfStart, pdfEnd);
+  assert.match(pdfSender, /sendMode==='manual'/);
+  assert.match(pdfSender, /navigator\.canShare\(\{files:\[pdfFile\]\}\)/);
+  assert.match(pdfSender, /navigator\.share\(\{files:\[pdfFile\]/);
+  assert.match(pdfSender, /PDF डाउनलोड हुई। WhatsApp चैट में Attach करके PDF भेजें।/);
+  assert.match(pdfSender, /fetch\(api\+'\/api\/whatsapp\/document'/);
+
+  assert.match(html, /window\.manualWhatsAppOutbox=function/);
+  assert.match(html, /Manual WhatsApp/);
+  assert.match(html, /initWhatsAppSendMode/);
+});
