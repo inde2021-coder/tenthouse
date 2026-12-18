@@ -7276,7 +7276,28 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-customer-hero-mobile-viewport-fix-2026-12-18">
+/* Mobile home: let the uploaded hero occupy the space below the shop header and marquee.
+   The background image is absolutely positioned, so it cannot provide intrinsic height. */
+@media (max-width:760px){
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image{
+    box-sizing:border-box!important;
+    min-height:clamp(420px,calc(100svh - 190px),620px)!important;
+    height:auto!important;
+    align-content:center!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    padding:clamp(20px,5vw,30px) 14px!important;
+    gap:12px!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image .rk-hero-copy{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+  }
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image .rk-hero-actions{
+    width:100%!important;max-width:100%!important;justify-content:center!important;
+  }
+}
+</style>
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
