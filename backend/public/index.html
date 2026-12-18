@@ -4509,11 +4509,11 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             // Inline important state is the single source of truth; it defeats legacy CSS overrides.
             show('.rk-customer-hero',view==='home'?'grid':'none',view==='home');
             show('.rk-hero-marquee',view==='home'?'block':'none',view==='home');
-            show('.rk-customer-shell',view==='home'?'none':'block',view!=='home');
+            show('.rk-customer-shell','block',true);
             show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
             show('.rk-booking-tracker',view==='track'?'block':'none',view==='track');
             show('.rk-reference-benefits,.rk-reference-quick',view==='home'?'block':'none',view==='home');
-            show('.rk-developer-footer,#rkDeveloperDetails',view==='developer'?'block':'none',view==='developer');
+            show('.rk-developer-footer,#rkDeveloperDetails',(view==='home'||view==='developer')?'grid':'none',view==='home'||view==='developer');
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-developer'));
                 if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
