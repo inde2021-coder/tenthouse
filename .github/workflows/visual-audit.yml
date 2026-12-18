@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - audit/visual-functional-completion-2026-12-16
+      - fix/print-document-layout-audit
 
 permissions:
   contents: read
