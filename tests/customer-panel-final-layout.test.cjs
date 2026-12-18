@@ -117,6 +117,6 @@ test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () 
   assert.match(businessPdf, /documentId:id,documentType:type/);
   assert.match(html, /onclick="sendBusinessDocumentWhatsAppPdf\(this\)"/);
   const server = fs.readFileSync(path.join(root, 'backend/src/server.js'), 'utf8');
-  assert.match(server, /documentId:z\\.string\\(\\)\\.trim\\(\\)\\.min\\(1\\)\\.max\\(100\\)\\.optional\\(\\)/);
-  assert.match(server, /documentType:z\\.enum\\(\\['booking-slip','invoice','dispatch-slip','return-slip','quotation','tax-invoice'\\]\\)/);
+  assert.match(server, /documentId:z\.string\(\)\.trim\(\)\.min\(1\)\.max\(100\)\.optional\(\)/);
+  assert.match(server, /documentType:z\.enum\(\['booking-slip','invoice','dispatch-slip','return-slip','quotation','tax-invoice'\]\)/);
 });
