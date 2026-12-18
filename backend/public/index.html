@@ -3698,6 +3698,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 let bottomline = hero.querySelector(':scope > .rk-hero-bottomline');
                 let copyWrap = document.getElementById('rkCustomerHeroCopyBelowImage');
                 if (images.length) {
+                    hero.style.setProperty('display', 'block', 'important');
                     if (!background) {
                         background = document.createElement('img');
                         background.id = 'rkCustomerHeroBackground';
@@ -4539,6 +4540,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             });
             // Inline important state is the single source of truth; it defeats legacy CSS overrides.
             show('.rk-customer-hero',view==='home'?'grid':'none',view==='home');
+            show('#rkCustomerHeroCopyBelowImage',view==='home'?'flex':'none',view==='home');
             show('.rk-hero-marquee',view==='home'?'block':'none',view==='home');
             show('.rk-customer-shell','block',true);
             show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
