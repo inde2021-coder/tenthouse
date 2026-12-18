@@ -1169,7 +1169,6 @@ async function downloadWhatsAppOutboxDocument(item) {
       console.warn('WhatsApp PDF archive download failed; trying Meta media fallback:', String(error?.message || error).slice(0, 200));
     }
   }
-  }
   const mediaId = String(document.mediaId || '').trim();
   const token = String(process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
   if (!mediaId || !token) throw new Error('PDF Meta media is unavailable and no Firebase archive exists.');
