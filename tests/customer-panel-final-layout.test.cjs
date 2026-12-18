@@ -102,7 +102,7 @@ test('WhatsApp automatic/manual modes cover messages and PDF sharing paths', () 
   assert.match(pdfSender, /PDF डाउनलोड हुई। WhatsApp चैट में Attach करके PDF भेजें।/);
   assert.match(pdfSender, /fetch\(api\+'\/api\/whatsapp\/document'/);
 
-  assert.match(html, /window\.manualWhatsAppOutbox=function/);
+  assert.match(html, /window\.manualWhatsAppOutbox=async function/);
   assert.match(html, /Manual WhatsApp/);
   assert.match(html, /initWhatsAppSendMode/);
 
