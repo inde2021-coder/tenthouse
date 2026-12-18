@@ -11086,7 +11086,7 @@ html body #printableSlipArea :is(*:hover,*:focus){
 /* Mobile home: let the uploaded hero occupy the space below the shop header and marquee.
    The background image is absolutely positioned, so it cannot provide intrinsic height. */
 @media (max-width:760px){
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image{
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image{
     box-sizing:border-box!important;
     flex:1 0 auto!important;
     min-height:clamp(420px,calc(100svh - 210px),1100px)!important;
@@ -11096,10 +11096,10 @@ html body #printableSlipArea :is(*:hover,*:focus){
     padding:clamp(20px,5vw,30px) 14px!important;
     gap:12px!important;
   }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image .rk-hero-copy{
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image .rk-hero-copy{
     width:100%!important;max-width:100%!important;min-width:0!important;
   }
-  html[lang="hi"] body #customerFirstPortal#customerFirstPortal[data-customer-view="home"] .rk-customer-hero.has-custom-image .rk-hero-actions{
+  html[lang="hi"] body #customerFirstPortal#customerFirstPortal.rk-view-home .rk-customer-hero.has-custom-image .rk-hero-actions{
     width:100%!important;max-width:100%!important;justify-content:center!important;
   }
 }
