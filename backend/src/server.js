@@ -2552,7 +2552,7 @@ function validateBookingWorkflowConsistency(currentBooking, updates) {
     const latestNonRecoveryDate = returnEntries.filter(entry => String(entry?.mode || '').toUpperCase() !== 'MISSING_RECOVERY').map(entry => String(entry?.date || '')).sort().at(-1) || '';
     if (booking.status !== 'Returned') return 'FINAL Return के साथ Booking स्थिति Returned होनी चाहिए।';
     if (latestNonRecoveryDate !== finalDate) return 'FINAL Return सबसे अंतिम सामान्य Return तारीख पर दर्ज होना चाहिए।';
-    if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख FINAL Return entry से मेल नहीं खाती।';
+    if (String(booking.actualReturnDate || '') !== finalDate) return 'वास्तविक अंतिम वापसी तारीख Final Return entry से मेल नहीं खाती।';
     if (String(booking.fullyReturnedAt || '').slice(0, 10) !== finalDate) return 'पूरी वापसी का समय FINAL Return entry की तारीख से मेल नहीं खाता।';
 
     for (let index = 0; index < items.length; index++) {

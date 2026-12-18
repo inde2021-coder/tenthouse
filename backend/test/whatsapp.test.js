@@ -143,18 +143,19 @@ test('normalizes Indian WhatsApp numbers and rejects malformed recipients', asyn
 
 test('automatic WhatsApp payment reminders use dispatch-gated event and 30-day post-return stages only', async () => {
   const { getWhatsAppPaymentReminderStages } = await import('../src/whatsapp-reminders.js');
-  const booking = { status:'Confirmed', date:'2026-12-20', returnDate:'2026-12-21', dispatchEntries:[] };
+  const booking = { status:'Confirmed', confirmedAt:'2026-12-01T10:00:00.000Z', date:'2026-12-20', returnDate:'2026-12-21', dispatchEntries:[] };
   assert.deepEqual(getWhatsAppPaymentReminderStages(booking, '2026-12-17'), []);
   const dispatched = { ...booking, dispatchEntries:[{ itemIndex:0, qty:1, date:'2026-12-17' }] };
   assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2026-12-17'), ['before-event-3d']);
   assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2026-12-24'), []);
-  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2027-01-20'), ['after-return-30d']);
-  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2027-02-19'), ['after-return-60d']);
-  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2027-03-21'), ['after-return-90d']);
-  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2027-01-19'), []);
-  assert.deepEqual(getWhatsAppPaymentReminderStages(dispatched, '2027-01-21'), []);
-  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...dispatched, status:'Pending Approval' }, '2027-01-20'), []);
-  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...dispatched, returnDate:'2026-02-30' }, '2027-01-20'), []);
+  const returned = { ...dispatched, status:'Returned', returnEntries:[{mode:'FINAL',date:'2026-12-21',items:[{itemIndex:0,qty:1}]}], actualReturnDate:'2026-12-21', lastReturnDate:'2026-12-21', fullyReturnedAt:'2026-12-21' };
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-20'), ['after-return-30d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-02-19'), ['after-return-60d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-03-21'), ['after-return-90d']);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-19'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages(returned, '2027-01-21'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...returned, status:'Pending Approval' }, '2027-01-20'), []);
+  assert.deepEqual(getWhatsAppPaymentReminderStages({ ...returned, actualReturnDate:'2026-02-30' }, '2027-01-20'), []);
   assert.deepEqual(getWhatsAppPaymentReminderStages({ status:'Confirmed', date:'2026-12-20' }, '2027-01-20'), []);
 });
 
