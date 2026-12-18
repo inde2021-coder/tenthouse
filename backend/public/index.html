@@ -11294,28 +11294,27 @@ html body #customerFirstPortal .rk-customer-brand .rk-shop-tagline{
 </style>
 
 <style id="rk-print-layout-final-cascade-2026-12-18">
-/* Final cascade after legacy document-specific rules: keep all slip tables on paper. */
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3),
-html body #printableSlipArea .rk-return-slip>table:nth-of-type(3){
+/* Actual slip templates contain a header table followed by the item table. */
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2),
+html body #printableSlipArea .rk-return-slip>table:nth-of-type(2){
  width:100%!important;max-width:100%!important;min-width:0!important;
  table-layout:fixed!important;border-collapse:collapse!important;
 }
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td),
-html body #printableSlipArea .rk-return-slip>table:nth-of-type(3) :is(th,td){
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td),
+html body #printableSlipArea .rk-return-slip>table:nth-of-type(2) :is(th,td){
  box-sizing:border-box!important;white-space:normal!important;
  overflow-wrap:anywhere!important;word-break:normal!important;
- padding:5px 4px!important;vertical-align:middle!important;
+ padding:7px 5px!important;vertical-align:middle!important;
 }
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td):first-child,
-html body #printableSlipArea .rk-return-slip>table:nth-of-type(3) :is(th,td):first-child{
- width:8%!important;text-align:center!important;
-}
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td):nth-child(2){width:28%!important}
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td):nth-child(3){width:22%!important}
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td):nth-child(4){width:20%!important}
-html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(3) :is(th,td):nth-child(5){width:22%!important}
-html body #printableSlipArea .rk-return-slip>table:nth-of-type(3) :is(th,td):nth-child(2){width:37%!important}
-html body #printableSlipArea .rk-return-slip>table:nth-of-type(3) :is(th,td):nth-child(n+3){width:18.33%!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(1){width:6%!important;text-align:center!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(2){width:19%!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(3){width:18%!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(4){width:19%!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(5){width:19%!important}
+html body #printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(6){width:19%!important}
+html body #printableSlipArea .rk-return-slip>table:nth-of-type(2) :is(th,td):nth-child(1){width:8%!important;text-align:center!important}
+html body #printableSlipArea .rk-return-slip>table:nth-of-type(2) :is(th,td):nth-child(2){width:37%!important}
+html body #printableSlipArea .rk-return-slip>table:nth-of-type(2) :is(th,td):nth-child(n+3){width:18.33%!important}
 html body #printableSlipArea :is(.rk-dispatch-slip,.rk-return-slip) [style*="min-height:120px"],
 html body #printableSlipArea :is(.rk-dispatch-slip,.rk-return-slip) [style*="min-height:125px"]{
  min-height:76px!important;margin-top:10px!important;align-items:flex-end!important;
@@ -11328,10 +11327,11 @@ html body #printableSlipArea :is(*:hover,*:focus){
 }
 @media print{
  @page{size:A4 landscape;margin:8mm}
- html body.rk-print-isolated>#printableSlipArea .rk-dispatch-slip>table:nth-of-type(3),
- html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(3){
+ html body.rk-print-isolated>#printableSlipArea .rk-dispatch-slip>table:nth-of-type(2),
+ html body.rk-print-isolated>#printableSlipArea .rk-return-slip>table:nth-of-type(2){
  width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;
  }
+ html body.rk-print-isolated>#printableSlipArea .rk-dispatch-slip>table:nth-of-type(2) :is(th,td):nth-child(6){width:19%!important}
  html body.rk-print-isolated>#printableSlipArea :is(.rk-dispatch-slip,.rk-return-slip) [style*="min-height:120px"],
  html body.rk-print-isolated>#printableSlipArea :is(.rk-dispatch-slip,.rk-return-slip) [style*="min-height:125px"]{
  min-height:76px!important;margin-top:8px!important;
