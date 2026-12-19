@@ -212,7 +212,7 @@ test('OTP verification returns a short-lived token and booking records never per
 
 test('OTP resend and phone edits invalidate browser-held verification tokens', () => {
   assert.match(html, /window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;const mob=/);
-  assert.match(html, /window\\.customerOtpVerifiedPhone=null;window\\.customerOtpVerificationToken=null;window\\.customerOtpLocalCode=null;\\s*const st=/);
+  assert.match(html, /window\.customerOtpVerifiedPhone=null;window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;\s*const st=/);
   assert.match(html, /window\.customerOtpVerificationToken=String\(d\.verificationToken\|\|'\'\)/);
 });
 
