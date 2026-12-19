@@ -1106,6 +1106,15 @@ html.rk-ref5 #customerFirstPortal .rk-reference-quick{display:block!important;gr
 /* Prevent old theme presets from overriding the native hidden state of online-only payment fields. */
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection[hidden]{display:none!important;visibility:hidden!important;min-height:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important}
 #customerFirstPortal .rk-customer-payment #onlinePaymentSection:not([hidden]){display:block!important;visibility:visible!important;height:auto!important}
+/* Preserve the existing responsive Hero layout when no uploaded image is active.
+   Uploaded-image mode below remains independent and keeps its natural image ratio. */
+#customerFirstPortal .rk-customer-hero:not(.has-custom-image){display:grid!important;grid-template-columns:minmax(0,1fr)!important;min-height:360px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-items:center!important;box-sizing:border-box!important}
+@media(max-width:760px){
+ #customerFirstPortal .rk-customer-hero:not(.has-custom-image){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"copy" "art" "bottom"!important;grid-template-rows:auto auto auto!important;min-height:360px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-content:start!important;gap:12px!important;padding:18px 16px 16px!important;margin-bottom:14px!important}
+ #customerFirstPortal .rk-customer-hero:not(.has-custom-image) .rk-hero-copy{grid-area:copy!important}
+ #customerFirstPortal .rk-customer-hero:not(.has-custom-image) .rk-hero-art{grid-area:art!important}
+ #customerFirstPortal .rk-customer-hero:not(.has-custom-image) .rk-hero-bottomline{grid-area:bottom!important}
+}
 /* One source of truth for the uploaded customer Hero image.
    The image stays in normal flow; the frame height follows its natural ratio. */
 #customerFirstPortal .rk-customer-hero.has-custom-image{
