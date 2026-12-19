@@ -27,7 +27,7 @@ test('navigation uses one customer view controller without a page-load booking o
   assert.match(html, /window\.setCustomerPanelView\?\.\(view\)/);
   assert.doesNotMatch(html, /setView\(['"]booking['"]\)/);
   assert.equal((html.match(/function setCustomerPanelView\s*\(/g) || []).length, 1);
-  assert.equal((html.match(/dataset\.customerView\s*=/g) || []).length, 1);
+  assert.equal((html.match(/dataset\.customerView\s*=(?!=)/g) || []).length, 1);
 });
 
 test('customer booking hero and form controls remain present after the CSS refactor', () => {
