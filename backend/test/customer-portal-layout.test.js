@@ -66,18 +66,21 @@ test('customer hero heading and shayari are plain text outside image hero', () =
 });
 
 
-test('return-to-home button is hidden on home and visible only on booking and search views', () => {
-  assert.match(html, /rk-back-home-only-inside-booking-and-search-2026-12-19/);
-  assert.match(html, /#customerFirstPortal \.rk-booking-back-home\{display:none!important;visibility:hidden!important\}/);
-  assert.match(html, /#customerFirstPortal\.rk-view-booking \.rk-booking-back-home/);
-  assert.match(html, /#customerFirstPortal\.rk-view-track \.rk-booking-back-home/);
-  assert.match(html, /#customerFirstPortal\.rk-view-home \.rk-booking-back-home\{display:none!important;visibility:hidden!important\}/);
+
+test('return-to-home button visibility is controlled directly by the customer view controller', () => {
+  const controllerStart = html.indexOf('function setCustomerPanelView(view)');
+  const controllerEnd = html.indexOf('window.setCustomerPanelView = setCustomerPanelView;', controllerStart);
+  const controller = html.slice(controllerStart, controllerEnd);
+  assert.match(controller, /const showBackHome=view==='booking'\|\|view==='track'/);
+  assert.match(controller, /show\('\.rk-booking-back-home',showBackHome\?'inline-flex':'none',showBackHome\)/);
+  assert.ok(controller.indexOf('showBackHome') < controller.indexOf('showBackHome?\'inline-flex\':\'none\''));
+  assert.doesNotMatch(html, /rk-back-home-data-view-final-override-2026-12-19/);
+  assert.doesNotMatch(html, /rk-back-home-only-inside-booking-and-search-2026-12-19/);
 });
 
-
-test('return-to-home button follows data-customer-view, the portal source of truth', () => {
-  assert.match(html, /rk-back-home-data-view-final-override-2026-12-19/);
-  assert.match(html, /#customerFirstPortal\[data-customer-view="home"\] \.rk-booking-back-home/);
-  assert.match(html, /#customerFirstPortal\[data-customer-view="booking"\] \.rk-booking-back-home/);
-  assert.match(html, /#customerFirstPortal\[data-customer-view="track"\] \.rk-booking-back-home/);
+test('QR print popup does not contain customer portal navigation styles', () => {
+  const qrPrintStart = html.indexOf('window.printHostingQr=function()');
+  const qrPrintEnd = html.indexOf('window.', qrPrintStart + 10);
+  const qrPrint = html.slice(qrPrintStart, qrPrintEnd);
+  assert.doesNotMatch(qrPrint, /rk-booking-back-home|rk-back-home/);
 });
