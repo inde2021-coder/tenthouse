@@ -7365,40 +7365,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p><style id="rk-customer-hero-image-box-fit-2026-12-19">
-/* Match the customer hero box to the uploaded image's natural aspect ratio. */
-html body #customerFirstPortal .rk-customer-hero.has-custom-image{
-  display:block!important;position:relative!important;box-sizing:border-box!important;
-  width:100%!important;height:var(--rk-customer-hero-image-height,auto)!important;
-  min-height:var(--rk-customer-hero-image-height,0px)!important;
-  max-height:var(--rk-customer-hero-image-height,none)!important;
-  padding:0!important;overflow:hidden!important;background:transparent!important;
-}
-html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
-  position:absolute!important;inset:0!important;display:block!important;
-  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;object-fit:contain!important;
-  object-position:center center!important;margin:0!important;padding:0!important;
-  border:0!important;border-radius:inherit!important;background:transparent!important;
-  opacity:1!important;filter:none!important;transform:none!important;
-}
-html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
-  position:absolute!important;z-index:2!important;top:clamp(12px,3%,28px)!important;
-  left:clamp(12px,3%,28px)!important;max-width:min(54%,560px)!important;
-}
-html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
-  position:absolute!important;z-index:2!important;left:clamp(12px,3%,28px)!important;
-  right:clamp(12px,3%,28px)!important;bottom:clamp(8px,2%,18px)!important;
-}
-@media(max-width:760px){
-  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
-    top:10px!important;left:10px!important;right:10px!important;max-width:none!important;
-  }
-  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
-    left:10px!important;right:10px!important;bottom:8px!important;
-  }
-}
-</style>
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
@@ -11656,6 +11623,40 @@ html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actio
  min-width:0!important;width:100%!important;min-height:46px!important;
  padding:8px 5px!important;font-size:clamp(11px,3.2vw,15px)!important;
  line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+</style>
+<style id="rk-customer-hero-image-box-fit-2026-12-19">
+/* Match the customer hero box to the uploaded image's natural aspect ratio. */
+html body #customerFirstPortal .rk-customer-hero.has-custom-image{
+  display:block!important;position:relative!important;box-sizing:border-box!important;
+  width:100%!important;height:var(--rk-customer-hero-image-height,auto)!important;
+  min-height:var(--rk-customer-hero-image-height,0px)!important;
+  max-height:var(--rk-customer-hero-image-height,none)!important;
+  padding:0!important;overflow:hidden!important;background:transparent!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;object-fit:contain!important;
+  object-position:center center!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:inherit!important;background:transparent!important;
+  opacity:1!important;filter:none!important;transform:none!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+  position:absolute!important;z-index:2!important;top:clamp(12px,3%,28px)!important;
+  left:clamp(12px,3%,28px)!important;max-width:min(54%,560px)!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
+  position:absolute!important;z-index:2!important;left:clamp(12px,3%,28px)!important;
+  right:clamp(12px,3%,28px)!important;bottom:clamp(8px,2%,18px)!important;
+}
+@media(max-width:760px){
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+    top:10px!important;left:10px!important;right:10px!important;max-width:none!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
+    left:10px!important;right:10px!important;bottom:8px!important;
+  }
 }
 </style>
 </body></html>
