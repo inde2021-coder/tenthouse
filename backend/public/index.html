@@ -2138,7 +2138,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         };
         const CLOUD_TO_LOCAL_KEY = Object.fromEntries(Object.entries(CLOUD_KEY_MAP).map(([local, cloud]) => [cloud, local]));
 
-        function escapeJs(v){return String(v??'').replace(/\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
+        function escapeJs(v){return String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n]/g,' ');}
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         function phoneCallLink(value){const raw=String(value??'').trim();const digits=raw.replace(/[^0-9+]/g,'');if(!digits||digits.replace(/\D/g,'').length<7)return escapeHtml(raw||'-');return `<a class="phone-call-link" href="tel:${escapeHtml(digits)}" aria-label="${escapeHtml(raw)} पर कॉल करें"><i class="fa-solid fa-phone"></i> ${escapeHtml(raw)}</a>`;}
         function renderMissingItems(){
