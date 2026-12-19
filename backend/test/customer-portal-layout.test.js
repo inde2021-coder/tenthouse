@@ -43,3 +43,12 @@ test('deployable reference theme and customer layout copies stay byte-identical'
   assert.equal(theme, rootTheme);
   assert.equal(layout, rootLayout);
 });
+
+
+test('uploaded customer hero keeps copy and actions in a separate row above the full photo', () => {
+  assert.match(html, /rk-customer-hero-copy-actions-separated-2026-12-19/);
+  assert.match(html, /grid-template-areas:"copy" "uploaded-photo"/);
+  assert.match(html, /grid-area:uploaded-photo!important/);
+  assert.match(html, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(html, /white-space:normal!important/);
+});
