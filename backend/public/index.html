@@ -7294,7 +7294,143 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    if(!canvas||!url){alert('पहले QR बनाएं।');return}
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p></body></html>';
+   const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
+<style id="rk-customer-hero-copy-actions-separated-2026-12-19">
+/* Separate the hero copy/actions from the uploaded photo. The photo is a real
+   grid row, never a background behind text or buttons. */
+html body #customerFirstPortal .rk-customer-hero.has-custom-image{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  grid-template-areas:"copy" "uploaded-photo"!important;
+  align-content:start!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:12px!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  padding:clamp(12px,2.5vw,22px)!important;
+  overflow:visible!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
+  grid-area:uploaded-photo!important;
+  position:relative!important;
+  inset:auto!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:min(48vh,420px)!important;
+  margin:0!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:12px!important;
+  z-index:1!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+  grid-area:copy!important;
+  position:relative!important;
+  z-index:2!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:clamp(10px,2vw,18px)!important;
+  border:1px solid rgba(145,194,235,.32)!important;
+  border-radius:14px!important;
+  background:linear-gradient(135deg,rgba(5,20,42,.96),rgba(10,38,66,.94))!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.2)!important;
+  text-align:center!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-title,
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy h2{
+  width:100%!important;
+  max-width:100%!important;
+  margin:0 0 8px!important;
+  font-size:clamp(23px,5.6vw,38px)!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  white-space:normal!important;
+  text-wrap:balance!important;
+  overflow-wrap:anywhere!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-description{
+  width:100%!important;
+  max-width:760px!important;
+  margin:0 auto 12px!important;
+  font-size:clamp(14px,2.4vw,19px)!important;
+  line-height:1.5!important;
+  white-space:normal!important;
+  text-wrap:pretty!important;
+  overflow-wrap:anywhere!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+  max-width:760px!important;
+  margin:8px auto 0!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actions .rk-hero-cta{
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:10px 14px!important;
+  justify-content:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.35!important;
+}
+@media(max-width:560px){
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image{
+    gap:10px!important;
+    padding:10px!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
+    max-height:min(42vh,320px)!important;
+    border-radius:9px!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+    padding:12px 10px!important;
+    border-radius:12px!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-title,
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy h2{
+    font-size:clamp(22px,6.4vw,30px)!important;
+    line-height:1.22!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-description{
+    font-size:14px!important;
+    line-height:1.45!important;
+    margin-bottom:10px!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actions{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:8px!important;
+    margin-top:6px!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actions .rk-hero-cta{
+    min-height:46px!important;
+    font-size:14px!important;
+  }
+}
+</style>
+
+</body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
  };
