@@ -7324,29 +7324,29 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
 
 <style id="rk-customer-hero-image-box-fit-2026-12-19">
-/* Let the uploaded photo define the hero box dimensions. This removes the
-   fixed/minimum-height letterboxing that left empty space around portrait
-   and landscape photos while keeping the entire photo visible. */
+/* The existing image-load handler calculates this height from the uploaded
+   image's natural width/height. Lock the hero box to that exact ratio. */
 html body #customerFirstPortal .rk-customer-hero.has-custom-image{
   display:block!important;
+  position:relative!important;
   box-sizing:border-box!important;
   width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
+  height:var(--rk-customer-hero-image-height,auto)!important;
+  min-height:var(--rk-customer-hero-image-height,0px)!important;
+  max-height:var(--rk-customer-hero-image-height,none)!important;
   padding:0!important;
   overflow:hidden!important;
   background:transparent!important;
 }
 html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHeroBackground{
-  position:relative!important;
-  inset:auto!important;
+  position:absolute!important;
+  inset:0!important;
   display:block!important;
   width:100%!important;
-  height:auto!important;
+  height:100%!important;
   min-width:0!important;
   min-height:0!important;
-  max-width:100%!important;
+  max-width:none!important;
   max-height:none!important;
   object-fit:contain!important;
   object-position:center center!important;
@@ -7358,6 +7358,28 @@ html body #customerFirstPortal .rk-customer-hero.has-custom-image #rkCustomerHer
   opacity:1!important;
   filter:none!important;
   transform:none!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+  position:absolute!important;
+  z-index:2!important;
+  top:clamp(12px,3%,28px)!important;
+  left:clamp(12px,3%,28px)!important;
+  max-width:min(54%,560px)!important;
+}
+html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
+  position:absolute!important;
+  z-index:2!important;
+  left:clamp(12px,3%,28px)!important;
+  right:clamp(12px,3%,28px)!important;
+  bottom:clamp(8px,2%,18px)!important;
+}
+@media(max-width:760px){
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-copy{
+    top:10px!important;left:10px!important;right:10px!important;max-width:none!important;
+  }
+  html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-bottomline{
+    left:10px!important;right:10px!important;bottom:8px!important;
+  }
 }
 </style>
 
