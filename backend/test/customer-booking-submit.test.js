@@ -42,6 +42,7 @@ function createHarness(fetchImpl, options = {}) {
     },
     customerCart: [{ name: 'Thali', qty: 10, source: 'admin' }],
     safeGetStorage(key, fallback) { return key === 'softwareSettings' ? (options.settings || { otpChannel: 'off' }) : savedBookings.length ? savedBookings : fallback; },
+    getCustomerOtpMode() { return String((options.settings || { otpChannel: 'off' }).otpChannel || 'off').toLowerCase(); },
     safeSetStorage(key, value) { if (key === 'softwareBookings') { if (options.failLocalBookingCache) return false; savedBookings = value; } return true; },
     getBackendApiUrl() { return 'https://tenthouse.test/'; },
     showActionMessage(message, type) { messages.push({ message, type }); },
