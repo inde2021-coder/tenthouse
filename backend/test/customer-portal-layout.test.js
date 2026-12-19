@@ -64,3 +64,12 @@ test('customer hero heading and shayari are plain text outside image hero', () =
   assert.ok(actions > html.indexOf('</section>', hero), 'booking buttons must follow the hero image');
   assert.match(html, /rk-customer-hero-intro-outside-image-2026-12-19/);
 });
+
+
+test('return-to-home button is hidden on home and visible only on booking and search views', () => {
+  assert.match(html, /rk-back-home-only-inside-booking-and-search-2026-12-19/);
+  assert.match(html, /#customerFirstPortal \.rk-booking-back-home\{display:none!important;visibility:hidden!important\}/);
+  assert.match(html, /#customerFirstPortal\.rk-view-booking \.rk-booking-back-home/);
+  assert.match(html, /#customerFirstPortal\.rk-view-track \.rk-booking-back-home/);
+  assert.match(html, /#customerFirstPortal\.rk-view-home \.rk-booking-back-home\{display:none!important;visibility:hidden!important\}/);
+});
