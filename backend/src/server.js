@@ -2213,7 +2213,7 @@ app.get('/api/customer/public-settings', requireDurableStore, async (_req,res) =
       ? settings.customerHeroImages
       : (typeof settings.customerHeroImage === 'string' ? [settings.customerHeroImage] : []);
     const customerHeroImages = [...new Set(saved.filter(src =>
-      typeof src === 'string' && src.length <= 450000 && /^data:image\\/(?:png|jpe?g|webp);base64,/i.test(src)
+      typeof src === 'string' && src.length <= 450000 && /^data:image\/(?:png|jpe?g|webp);base64,/i.test(src)
     ))].slice(0, 6);
     return res.set('Cache-Control','no-store').json({ ok:true, customerHeroImages });
   } catch (error) {
