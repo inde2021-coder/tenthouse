@@ -45,12 +45,11 @@ test('deployable reference theme and customer layout copies stay byte-identical'
 });
 
 
-test('uploaded customer hero keeps copy and actions in a separate row above the full photo', () => {
-  assert.match(html, /rk-customer-hero-copy-actions-separated-2026-12-19/);
-  assert.match(html, /grid-template-areas:"copy" "uploaded-photo"/);
-  assert.match(html, /grid-area:uploaded-photo!important/);
-  assert.match(html, /grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.match(html, /white-space:normal!important/);
+test('uploaded customer hero keeps full image visible with actions below it', () => {
+  assert.match(html, /rk-customer-hero-image-fit-and-actions-below-2026-12-19/);
+  assert.match(html, /max-height:none!important/);
+  assert.match(html, /object-fit:contain!important/);
+  assert.match(html, /height:auto!important/);
 });
 
 test('customer hero heading and shayari are plain text outside image hero', () => {
@@ -60,6 +59,8 @@ test('customer hero heading and shayari are plain text outside image hero', () =
   assert.ok(html.indexOf('</div>', intro) < hero);
   const heroMarkup = html.slice(hero, html.indexOf('</section>', hero));
   assert.doesNotMatch(heroMarkup, /rk-hero-title|rk-hero-description/);
-  assert.match(heroMarkup, /rk-hero-actions/);
+  assert.doesNotMatch(heroMarkup, /rk-hero-actions/);
+  const actions = html.indexOf('class="rk-hero-actions rk-hero-actions-below"');
+  assert.ok(actions > html.indexOf('</section>', hero), 'booking buttons must follow the hero image');
   assert.match(html, /rk-customer-hero-intro-outside-image-2026-12-19/);
 });
