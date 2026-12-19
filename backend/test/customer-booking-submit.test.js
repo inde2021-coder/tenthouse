@@ -42,6 +42,7 @@ function createHarness(fetchImpl, options = {}) {
     },
     customerCart: [{ name: 'Thali', qty: 10, source: 'admin' }],
     safeGetStorage(key, fallback) { return key === 'softwareSettings' ? (options.settings || { otpChannel: 'off' }) : savedBookings.length ? savedBookings : fallback; },
+    getCustomerOtpMode() { return String((options.settings || { otpChannel: 'off' }).otpChannel || 'off').toLowerCase(); },
     safeSetStorage(key, value) { if (key === 'softwareBookings') { if (options.failLocalBookingCache) return false; savedBookings = value; } return true; },
     getBackendApiUrl() { return 'https://tenthouse.test/'; },
     showActionMessage(message, type) { messages.push({ message, type }); },
@@ -211,7 +212,7 @@ test('OTP verification returns a short-lived token and booking records never per
 
 test('OTP resend and phone edits invalidate browser-held verification tokens', () => {
   assert.match(html, /window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;const mob=/);
-  assert.match(html, /window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;const st=/);
+  assert.match(html, /window\.customerOtpVerifiedPhone=null;window\.customerOtpVerificationToken=null;window\.customerOtpLocalCode=null;\s*const st=/);
   assert.match(html, /window\.customerOtpVerificationToken=String\(d\.verificationToken\|\|'\'\)/);
 });
 
