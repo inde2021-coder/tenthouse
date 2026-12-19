@@ -310,3 +310,11 @@
     grid-template-areas:"booking tracking" "footer footer"!important;
   }
 }
+
+
+/* Mobile: keep the customer home screen focused; benefits remain available on desktop. */
+@media (max-width: 760px) {
+  #customerFirstPortal .rk-reference-benefits {
+    display: none !important;
+  }
+}
