@@ -3679,7 +3679,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const fittedHeight = Math.round(availableWidth / ratio);
             hero.style.setProperty('--rk-customer-hero-image-height', Math.max(1, fittedHeight) + 'px');
         }
-        function applyCustomerHeroSettings() {
+        function applyCustomerHeroSettings(settingsOverride = null) {
             if (!window.rkCustomerHeroFitResizeHandler) {
                 window.rkCustomerHeroFitResizeHandler = () => {
                     const currentHero = document.querySelector('#customerFirstPortal .rk-customer-hero');
@@ -3689,7 +3689,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 window.addEventListener('resize', window.rkCustomerHeroFitResizeHandler, { passive: true });
             }
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
-            const images = getCustomerHeroImages();
+            const images = getCustomerHeroImages(settingsOverride || safeGetStorage('softwareSettings', {}));
             if (hero) {
                 hero.classList.toggle('has-custom-image', images.length > 0);
                 let background = document.getElementById('rkCustomerHeroBackground');
@@ -3724,6 +3724,28 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 }
             }
             renderCustomerHeroPreview(images);
+        }
+        // Customer devices do not have the Admin browser's localStorage or Firebase session.
+        // Fetch only the explicitly public Hero image list from the backend and apply it in memory.
+        async function loadPublicCustomerHeroSettings() {
+            if (!document.getElementById('customerFirstPortal')) return;
+            try {
+                const api = getBackendApiUrl(safeGetStorage('softwareSettings', {}));
+                const response = await fetch(api.replace(/\\/+$/, '') + '/api/customer/public-settings', {
+                    method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin'
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const payload = await response.json();
+                const images = Array.isArray(payload.customerHeroImages) ? payload.customerHeroImages : [];
+                applyCustomerHeroSettings({ customerHeroImages: images });
+            } catch (error) {
+                console.warn('Public customer Hero settings could not be loaded:', error);
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadPublicCustomerHeroSettings, { once: true });
+        } else {
+            loadPublicCustomerHeroSettings();
         }
         async function removeCustomerHeroImage() {
             const settings = safeGetStorage('softwareSettings', {});
