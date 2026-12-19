@@ -2191,6 +2191,18 @@ app.post('/api/bookings/allocate-display-numbers', authAdmin, requireDurableStor
   }catch(error){res.status(503).json({error:error.message});}
 });
 
+// Expose only the customer OTP channel switch; never return private SMS/WhatsApp credentials.
+app.get('/api/customer/otp-settings', requireDurableStore, async (_req,res) => {
+  try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    const configured = String(settings.otpChannel || 'off').toLowerCase();
+    const otpChannel = ['sms','whatsapp','both','demo'].includes(configured) ? configured : 'off';
+    return res.set('Cache-Control','no-store').json({ ok:true, otpChannel });
+  } catch (error) {
+    console.error('Public customer OTP settings read failed:', error.message);
+    return res.status(503).set('Cache-Control','no-store').json({ error:'Customer OTP settings are temporarily unavailable.' });
+  }
+});
 app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
   try {
     const value=isProd
