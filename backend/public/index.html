@@ -7309,6 +7309,19 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 }
 #customerFirstPortal.rk-view-home .rk-booking-back-home{display:none!important;visibility:hidden!important}
 </style>
+
+<style id="rk-back-home-data-view-final-override-2026-12-19">
+/* The portal uses data-customer-view as its source of truth. */
+#customerFirstPortal .rk-booking-back-home{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#customerFirstPortal[data-customer-view="booking"] .rk-booking-back-home,
+#customerFirstPortal[data-customer-view="track"] .rk-booking-back-home{
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important
+}
+#customerFirstPortal[data-customer-view="home"] .rk-booking-back-home,
+#customerFirstPortal[data-customer-view="developer"] .rk-booking-back-home{
+ display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important
+}
+</style>
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
