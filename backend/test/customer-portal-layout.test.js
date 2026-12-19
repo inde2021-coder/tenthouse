@@ -73,3 +73,11 @@ test('return-to-home button is hidden on home and visible only on booking and se
   assert.match(html, /#customerFirstPortal\.rk-view-track \.rk-booking-back-home/);
   assert.match(html, /#customerFirstPortal\.rk-view-home \.rk-booking-back-home\{display:none!important;visibility:hidden!important\}/);
 });
+
+
+test('return-to-home button follows data-customer-view, the portal source of truth', () => {
+  assert.match(html, /rk-back-home-data-view-final-override-2026-12-19/);
+  assert.match(html, /#customerFirstPortal\[data-customer-view="home"\] \.rk-booking-back-home/);
+  assert.match(html, /#customerFirstPortal\[data-customer-view="booking"\] \.rk-booking-back-home/);
+  assert.match(html, /#customerFirstPortal\[data-customer-view="track"\] \.rk-booking-back-home/);
+});
