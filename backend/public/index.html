@@ -4491,7 +4491,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         async function loadPublicCustomerOtpSettings(){
             try{
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/customer/otp-settings',{headers:{Accept:'application/json'},cache:'no-store'});
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/customer/otp-settings',{headers:{Accept:'application/json'},cache:'no-store'});
                 if(!response.ok)throw new Error('HTTP '+response.status);
                 const data=await response.json();
                 const channel=String(data.otpChannel||'off').toLowerCase();
