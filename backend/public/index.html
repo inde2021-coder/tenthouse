@@ -3679,7 +3679,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             const fittedHeight = Math.round(availableWidth / ratio);
             hero.style.setProperty('--rk-customer-hero-image-height', Math.max(1, fittedHeight) + 'px');
         }
-        function applyCustomerHeroSettings(settingsOverride = null) {
+        function applyCustomerHeroSettings() {
             if (!window.rkCustomerHeroFitResizeHandler) {
                 window.rkCustomerHeroFitResizeHandler = () => {
                     const currentHero = document.querySelector('#customerFirstPortal .rk-customer-hero');
@@ -3689,7 +3689,10 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 window.addEventListener('resize', window.rkCustomerHeroFitResizeHandler, { passive: true });
             }
             const hero = document.querySelector('#customerFirstPortal .rk-customer-hero');
-            const images = getCustomerHeroImages(settingsOverride || safeGetStorage('softwareSettings', {}));
+            const heroSettings = window.__rkPublicCustomerHeroSettingsLoaded === true
+                ? { customerHeroImages: window.__rkPublicCustomerHeroImages || [] }
+                : safeGetStorage('softwareSettings', {});
+            const images = getCustomerHeroImages(heroSettings);
             if (hero) {
                 hero.classList.toggle('has-custom-image', images.length > 0);
                 let background = document.getElementById('rkCustomerHeroBackground');
@@ -3737,7 +3740,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 const payload = await response.json();
                 const images = Array.isArray(payload.customerHeroImages) ? payload.customerHeroImages : [];
-                applyCustomerHeroSettings({ customerHeroImages: images });
+                window.__rkPublicCustomerHeroImages = images;
+                window.__rkPublicCustomerHeroSettingsLoaded = true;
+                applyCustomerHeroSettings();
             } catch (error) {
                 console.warn('Public customer Hero settings could not be loaded:', error);
             }
