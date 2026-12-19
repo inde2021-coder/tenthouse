@@ -2879,7 +2879,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
         window.manualWhatsAppOutbox=async function(index){
             const row=window.rkWhatsAppOutboxRows?.[Number(index)];
-            const phone=String(row?.to||'').replace(/\\D/g,'');
+            const phone=String(row?.to||'').replace(/\D/g,'');
             if(!phone){showActionMessage('इस Outbox रिकॉर्ड में पूरा मोबाइल नंबर उपलब्ध नहीं है।','error');return;}
             const message=String(row?.body||'');
             if(row?.documentAvailable===true){
@@ -4469,7 +4469,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
 
         function normalizeCustomerDeveloperContact(raw){
             const display=String(raw||'').trim();
-            let digits=display.replace(/\\D/g,'');
+            let digits=display.replace(/\D/g,'');
             if(digits.length===11&&digits.startsWith('0'))digits=digits.slice(1);
             if(digits.length<10||digits.length>15)return null;
             const international=digits.length===10?'91'+digits:digits;
@@ -4495,7 +4495,7 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         async function loadPublicCustomerDeveloperContact(){
             try{
                 const api=getBackendApiUrl(safeGetStorage('softwareSettings',{}));
-                const response=await fetch(api.replace(/\\/+$/,'')+'/api/customer/developer-contact',{headers:{Accept:'application/json'},cache:'no-store'});
+                const response=await fetch(api.replace(/\/+$/,'')+'/api/customer/developer-contact',{headers:{Accept:'application/json'},cache:'no-store'});
                 if(!response.ok)throw new Error('HTTP '+response.status);
                 const data=await response.json();
                 applyCustomerDeveloperContact(data.contactNo||'');
