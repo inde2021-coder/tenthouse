@@ -4520,7 +4520,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             show('.rk-booking-back-home',showBackHome?'inline-flex':'none',showBackHome);
             show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
             show('.rk-booking-tracker',view==='track'?'block':'none',view==='track');
-            show('.rk-reference-benefits,.rk-reference-quick',view==='home'?'block':'none',view==='home');
+            const showHomeBenefits=view==='home'&&!window.matchMedia('(max-width: 760px)').matches;
+            show('.rk-reference-benefits',showHomeBenefits?'block':'none',showHomeBenefits);
+            show('.rk-reference-quick',view==='home'?'block':'none',view==='home');
             show('.rk-developer-footer,#rkDeveloperDetails',(view==='home'||view==='developer')?'grid':'none',view==='home'||view==='developer');
             document.querySelectorAll('#customerFirstPortal .rk-reference-nav a').forEach(link=>{
                 const active=(view==='home'&&link.classList.contains('rk-nav-home'))||(view==='booking'&&link.classList.contains('rk-nav-book'))||(view==='track'&&link.classList.contains('rk-nav-track'))||(view==='developer'&&link.classList.contains('rk-nav-developer'));
@@ -4534,6 +4536,21 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
         window.setCustomerPanelView = setCustomerPanelView;
         // Enforce the declared default view after legacy styles and markup have loaded.
         setCustomerPanelView('home');
+        // Keep the benefits card hidden on phones, including after device rotation/resizing.
+        const rkBenefitsMedia=window.matchMedia('(max-width: 760px)');
+        const syncCustomerBenefitsVisibility=()=>{
+            const isHome=portalForBenefits?.dataset.customerView==='home';
+            const visible=isHome&&!rkBenefitsMedia.matches;
+            portalForBenefits?.querySelectorAll('.rk-reference-benefits').forEach(el=>{
+                el.style.setProperty('display',visible?'block':'none','important');
+                el.style.setProperty('visibility',visible?'visible':'hidden','important');
+                el.style.setProperty('opacity',visible?'1':'0','important');
+            });
+        };
+        const portalForBenefits=document.getElementById('customerFirstPortal');
+        if(rkBenefitsMedia.addEventListener)rkBenefitsMedia.addEventListener('change',syncCustomerBenefitsVisibility);
+        else rkBenefitsMedia.addListener(syncCustomerBenefitsVisibility);
+        syncCustomerBenefitsVisibility();
 
         async function startCustomerGatewayCheckout(api, booking, amount, mobile) {
             const base=api.replace(/\/+$/,'');
