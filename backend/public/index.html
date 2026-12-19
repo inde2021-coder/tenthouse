@@ -11530,4 +11530,20 @@ html body #customerFirstPortal .rk-customer-hero.has-custom-image .rk-hero-actio
  #customerFirstPortal.rk-view-home .rk-hero-actions-below .rk-hero-cta{min-height:46px!important;font-size:14px!important}
 }
 </style>
+<style id="rk-scroll-announcement-directly-under-header-2026-12-19">
+/* Announcement belongs directly below the shop header, before intro and hero. */
+#customerFirstPortal.rk-view-home .customer-scroll-wrap{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+}
+#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-customer-brand{order:0!important;flex:0 0 auto!important}
+#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-hero-marquee{
+ order:1!important;position:relative!important;inset:auto!important;
+ display:block!important;visibility:visible!important;flex:0 0 auto!important;
+ width:calc(100% - 16px)!important;max-width:1180px!important;
+ margin:8px auto 12px!important;transform:none!important;
+}
+#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-hero-intro{order:2!important;flex:0 0 auto!important}
+#customerFirstPortal.rk-view-home .customer-scroll-wrap>#rkPortalHome{order:3!important;flex:0 0 auto!important}
+#customerFirstPortal.rk-view-home .customer-scroll-wrap>.rk-hero-actions-below{order:4!important;flex:0 0 auto!important}
+</style>
 </body></html>
