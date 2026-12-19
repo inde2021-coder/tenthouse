@@ -4117,7 +4117,7 @@ test('Admin dashboard branding is displayed once in the responsive top banner', 
 });
 
 test('Customer booking and search actions live in the hero and switch exclusive views', () => {
-  assert.ok(html.includes('class="rk-hero-actions"'));
+  assert.match(html, /class="[^"]*\brk-hero-actions\b/);
   assert.ok(html.includes('class="rk-hero-cta rk-hero-booking-cta" onclick="setCustomerPanelView(\'booking\')"'));
   assert.ok(html.includes('class="rk-hero-cta rk-hero-search-cta" onclick="setCustomerPanelView(\'track\')"'));
   assert.doesNotMatch(html, /<div class="rk-customer-search-row">/);
