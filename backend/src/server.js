@@ -2203,6 +2203,19 @@ app.get('/api/customer/otp-settings', requireDurableStore, async (_req,res) => {
     return res.status(503).set('Cache-Control','no-store').json({ error:'Customer OTP settings are temporarily unavailable.' });
   }
 });
+// Expose only the public shop contact number used by the Customer Panel Developer footer.
+app.get('/api/customer/developer-contact', requireDurableStore, async (_req,res) => {
+  try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    const contactNo = String(settings.contactNo || '').trim().slice(0, 32);
+    const digits = contactNo.replace(/\\D/g, '');
+    const safeContactNo = digits.length >= 10 && digits.length <= 15 ? contactNo : '';
+    return res.set('Cache-Control','no-store').json({ ok:true, contactNo:safeContactNo });
+  } catch (error) {
+    console.error('Public customer developer contact read failed:', error.message);
+    return res.status(503).set('Cache-Control','no-store').json({ error:'Customer contact details are temporarily unavailable.' });
+  }
+});
 app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
   try {
     const value=isProd
