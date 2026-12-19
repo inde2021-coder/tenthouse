@@ -1463,19 +1463,23 @@ test('customer booking admin actions confirm edit response and label soft-delete
 });
 
 
-test('Admin-uploaded customer hero photos never crop and size the hero to the source image ratio', () => {
-  const finalFit = html.slice(html.lastIndexOf('id="rk-customer-hero-uploaded-image-fit-final-2026-12-18"'));
-  assert.match(finalFit, /object-fit:contain!important/);
-  assert.match(finalFit, /min-height:var\(--rk-customer-hero-image-height/);
+test('Admin-uploaded customer hero photos never crop and the frame follows the image natural ratio', () => {
+  const heroCss = html.slice(html.indexOf('<style id="rk-customer-portal-fix-2026-12-14">'));
+  assert.match(heroCss, /\.rk-customer-hero\.has-custom-image\s*\{/);
+  assert.match(heroCss, /height:auto!important/);
+  assert.match(heroCss, /position:relative!important/);
+  assert.match(heroCss, /object-fit:contain!important/);
   assert.match(html, /function rkFitCustomerHeroToImage\(hero, image\)/);
   assert.match(html, /image\.naturalWidth \/ image\.naturalHeight/);
   assert.match(html, /window\.rkCustomerHeroFitResizeHandler/);
 });
 
-test('uploaded customer hero images render crisp at full opacity', () => {
-  assert.ok(html.includes('id="rk-customer-hero-crystal-glass-v1"'));
-  assert.match(html, /#customerFirstPortal \.rk-customer-hero #rkCustomerHeroBackground\{\s*opacity:1!important/);
-  assert.match(html, /filter:saturate\(1\.08\) contrast\(1\.04\)!important/);
+test('uploaded customer hero images render at full opacity without visual filters', () => {
+  const heroCss = html.slice(html.indexOf('<style id="rk-customer-portal-fix-2026-12-14">'));
+  assert.match(heroCss, /#customerFirstPortal \.rk-customer-hero\.has-custom-image #rkCustomerHeroBackground\{/);
+  assert.match(heroCss, /opacity:1!important/);
+  assert.match(heroCss, /filter:none!important/);
+  assert.match(heroCss, /object-fit:contain!important/);
 });
 
 test('booking table actions are moved below the table and operate on the selected row', () => {
@@ -1678,7 +1682,8 @@ test('customer hero is responsive, admin-editable, and safely persisted with exi
   assert.ok(html.includes('while (dataUrl.length > 450000 && quality > 0.50)'));
   assert.ok(html.includes("settings[fieldName] = dataUrl"));
   assert.ok(html.includes("applyCustomerHeroSettings();"));
-  assert.ok(html.includes('#rkCustomerHeroBackground{position:absolute!important'));
+  assert.match(html, /\.rk-customer-hero\.has-custom-image #rkCustomerHeroBackground\{[\s\S]*?position:relative!important/);
+  assert.match(html, /\.rk-customer-hero\.has-custom-image\{[\s\S]*?min-height:0!important;height:auto!important/);
   assert.ok(html.includes('@media(max-width:720px)'));
   assert.ok(html.includes("if(view==='booking')setTimeout(()=>document.getElementById('portalCustName')?.focus({preventScroll:true}),220);"));
   assert.ok(html.includes('onsubmit="saveCustomerBooking(event)"'));
