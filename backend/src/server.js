@@ -2204,6 +2204,23 @@ app.get('/api/customer/stock', requireDurableStore, async (_req,res) => {
     res.json({items});
   } catch(error) { res.status(503).json({error:error.message}); }
 });
+// Public storefront settings expose only the customer-facing Hero artwork.
+// The full ERP settings object (including private integration configuration) stays admin-only.
+app.get('/api/customer/public-settings', requireDurableStore, async (_req,res) => {
+  try {
+    const settings = await storeGet('tent_erp_data/settings') || {};
+    const saved = Array.isArray(settings.customerHeroImages)
+      ? settings.customerHeroImages
+      : (typeof settings.customerHeroImage === 'string' ? [settings.customerHeroImage] : []);
+    const customerHeroImages = [...new Set(saved.filter(src =>
+      typeof src === 'string' && src.length <= 450000 && /^data:image\/(?:png|jpe?g|webp);base64,/i.test(src)
+    ))].slice(0, 6);
+    return res.set('Cache-Control','no-store').json({ ok:true, customerHeroImages });
+  } catch (error) {
+    console.error('Public customer settings read failed:', error.message);
+    return res.status(503).set('Cache-Control','no-store').json({ error:'Customer Hero settings are temporarily unavailable.' });
+  }
+});
 app.get('/api/customer/bookings', authAdmin, requireDurableStore, async (_req,res) => {
   try{
     const bookings=(await listCustomerBookingRecords()).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
