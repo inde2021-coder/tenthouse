@@ -52,3 +52,14 @@ test('uploaded customer hero keeps copy and actions in a separate row above the 
   assert.match(html, /grid-template-columns:minmax\(0,1fr\)!important/);
   assert.match(html, /white-space:normal!important/);
 });
+
+test('customer hero heading and shayari are plain text outside image hero', () => {
+  const intro = html.indexOf('class="rk-hero-intro"');
+  const hero = html.indexOf('id="rkPortalHome"');
+  assert.ok(intro >= 0 && hero > intro);
+  assert.ok(html.indexOf('</div>', intro) < hero);
+  const heroMarkup = html.slice(hero, html.indexOf('</section>', hero));
+  assert.doesNotMatch(heroMarkup, /rk-hero-title|rk-hero-description/);
+  assert.match(heroMarkup, /rk-hero-actions/);
+  assert.match(html, /rk-customer-hero-intro-outside-image-2026-12-19/);
+});
