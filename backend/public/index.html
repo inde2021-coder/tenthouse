@@ -4515,6 +4515,9 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
             show('.rk-customer-hero',view==='home'?'grid':'none',view==='home');
             show('.rk-hero-marquee',view==='home'?'block':'none',view==='home');
             show('.rk-customer-shell','block',true);
+            // This control is part of the shell, so set its state directly on every view change.
+            const showBackHome=view==='booking'||view==='track';
+            show('.rk-booking-back-home',showBackHome?'inline-flex':'none',showBackHome);
             show('.rk-customer-form',view==='booking'?'grid':'none',view==='booking');
             show('.rk-booking-tracker',view==='track'?'block':'none',view==='track');
             show('.rk-reference-benefits,.rk-reference-quick',view==='home'?'block':'none',view==='home');
@@ -7300,28 +7303,6 @@ html[class] body #customerFirstPortal.rk-view-track .rk-tracker-result:not(:empt
    const w=window.open('','_blank');if(!w){alert('QR प्रिंट के लिए Pop-up अनुमति दें।');return}
    const data=canvas.toDataURL('image/png'),safe=url.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
    const page='<!doctype html><html><head><meta charset="utf-8"><title>Hosting QR</title><style>body{text-align:center;font-family:Arial;padding:24px}img{width:260px;height:260px}p{overflow-wrap:anywhere}</style></head><body><h2>Radha Krishna Tent House</h2><img alt="Hosting QR" src="'+data+'"><p>'+safe+'</p>
-<style id="rk-back-home-only-inside-booking-and-search-2026-12-19">
-/* The home-return control belongs only to the booking and booking-search screens. */
-#customerFirstPortal .rk-booking-back-home{display:none!important;visibility:hidden!important}
-#customerFirstPortal.rk-view-booking .rk-booking-back-home,
-#customerFirstPortal.rk-view-track .rk-booking-back-home{
- display:inline-flex!important;visibility:visible!important
-}
-#customerFirstPortal.rk-view-home .rk-booking-back-home{display:none!important;visibility:hidden!important}
-</style>
-
-<style id="rk-back-home-data-view-final-override-2026-12-19">
-/* The portal uses data-customer-view as its source of truth. */
-#customerFirstPortal .rk-booking-back-home{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-#customerFirstPortal[data-customer-view="booking"] .rk-booking-back-home,
-#customerFirstPortal[data-customer-view="track"] .rk-booking-back-home{
- display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important
-}
-#customerFirstPortal[data-customer-view="home"] .rk-booking-back-home,
-#customerFirstPortal[data-customer-view="developer"] .rk-booking-back-home{
- display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important
-}
-</style>
 </body></html>';
 
    w.document.open();w.document.write(page);w.document.close();w.onload=()=>{w.focus();w.print()};
