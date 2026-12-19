@@ -2208,7 +2208,7 @@ app.get('/api/customer/developer-contact', requireDurableStore, async (_req,res)
   try {
     const settings = await storeGet('tent_erp_data/settings') || {};
     const contactNo = String(settings.contactNo || '').trim().slice(0, 32);
-    const digits = contactNo.replace(/\\D/g, '');
+    const digits = contactNo.replace(/\D/g, '');
     const safeContactNo = digits.length >= 10 && digits.length <= 15 ? contactNo : '';
     return res.set('Cache-Control','no-store').json({ ok:true, contactNo:safeContactNo });
   } catch (error) {
