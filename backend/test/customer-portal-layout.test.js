@@ -27,7 +27,7 @@ test('navigation uses one customer view controller without a page-load booking o
   assert.match(html, /window\.setCustomerPanelView\?\.\(view\)/);
   assert.doesNotMatch(html, /setView\(['"]booking['"]\)/);
   assert.equal((html.match(/function setCustomerPanelView\s*\(/g) || []).length, 1);
-  assert.equal((html.match(/dataset\.customerView\s*=/g) || []).length, 1);
+  assert.equal((html.match(/dataset\.customerView\s*=(?!=)/g) || []).length, 1);
 });
 
 test('customer booking hero and form controls remain present after the CSS refactor', () => {
@@ -42,4 +42,45 @@ test('customer booking hero and form controls remain present after the CSS refac
 test('deployable reference theme and customer layout copies stay byte-identical', () => {
   assert.equal(theme, rootTheme);
   assert.equal(layout, rootLayout);
+});
+
+
+test('uploaded customer hero keeps full image visible with actions below it', () => {
+  assert.match(html, /rk-customer-hero-image-fit-and-actions-below-2026-12-19/);
+  assert.match(html, /max-height:none!important/);
+  assert.match(html, /object-fit:contain!important/);
+  assert.match(html, /height:auto!important/);
+});
+
+test('customer hero heading and shayari are plain text outside image hero', () => {
+  const intro = html.indexOf('class="rk-hero-intro"');
+  const hero = html.indexOf('id="rkPortalHome"');
+  assert.ok(intro >= 0 && hero > intro);
+  assert.ok(html.indexOf('</div>', intro) < hero);
+  const heroMarkup = html.slice(hero, html.indexOf('</section>', hero));
+  assert.doesNotMatch(heroMarkup, /rk-hero-title|rk-hero-description/);
+  assert.doesNotMatch(heroMarkup, /rk-hero-actions/);
+  const actions = html.indexOf('class="rk-hero-actions rk-hero-actions-below"');
+  assert.ok(actions > html.indexOf('</section>', hero), 'booking buttons must follow the hero image');
+  assert.match(html, /rk-customer-hero-intro-outside-image-2026-12-19/);
+});
+
+
+
+test('return-to-home button visibility is controlled directly by the customer view controller', () => {
+  const controllerStart = html.indexOf('function setCustomerPanelView(view)');
+  const controllerEnd = html.indexOf('window.setCustomerPanelView = setCustomerPanelView;', controllerStart);
+  const controller = html.slice(controllerStart, controllerEnd);
+  assert.match(controller, /const showBackHome=view==='booking'\|\|view==='track'/);
+  assert.match(controller, /show\('\.rk-booking-back-home',showBackHome\?'inline-flex':'none',showBackHome\)/);
+  assert.ok(controller.indexOf('showBackHome') < controller.indexOf('showBackHome?\'inline-flex\':\'none\''));
+  assert.doesNotMatch(html, /rk-back-home-data-view-final-override-2026-12-19/);
+  assert.doesNotMatch(html, /rk-back-home-only-inside-booking-and-search-2026-12-19/);
+});
+
+test('QR print popup does not contain customer portal navigation styles', () => {
+  const qrPrintStart = html.indexOf('window.printHostingQr=function()');
+  const qrPrintEnd = html.indexOf('window.', qrPrintStart + 10);
+  const qrPrint = html.slice(qrPrintStart, qrPrintEnd);
+  assert.doesNotMatch(qrPrint, /rk-booking-back-home|rk-back-home/);
 });
