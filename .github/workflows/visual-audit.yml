@@ -44,7 +44,7 @@ jobs:
         run: node tests/visual-audit.cjs
       - name: Upload visual audit screenshots and report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tenthouse-visual-audit-${{ github.run_number }}
           path: artifacts/visual-audit/
